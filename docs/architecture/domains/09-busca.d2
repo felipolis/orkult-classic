@@ -1,0 +1,72 @@
+# Domínio 9 · Busca: as decisões detalhadas.
+# Cada domínio tem o seu arquivo porque o D2 limita o trabalho de estilo por
+# arquivo. O card do domínio em orkult-decisions.d2 abre este arquivo pelo link "diagram:".
+# Base: docs/research/orkut.md §10, detalhes/02-social.md §1.9,
+# detalhes/03-comunidades-midia.md §4 e detalhes/06-referencias-visuais.md §1.6.
+
+vars: {
+  d2-config: {
+    layout-engine: elk
+    theme-overrides: {B1: "#64748B"}
+    pad: 48
+  }
+}
+
+...@../../_style
+
+grid-columns: 1
+grid-gap: 40
+
+back: "← voltar para as decisões" {class: drill; link: "diagram:architecture/orkult-decisions"}
+
+title: |md
+  # 9 · Busca
+  A caixa "pesquisa do orkut" do cabeçalho: usuários, comunidades e tópicos.
+
+  Resultados de nov/2008: abas, 12 por página e filtros à direita.
+|
+
+engine: "motor e índice" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  store: "✔ OpenSearch\nserviço próprio Busca;\num nó só localmente" {class: [decided; flow]}
+  index: "✔ Alimentar o índice\nKafka com versão; job reconstrói\ne troca o índice de uma vez" {class: [decided; flow]}
+  privacy: "✔ O que pode ser achado\nnome sempre; filtros só com campo\npúblico; sem tópicos de privadas" {class: [decided; flow]}
+}
+
+people: "pessoas" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  rank: "✔ Amigos primeiro\n200 do topo reordenados em\nfaixas pelo Amigos (gRPC)" {class: [decided; flow]}
+  filters: "✔ Filtros de pessoas\ncampos públicos; idade pela data;\nsem contagem por opção" {class: [decided; flow]}
+  place: "✔ Perto de você\ncidade, estado e país somam\npontos dentro de cada faixa" {class: [decided; flow]}
+}
+
+content: "comunidades e tópicos" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  communities: "✔ Comunidades\nrelevância + bônus suave por\nmembros; filtro por categoria" {class: [decided; flow]}
+  topics: "✔ Tópicos dos fóruns\nsó de comunidades não privadas;\nbônus por atividade recente" {class: [decided; flow]}
+  language: "✔ Idioma e texto\nfiltro do idioma por padrão;\nanalisador português sem acento" {class: [decided; flow]}
+}
+
+results: "página de resultados" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  tabs: "✔ Abas\numa aba por índice; \"todos\"\nnuma ida só (msearch)" {class: [decided; flow]}
+  paging: "✔ Paginação\n12 por página, numerada;\naté o resultado 1.000" {class: [decided; flow]}
+  spell: "✔ Você quis dizer\nsugeridor de frases; só com\npoucos resultados" {class: [decided; flow]}
+}
+
+extras: "extras" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  intent: "✔ Pessoa ou comunidade\npessoas primeiro se um amigo\ncombina ou pontua mais" {class: [decided; flow]}
+  unsafe: "✔ Filtro de segurança\ncampo inseguro pela moderação;\nopção vem da conta" {class: [decided; flow]}
+  apps: "✔ Busca de apps fica\npara o domínio 13" {class: [decided; flow]}
+}

@@ -1,0 +1,47 @@
+packages:
+  - apps/*
+  - services/*
+  - packages/*
+  - tools/*
+
+# One version of each shared library for the whole repository.
+catalog:
+  "@types/node": ^26.6.12
+  "@types/react": ^19.3.3
+  "@types/react-dom": ^19.3.0
+  react: ^19.3.1
+  react-dom: ^19.3.1
+  typescript: ^7.0.2
+  vitest: ^5.1.2
+
+minimumReleaseAgeExclude:
+  - "@turbo/darwin-64@2.11.15"
+  - "@turbo/darwin-arm64@2.11.15"
+  - "@turbo/linux-64@2.11.15"
+  - "@turbo/linux-arm64@2.11.15"
+  - "@turbo/windows-64@2.11.15"
+  - "@turbo/windows-arm64@2.11.15"
+  - turbo@2.11.15
+  - "@nestjs/common@12.7.0"
+  - "@nestjs/core@12.7.0"
+  - "@nestjs/microservices@12.7.0"
+  - "@next/env@16.5.2"
+  - "@next/swc-darwin-arm64@16.5.2"
+  - "@next/swc-darwin-x64@16.5.2"
+  - "@next/swc-linux-arm64-gnu@16.5.2"
+  - "@next/swc-linux-arm64-musl@16.5.2"
+  - "@next/swc-linux-x64-gnu@16.5.2"
+  - "@next/swc-linux-x64-musl@16.5.2"
+  - "@next/swc-win32-arm64-msvc@16.5.2"
+  - "@next/swc-win32-x64-msvc@16.5.2"
+  - next@16.5.2
+
+# Packages whose install script is not needed: they work without it.
+allowBuilds:
+  "@bufbuild/buf": false
+  "@parcel/watcher": false
+  "@swc/core": false
+  cpu-features: false
+  pixi.js: false
+  protobufjs: false
+  ssh2: false

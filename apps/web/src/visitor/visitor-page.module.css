@@ -1,0 +1,12 @@
+.side {
+  display: grid;
+  gap: 15px;
+  padding-bottom: 10px;
+  line-height: 15px;
+}
+
+.text {
+  display: grid;
+  gap: 15px;
+  line-height: 15px;
+}

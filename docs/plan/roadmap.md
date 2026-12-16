@@ -1,0 +1,230 @@
+# Plano de desenvolvimento do Orkult
+
+O Orkult é construído em **15 etapas, uma de cada vez**. Cada etapa termina com algo que dá para abrir e usar no navegador. A seguinte só começa quando a anterior está pronta.
+
+As decisões estão em [`docs/architecture`](../architecture) e a pesquisa em [`docs/research`](../research). Este arquivo diz só **a ordem** e **o que precisa funcionar**.
+
+## Visão geral
+
+| Bloco                         | Etapa                       | No fim dela, dá para…                                         | Situação |
+| ----------------------------- | --------------------------- | ------------------------------------------------------------- | -------- |
+| **1 · O primeiro Orkut**      | 1. Base                     | subir tudo com um comando e ver a tela de login de 2008       | pronta   |
+|                               | 2. Conta e login            | criar a conta, confirmar o e-mail, entrar e recuperar a senha | a fazer  |
+|                               | 3. Perfil e amigos          | montar um perfil simples, visitar outros e fazer amigos       | a fazer  |
+|                               | 4. Recados                  | trocar recados e ver o contador mudar na hora                 | a fazer  |
+| **2 · A vida social**         | 5. Perfil completo          | virar fã, dar carma, escrever depoimento e ver quem visitou   | a fazer  |
+|                               | 6. Fotos e vídeos           | criar álbuns, marcar amigos e comentar                        | a fazer  |
+|                               | 7. Atualizações             | abrir a home e ver o que os amigos fizeram                    | a fazer  |
+|                               | 8. Comunidades              | criar, participar, usar o fórum e votar em enquetes           | a fazer  |
+| **3 · Encontrar e conversar** | 9. Busca                    | achar pessoas, comunidades e tópicos                          | a fazer  |
+|                               | 10. Mensagens               | mandar mensagem privada para uma pessoa, grupo ou comunidade  | a fazer  |
+|                               | 11. Bate-papo               | conversar ao vivo no canto da tela                            | a fazer  |
+|                               | 12. Eventos                 | marcar um evento com mapa e convidar amigos                   | a fazer  |
+| **4 · Fechar o Orkut**        | 13. Moderação e privacidade | denunciar, moderar num painel e excluir a conta               | a fazer  |
+|                               | 14. Apps                    | adicionar e usar os 4 apps de exemplo                         | a fazer  |
+|                               | 15. Celular e acabamento    | usar o m.orkut e publicar no GitHub                           | a fazer  |
+
+## Regras de toda etapa
+
+1. **Só entra o que a etapa usa.** Um banco ou serviço novo aparece quando a primeira tela precisa dele.
+2. **Nada de botão que não leva a lugar nenhum.** Um item de menu aparece quando a página dele existe. As denúncias, por exemplo, entram na etapa 13. Única exceção: a tela de login e o rodapé mostram desde já os links de 2008, e os que ainda não têm página abrem "Página não encontrada".
+3. **Referência antes da tela.** A tela é comparada com a captura da época. Se não houver captura, primeiro procuramos de novo. Se continuar sem, ela é montada com as peças confirmadas e marcada como inferida na pesquisa.
+4. **Imagens nossas.** Nenhum arquivo do Google entra no repositório.
+5. **Todo serviço nasce com:**
+   - banco próprio e contrato gRPC;
+   - avisos sem perda: outbox no Postgres, ou fila primeiro na Cassandra;
+   - o código que apaga os dados de quem excluir a conta, mesmo que o botão só chegue na etapa 13.
+
+   O serviço Contas da etapa 1 é só o molde: os avisos e a exclusão entram nele na etapa 2, com os primeiros dados.
+6. **Fluxos que passam por um serviço futuro** funcionam sem aquela parte. Ela é ligada na etapa do serviço, que também preenche o que já existia (contadores e índice têm job para isso).
+7. **Duas línguas.** Todo texto da tela entra em português e em inglês (`apps/web/messages`). Código e endereços ficam em inglês, como no Orkut (`/About.aspx`).
+8. **Pessoas de exemplo.** Um comando cria gente fictícia com amizades e conteúdo. Cada etapa acrescenta os dados dela.
+
+### Quando uma etapa está pronta
+
+- o roteiro "dá para…" funciona no navegador, do começo ao fim, com duas pessoas;
+- os fluxos da etapa no visualizador batem com o código, e o que mudou foi corrigido nos dois;
+- há testes do caminho normal, de erro e de **pedidos simultâneos** em limites, contadores e códigos;
+- cada tela foi vista de perto, em todos os estados, ao lado da referência;
+- uma revisão independente procurou falhas de concorrência, de segurança e código repetido, e o que ela achou foi corrigido;
+- não sobrou código morto, e o README diz o que já funciona.
+
+---
+
+## Bloco 1 · O primeiro Orkut
+
+### 1. Base
+
+**Entrega:** um comando sobe tudo, e o navegador mostra a tela de login de 2008. O formulário ainda não entra.
+
+- Repositório git, monorepo (pnpm + Turborepo), regras de código e verificação automática.
+- Docker: Envoy e Postgres. A porta de entrada já é o Envoy.
+- Site em Next.js com as peças do layout castro: cabeçalho, molduras, links, rodapé. Os botões do castro entram na primeira tela que usar um.
+- Logo e ícones do Orkult refeitos por nós, só os que a etapa usa.
+- Serviço Contas vazio, em NestJS, respondendo por gRPC. Ele serve de molde para os outros.
+
+**Prova do caminho:** navegador → Envoy → site → Contas → Postgres e volta.
+
+Pastas propostas:
+
+```text
+orkult/
+├─ apps/
+│  └─ web/            site (Next.js) e API para os serviços
+├─ services/
+│  └─ accounts/       um serviço por pasta, 14 no fim
+├─ packages/
+│  ├─ contracts/      contratos gRPC e formato dos eventos
+│  ├─ service-kit/    o que todo serviço NestJS repete
+│  ├─ ui/             peças visuais do layout castro
+│  └─ tsconfig/       regras de TypeScript (as de estilo ficam no biome.json da raiz)
+├─ infra/             Docker Compose e configuração do Envoy
+├─ docs/              arquitetura, pesquisa e este plano
+└─ tools/             visualizadores
+```
+
+### 2. Conta e login
+
+**Entrega:** criar a conta, confirmar pelo e-mail, entrar, sair e recuperar a senha.
+
+- **Serviços:** Contas; Notificações (só o envio de e-mails).
+- **Peças novas:** Kafka, Debezium, Redis, Mailpit.
+- **Fluxos:** `create-account`, `log-in`, `recover-password`, `email-no-duplicate`.
+
+É aqui que o aviso sem perda (outbox + Debezium) nasce e é testado. O idioma escolhido passa a ficar guardado na conta, e os e-mails saem nele.
+
+### 3. Perfil e amigos
+
+**Entrega:** perfil com foto e dados básicos, visita ao perfil dos outros, pedido de amizade e aceite.
+
+- **Serviços:** Perfil (criar, aba geral, foto e chave de privacidade por campo); Amigos (inteiro); Notificações (avisos da home).
+- **Peças novas:** SeaweedFS.
+- **Fluxos:** `view-profile`, `add-friend`, `view-friends`, `friend-groups`, `ignore-user`, `undo-friendship`, `site-notice`.
+
+Ainda não há busca. Para achar gente, há as pessoas de exemplo, os amigos dos amigos e o convite por e-mail.
+
+### 4. Recados
+
+**Entrega:** deixar, responder, formatar e apagar recados. O contador muda na hora, sem recarregar.
+
+- **Serviços:** Recados (menos depoimentos); Tempo real (inteiro).
+- **Peças novas:** Cassandra.
+- **Fluxos:** `send-scrap`, `reply-scrap`, `delete-scraps`, `kafka-down`, `sse-reconnect`, `consumer-catch-up`.
+
+**Primeiro marco: já é um Orkut.** Duas pessoas criam conta, ficam amigas e trocam recados. Todas as peças difíceis, menos a busca, já estão provadas.
+
+---
+
+## Bloco 2 · A vida social
+
+### 5. Perfil completo e depoimentos
+
+**Entrega:** as cinco abas do perfil, status, fãs, carma, visitantes, depoimentos, paquera e feeds.
+
+- **Serviços:** Perfil (o resto); Recados (depoimentos).
+- **Fluxos:** `edit-profile`, `set-status`, `rate-friend`, `daily-visitors`, `write-testimonial`.
+
+**Pesquisar antes:** as abas do "editar perfil" quase não têm captura.
+
+### 6. Fotos e vídeos
+
+**Entrega:** álbuns com privacidade, envio de várias fotos, marcações, comentários e vídeos favoritos do YouTube.
+
+- **Serviços:** Mídia.
+- **Fluxos:** `upload-photos`, `share-album`, `tag-friend`, `comment-photo`, `add-youtube-video`.
+
+### 7. Atualizações dos amigos
+
+**Entrega:** a home mostra o que os amigos fizeram, os aniversários e os avisos. As opções de e-mail passam a valer.
+
+- **Serviços:** Notificações (o resto).
+- **Fluxos:** `friend-update-fanout`, `open-home-updates`, `email-limit`.
+
+Vem depois de perfil e fotos porque precisa ter o que mostrar.
+
+**Pesquisar antes:** não há captura da home de 2008.
+
+### 8. Comunidades
+
+**Entrega:** criar e participar de comunidades, com fórum, enquetes, eventos da comunidade, moderadores e transferência de dono.
+
+- **Serviços:** Comunidades.
+- **Fluxos:** `create-community`, `join-community`, `reply-topic`, `vote-poll`, `transfer-ownership`.
+
+**Pesquisar antes:** a página da comunidade e o fórum quase não têm captura.
+
+**Segundo marco: o coração do Orkut está de pé.**
+
+---
+
+## Bloco 3 · Encontrar e conversar
+
+### 9. Busca
+
+**Entrega:** pesquisar pessoas, comunidades e tópicos, com filtros, "perto de você" e "você quis dizer".
+
+- **Serviços:** Busca.
+- **Peças novas:** OpenSearch.
+- **Fluxos:** `search-people`, `search-all-tabs`, `index-profile-change`, `rebuild-index`, `search-down`.
+
+### 10. Mensagens
+
+**Entrega:** mensagem privada para uma pessoa, um grupo de amigos ou uma comunidade, com entrada, enviadas e lixeira.
+
+- **Serviços:** Mensagens.
+- **Fluxos:** `send-message`, `send-to-group`, `community-message`, `trash-message`.
+
+### 11. Bate-papo
+
+**Entrega:** ver quem está on-line e conversar ao vivo, inclusive receber o que chegou enquanto estava fora.
+
+- **Serviços:** Chat.
+- **Fluxos:** `go-online`, `send-chat-message`, `catch-up-chat`, `chat-list-job`.
+
+### 12. Eventos
+
+**Entrega:** criar um evento com mapa, convidar amigos, responder e enviar fotos.
+
+- **Serviços:** Eventos.
+- **Fluxos:** `create-event`, `invite-and-answer`, `self-invite`, `private-event`, `cancel-event`, `geocoding-off`.
+
+**Terceiro marco: tudo que uma pessoa comum fazia já funciona, menos os apps.**
+
+---
+
+## Bloco 4 · Fechar o Orkut
+
+### 13. Moderação e privacidade
+
+**Entrega:** denunciar conteúdo, tratar as denúncias num painel da equipe, usar a página de configurações completa e excluir a conta em todos os serviços.
+
+- **Serviços:** Moderação; Contas (suspensão e exclusão).
+- **Site novo:** painel da equipe, em `apps/admin`.
+- **Fluxos:** `report-and-remove`, `report-spam`, `report-chat`, `impersonation-report`, `unsafe-photo`, `suspend-account`, `delete-account`.
+
+**Pesquisar antes:** não há captura da página de configurações.
+
+### 14. Apps
+
+**Entrega:** o diretório de apps, a instalação, a aprovação no painel e os 4 exemplos: Pipoca, Mimos, Quem Me Conhece? e Xis ou Bola.
+
+- **Serviços:** Apps; Busca (índice de apps); Moderação (denunciar e aprovar).
+- **Fluxos:** `install-app`, `open-app`, `approve-app`, `app-activity`, `xis-ou-bola-move`.
+
+### 15. Celular e acabamento
+
+**Entrega:** a versão celular (m.orkut), uma revisão do site inteiro e o projeto publicado no GitHub.
+
+- Pesquisar o m.orkut de 2008 e fazer as páginas no mesmo site.
+- Comparar todas as telas com as referências, de novo e em conjunto.
+- Testar o caminho completo com muita gente de exemplo.
+- README final, com imagens e como rodar.
+
+**Último marco: Orkult pronto.** Só depois dele se fala numa versão moderna.
+
+---
+
+## Fora do plano
+
+- **Captcha:** adiado por decisão, sem etapa.
+- **Versão moderna, nuvem e produção:** não fazem parte deste projeto.

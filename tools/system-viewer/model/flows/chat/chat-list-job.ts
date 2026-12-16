@@ -1,0 +1,82 @@
+import { defineFlow } from '../../nodes.ts';
+
+export default defineFlow({
+  id: 'chat-list-job',
+  title: 'Montar a lista do chat de cada dia',
+  domain: 'chat',
+  teaser: 'Quem decide quais 50 amigos aparecem na lista do bate-papo?',
+  summary:
+    'A Ana tem 312 amigos, mas a lista do bate-papo mostra só 50. Uma vez por dia, um job do Chat dá uma nota a cada amigo, com o nível da amizade, os amigos em comum e os recados trocados em 30 dias. As 50 maiores notas formam a lista, e o que a Ana mudou à mão é respeitado.',
+  steps: [
+    {
+      id: 'start',
+      from: 'chat',
+      to: 'postgres',
+      kind: 'compute',
+      chapter: 'O job acorda',
+      label: 'job diário da lista',
+      detail: 'O job diário do Chat passa pessoa por pessoa. A lista da Ana é uma delas.',
+      after: [],
+      work: 600,
+    },
+    {
+      id: 'friends',
+      from: 'chat',
+      to: 'friends',
+      kind: 'request',
+      chapter: 'Juntar os ingredientes',
+      label: 'gRPC amigos e nível',
+      detail: 'O Chat pergunta ao Amigos quem são os amigos da Ana, o nível de cada amizade e quantos amigos em comum ela tem com cada um.',
+      payload: { user: 'uid:31402' },
+    },
+    {
+      id: 'answer',
+      from: 'friends',
+      to: 'chat',
+      kind: 'response',
+      label: '312 amigos',
+      detail: 'Voltam os 312 amigos, cada um com o nível e os amigos em comum.',
+      payload: { friends: 312, sample: { uid: 20871, common: 48 } },
+    },
+    {
+      id: 'scraps',
+      from: 'chat',
+      to: 'postgres',
+      kind: 'read',
+      label: 'recados em 30 dias',
+      detail:
+        'O Chat lê quantos recados a Ana trocou com cada amigo nos últimos 30 dias. Esse número ele mesmo vai somando, ouvindo o evento "recado enviado" na fila de eventos.',
+      effect: { type: 'row', table: 'chat.scrap_counts', row: { a: 20871, b: 31402, last_30_days: 14 } },
+    },
+    {
+      id: 'exceptions',
+      from: 'chat',
+      to: 'postgres',
+      kind: 'read',
+      label: 'mudanças à mão',
+      detail: 'O Chat lê também as exceções da Ana: quem ela adicionou ou tirou da lista à mão. A nota nunca passa por cima delas.',
+      effect: { type: 'row', table: 'chat.list_exceptions', row: { user_id: 31402, added: '44190', removed: '90115' } },
+    },
+    {
+      id: 'score',
+      from: 'postgres',
+      to: 'chat',
+      kind: 'response',
+      chapter: 'Dar a nota',
+      label: 'nota de cada amigo',
+      detail:
+        'Cada amigo ganha uma nota que soma os três ingredientes. A Bia, com 48 amigos em comum e 14 recados no mês, fica perto do topo. Quem só foi adicionado e nunca conversou fica no fim.',
+      effect: { type: 'checks', checks: ['nível da amizade', 'amigos em comum', 'recados em 30 dias', 'exceções à mão por cima'] },
+    },
+    {
+      id: 'save',
+      from: 'chat',
+      to: 'postgres',
+      kind: 'write',
+      chapter: 'Guardar a lista',
+      label: 'top 50 da Ana',
+      detail: 'Os 50 com as maiores notas, mais quem a Ana adicionou à mão e menos quem ela tirou, viram a lista do chat dela. É essa lista que decide quem vê a bolinha da Ana e quem é avisado quando ela fica on-line.',
+      effect: { type: 'row', table: 'chat.lists', row: { user_id: 31402, members: 50, top: '20871, 44190, 51233, …', built_at: '2026-12-14T04:12Z' } },
+    },
+  ],
+});

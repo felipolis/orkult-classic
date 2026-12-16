@@ -1,0 +1,19 @@
+.form {
+  display: inline;
+}
+
+/* A link to the eye: it is a button because it changes a saved choice. */
+.link {
+  padding: 0;
+  color: var(--link);
+  font: inherit;
+  text-decoration: var(--link-line);
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+.link:hover {
+  color: var(--link-hover);
+  text-decoration: underline;
+}

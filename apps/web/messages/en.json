@@ -1,0 +1,42 @@
+{
+  "Site": {
+    "description": "A tribute to the Orkut of 2008.",
+    "tribute": "A tribute to the Orkut of 2008"
+  },
+  "Links": {
+    "home": "Home",
+    "join": "Join orkult",
+    "about": "About orkult",
+    "safety": "Safety Center",
+    "privacy": "Privacy",
+    "terms": "Terms"
+  },
+  "Login": {
+    "connect": "<b>Connect</b> with friends and family using scraps and instant messaging",
+    "discover": "<b>Discover</b> new people through friends of friends and communities",
+    "share": "<b>Share</b> your videos, pictures, and passions all in one place",
+    "signInWith": "Sign in to orkult with your",
+    "account": "<logo>orkult</logo> <b>Account</b>",
+    "email": "Email:",
+    "password": "Password:",
+    "remember": "Remember me on this computer.",
+    "publicComputers": "Do not use on public computers.",
+    "whyNot": "Why not to use it on public computers",
+    "submit": "Sign in",
+    "forgot": "I cannot access my account",
+    "notMember": "Not a member yet?",
+    "joinNow": "JOIN NOW"
+  },
+  "About": {
+    "title": "About",
+    "tribute": "<orkult>orkult</orkult> is a tribute to the Orkut of late 2008: scraps, testimonials, communities and the old question of who visited your profile.",
+    "inside": "On the outside, everything tries to be as it was. On the inside, the code is new and made for study: each part of the site talks to its own service.",
+    "independent": "This project has no connection with Google or the original Orkut, and no account, photo or scrap from that time is here.",
+    "enjoy": "Enjoy (="
+  },
+  "NotFound": {
+    "title": "Page not found",
+    "explanation": "The address may be wrong, or this part of orkult has not been built yet.",
+    "back": "Back to the start"
+  }
+}

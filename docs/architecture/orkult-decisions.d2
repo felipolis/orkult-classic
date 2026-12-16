@@ -1,0 +1,111 @@
+# Decisões do Orkult: o que já está definido (verde) e o que falta (cinza).
+# Fica num arquivo próprio, separado da visão geral, porque o D2 limita o
+# trabalho de estilo por arquivo: cada card com classe gasta um pedaço.
+# Cada domínio do produto ganha o seu arquivo em domains/ quando for desenhado.
+# O visualizador liga os arquivos por links "diagram:".
+
+vars: {
+  d2-config: {
+    layout-engine: elk
+    theme-overrides: {B1: "#64748B"}
+    pad: 48
+  }
+}
+
+...@../_style
+
+grid-columns: 1
+grid-gap: 40
+
+back: "← voltar para a visão geral" {class: drill; link: "diagram:architecture/orkult"}
+
+title: |md
+  # Decisões
+  O que já está definido (verde) e o que ainda falta (cinza).
+|
+
+product: "Projeto" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  study: "✔ Homenagem e estudo\nnunca vai para produção; código no GitHub" {class: [decided; flow]}
+  faithful: "✔ Clone fiel de dez/2008\nlayout castro, sem nada moderno" {class: [decided; flow]}
+  assets: "✔ Visual idêntico, arquivos nossos\nlogo, ícones e molduras recriados" {class: [decided; flow]}
+}
+
+base: "Base técnica" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  ts: "✔ Moderno por baixo · TypeScript\nfiel por fora, atual por dentro" {class: [decided; flow]}
+  arch: "✔ Microsserviços\n14 serviços; sobe tudo com um comando" {class: [decided; flow]}
+  repo: "✔ Monorepo · pnpm + Turborepo\num repositório, um comando para tudo" {class: [decided; flow]}
+}
+
+clients: "Clientes" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  web: "✔ Site · Next.js\nvisual de 2008, tecnologia atual" {class: [decided; flow]}
+  mobile: "✔ Versão celular (m.orkut) · no fim\npáginas no mesmo site, pesquisa antes" {class: [decided; flow]}
+  languages: "✔ Português e inglês\na pessoa troca no rodapé; endereços em inglês" {class: [decided; flow]}
+}
+
+data: "Dados · cada serviço confirma o seu" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  postgres: "✔ Padrão · PostgreSQL\num banco por serviço, dados com regras" {class: [decided; flow]}
+  cassandra: "✔ Volume gigante · Cassandra\nrecados, mensagens, visitas, atualizações" {class: [decided; flow]}
+}
+
+runtime: "Tempo real e ambiente" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  live: "✔ Tempo real · SSE\nserviço dedicado em TypeScript (domínio 8)" {class: [decided; flow]}
+  env: "✔ Rodar local · um comando\npeças no Docker, serviços via turbo dev" {class: [decided; flow]}
+}
+
+pending: "Peças gerais · decididas quando um domínio precisa" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  api: "✔ API · o Next.js é a porta (BFF)\ngRPC por trás, sem API pública" {class: [decided; flow]}
+  calls: "✔ Chamadas entre serviços · gRPC\ncontratos Protobuf (domínio 2)" {class: [decided; flow]}
+  events: "✔ Eventos · Kafka\nguarda e deixa reler (domínio 1)" {class: [decided; flow]}
+  gateway: "✔ Gateway · Envoy\nTLS, rotas, limite por IP, SSE" {class: [decided; flow]}
+  cache: "✔ Cache · Redis\nrespostas quentes (domínio 3)" {class: [decided; flow]}
+  search: "✔ Busca · OpenSearch\níndice alimentado pelo Kafka (domínio 9)" {class: [decided; flow]}
+  files: "✔ Arquivos · API S3\nem casa SeaweedFS; banco guarda a chave" {class: [decided; flow]}
+  framework: "✔ Serviços · NestJS\nTypeScript em todos (domínio 2)" {class: [decided; flow]}
+}
+
+safety: "Nenhum evento se perde · como no Aether" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  outbox: "✔ Grava no Postgres · outbox\no aviso entra na mesma transação;\no Debezium leva ao Kafka" {class: [decided; flow]}
+  kafkafirst: "✔ Grava na Cassandra · Kafka primeiro\nrecados e mensagens: fila, banco e só\nentão responde; o dono relê e completa" {class: [decided; flow]}
+  kafkadown: "✔ Kafka fora do ar\n503 em 1 s; o site reenvia a mesma\nchave, guardada 25 h: nada duplica" {class: [decided; flow]}
+}
+
+domains: "Domínios do produto · nesta ordem" {
+  class: layer
+  grid-rows: 5
+  grid-columns: 3
+  grid-gap: 48
+  accounts: "✔ 1 · Contas e login\n↗ 12 decisões; captcha adiado" {class: [decided; flow]; link: "diagram:architecture/domains/01-contas"}
+  profile: "✔ 2 · Perfil\n↗ 15 decisões" {class: [decided; flow]; link: "diagram:architecture/domains/02-perfil"}
+  friends: "✔ 3 · Amigos e listas\n↗ 12 decisões" {class: [decided; flow]; link: "diagram:architecture/domains/03-amigos"}
+  scraps: "✔ 4 · Recados e depoimentos\n↗ 15 decisões" {class: [decided; flow]; link: "diagram:architecture/domains/04-recados"}
+  messages: "✔ 5 · Mensagens\n↗ 9 decisões" {class: [decided; flow]; link: "diagram:architecture/domains/05-mensagens"}
+  communities: "✔ 6 · Comunidades\n↗ 15 decisões" {class: [decided; flow]; link: "diagram:architecture/domains/06-comunidades"}
+  media: "✔ 7 · Fotos e vídeos\n↗ 15 decisões" {class: [decided; flow]; link: "diagram:architecture/domains/07-fotos-videos"}
+  updates: "✔ 8 · Atualizações e notificações\n↗ 15 decisões" {class: [decided; flow]; link: "diagram:architecture/domains/08-atualizacoes"}
+  search: "✔ 9 · Busca\n↗ 15 decisões" {class: [decided; flow]; link: "diagram:architecture/domains/09-busca"}
+  chat: "✔ 10 · Chat\n↗ 15 decisões" {class: [decided; flow]; link: "diagram:architecture/domains/10-chat"}
+  events: "✔ 11 · Eventos\n↗ 15 decisões" {class: [decided; flow]; link: "diagram:architecture/domains/11-eventos"}
+  moderation: "✔ 12 · Moderação e privacidade\n↗ 15 decisões" {class: [decided; flow]; link: "diagram:architecture/domains/12-moderacao"}
+  apps: "✔ 13 · Apps e jogos\n↗ 15 decisões" {class: [decided; flow]; link: "diagram:architecture/domains/13-apps"}
+}

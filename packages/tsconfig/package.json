@@ -1,0 +1,5 @@
+{
+  "name": "@orkult/tsconfig",
+  "private": true,
+  "type": "module"
+}

@@ -1,0 +1,72 @@
+# Domínio 10 · Chat: as decisões detalhadas.
+# Cada domínio tem o seu arquivo porque o D2 limita o trabalho de estilo por
+# arquivo. O card do domínio em orkult-decisions.d2 abre este arquivo pelo link "diagram:".
+# Base: docs/research/orkut.md §12, detalhes/02-social.md §8 e
+# detalhes/06-referencias-visuais.md (presença).
+
+vars: {
+  d2-config: {
+    layout-engine: elk
+    theme-overrides: {B1: "#64748B"}
+    pad: 48
+  }
+}
+
+...@../../_style
+
+grid-columns: 1
+grid-gap: 40
+
+back: "← voltar para as decisões" {class: drill; link: "diagram:architecture/orkult-decisions"}
+
+title: |md
+  # 10 · Chat
+  O chat integrado de nov/2008: janelas no canto inferior direito que seguem abertas.
+
+  Presença disponível, ausente, ocupado e off-line, com as bolinhas ao lado do nome.
+|
+
+service: "serviço e transporte" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  store: "✔ Serviço Chat\nCassandra, mensagens numeradas,\num bloco a cada 10 mil" {class: [decided; flow]}
+  transport: "✔ Como a mensagem viaja\nenvia por HTTP com id único;\nrecebe pelo SSE que já existe" {class: [decided; flow]}
+  presence: "✔ Presença\nRedis com chave que expira;\nausente após 10 min" {class: [decided; flow]}
+}
+
+list: "lista e status" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  friends: "✔ Lista do chat\njob diário dá nota; 50 maiores;\nexceções manuais no Postgres" {class: [decided; flow]}
+  visibility: "✔ Quem vê meu status\nsó a lista do chat; opção\npara todos os amigos" {class: [decided; flow]}
+  offline: "✔ Mensagem para quem saiu\nna volta, o site pede tudo\ndepois do número lido" {class: [decided; flow]}
+}
+
+windows: "janelas e histórico" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  persist: "✔ Janelas que seguem abertas\nlayout raiz do Next.js;\nsessionStorage no F5" {class: [decided; flow]}
+  history: "✔ Histórico da conversa\núltimas 50, cursor para trás;\nexpira em 1 ano" {class: [decided; flow]}
+  tabs: "✔ Várias abas abertas\nmensagem em todas; \"lida até\"\nguardada no Chat" {class: [decided; flow]}
+}
+
+integrations: "integrações" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  gtalk: "✔ Google Talk e Gmail\nficam fora; o serviço\nnão existe mais" {class: [decided; flow]}
+  reply: "✔ Responder com bate-papo\nsó com o autor on-line;\npresença em lote" {class: [decided; flow]}
+  chat_link: "✔ Chat no perfil\namigo on-line para mim;\nmesmo pedido em lote" {class: [decided; flow]}
+}
+
+safety: "segurança" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  who: "✔ Quem pode falar comigo\nsó amigos; ignorados não;\nAmigos (gRPC) com cache curto" {class: [decided; flow]}
+  abuse: "✔ Limite e denúncia\n20 por minuto, 2.000 letras;\núltimas 20 vão à moderação" {class: [decided; flow]}
+  typing: "✔ \"Digitando…\" fica fora\nsem fonte para 2008" {class: [decided; flow]}
+}

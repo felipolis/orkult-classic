@@ -1,0 +1,71 @@
+# Domínio 4 · Recados e depoimentos: as decisões detalhadas.
+# Cada domínio tem o seu arquivo porque o D2 limita o trabalho de estilo por
+# arquivo. O card do domínio em orkult-decisions.d2 abre este arquivo pelo link "diagram:".
+# Base: docs/research/orkut.md §6–7 e docs/research/detalhes/02-social.md §2–3.
+
+vars: {
+  d2-config: {
+    layout-engine: elk
+    theme-overrides: {B1: "#64748B"}
+    pad: 48
+  }
+}
+
+...@../../_style
+
+grid-columns: 1
+grid-gap: 40
+
+back: "← voltar para as decisões" {class: drill; link: "diagram:architecture/orkult-decisions"}
+
+title: |md
+  # 4 · Recados e depoimentos
+  A página de recados de out/2008 e os depoimentos com aprovação.
+
+  O recado era a coisa mais usada do Orkut: é aqui que mora o maior volume do projeto.
+|
+
+service: "serviço" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  store: "✔ Um serviço · dois bancos\nrecados na Cassandra, depoimentos no Postgres" {class: [decided; flow]}
+  page: "✔ Ver 10 · quatro setas sem pular\núltima página lê do mais antigo" {class: [decided; flow]}
+  size: "✔ Limite de 1.024 caracteres\nAjuda pt-BR de 11/10/2007" {class: [decided; flow]}
+}
+
+content: "conteúdo" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  format: "✔ Texto cru, HTML feito no servidor\ncores e smileys de lista fechada" {class: [decided; flow]}
+  rich: "✔ Elaborado só entre amigos\ntags permitidas, YouTube por id, CSP" {class: [decided; flow]}
+  preview: "✔ Visualizar · mesmo renderizador\nprévia igual ao publicado" {class: [decided; flow]}
+}
+
+thread: "responder e apagar" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  reply: "✔ Responder na página do outro\nherda o id do recado original" {class: [decided; flow]}
+  conversation: "✔ Conversa na Cassandra\npelo recado original, por data" {class: [decided; flow]}
+  delete: "✔ Apagar · dono ou autor, até 10\ndefinitivo; job confere o contador" {class: [decided; flow]}
+}
+
+guard: "privacidade e abuso" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  who: "✔ Quem escreve e quem vê\nno serviço de Recados; padrão todos" {class: [decided; flow]}
+  flood: "✔ 5º recado seguido · espera 5 min\ncontador no Redis; minutos inferidos" {class: [decided; flow]}
+  spam: "✔ Denunciar spam\npasta spam; Kafka avisa a moderação" {class: [decided; flow]}
+}
+
+testimonials: "depoimentos" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  write: "✔ Depoimento com estado no Postgres\num pendente por par; aceito vai ao Kafka" {class: [decided; flow]}
+  manage: "✔ Ninguém edita; os dois removem\nficam se a amizade acabar (inferido)" {class: [decided; flow]}
+  notify: "✔ Avisos pelo domínio 8\ne-mail e site via SSE; SMS fora" {class: [decided; flow]}
+}

@@ -1,0 +1,71 @@
+# Domínio 2 · Perfil: as decisões detalhadas.
+# Cada domínio tem o seu arquivo porque o D2 limita o trabalho de estilo por
+# arquivo. O card do domínio em orkult-decisions.d2 abre este arquivo pelo link "diagram:".
+# Base: docs/research/orkut.md §3–4 e docs/research/detalhes/01-conta-perfil.md §3–5.
+
+vars: {
+  d2-config: {
+    layout-engine: elk
+    theme-overrides: {B1: "#64748B"}
+    pad: 48
+  }
+}
+
+...@../../_style
+
+grid-columns: 1
+grid-gap: 40
+
+back: "← voltar para as decisões" {class: drill; link: "diagram:architecture/orkult-decisions"}
+
+title: |md
+  # 2 · Perfil
+  O perfil de dez/2008: campos em cinco abas, foto, status, fãs, karma e visitantes recentes.
+
+  A conta (domínio 1) guarda só e-mail e senha; tudo o que aparece no perfil mora aqui.
+|
+
+service: "serviço" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  framework: "✔ Framework · NestJS\nvale para todos os serviços" {class: [decided; flow]}
+  storage: "✔ Uma coluna por campo\numa tabela por aba; chave ao lado" {class: [decided; flow]}
+  create: "✔ Criar perfil · uma página\nbásicos + termos; o resto no editar" {class: [decided; flow]}
+}
+
+fields: "campos" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  tabs: "✔ Cinco abas, só campos com fonte\nrótulos pt-BR pesquisados antes do código" {class: [decided; flow]}
+  key: "✔ Chave por campo · pergunta a relação\nao serviço de amigos via gRPC, com cache" {class: [decided; flow]}
+  preview: "✔ Quem vê meu perfil assim?\nmesmo filtro, só no próprio perfil" {class: [decided; flow]}
+}
+
+photo: "foto e status" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  picture: "✔ Foto · até 500 KB, API S3\nservidor recorta; borda em CSS" {class: [decided; flow]}
+  status: "✔ Status · desde mai/2008\nKafka avisa as atualizações dos amigos" {class: [decided; flow]}
+  blocks: "✔ Feeds · até 5, job busca os posts\nvídeos fav. → domínio 7; presentes: pesquisa" {class: [decided; flow]}
+}
+
+ratings: "fãs e karma" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  fan: "✔ Fã no serviço de Perfil\nsai junto com a amizade (Kafka)" {class: [decided; flow]}
+  karma: "✔ Karma 0 a 3 por categoria\nanônimo; totais na mesma transação" {class: [decided; flow]}
+  counters: "✔ Contadores no Perfil, via Kafka\nrecados, fotos, vídeos, fotos comigo" {class: [decided; flow]}
+}
+
+visits: "visitantes e paquera" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  visitors: "✔ Visitas na Cassandra\nquem esconde, não é registrado" {class: [decided; flow]}
+  views: "✔ Job diário · 10 últimos + total\nvisitas antigas somem em 30 dias" {class: [decided; flow]}
+  crush: "✔ Paquera · listas privadas\ncrush mútuo revelado; cantada via Kafka" {class: [decided; flow]}
+}

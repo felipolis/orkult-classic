@@ -1,0 +1,11 @@
+.name {
+  color: #c41e99;
+  font-weight: 700;
+}
+
+.smallLogo {
+  display: inline-block;
+  width: 50px;
+  height: 16px;
+  background: url("./logo-flat.png") 0 0 / 100% 100% no-repeat;
+}

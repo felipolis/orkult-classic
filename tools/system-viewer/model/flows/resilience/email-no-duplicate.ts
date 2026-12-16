@@ -1,0 +1,123 @@
+import { defineFlow } from '../../nodes.ts';
+
+const EVENT_ID = 'friends:1:902114';
+
+export default defineFlow({
+  id: 'email-no-duplicate',
+  title: 'E-mail entregue duas vezes? Não',
+  domain: 'resilience',
+  teaser: 'Se o serviço cai no meio do envio, você recebe o mesmo e-mail duas vezes?',
+  summary:
+    'O Caio pede a Duda em amizade e as Notificações mandam o e-mail, depois de uma tentativa que falha e é repetida. Logo depois do envio, a instância cai antes de confirmar o evento na fila, e o Kafka entrega o mesmo evento de novo. A tabela de saída já tem aquele código de evento como enviado, então o segundo e-mail nunca sai.',
+  steps: [
+    {
+      from: 'kafka',
+      to: 'notifications',
+      kind: 'consume',
+      chapter: 'Mandar o e-mail',
+      label: 'pedido de amizade',
+      detail: 'As Notificações leem o evento "pedido de amizade": o Caio quer ser amigo da Duda.',
+      after: [],
+      payload: { type: 'FriendRequested', from: 44190, to: 51233, eventId: EVENT_ID },
+    },
+    {
+      from: 'notifications',
+      to: 'postgres',
+      kind: 'read',
+      label: 'opções de e-mail da Duda',
+      detail: 'A Duda deixou ligado o e-mail de pedido de amizade.',
+      effect: { type: 'row', table: 'notifications.email_settings', row: { user_id: 51233, friend_request: true } },
+    },
+    {
+      from: 'notifications',
+      to: 'postgres',
+      kind: 'write',
+      label: 'saída · pendente',
+      detail:
+        'Antes de enviar, o e-mail entra na tabela de saída. A chave da linha é o código do evento (tópico, partição e offset), e o banco não aceita duas linhas com a mesma chave.',
+      effect: { type: 'row', table: 'notifications.email_outbox', row: { event_id: EVENT_ID, to: 'duda@…', kind: 'friend_request', status: 'pending', attempts: 0 } },
+    },
+    {
+      from: 'notifications',
+      to: 'mailpit',
+      kind: 'compute',
+      label: 'SMTP · 1ª tentativa',
+      detail: 'O worker tenta entregar o e-mail por SMTP.',
+      payload: { subject: 'Caio quer ser seu amigo no orkut' },
+    },
+    {
+      from: 'mailpit',
+      to: 'notifications',
+      kind: 'response',
+      label: '421 · tente depois',
+      detail: 'O servidor de e-mail está ocupado e pede para tentar depois. O worker não desiste: espera um pouco e tenta de novo, esperando mais a cada falha.',
+      effect: { type: 'checks', checks: ['falha temporária', 'tentativa 1 de várias', 'cada nova espera é maior'] },
+    },
+    {
+      from: 'notifications',
+      to: 'mailpit',
+      kind: 'compute',
+      label: 'SMTP · 2ª tentativa',
+      detail: 'Depois da espera, a segunda tentativa.',
+    },
+    {
+      from: 'mailpit',
+      to: 'notifications',
+      kind: 'response',
+      label: '250 · entregue',
+      detail: 'Desta vez o e-mail é aceito e cai na caixa da Duda (no Mailpit, a caixa de mentira).',
+    },
+    {
+      from: 'notifications',
+      to: 'postgres',
+      kind: 'write',
+      label: 'saída · enviado',
+      detail: 'A linha da saída passa a "enviado".',
+      effect: { type: 'row', table: 'notifications.email_outbox', row: { event_id: EVENT_ID, status: 'sent', attempts: 2, sent_at: '2026-12-13T20:31:07Z' } },
+    },
+    {
+      from: 'notifications',
+      to: 'kafka',
+      kind: 'write',
+      chapter: 'Caiu antes de confirmar',
+      label: 'confirmação perdida',
+      detail:
+        'Bem aqui, a instância cai (um deploy, falta de memória) antes de confirmar ao Kafka que leu o evento. Para a fila, aquele evento ainda não foi tratado.',
+      payload: { group: 'notifications', commit: 'não chegou' },
+    },
+    {
+      from: 'kafka',
+      to: 'notifications',
+      kind: 'consume',
+      chapter: 'A fila entrega de novo',
+      label: 'pedido de amizade (de novo)',
+      detail: 'Outra instância assume a partição e recomeça do último ponto confirmado. O mesmo evento chega pela segunda vez. Isso é normal no Kafka: entrega "pelo menos uma vez".',
+      payload: { type: 'FriendRequested', from: 44190, to: 51233, eventId: EVENT_ID },
+    },
+    {
+      from: 'notifications',
+      to: 'postgres',
+      kind: 'write',
+      label: 'saída · já existe',
+      detail: 'As Notificações tentam pôr o e-mail na saída de novo, com o mesmo código de evento. O banco recusa: a linha já existe, e está como "enviado".',
+      effect: { type: 'row', table: 'notifications.email_outbox', row: { event_id: EVENT_ID, status: 'sent', attempts: 2 } },
+    },
+    {
+      from: 'postgres',
+      to: 'notifications',
+      kind: 'response',
+      label: 'nada a fazer',
+      detail: 'Nenhum segundo e-mail sai. A Duda recebeu exatamente um.',
+      effect: { type: 'checks', checks: ['evento friends:1:902114 já tratado', 'e-mail já enviado', 'nenhum envio novo'] },
+    },
+    {
+      from: 'notifications',
+      to: 'kafka',
+      kind: 'write',
+      label: 'confirma o evento',
+      detail: 'Agora sim a confirmação chega ao Kafka, e a fila segue para o próximo evento.',
+      effect: { type: 'append', topic: '__consumer_offsets', partition: 4, offset: 9_310_311, key: 'notifications · friends-1' },
+      payload: { group: 'notifications', topic: 'friends', partition: 1, offset: 902_115 },
+    },
+  ],
+});

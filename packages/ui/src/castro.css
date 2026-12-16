@@ -1,0 +1,50 @@
+/* What every Orkult page starts from. Sizes and colours were measured on the pages of 2008. */
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+:root {
+  --link: #02679c;
+  --link-hover: #00344f;
+  --link-line: none;
+
+  /* Falls only to the right and below, and takes 3px beside the box. */
+  --castro-shadow:
+    1px 1px 0 rgb(85 96 115 / 17%), 2px 2px 0 rgb(85 96 115 / 11%), 3px 3px 0 rgb(85 96 115 / 4%);
+}
+
+html {
+  overflow-y: scroll;
+}
+
+body,
+h1,
+h2,
+p,
+ul {
+  margin: 0;
+  padding: 0;
+}
+
+body,
+input {
+  color: #000;
+  font-family: Verdana, Arial, sans-serif;
+  font-size: 12px;
+}
+
+ul {
+  list-style: none;
+}
+
+a {
+  color: var(--link);
+  text-decoration: var(--link-line);
+}
+
+a:hover {
+  color: var(--link-hover);
+  text-decoration: underline;
+}

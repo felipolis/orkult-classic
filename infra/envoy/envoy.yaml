@@ -1,0 +1,64 @@
+# The only way into Orkult: everything the browser asks for passes here first.
+static_resources:
+  listeners:
+    - name: site
+      address:
+        socket_address: { address: 0.0.0.0, port_value: 4700 }
+      filter_chains:
+        - filters:
+            - name: envoy.filters.network.http_connection_manager
+              typed_config:
+                "@type": type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager
+                stat_prefix: site
+                # Nobody is in front of Envoy: it writes the address it sees in x-envoy-external-address.
+                # x-forwarded-for may still start with whatever the visitor sent.
+                use_remote_address: true
+                server_header_transformation: PASS_THROUGH
+                normalize_path: true
+                merge_slashes: true
+                path_with_escaped_slashes_action: UNESCAPE_AND_REDIRECT
+                request_headers_timeout: 10s
+                common_http_protocol_options:
+                  headers_with_underscores_action: REJECT_REQUEST
+                # Next.js reloads the page in development over a WebSocket.
+                upgrade_configs:
+                  - upgrade_type: websocket
+                access_log:
+                  - name: envoy.access_loggers.stdout
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.access_loggers.stream.v3.StdoutAccessLog
+                route_config:
+                  request_headers_to_remove: [x-forwarded-host]
+                  response_headers_to_add:
+                    # No other site may show Orkult inside a frame or receive its forms.
+                    - header:
+                        key: Content-Security-Policy
+                        value: "frame-ancestors 'none'; form-action 'self'; base-uri 'self'; object-src 'none'"
+                      append_action: OVERWRITE_IF_EXISTS_OR_ADD
+                    - header: { key: X-Content-Type-Options, value: nosniff }
+                      append_action: OVERWRITE_IF_EXISTS_OR_ADD
+                    - header: { key: Referrer-Policy, value: strict-origin-when-cross-origin }
+                      append_action: OVERWRITE_IF_EXISTS_OR_ADD
+                  virtual_hosts:
+                    - name: site
+                      domains: ["*"]
+                      routes:
+                        - match: { prefix: / }
+                          route: { cluster: web, timeout: 15s }
+                http_filters:
+                  - name: envoy.filters.http.router
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
+
+  clusters:
+    - name: web
+      type: STRICT_DNS
+      dns_lookup_family: V4_ONLY
+      connect_timeout: 2s
+      load_assignment:
+        cluster_name: web
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address: { address: host.docker.internal, port_value: 4701 }

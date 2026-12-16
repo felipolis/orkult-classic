@@ -1,0 +1,45 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+
+@theme {
+  --font-sans: 'Inter Variable', ui-sans-serif, system-ui, sans-serif;
+  --color-canvas: #f3f4f7;
+  --color-dot: #c6ccd6;
+  --color-accent: #2f6fed;
+  --color-accent-soft: #e8f0fe;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  @apply bg-white font-sans text-slate-800 antialiased;
+}
+
+/* Rendered D2 boards: links are navigable, and the cursor says so. */
+.diagram-host a {
+  cursor: pointer;
+}
+
+.diagram-host a:hover .shape > * {
+  filter: brightness(0.96);
+}
+
+/* Search hit: a ring drawn over the node, in canvas coordinates. */
+@keyframes hit-pulse {
+  0%,
+  100% {
+    box-shadow: 0 0 0 4px rgb(47 111 237 / 0.35);
+  }
+  50% {
+    box-shadow: 0 0 0 10px rgb(47 111 237 / 0.12);
+  }
+}
+
+.search-hit {
+  border: 2px solid var(--color-accent);
+  animation: hit-pulse 1.4s ease-in-out infinite;
+}

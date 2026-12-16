@@ -1,0 +1,21 @@
+{
+  "name": "@orkult/ui",
+  "private": true,
+  "description": "The pieces of castro, the Orkut layout of 2007 to 2009, redrawn in CSS",
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./castro.css": "./src/castro.css"
+  },
+  "scripts": {
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "react": "catalog:"
+  },
+  "devDependencies": {
+    "@orkult/tsconfig": "workspace:*",
+    "@types/react": "catalog:",
+    "typescript": "catalog:"
+  }
+}

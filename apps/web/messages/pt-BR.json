@@ -1,0 +1,42 @@
+{
+  "Site": {
+    "description": "Uma homenagem ao Orkut de 2008.",
+    "tribute": "Homenagem ao Orkut de 2008"
+  },
+  "Links": {
+    "home": "Início",
+    "join": "Entre no orkult",
+    "about": "Sobre o orkult",
+    "safety": "Centro de segurança",
+    "privacy": "Privacidade",
+    "terms": "Termos de uso"
+  },
+  "Login": {
+    "connect": "<b>Conecte-se</b> aos seus amigos e familiares usando recados e mensagens instantâneas",
+    "discover": "<b>Conheça</b> novas pessoas através de amigos de seus amigos e comunidades",
+    "share": "<b>Compartilhe</b> seus vídeos, fotos e paixões em um só lugar",
+    "signInWith": "Acesse o orkult com a sua",
+    "account": "<b>Conta</b> <logo>orkult</logo>",
+    "email": "E-mail:",
+    "password": "Senha:",
+    "remember": "Salvar as minhas informações neste computador.",
+    "publicComputers": "Não use em computadores públicos.",
+    "whyNot": "Por que não usar em computadores públicos",
+    "submit": "Login",
+    "forgot": "Não consigo acessar minha conta",
+    "notMember": "Ainda não é membro?",
+    "joinNow": "ENTRE JÁ"
+  },
+  "About": {
+    "title": "Sobre",
+    "tribute": "O <orkult>orkult</orkult> é uma homenagem ao Orkut do fim de 2008: recados, depoimentos, comunidades e a velha pergunta de quem visitou o seu perfil.",
+    "inside": "Por fora, tudo tenta ser como era. Por dentro, o código é novo e existe para estudo: cada parte do site conversa com o seu próprio serviço.",
+    "independent": "Este projeto não tem ligação com o Google nem com o Orkut original, e nenhuma conta, foto ou recado daquela época está aqui.",
+    "enjoy": "Divirta-se (="
+  },
+  "NotFound": {
+    "title": "Página não encontrada",
+    "explanation": "O endereço pode estar errado, ou esta parte do orkult ainda não foi construída.",
+    "back": "Voltar para o início"
+  }
+}

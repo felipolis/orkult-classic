@@ -1,0 +1,224 @@
+# Arquitetura do Orkult, montada conforme as decisões são tomadas.
+# Convenção visual: ../_style.d2
+#
+# Regras para não poluir conforme cresce:
+#   • a visão geral mostra só o fluxo (clientes → entrada → serviços → dados),
+#     com no máximo duas linhas de texto por caixa;
+#   • cada faixa cabe numa linha só da grade: passou de 3 caixas, abra outra faixa;
+#   • todo detalhe vai para uma camada própria (layers), aberta por uma caixa azul com ↗.
+
+vars: {
+  d2-config: {
+    layout-engine: elk
+    # Setas e pontas num cinza só; a cor fica com as caixas.
+    theme-overrides: {B1: "#64748B"}
+    pad: 48
+  }
+}
+
+...@../_style
+
+grid-columns: 1
+grid-gap: 56
+
+title: |md
+  # Orkult · arquitetura
+  Clone fiel do Orkut de dezembro de 2008, feito como homenagem e estudo, desenhado decisão por decisão.
+
+  Cor = linguagem · **cinza** = ainda não decidido · caixas **azuis com ↗** abrem o detalhe.
+|
+
+nav: "" {
+  class: bare
+  grid-columns: 3
+  grid-gap: 48
+  decisions: "↗ Decisões\n23 tomadas, nenhuma em aberto" {class: [drill; flow]; link: "diagram:architecture/orkult-decisions"}
+  services: "↗ Microsserviços\n14 definidos, um banco cada" {class: [drill; flow]; link: layers.services}
+  local: "↗ Ambiente local\nroda sem nuvem, um comando" {class: [drill; flow]; link: layers.local}
+}
+
+research: "Mapeamento do Orkut 2007–2008 · docs/research/orkut.md" {class: [doc; wide]}
+
+legend: "Como ler" {
+  class: layer
+  grid-columns: 7
+  grid-gap: 16
+  svc: "⚙ serviço" {class: [svc; ts; small]}
+  planned: "planejado\n(linguagem decidida)" {class: [planned; ts; small]}
+  pkg: "pacote do\nmonorepo" {class: [pkg; small]}
+  store: "armazena-\nmento" {class: [store; small]}
+  open: "a decidir" {class: [unknown; small]}
+  thirdparty: "externo\n(terceiros)" {class: [external; small]}
+  more: "↗ abre o detalhe" {class: [drill; small]}
+}
+
+# ── 1 · clientes ────────────────────────────────────────────
+clients: "1 · Clientes" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  web: "⚙ site · Next.js\nvisual de dez/2008" {class: [svc; ts; flow]}
+  mobile: "Versão celular (m.orkut)\nno mesmo site · fica para o fim" {class: [planned; ts; flow]}
+  admin: "Painel de moderação\nNext.js, só papel \"equipe\"" {class: [planned; ts; flow]}
+}
+
+# ── 2 · entrada ─────────────────────────────────────────────
+edge: "2 · Entrada" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  gateway: "Gateway · Envoy\nTLS, rotas, limite por IP" {class: [external; flow]}
+  api: "⚙ API · servidor do Next.js\nBFF; gRPC para os serviços" {class: [planned; ts; flow]}
+  live: "⚙ Tempo real · SSE\nTypeScript; avisos pelo Redis" {class: [planned; ts; flow]}
+}
+
+# ── 3 · serviços ────────────────────────────────────────────
+services: "3 · Microsserviços" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  domains: "⚙ Microsserviços · NestJS\n14 serviços, um por domínio" {class: [planned; ts; flow]}
+  apps: "⚙ Plataforma de apps\nOpenSocial 0.8, apps nossos isolados" {class: [planned; ts; flow]}
+  queue: "Fila · Kafka + Debezium\nevento entre serviços, deixa reler" {class: [external; flow]}
+}
+
+# ── 4 · dados ───────────────────────────────────────────────
+data: "4 · Dados" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  postgres: "PostgreSQL · padrão\num banco por serviço" {class: [store; flow]; height: 110}
+  cassandra: "Cassandra\nrecados, mensagens,\nvisitas, atualizações, chat" {class: [store; flow]; height: 110}
+  redis: "Redis · cache e pub/sub\nrespostas quentes, avisos" {class: [store; flow]; height: 110}
+}
+
+# ── 5 · arquivos e busca ────────────────────────────────────
+files: "5 · Arquivos e busca" {
+  class: layer
+  grid-columns: 2
+  grid-gap: 48
+  media: "Arquivos · API S3\nfotos; o banco guarda a chave" {class: [store; half]; height: 110}
+  search: "Busca · OpenSearch\nusuários, comunidades, tópicos" {class: [store; half]; height: 110}
+}
+
+clients -> edge.gateway
+edge.gateway -> edge.api
+edge.gateway -> edge.live
+edge.api -> services.domains
+edge.api -> services.apps
+services.domains -> data.postgres
+services.domains -> data.cassandra
+services.domains -> data.redis
+services.domains -> files.media
+services.domains -> files.search
+services.domains -> services.queue: "publica eventos"
+
+# ── camadas de detalhe ──────────────────────────────────────
+layers: {
+  # ── detalhe: microsserviços ───────────────────────────────
+  # Os serviços em quatro grupos; a visão geral continua só com o resumo.
+  # O visualizador animado (tools/system-viewer) lê esta camada.
+  services: {
+    grid-columns: 1
+    grid-gap: 40
+
+    back: "← voltar para a visão geral" {class: drill; link: _}
+
+    title: |md
+      # Microsserviços
+      Cada serviço tem o **seu banco** e conversa pelo Kafka ou por gRPC.
+
+      Agrupados pelo que cuidam: pessoas, conversas, o que se faz junto e os avisos.
+    |
+
+    people: "Pessoas e busca" {
+      class: layer
+      grid-columns: 2
+      grid-gap: 48
+      accounts: "⚙ Contas · TypeScript\n\nbanco: Postgres (e-mail, senha, sessões)\npublica: Kafka (conta excluída, removida,\nverificar e-mail, trocar senha)\nescuta: Kafka (\"apagado em X\")\njob: confere a exclusão em 48 h\natende: site, Moderação (gRPC)" {class: [planned; ts]; width: 360; height: 160}
+      profile: "⚙ Perfil · TypeScript\n\nbanco: Postgres, Cassandra (visitas), S3\njobs: visitantes do dia, feeds, contadores\npublica: Kafka (status, cantada)\nescuta: Kafka (amizade, contadores)\nchama: Amigos e Mídia (gRPC)" {class: [planned; ts]; width: 360; height: 160}
+      friends: "⚙ Amigos · TypeScript\n\nbanco: Postgres (amizades) + Redis\njob: pedidos vencidos\npublica: Kafka (pedido, amizade, convite)\natende: todos (gRPC, relação e ignorados)" {class: [planned; ts]; width: 360; height: 160}
+      search: "⚙ Busca · TypeScript\n\nbanco: OpenSearch (pessoas, comunidades,\ntópicos, apps)\nescuta: Kafka (mudanças e moderação)\njob: reconstrói o índice\nchama: Amigos e Perfil (gRPC, ordem)\nreconstrução: lê os serviços donos (gRPC)" {class: [planned; ts]; width: 360; height: 160}
+    }
+
+    talk: "Conversas" {
+      class: layer
+      grid-rows: 2
+      grid-columns: 2
+      grid-gap: 48
+      scraps: "⚙ Recados · TypeScript\n\nbanco: Cassandra (recados), Postgres (depoimentos)\nmais: S3 (fotos), Redis (espera)\njob: confere o contador de recados\npublica: Kafka (recado, depoimento, spam)\nescuta: Kafka (os próprios, para completar)\nchama: Amigos (gRPC, relação e ignorados)" {class: [planned; ts]; width: 360; height: 160}
+      messages: "⚙ Mensagens · TypeScript\n\nbanco: Cassandra (uma cópia por destinatário)\njobs: não lidas, lixeira\npublica: Kafka primeiro (mensagem)\nescuta: Kafka (os próprios, entrega em massa)\nchama: Amigos e Comunidades (gRPC)" {class: [planned; ts]; width: 360; height: 160}
+      chat: "⚙ Chat · TypeScript\n\nbanco: Cassandra (mensagens numeradas)\nmais: Postgres (lista do chat), Redis (presença)\njob: nota diária da lista\nescuta: Kafka (recados enviados)\npublica: Redis pub/sub, Kafka (denúncia)\nchama: Amigos (gRPC, relação e nível)\natende: site (presença em lote)" {class: [planned; ts]; width: 360; height: 160}
+    }
+
+    together: "Comunidades, fotos, eventos e apps" {
+      class: layer
+      grid-columns: 2
+      grid-gap: 48
+      communities: "⚙ Comunidades · TypeScript\n\nbanco: Postgres (membros, tópicos)\nmais: Cassandra (posts), S3 (fotos), Redis\njob: totais do fórum\npublica: Kafka (membro entrou/saiu, spam)\nescuta: Kafka (conta excluída)\natende: Perfil, Amigos, Mensagens (gRPC)" {class: [planned; ts]; width: 360; height: 160}
+      media: "⚙ Mídia · TypeScript\n\nbanco: Postgres (álbuns, fotos, marcações, vídeos)\nmais: Cassandra (comentários), S3 (fotos)\nworker: fotos (com verificação); jobs: S3\npublica: Kafka (fotos novas, vídeo, marcação)\nescuta: Kafka (foto insegura)\nchama: Amigos e Eventos (gRPC, quem vê)\natende: Perfil (gRPC, recentes)" {class: [planned; ts]; width: 360; height: 160}
+      events: "⚙ Eventos · TypeScript\n\nbanco: Postgres (eventos, convidados)\nworker: endereço para mapa (Nominatim)\npublica: Kafka (convite, resposta, mudança)\nescuta: Kafka (conta excluída)\nchama: Amigos (gRPC, amigos e ignorados)\nchama: Mídia (álbum e imagem)\natende: Mídia (quem vê o álbum)" {class: [planned; ts]; width: 360; height: 160}
+      apps: "⚙ Apps · TypeScript\n\nbanco: Postgres (catálogo, instalações)\nmais: Cassandra (dados de cada app)\nserve: apps em iframe, outro domínio\natende: apps (ponte JS, REST, token 1 h)\npublica: Kafka (atividade de app)\njob: populares de hora em hora\nchama: Amigos e Perfil (gRPC)" {class: [planned; ts]; width: 360; height: 160}
+    }
+
+    care: "Avisos e cuidado" {
+      class: layer
+      grid-rows: 2
+      grid-columns: 2
+      grid-gap: 48
+      notifications: "⚙ Notificações · TypeScript\n\nbanco: Cassandra (uma caixa por pessoa)\nmais: Postgres (avisos, opções, saída), Redis\nworker: e-mails por SMTP\nescuta: Kafka (domínios 1 a 7, 11 a 13)\npublica: Redis pub/sub (avisos)\nchama: Amigos e Perfil (gRPC)" {class: [planned; ts]; width: 360; height: 160}
+      realtime: "⚙ Tempo real · TypeScript\n\nSSE, uma conexão por aba\nescuta: Redis (canal por pessoa)\nguarda: últimos 200 avisos, 10 min\nreconexão: Last-Event-ID" {class: [planned; ts]; width: 360; height: 160}
+      moderation: "⚙ Moderação · TypeScript\n\nbanco: Postgres (casos, ações)\nmais: Redis (limites), S3 (acessos, 6 meses)\nescuta: Kafka (denúncias de todos)\npublica: Kafka (removido, inseguro)\nchama: Contas (gRPC, suspender, remover)\nchama: Apps (gRPC, aprovar app)\natende: painel de moderação" {class: [planned; ts]; width: 360; height: 160}
+    }
+  }
+
+  local: {
+    grid-columns: 1
+    grid-gap: 48
+
+    back: "← voltar para a visão geral" {class: drill; link: _}
+
+    title: |md
+      # Ambiente local
+      Quem clonar roda tudo sem nuvem: as **peças prontas** no Docker, os **nossos serviços** direto na máquina.
+
+      Cada peça nova entra aqui quando for decidida.
+    |
+
+    start: "Como subir · um comando na raiz" {
+      class: layer
+      grid-columns: 2
+      grid-gap: 48
+      compose: "1 · Docker Compose\nsobe as peças prontas abaixo" {class: [external; half]}
+      turbo: "2 · turbo dev\nnossos serviços, recarregam sozinhos" {class: [pkg; half]}
+    }
+
+    stores: "Bancos e busca" {
+      class: layer
+      grid-columns: 2
+      grid-gap: 48
+      postgres: "PostgreSQL\ncontainer Postgres, um banco por serviço" {class: [external; flow]}
+      cassandra: "Cassandra\ncontainer Cassandra" {class: [external; flow]}
+      redis: "Redis\ncontainer Redis" {class: [external; flow]}
+      opensearch: "OpenSearch\ncontainer de um nó só" {class: [external; flow]}
+    }
+
+    support: "Fila, arquivos e e-mails" {
+      class: layer
+      grid-columns: 2
+      grid-gap: 48
+      kafka: "Kafka\ncontainer Kafka (KRaft)" {class: [external; flow]}
+      debezium: "Debezium\ncontainer Kafka Connect" {class: [external; flow]}
+      s3: "API S3\nSeaweedFS faz o papel do S3" {class: [external; flow]}
+      mailpit: "Mailpit\ncaptura os e-mails do sistema" {class: [external; flow]}
+    }
+
+    site: "Abrir o site" {
+      class: layer
+      grid-columns: 2
+      grid-gap: 48
+      gateway: "Envoy\ncontainer, a única porta aberta" {class: [external; half]}
+      web: "Navegador\nlocalhost, visual de dez/2008" {class: [app; ts; half]}
+    }
+  }
+}

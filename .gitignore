@@ -1,0 +1,15 @@
+node_modules/
+dist/
+.next/
+.turbo/
+next-env.d.ts
+*.tsbuildinfo
+.env.local
+playwright-report/
+test-results/
+
+# Generated from the .proto files on every build.
+packages/contracts/src/generated/
+
+# Capturas e imagens originais do Orkut (Google): só para estudo local, nunca no repositório público.
+docs/research/referencias/

@@ -1,0 +1,4 @@
+{
+  "extends": "@orkult/tsconfig/react.json",
+  "include": ["src"]
+}

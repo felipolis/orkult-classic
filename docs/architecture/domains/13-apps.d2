@@ -1,0 +1,73 @@
+# Domínio 13 · Apps e jogos: as decisões detalhadas.
+# Cada domínio tem o seu arquivo porque o D2 limita o trabalho de estilo por
+# arquivo. O card do domínio em orkult-decisions.d2 abre este arquivo pelo link "diagram:".
+# Base: docs/research/detalhes/04-apps-visual-timeline.md §2.
+# Os apps de terceiros de 2008 não existem mais; o clone roda a plataforma
+# e apps de exemplo nossos.
+
+vars: {
+  d2-config: {
+    layout-engine: elk
+    theme-overrides: {B1: "#64748B"}
+    pad: 48
+  }
+}
+
+...@../../_style
+
+grid-columns: 1
+grid-gap: 40
+
+back: "← voltar para as decisões" {class: drill; link: "diagram:architecture/orkult-decisions"}
+
+title: |md
+  # 13 · Apps e jogos
+  A plataforma OpenSocial de 2008: diretório, "adicionar apps" e apps no perfil.
+
+  No Brasil desde jul/2008; até 25 apps por pessoa.
+|
+
+platform: "plataforma" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  store: "✔ Serviço Apps\nPostgres (catálogo, instalações);\nCassandra (dados do app)" {class: [decided; flow]}
+  container: "✔ Contêiner dos apps\niframe isolado em outro domínio;\nponte postMessage nossa" {class: [decided; flow]}
+  spec: "✔ Versão do OpenSocial\nsubconjunto da 0.8 (2008);\nmanifesto XML de gadget" {class: [decided; flow]}
+}
+
+install: "instalar e permissões" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  add: "✔ Adicionar app\nfluxo de 2008, até 25;\nremover apaga os dados" {class: [decided; flow]}
+  perms: "✔ Permissões\napp vê só o que quem usa vê;\nde não usuários, nome e foto" {class: [decided; flow]}
+  profile: "✔ Apps no perfil\nopcional por app; arrastar;\nordem no Postgres" {class: [decided; flow]}
+}
+
+api: "API para os apps" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  rest: "✔ API do OpenSocial\nJS pela ponte e REST para o\nservidor do app; mesmo subconjunto" {class: [decided; flow]}
+  auth: "✔ Autenticação dos apps\ntoken assinado de 1 hora;\napp nunca vê o login" {class: [decided; flow]}
+  activities: "✔ Atividades\nnas atualizações dos amigos;\naté 5 por pessoa por dia" {class: [decided; flow]}
+}
+
+directory: "diretório e desenvolvedores" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  list: "✔ Diretório\npopulares (por hora), novos,\n3 de amigos" {class: [decided; flow]}
+  review: "✔ Aprovação manual\nequipe aprova no painel;\nsó aprovados no diretório" {class: [decided; flow]}
+  sandbox: "✔ Modo desenvolvedor\nno lugar do sandbox; app não\naprovado só para quem fez" {class: [decided; flow]}
+}
+
+extras: "extras" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  samples: "✔ Apps de exemplo\nPipoca, Mimos, Quem Me Conhece?\ne Xis ou Bola" {class: [decided; flow]}
+  report: "✔ Denunciar app\nvai à Moderação; equipe\ntira do ar para todos" {class: [decided; flow]}
+  search: "✔ Busca de apps\níndice próprio no OpenSearch\ndo serviço Busca" {class: [decided; flow]}
+}

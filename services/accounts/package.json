@@ -1,0 +1,26 @@
+{
+  "name": "@orkult/accounts",
+  "private": true,
+  "description": "Contas: who someone is on Orkult. E-mail, password and sessions",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit && tsc -p tests",
+    "watch": "tsc --watch --preserveWatchOutput",
+    "dev": "node --env-file=.env.development --watch dist/main.js",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@nestjs/common": "^12.7.0",
+    "@orkult/service-kit": "workspace:*"
+  },
+  "devDependencies": {
+    "@grpc/grpc-js": "^1.14.7",
+    "@orkult/contracts": "workspace:*",
+    "@orkult/tsconfig": "workspace:*",
+    "@testcontainers/postgresql": "^12.2.3",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

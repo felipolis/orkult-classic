@@ -1,0 +1,23 @@
+{
+  "name": "@orkult/contracts",
+  "private": true,
+  "description": "What the services say to each other: the gRPC contracts and the TypeScript generated from them",
+  "type": "module",
+  "exports": {
+    "./health": "./dist/generated/grpc/health/v1/health.js"
+  },
+  "scripts": {
+    "build": "buf generate && tsc"
+  },
+  "dependencies": {
+    "@bufbuild/protobuf": "^2.17.0",
+    "@grpc/grpc-js": "^1.14.7"
+  },
+  "devDependencies": {
+    "@bufbuild/buf": "^1.76.0",
+    "@orkult/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "ts-proto": "^2.25.0",
+    "typescript": "catalog:"
+  }
+}

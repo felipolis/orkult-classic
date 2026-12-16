@@ -1,0 +1,153 @@
+import { defineFlow } from '../../nodes.ts';
+
+const APP = 'quem-me-conhece';
+
+export default defineFlow({
+  id: 'install-app',
+  title: 'Adicionar um app',
+  domain: 'apps',
+  teaser: 'O que acontece quando você clica em "adicionar apps" e instala um jogo?',
+  summary:
+    'A Ana clica em "adicionar apps", acha o Quem Me Conhece? no diretório e vê o que ele vai poder ler. Ao confirmar, o serviço Apps confere numa transação só que ela não passou de 25 apps e grava a instalação com as permissões. O app aparece no bloco Apps do menu da esquerda e, se ela quiser, também no perfil.',
+  steps: [
+    {
+      from: 'web',
+      to: 'envoy',
+      kind: 'request',
+      chapter: 'Abrir o diretório',
+      label: 'GET /apps',
+      detail: 'No bloco Apps do menu da esquerda, a Ana clica em "adicionar apps".',
+      after: [],
+    },
+    {
+      from: 'envoy',
+      to: 'api',
+      kind: 'request',
+      label: 'rota /apps',
+      detail: 'O Gateway confere TLS e o limite por endereço de rede e entrega o pedido à API do site.',
+      effect: { type: 'checks', checks: ['conexão cifrada (TLS)', 'limite por IP ok', 'rota → API do site'] },
+    },
+    {
+      from: 'api',
+      to: 'accounts',
+      kind: 'request',
+      label: 'de quem é o cookie?',
+      detail: 'A API pergunta às Contas de quem é a sessão.',
+      payload: { sessionHash: 'sha256:7c1e…' },
+    },
+    {
+      from: 'accounts',
+      to: 'api',
+      kind: 'response',
+      label: 'é a Ana',
+      detail: 'É a Ana, conta ativa.',
+      payload: { user: 'uid:31402', status: 'active' },
+    },
+    {
+      from: 'api',
+      to: 'apps',
+      kind: 'request',
+      label: 'gRPC Directory',
+      detail: 'A API pede o diretório ao serviço Apps.',
+      payload: { viewer: 'uid:31402' },
+    },
+    {
+      from: 'apps',
+      to: 'postgres',
+      kind: 'read',
+      label: 'populares e novos',
+      detail:
+        'O catálogo só mostra apps aprovados pela equipe. Os mais populares vêm de uma contagem de instalações que um job refaz de hora em hora; os novos, pela data de aprovação.',
+      effect: { type: 'row', table: 'apps.catalog', row: { app_id: APP, name: 'Quem Me Conhece?', status: 'approved', installs: 18_204 } },
+    },
+    {
+      from: 'apps',
+      to: 'friends',
+      kind: 'request',
+      label: 'amigos da Ana',
+      detail: 'Para a faixa "adicionados pelos seus amigos", o Apps pergunta ao Amigos quem são os amigos da Ana e mostra 3 apps que eles instalaram.',
+    },
+    {
+      from: 'friends',
+      to: 'apps',
+      kind: 'response',
+      label: '212 amigos',
+      detail: 'O Amigos devolve a lista, e o Apps cruza com as instalações.',
+    },
+    {
+      from: 'apps',
+      to: 'api',
+      kind: 'response',
+      label: 'diretório',
+      detail: 'Volta o diretório: populares, novos e 3 dos amigos.',
+      payload: { popular: ['Quem Me Conhece?', 'Xis ou Bola', 'Mimos'], newest: ['Pipoca'], fromFriends: ['Xis ou Bola', 'Mimos', 'Pipoca'] },
+    },
+    {
+      from: 'api',
+      to: 'web',
+      kind: 'response',
+      label: '200 · diretório',
+      detail: 'A Ana clica no Quem Me Conhece? e vê a página do app, com a lista do que ele vai ler: o nome, a foto e a lista de amigos dela.',
+    },
+    {
+      from: 'web',
+      to: 'envoy',
+      kind: 'request',
+      chapter: 'Adicionar o app',
+      label: 'POST /apps/…/add',
+      detail: 'A Ana deixa marcado "adicionar ao meu perfil" e clica em "adicionar aplicativo".',
+      payload: { app: APP, addToProfile: true },
+    },
+    {
+      from: 'envoy',
+      to: 'api',
+      kind: 'request',
+      label: 'rota /apps',
+      detail: 'Mesma porta, mesmas conferências.',
+    },
+    {
+      from: 'api',
+      to: 'apps',
+      kind: 'request',
+      label: 'gRPC Install',
+      detail: 'Com a sessão da Ana já conferida, a API pede ao Apps a instalação.',
+      payload: { user: 'uid:31402', app: APP, addToProfile: true },
+    },
+    {
+      from: 'apps',
+      to: 'postgres',
+      kind: 'write',
+      label: 'instalação · 8 de 25',
+      detail:
+        'Numa transação só, o Apps conta os apps da Ana e grava a instalação. Contar e gravar juntos impede que dois cliques ao mesmo tempo passem do limite de 25. Cada app só entra uma vez por pessoa.',
+      effect: {
+        type: 'row',
+        table: 'apps.installs',
+        row: { user_id: 31402, app_id: APP, permissions: 'nome, foto, amigos', on_profile: true, profile_position: 3 },
+      },
+    },
+    {
+      from: 'postgres',
+      to: 'apps',
+      kind: 'response',
+      label: 'gravado',
+      detail: 'A transação confirma.',
+      effect: { type: 'checks', checks: ['app aprovado', 'Ana tinha 7 de 25 apps', 'ainda não instalado', 'instalado: 8 de 25'] },
+    },
+    {
+      from: 'apps',
+      to: 'api',
+      kind: 'response',
+      label: 'app instalado',
+      detail: 'O Apps responde com a lista nova de apps da Ana.',
+    },
+    {
+      from: 'api',
+      to: 'web',
+      kind: 'response',
+      label: '200 · app no menu',
+      detail:
+        'O Quem Me Conhece? aparece no bloco Apps do menu da esquerda e no perfil da Ana, onde ela pode arrastar para mudar de lugar. Remover o app depois apaga a instalação e os dados dela no app.',
+    },
+  ],
+});

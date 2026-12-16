@@ -1,0 +1,23 @@
+.frame {
+  margin: 0 3px 11px 0;
+  padding-bottom: 5px;
+  overflow-wrap: break-word;
+  background: #fff;
+  border-radius: 5px;
+  box-shadow: var(--castro-shadow);
+}
+
+.title {
+  padding: 5px 0 6px 10px;
+  font-family: Tahoma, Verdana, Arial, sans-serif;
+  font-size: 15px;
+  line-height: 21px;
+}
+
+.body {
+  padding: 10px 5px 0;
+}
+
+.bodyUnderTitle {
+  padding: 7px 10px 2px 7px;
+}

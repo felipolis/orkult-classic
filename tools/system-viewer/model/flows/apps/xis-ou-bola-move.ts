@@ -1,0 +1,136 @@
+import { defineFlow } from '../../nodes.ts';
+
+const APP = 'xis-ou-bola';
+
+export default defineFlow({
+  id: 'xis-ou-bola-move',
+  title: 'Jogar uma rodada de Xis ou Bola',
+  domain: 'apps',
+  teaser: 'Como o servidor de um jogo fala com o Orkult sem saber a sua senha?',
+  summary:
+    'O Caio marca um X no jogo da velha contra a Ana. O Xis ou Bola tem servidor próprio, tratado como se fosse de outra empresa: ele recebe a jogada e chama a API REST do Orkult com o token de 1 hora do Caio para guardar o tabuleiro. Quando a Ana abre o jogo, o servidor lê o tabuleiro com o token dela.',
+  steps: [
+    {
+      from: 'appframe',
+      to: 'appserver',
+      kind: 'request',
+      chapter: 'O Caio marca um X',
+      label: 'POST /matches/771/move',
+      detail: 'No iframe do jogo, o Caio clica na casa do meio. O app manda a jogada para o servidor do Xis ou Bola, junto com o token que recebeu do Orkult.',
+      after: [],
+      payload: { match: 771, cell: 4, mark: 'X', token: 'eyJ2aWV3ZXIiOjQ0MTkw…' },
+    },
+    {
+      from: 'appserver',
+      to: 'envoy',
+      kind: 'request',
+      label: 'PUT /rest/appdata/@me',
+      detail:
+        'O servidor do jogo confere a jogada e salva o tabuleiro nos dados do app no Orkult, pela API REST. O único documento que ele mostra é o token do Caio, nunca uma senha ou cookie.',
+      payload: { authorization: 'Bearer eyJ2aWV3ZXIiOjQ0MTkw…', data: { partida_771: 'O · · / · X · / · · ·', vez: 'uid:31402' } },
+    },
+    {
+      from: 'envoy',
+      to: 'apps',
+      kind: 'request',
+      label: 'endereço só de apps',
+      detail:
+        'A API REST fica num endereço só dos apps, que o Gateway entrega direto ao Apps. O Apps confere o token com a chave pública da plataforma: assinatura certa e dentro da hora, quem joga é o Caio.',
+      effect: { type: 'crypto', op: 'verificar token', note: 'viewer 44190 · app xis-ou-bola · vence em 41 min' },
+    },
+    {
+      from: 'apps',
+      to: 'postgres',
+      kind: 'read',
+      label: 'Caio instalou o jogo?',
+      detail: 'O Apps confere que o Caio instalou o Xis ou Bola e ainda não o removeu.',
+      effect: { type: 'row', table: 'apps.installs', row: { user_id: 44190, app_id: APP, permissions: 'nome, foto, amigos' } },
+    },
+    {
+      from: 'apps',
+      to: 'cassandra',
+      kind: 'write',
+      label: 'dados do app · Caio',
+      detail:
+        'O tabuleiro vai para a Cassandra, numa linha do app e do Caio. Cada app tem um limite de tamanho por pessoa: dá para guardar partidas, não fotos.',
+      effect: { type: 'row', table: 'apps.appdata', row: { app_id: APP, user_id: 44190, key: 'partida_771', value: 'O · · / · X · / · · ·', bytes: 64 } },
+    },
+    {
+      from: 'apps',
+      to: 'appserver',
+      kind: 'response',
+      label: '200 · salvo',
+      detail: 'O Apps confirma ao servidor do jogo.',
+    },
+    {
+      from: 'appserver',
+      to: 'appframe',
+      kind: 'response',
+      label: 'vez da Ana',
+      detail: 'O servidor responde ao iframe do Caio: X marcado, agora é a vez da Ana.',
+    },
+    {
+      from: 'appframe',
+      to: 'appserver',
+      kind: 'request',
+      chapter: 'A Ana abre o jogo',
+      label: 'GET /matches/771',
+      detail: 'Mais tarde, a Ana abre o Xis ou Bola. O iframe dela pede a partida ao servidor do jogo, com o token da Ana.',
+      payload: { match: 771, token: 'eyJ2aWV3ZXIiOjMxNDAy…' },
+    },
+    {
+      from: 'appserver',
+      to: 'envoy',
+      kind: 'request',
+      label: 'GET /rest/appdata/44190',
+      detail: 'O servidor pede ao Orkult o tabuleiro guardado nos dados do Caio, agora mostrando o token da Ana.',
+      payload: { authorization: 'Bearer eyJ2aWV3ZXIiOjMxNDAy…', keys: ['partida_771'] },
+    },
+    {
+      from: 'envoy',
+      to: 'apps',
+      kind: 'request',
+      label: 'confere o token',
+      detail: 'O Gateway entrega ao Apps, que confere o token: quem está vendo é a Ana, neste app.',
+      effect: { type: 'crypto', op: 'verificar token', note: 'viewer 31402 · app xis-ou-bola · vence em 55 min' },
+    },
+    {
+      from: 'apps',
+      to: 'friends',
+      kind: 'request',
+      label: 'Ana e Caio são amigos?',
+      detail: 'Um app só vê o que quem está usando veria. O Apps pergunta ao Amigos se a Ana pode ver os dados do Caio neste app.',
+      payload: { a: 'uid:31402', b: 'uid:44190' },
+    },
+    {
+      from: 'friends',
+      to: 'apps',
+      kind: 'response',
+      label: 'amigos',
+      detail: 'São amigos, e o Caio também tem o jogo instalado. A leitura pode seguir.',
+      effect: { type: 'checks', checks: ['token da Ana válido', 'Ana e Caio amigos', 'Caio tem o app'] },
+    },
+    {
+      from: 'apps',
+      to: 'cassandra',
+      kind: 'read',
+      label: 'tabuleiro do Caio',
+      detail: 'O Apps lê a linha do Caio na Cassandra.',
+      effect: { type: 'row', table: 'apps.appdata', row: { app_id: APP, user_id: 44190, key: 'partida_771', value: 'O · · / · X · / · · ·' } },
+    },
+    {
+      from: 'apps',
+      to: 'appserver',
+      kind: 'response',
+      label: 'tabuleiro',
+      detail: 'O tabuleiro volta ao servidor do jogo.',
+    },
+    {
+      from: 'appserver',
+      to: 'appframe',
+      kind: 'response',
+      label: 'sua vez, Ana',
+      detail: 'O iframe da Ana mostra o X do Caio no meio e avisa que é a vez dela.',
+    },
+  ],
+});
