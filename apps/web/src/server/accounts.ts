@@ -1,34 +1,39 @@
 import 'server-only';
-import { credentials, Metadata } from '@grpc/grpc-js';
+import { type AccountsServer, AccountsService } from '@orkult/contracts/accounts';
+import { connectTo } from '@orkult/contracts/calls';
 import {
-  HealthClient,
+  type HealthServer,
+  HealthService,
   HealthCheckResponse_ServingStatus as Status,
 } from '@orkult/contracts/health';
 import { readSettings } from './settings.ts';
 
-const DEADLINE_MS = 2_000;
+const DEADLINE_MS = 5_000;
 
-/** Without this limit, the site can take two minutes to notice that Contas is back. */
-const MAX_RECONNECT_WAIT_MS = 2_000;
+const connect = () => {
+  const { ACCOUNTS_ADDRESS } = readSettings();
+  return {
+    accounts: connectTo<AccountsServer>(AccountsService, ACCOUNTS_ADDRESS, DEADLINE_MS).calls,
+    health: connectTo<HealthServer>(HealthService, ACCOUNTS_ADDRESS, DEADLINE_MS).calls,
+  };
+};
 
-let health: HealthClient | undefined;
+let connection: ReturnType<typeof connect> | undefined;
+
+/** The Contas service. The connection opens on the first use and is shared by everyone. */
+export function accounts() {
+  connection ??= connect();
+  return connection.accounts;
+}
 
 /** Asks Contas whether it can work, which includes reaching its database. */
-export function isAccountsHealthy(): Promise<boolean> {
-  health ??= new HealthClient(readSettings().ACCOUNTS_ADDRESS, credentials.createInsecure(), {
-    'grpc.max_reconnect_backoff_ms': MAX_RECONNECT_WAIT_MS,
-  });
-  const client = health;
-
-  return new Promise((resolve) => {
-    client.check(
-      { service: '' },
-      new Metadata(),
-      { deadline: Date.now() + DEADLINE_MS },
-      (error, response) => {
-        if (error) console.error(`Contas did not answer: ${error.message}`);
-        resolve(response?.status === Status.SERVING);
-      },
-    );
-  });
+export async function isAccountsHealthy(): Promise<boolean> {
+  connection ??= connect();
+  try {
+    const { status } = await connection.health.check({ service: '' });
+    return status === Status.SERVING;
+  } catch (error) {
+    console.error(`Contas did not answer: ${error}`);
+    return false;
+  }
 }

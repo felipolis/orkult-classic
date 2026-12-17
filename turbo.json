@@ -31,6 +31,9 @@
       "dependsOn": ["^build"],
       "cache": false,
       "persistent": true
+    },
+    "migrate": {
+      "cache": false
     }
   }
 }

@@ -1,0 +1,25 @@
+{
+  "name": "@orkult/test-kit",
+  "private": true,
+  "description": "What the tests of every service need: a Postgres, a Kafka and other pieces of their own, in Docker",
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@testcontainers/postgresql": "^12.2.3",
+    "node-pg-migrate": "^9.0.1",
+    "pg": "^8.23.1",
+    "testcontainers": "^12.2.3"
+  },
+  "devDependencies": {
+    "@orkult/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/pg": "^8.23.1",
+    "typescript": "catalog:"
+  }
+}

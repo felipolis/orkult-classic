@@ -10,3 +10,14 @@
   gap: 15px;
   line-height: 15px;
 }
+
+.signedIn {
+  display: flex;
+}
+
+.signedIn b::after {
+  margin: 0 6px;
+  color: var(--divider);
+  font-weight: 400;
+  content: "|";
+}

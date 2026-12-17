@@ -1,16 +1,4 @@
-import type { handleUnaryCall, ServiceDefinition } from '@grpc/grpc-js';
-
-/**
- * What a Nest controller must offer to answer a gRPC contract: one method per
- * call, receiving the request and returning the response.
- */
-export type GrpcController<Server> = {
-  [Method in keyof Server as string extends Method
-    ? never
-    : Method]: Server[Method] extends handleUnaryCall<infer Request, infer Response>
-    ? (request: Request) => Promise<Response>
-    : never;
-};
+import type { ServiceDefinition } from '@grpc/grpc-js';
 
 /**
  * Hands the generated contracts to Nest, which looks services up by full name,

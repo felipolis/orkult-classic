@@ -9,7 +9,7 @@ As decisões estão em [`docs/architecture`](../architecture) e a pesquisa em [`
 | Bloco                         | Etapa                       | No fim dela, dá para…                                         | Situação |
 | ----------------------------- | --------------------------- | ------------------------------------------------------------- | -------- |
 | **1 · O primeiro Orkut**      | 1. Base                     | subir tudo com um comando e ver a tela de login de 2008       | pronta   |
-|                               | 2. Conta e login            | criar a conta, confirmar o e-mail, entrar e recuperar a senha | a fazer  |
+|                               | 2. Conta e login            | criar a conta, confirmar o e-mail, entrar e recuperar a senha | pronta   |
 |                               | 3. Perfil e amigos          | montar um perfil simples, visitar outros e fazer amigos       | a fazer  |
 |                               | 4. Recados                  | trocar recados e ver o contador mudar na hora                 | a fazer  |
 | **2 · A vida social**         | 5. Perfil completo          | virar fã, dar carma, escrever depoimento e ver quem visitou   | a fazer  |
@@ -90,6 +90,10 @@ orkult/
 - **Serviços:** Contas; Notificações (só o envio de e-mails).
 - **Peças novas:** Kafka, Debezium, Redis, Mailpit.
 - **Fluxos:** `create-account`, `log-in`, `recover-password`, `email-no-duplicate`.
+
+**Telas sem captura:** criar conta, confirmar, recuperar e trocar a senha eram páginas do Google. As nossas usam as peças de formulário do castro, medidas na janela de convidar pessoas. Só a moldura é da época; os textos são nossos.
+
+O Contas já sabe excluir uma conta e avisar os outros serviços. A tela e a conferência das 48 horas são da etapa 13.
 
 É aqui que o aviso sem perda (outbox + Debezium) nasce e é testado. O idioma escolhido passa a ficar guardado na conta, e os e-mails saem nele.
 

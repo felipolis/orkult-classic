@@ -107,7 +107,7 @@ export default defineFlow({
       kind: 'write',
       label: 'saída do e-mail',
       detail: 'O e-mail do recado entra na tabela de saída, com o código do evento, como em qualquer dia.',
-      effect: { type: 'row', table: 'notifications.email_outbox', row: { event_id: 'scraps:3:4120903', to: 'bia@…', kind: 'scrap', status: 'pending' } },
+      effect: { type: 'row', table: 'notifications.emails', row: { event_id: '002b5b23-…', to: 'bia@…', kind: 'scrap', status: 'waiting' } },
     },
     {
       from: 'notifications',

@@ -1,9 +1,4 @@
-export const languages = ['pt-BR', 'en'] as const;
-export type Language = (typeof languages)[number];
-
-export const LANGUAGE_COOKIE = 'language';
-
-const DEFAULT_LANGUAGE: Language = 'pt-BR';
+import { type Language, languages } from '@orkult/contracts/account-rules';
 
 /** The language someone chose or, before any choice, the first one their browser asks for that we speak. */
 export function pickLanguage(chosen: string | undefined, acceptLanguage: string | null): Language {
@@ -11,7 +6,7 @@ export function pickLanguage(chosen: string | undefined, acceptLanguage: string 
   return (
     languages.find((language) => language === chosen) ??
     asked.map((base) => languages.find((language) => baseOf(language) === base)).find(Boolean) ??
-    DEFAULT_LANGUAGE
+    languages[0]
   );
 }
 

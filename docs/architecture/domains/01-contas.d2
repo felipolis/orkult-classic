@@ -49,14 +49,14 @@ session: "sessão" {
   grid-gap: 48
   cookie: "✔ Sessão em cookie seguro\no banco guarda só o hash" {class: [decided; flow]}
   remember: "✔ Salvar as minhas informações\ndesmarcado, acaba ao fechar o navegador" {class: [decided; flow]}
-  throttle: "✔ Limite de tentativas de login\nsó aparece para quem erra demais" {class: [decided; flow]}
+  throttle: "✔ Limite de tentativas de login\n10 em 15 min por conta e endereço" {class: [decided; flow]}
 }
 
 email: "e-mail e cadastro" {
   class: layer
   grid-columns: 3
   grid-gap: 48
-  verify: "✔ Verificação por link no e-mail\nem casa, chega no Mailpit" {class: [decided; flow]}
+  verify: "✔ Confirmação por link no e-mail\na conta nasce com o link e a senha" {class: [decided; flow]}
   recover: "✔ Recuperar senha por link\nNão consigo acessar minha conta" {class: [decided; flow]}
   age: "✔ 18 anos só nos termos\nquem se cadastra aceita, sem checar" {class: [decided; flow]}
 }

@@ -1,0 +1,8 @@
+/** The languages Orkult speaks. The first one is used when nothing else is known. */
+export const languages = ['pt-BR', 'en'] as const;
+export type Language = (typeof languages)[number];
+
+export const MAX_EMAIL_LENGTH = 254;
+
+export const MIN_PASSWORD_LENGTH = 8;
+export const MAX_PASSWORD_LENGTH = 128;

@@ -6,7 +6,7 @@ export default defineFlow({
   domain: 'accounts',
   teaser: 'O que acontece quando você digita e-mail e senha e clica em entrar?',
   summary:
-    'A Ana erra a senha uma vez, acerta na segunda e marca "Salvar as minhas informações". O Contas confere a senha guardada com Argon2id, conta os erros no Redis e abre uma sessão: o navegador recebe um cookie e o banco guarda só o hash dele. Daí em diante, cada página pergunta ao Contas de quem é o cookie.',
+    'A Ana erra a senha uma vez, acerta na segunda e marca "Salvar as minhas informações". O Contas conta as tentativas no Redis, confere a senha guardada com Argon2id e abre uma sessão: o navegador recebe um cookie e o banco guarda só o hash dele. Daí em diante, cada página pergunta ao Contas de quem é o cookie.',
   steps: [
     {
       id: 'try1',
@@ -14,7 +14,7 @@ export default defineFlow({
       to: 'envoy',
       kind: 'request',
       chapter: 'Uma senha errada',
-      label: 'POST /login',
+      label: 'POST /',
       detail:
         'Na caixa azul da página de entrada, a Ana digita e-mail e senha e clica em entrar. Na pressa, troca uma letra da senha.',
       after: [],
@@ -25,7 +25,7 @@ export default defineFlow({
       from: 'envoy',
       to: 'api',
       kind: 'request',
-      label: 'rota /login',
+      label: 'rota /',
       detail:
         'O Gateway (Envoy) confere o cadeado da conexão (TLS) e o limite de pedidos por endereço de rede. Só então entrega o pedido ao servidor do site.',
       effect: { type: 'checks', checks: ['conexão cifrada (TLS)', 'limite por IP ok', 'rota → API do site'] },
@@ -35,10 +35,20 @@ export default defineFlow({
       from: 'api',
       to: 'accounts',
       kind: 'request',
-      label: 'gRPC Login',
+      label: 'gRPC LogIn',
       detail:
         'A API (o BFF) repassa e-mail e senha ao serviço de Contas por gRPC. Só o Contas conhece senhas; o perfil da Ana nem sabe que elas existem.',
       payload: { email: 'ana.souza@…', remember: true },
+    },
+    {
+      id: 'count1',
+      from: 'accounts',
+      to: 'redis',
+      kind: 'write',
+      label: '+1 tentativa',
+      detail:
+        'Antes de olhar a senha, o Contas soma uma tentativa no Redis. São no máximo 10 em 15 minutos por conta e endereço de rede, e 100 por conta. Somar antes importa: se contasse só depois, cinquenta tentativas ao mesmo tempo passariam todas.',
+      effect: { type: 'cache', key: 'passwords-from-one-place: ana + endereço', op: 'incr', value: '1 de 10' },
     },
     {
       id: 'user1',
@@ -50,37 +60,18 @@ export default defineFlow({
       effect: {
         type: 'row',
         table: 'accounts.users',
-        row: { id: 31402, email: 'ana.souza@…', password_hash: '$argon2id$v=19$m=19456…', status: 'active' },
+        row: { id: 31402, email: 'ana.souza@…', password_hash: '$argon2id$v=19$m=19456…' },
       },
     },
     {
-      id: 'count1',
-      from: 'accounts',
-      to: 'redis',
-      kind: 'read',
-      label: 'quantos erros?',
-      detail:
-        'Antes de testar a senha, o Contas olha no Redis quantas vezes erraram a senha desta conta há pouco. Zero: pode tentar.',
-      effect: { type: 'cache', key: 'login:fail:31402', op: 'get', value: '0' },
-    },
-    {
       id: 'hash1',
-      from: 'redis',
+      from: 'postgres',
       to: 'accounts',
       kind: 'read',
       label: 'Argon2id: não bate',
       detail:
-        'O Contas passa a senha digitada pelo Argon2id, com o mesmo sal guardado, e compara o resultado. Não bate. O Argon2id é lento de propósito, para quem roubar o banco não conseguir testar milhões de senhas.',
+        'O Contas passa a senha digitada pelo Argon2id, com o mesmo sal guardado, e compara. Não bate. Esse cálculo é lento de propósito, contra quem testa milhões de senhas. Um e-mail sem conta também passa por ele, para a demora não entregar isso.',
       effect: { type: 'crypto', op: 'Argon2id · verificar', note: 'resultado diferente do hash guardado' },
-    },
-    {
-      id: 'fail',
-      from: 'accounts',
-      to: 'redis',
-      kind: 'write',
-      label: '+1 erro',
-      detail: 'O erro fica contado no Redis. O contador some sozinho depois de um tempo, então um erro esquecido não pesa para sempre.',
-      effect: { type: 'cache', key: 'login:fail:31402', op: 'incr', value: '1 erro' },
     },
     {
       id: 'deny',
@@ -89,8 +80,7 @@ export default defineFlow({
       kind: 'response',
       label: 'senha incorreta',
       detail: 'O Contas responde que e-mail e senha não conferem, sem dizer qual dos dois estava errado.',
-      after: ['fail'],
-      payload: { ok: false, reason: 'bad_credentials' },
+      payload: { denial: 'WRONG_EMAIL_OR_PASSWORD' },
     },
     {
       id: 'again',
@@ -106,7 +96,7 @@ export default defineFlow({
       to: 'envoy',
       kind: 'request',
       chapter: 'Agora a senha certa',
-      label: 'POST /login',
+      label: 'POST /',
       detail: 'A Ana digita a senha com calma e deixa marcada a caixa "Salvar as minhas informações", porque o computador é só dela.',
       payload: { email: 'ana.souza@…', password: '••••••••', remember: true },
     },
@@ -115,7 +105,7 @@ export default defineFlow({
       from: 'envoy',
       to: 'api',
       kind: 'request',
-      label: 'rota /login',
+      label: 'rota /',
       detail: 'Mesmo caminho: cadeado, limite por IP e rota até a API.',
     },
     {
@@ -123,7 +113,7 @@ export default defineFlow({
       from: 'api',
       to: 'accounts',
       kind: 'request',
-      label: 'gRPC Login',
+      label: 'gRPC LogIn',
       detail: 'A API chama o Contas de novo com os dados novos.',
       payload: { email: 'ana.souza@…', remember: true },
     },
@@ -131,11 +121,11 @@ export default defineFlow({
       id: 'count2',
       from: 'accounts',
       to: 'redis',
-      kind: 'read',
-      label: '1 erro: abaixo do limite',
+      kind: 'write',
+      label: '+1: abaixo do limite',
       detail:
-        'O limite de tentativas só aparece para quem erra demais, como um robô testando senhas. Com um erro só, a Ana nem fica sabendo que ele existe.',
-      effect: { type: 'cache', key: 'login:fail:31402', op: 'get', value: '1 erro' },
+        'O limite de tentativas só aparece para quem erra demais, como um robô testando senhas. Com duas, a Ana nem fica sabendo que ele existe.',
+      effect: { type: 'cache', key: 'passwords-from-one-place: ana + endereço', op: 'incr', value: '2 de 10' },
     },
     {
       id: 'hash2',
@@ -143,7 +133,7 @@ export default defineFlow({
       to: 'accounts',
       kind: 'read',
       label: 'Argon2id: confere',
-      detail: 'Desta vez o Argon2id dá o mesmo resultado guardado no banco. O Contas confere também que a conta está ativa e não suspensa pela moderação.',
+      detail: 'Desta vez o Argon2id dá o mesmo resultado guardado no banco.',
       effect: { type: 'crypto', op: 'Argon2id · verificar', note: 'igual ao hash guardado' },
     },
     {
@@ -151,9 +141,9 @@ export default defineFlow({
       from: 'accounts',
       to: 'redis',
       kind: 'write',
-      label: 'zera os erros',
-      detail: 'Senha certa apaga o contador de erros da conta.',
-      effect: { type: 'cache', key: 'login:fail:31402', op: 'del' },
+      label: 'zera as tentativas',
+      detail: 'Senha certa apaga o contador daquele endereço de rede.',
+      effect: { type: 'cache', key: 'passwords-from-one-place: ana + endereço', op: 'del' },
     },
     {
       id: 'session',
@@ -167,7 +157,7 @@ export default defineFlow({
       effect: {
         type: 'row',
         table: 'accounts.sessions',
-        row: { token_hash: 'sha256:9f3a…', user_id: 31402, persistent: true, created_at: '2026-12-13T20:41Z' },
+        row: { token_hash: 'sha256:9f3a…', user_id: 31402, expires_at: '+30 dias' },
       },
     },
     {
@@ -177,7 +167,7 @@ export default defineFlow({
       kind: 'response',
       label: 'sessão aberta',
       detail: 'O código da sessão volta para a API uma única vez, para virar cookie. O Contas não tem mais como lê-lo.',
-      payload: { user: 'uid:31402', token: 'sid_…', persistent: true },
+      payload: { token: '…', expiresAt: '+30 dias', language: 'pt-BR' },
     },
     {
       id: 'cookie',
@@ -187,7 +177,7 @@ export default defineFlow({
       label: 'Set-Cookie · ir para Início',
       detail:
         'Com a caixa marcada, o cookie ganha data de validade e sobrevive ao navegador fechado. Desmarcada, que é o padrão, a sessão acaba quando a Ana fecha o navegador.',
-      payload: { 'Set-Cookie': 'sid=…; HttpOnly; Secure; Expires=…', location: '/Home' },
+      payload: { 'Set-Cookie': 'session=…; HttpOnly; Secure; Expires=…', location: '/home' },
       effect: { type: 'checks', checks: ['cookie HttpOnly: o JavaScript não lê', 'Secure: só viaja cifrado', 'com validade: "Salvar as minhas informações"'] },
     },
     {
@@ -196,16 +186,16 @@ export default defineFlow({
       to: 'envoy',
       kind: 'request',
       chapter: 'Cada página depois',
-      label: 'GET /Home',
+      label: 'GET /home',
       detail: 'O navegador abre a página Início e manda o cookie junto, sozinho, como em todo pedido daqui em diante.',
-      payload: { cookie: 'sid=…' },
+      payload: { cookie: 'session=…' },
     },
     {
       id: 'route3',
       from: 'envoy',
       to: 'api',
       kind: 'request',
-      label: 'rota /Home',
+      label: 'rota /home',
       detail: 'O Gateway entrega o pedido à API, que precisa saber quem está pedindo antes de montar a página.',
     },
     {
@@ -215,8 +205,8 @@ export default defineFlow({
       kind: 'request',
       label: 'de quem é o cookie?',
       detail:
-        'A API calcula o hash do cookie e pergunta ao Contas de quem ele é. A resposta fica alguns segundos no Redis, para não perguntar de novo a cada clique.',
-      payload: { sessionHash: 'sha256:9f3a…', deadline: '1s' },
+        'A API pergunta ao Contas de quem é o cookie, a cada página. Nada fica guardado no caminho: quando a Ana clica em "Sair" ou troca a senha, a sessão acaba na mesma hora.',
+      payload: { token: '…', deadline: '5s' },
     },
     {
       id: 'itsana',

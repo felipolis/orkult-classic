@@ -65,7 +65,7 @@ export default defineFlow({
       kind: 'write',
       label: 'saída do e-mail',
       detail: 'O e-mail entra na tabela de saída com o código do evento. Se a fila repetir o evento, a linha já existe e não sai um e-mail duplicado.',
-      effect: { type: 'row', table: 'notifications.email_outbox', row: { event_id: 'media:7:1207002', to: 'ana@…', kind: 'photo_tag', status: 'pending' } },
+      effect: { type: 'row', table: 'notifications.emails', row: { event_id: '18789e80-…', to: 'ana@…', kind: 'photo_tag', status: 'waiting' } },
     },
     {
       id: 'worker',

@@ -9,7 +9,8 @@
     "about": "Sobre o orkult",
     "safety": "Centro de segurança",
     "privacy": "Privacidade",
-    "terms": "Termos de uso"
+    "terms": "Termos de uso",
+    "logOut": "Sair"
   },
   "Login": {
     "connect": "<b>Conecte-se</b> aos seus amigos e familiares usando recados e mensagens instantâneas",
@@ -37,6 +38,65 @@
   "NotFound": {
     "title": "Página não encontrada",
     "explanation": "O endereço pode estar errado, ou esta parte do orkult ainda não foi construída.",
+    "back": "Voltar para o início"
+  },
+  "Fields": {
+    "email": "E-mail:",
+    "password": "Senha:",
+    "passwordHint": "Pelo menos {min} caracteres.",
+    "repeatPassword": "Repita a senha:"
+  },
+  "FormErrors": {
+    "wrongEmailOrPassword": "O e-mail e a senha não coincidem. Se você acabou de criar a conta, confirme antes pelo link que enviamos.",
+    "tooManyAttempts": "Muitas tentativas seguidas. Espere 15 minutos ou escolha uma nova senha.",
+    "differentPasswords": "As duas senhas não são iguais.",
+    "oldLink": "Este link não vale mais.",
+    "invalidEmailOrPassword": "Confira o que você digitou: o e-mail precisa estar completo e a senha, ter de {min} a {max} caracteres.",
+    "wrongSignUpPassword": "Esta não é a senha deste pedido. Se você recebeu mais de um e-mail, tente o link do outro.",
+    "tooManyEmails": "Já foram pedidos muitos e-mails. Espere uma hora e use o último link que chegou.",
+    "invalidEmail": "Confira o e-mail: ele precisa estar completo.",
+    "invalidPassword": "A senha precisa ter de {min} a {max} caracteres.",
+    "alreadyMember": "Este e-mail já tem uma conta, com outra senha."
+  },
+  "EmailSent": {
+    "to": "Enviamos um e-mail para <b>{email}</b>.",
+    "notArrived": "Não chegou? Espere alguns minutos e olhe também o spam."
+  },
+  "Join": {
+    "title": "Entre no orkult",
+    "explanation": "Para participar, você só precisa de um e-mail e uma senha.",
+    "submit": "criar conta",
+    "sent": "Abra o link que está nele para confirmar que o endereço é seu. Você vai precisar da senha que acabou de escolher."
+  },
+  "Verify": {
+    "title": "Confirme seu e-mail",
+    "explanation": "Digite a senha que você escolheu. Assim a sua conta é criada, e você já entra.",
+    "submit": "confirmar",
+    "signUpAgain": "Criar a conta de novo",
+    "newPassword": "Escolher uma nova senha"
+  },
+  "RecoverPassword": {
+    "title": "Recupere sua conta",
+    "explanation": "Digite o e-mail da sua conta. Vamos enviar um link para você escolher uma nova senha.",
+    "submit": "enviar",
+    "sent": "Abra o link que está nele para escolher a nova senha."
+  },
+  "NewPassword": {
+    "title": "Escolha uma nova senha",
+    "explanation": "Ao trocar a senha, sua conta sai de todos os computadores em que estava aberta.",
+    "submit": "trocar senha",
+    "done": "Pronto, sua senha foi trocada.",
+    "logIn": "Entrar no orkult",
+    "askAgain": "Pedir outro link"
+  },
+  "Home": {
+    "pageTitle": "início",
+    "title": "Bem-vindo(a) ao orkult",
+    "ready": "Sua conta está pronta.",
+    "next": "O perfil e os amigos são a próxima parte a ser construída."
+  },
+  "Error": {
+    "explanation": "O orkult não conseguiu responder agora. Tente de novo daqui a pouco.",
     "back": "Voltar para o início"
   }
 }

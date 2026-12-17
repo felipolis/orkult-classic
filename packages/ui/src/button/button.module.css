@@ -1,0 +1,39 @@
+/* A link to the eye: it is a button because it changes something. */
+.link {
+  padding: 0;
+  color: var(--link);
+  font: inherit;
+  text-decoration: var(--link-line);
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+.link:hover {
+  color: var(--link-hover);
+  text-decoration: underline;
+}
+
+.small {
+  height: 18px;
+  padding: 0 9px;
+  color: var(--link);
+  font-family: inherit;
+  font-size: 10px;
+  font-weight: 700;
+  line-height: 16px;
+  text-transform: lowercase;
+  cursor: pointer;
+  background: linear-gradient(#fff 50%, #f8f8f8 50%);
+  border: 1px solid #cfd1d3;
+  border-radius: 5px;
+}
+
+.small:hover {
+  color: var(--link-hover);
+}
+
+.small[aria-disabled="true"] {
+  color: #999;
+  cursor: default;
+}

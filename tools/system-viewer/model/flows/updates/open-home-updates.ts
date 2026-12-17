@@ -14,7 +14,7 @@ export default defineFlow({
       to: 'envoy',
       kind: 'request',
       chapter: 'Abrir a home',
-      label: 'GET /Home',
+      label: 'GET /home',
       detail: 'A Ana entra no Orkult. A página inicial tem a caixa "atualizações dos meus amigos".',
       after: [],
     },

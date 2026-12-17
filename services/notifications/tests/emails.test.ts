@@ -1,0 +1,278 @@
+import { fork } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import { once } from 'node:events';
+import { createServer } from 'node:net';
+import { setTimeout as wait } from 'node:timers/promises';
+import type { INestMicroservice } from '@nestjs/common';
+import { languages } from '@orkult/contracts/account-rules';
+import { AccountEmailRequested, AccountEvent } from '@orkult/contracts/accounts-events';
+import { runService } from '@orkult/service-kit';
+import { freePort, startKafka, startPostgres } from '@orkult/test-kit';
+import { Producer } from '@platformatic/kafka';
+import { afterAll, beforeAll, expect, test, vi } from 'vitest';
+import { texts } from '../src/emails/texts.js';
+import { writeEmail } from '../src/emails/write-email.js';
+import { NotificationsModule } from '../src/notifications.module.js';
+import { startMailServer } from './support/mail-server.js';
+
+let postgres: Awaited<ReturnType<typeof startPostgres>>;
+let kafka: Awaited<ReturnType<typeof startKafka>>;
+let mail: Awaited<ReturnType<typeof startMailServer>>;
+let producer: Producer<string, Buffer, string, string>;
+let service: INestMicroservice;
+
+beforeAll(async () => {
+  [postgres, kafka, mail] = await Promise.all([
+    startPostgres(),
+    startKafka('accounts', 'accounts.emails'),
+    startMailServer(),
+  ]);
+  Object.assign(process.env, {
+    DATABASE_URL: postgres.url,
+    KAFKA_BROKERS: kafka.address,
+    SMTP_URL: mail.url,
+    MAIL_FROM: 'orkult <noreply@orkult.local>',
+    SITE_URL: 'http://orkult.test',
+    GRPC_ADDRESS: `127.0.0.1:${await freePort()}`,
+  });
+  producer = new Producer({
+    clientId: 'tests',
+    bootstrapBrokers: [kafka.address],
+    serializers: {
+      key: (text) => Buffer.from(text ?? ''),
+      value: (bytes) => bytes,
+      headerKey: (text) => Buffer.from(text ?? ''),
+      headerValue: (text) => Buffer.from(text ?? ''),
+    },
+  });
+  service = await runService(NotificationsModule);
+}, 120_000);
+
+afterAll(async () => {
+  await service.close();
+  await producer.close();
+  await Promise.all([postgres.stop(), kafka.stop(), mail.stop()]);
+});
+
+test('an event becomes an e-mail with its link, and the secret is erased after it goes', async () => {
+  const id = randomUUID();
+  const to = await ask({ email: { $case: 'resetPassword', value: { token: 'a-secret' } } }, id);
+
+  const [email] = await received(to, 1);
+  expect(email).toMatchObject({
+    From: { Address: 'noreply@orkult.local' },
+    Subject: 'orkult - escolha uma nova senha',
+    MessageID: `${id}@orkult.test`,
+    Inline: [{ ContentID: 'logo' }],
+  });
+  expect(email?.Text).toContain('http://orkult.test/new-password?t=a-secret');
+  expect(email?.HTML).toContain('href="http://orkult.test/new-password?t=a-secret"');
+  await vi.waitFor(async () =>
+    expect(await rowOf(id)).toMatchObject({
+      status: 'sent',
+      recipient: null,
+      user_id: null,
+      token: null,
+    }),
+  );
+});
+
+test('the same event many times, and many events at once, make one e-mail each', async () => {
+  const id = randomUUID();
+  const to = newAddress();
+  const others = Array.from({ length: 50 }, () => randomUUID());
+
+  await Promise.all([
+    ...Array.from({ length: 10 }, () => ask({ to }, id)),
+    ...others.map((other) => ask({ to }, other)),
+  ]);
+  await ask({ to }, id);
+
+  await received(to, 51);
+  await everythingSent();
+  expect(await received(to, 51)).toHaveLength(51);
+});
+
+test.each(['421 try again later', '554 not you'])(
+  'insists while the mail server turns everyone away: %s',
+  async (refusal) => {
+    mail.refuseWith(refusal);
+    const id = randomUUID();
+    const to = await ask({}, id);
+    await vi.waitFor(async () => expect((await rowOf(id))?.attempts).toBeGreaterThan(0), 10_000);
+
+    mail.refuseWith(undefined);
+    await postgres.pool.query('UPDATE emails SET next_attempt_at = now() WHERE event_id = $1', [
+      id,
+    ]);
+
+    await received(to, 1);
+  },
+);
+
+test('gives up on someone the mail server does not know', async () => {
+  const id = randomUUID();
+  await ask({ to: 'nobody@elsewhere.test' }, id);
+
+  await vi.waitFor(
+    async () => expect(await rowOf(id)).toMatchObject({ status: 'given up', recipient: null }),
+    10_000,
+  );
+});
+
+test('does not send what is no longer of use', async () => {
+  const id = randomUUID();
+  const to = await ask({ expiresAt: new Date(Date.now() - 1) }, id);
+
+  await vi.waitFor(async () => expect((await rowOf(id))?.status).toBe('given up'), 10_000);
+  expect(await mail.receivedBy(to)).toEqual([]);
+});
+
+test('our own wrong address as the sender does not lose the e-mails', async () => {
+  const { port } = await new Promise<{ port: number }>((resolve) => {
+    const strict = createServer((client) => {
+      client.on('error', () => {});
+      client.write('220 strict\r\n');
+      client.on('data', (line) =>
+        client.write(String(line).startsWith('MAIL') ? '550 not you\r\n' : '250 ok\r\n'),
+      );
+    })
+      .listen(0, '127.0.0.1', () => resolve(strict.address() as { port: number }))
+      .unref();
+  });
+  mail.sendTo(port);
+  const id = randomUUID();
+  const to = await ask({}, id);
+  await vi.waitFor(async () => expect((await rowOf(id))?.attempts).toBeGreaterThan(0), 10_000);
+  expect(await rowOf(id)).toMatchObject({ status: 'waiting', recipient: to });
+
+  mail.sendTo(undefined);
+  await postgres.pool.query('UPDATE emails SET next_attempt_at = now() WHERE event_id = $1', [id]);
+  await received(to, 1);
+});
+
+test('an event nobody can read does not hold the ones behind it', async () => {
+  const good = Buffer.from(AccountEmailRequested.encode(request()).finish());
+  const badUser = request({ userId: 'not a number' });
+  await send('accounts.emails', Buffer.from('not protobuf'), randomUUID());
+  await send('accounts.emails', good, 'not-a-uuid');
+  await send(
+    'accounts.emails',
+    Buffer.from(AccountEmailRequested.encode(badUser).finish()),
+    randomUUID(),
+  );
+  await send('accounts.emails', Buffer.from(AccountEmailRequested.encode(request()).finish()));
+  const to = await ask({});
+
+  await received(to, 1);
+});
+
+test('when one copy of the service dies, the other takes over its e-mails', async () => {
+  const copy = fork('dist/main.js', {
+    env: { ...process.env, GRPC_ADDRESS: `127.0.0.1:${await freePort()}` },
+    silent: true,
+  });
+  // Long enough for the two to share the topics.
+  await wait(6_000);
+  copy.kill('SIGKILL');
+  await once(copy, 'exit');
+
+  const to = newAddress();
+  await Promise.all(Array.from({ length: 30 }, () => ask({ to })));
+
+  await received(to, 30);
+}, 40_000);
+
+test('someone who left Orkult gets nothing else', async () => {
+  mail.refuseWith('421 try again later');
+  const id = randomUUID();
+  await ask({ userId: '31402' }, id);
+  await vi.waitFor(async () => expect(await rowOf(id)).toBeDefined(), 10_000);
+
+  const event = { event: { $case: 'deleted' as const, value: { userId: '31402' } } };
+  await send('accounts', Buffer.from(AccountEvent.encode(event).finish()), randomUUID());
+
+  await vi.waitFor(async () => expect(await rowOf(id)).toBeUndefined(), 10_000);
+  mail.refuseWith(undefined);
+
+  // Asked for before, read after: the two topics have no order between them.
+  const late = await ask({ userId: '31402' });
+  const other = await ask({});
+  await received(other, 1);
+  await wait(1_000);
+  expect(await mail.receivedBy(late)).toEqual([]);
+});
+
+test('stopping does not wait for the whole line of e-mails', async () => {
+  mail.slowDown(500);
+  const to = newAddress();
+  await Promise.all(Array.from({ length: 60 }, () => ask({ to })));
+  await received(to, 1);
+
+  const started = Date.now();
+  await service.close();
+  expect(Date.now() - started).toBeLessThan(4_000);
+
+  mail.slowDown(0);
+  service = await runService(NotificationsModule);
+  await received(to, 60);
+});
+
+test.each(languages)('every e-mail in %s has only complete links', (language) => {
+  for (const kind of Object.keys(texts[language]) as (keyof (typeof texts)['en'])[]) {
+    const { text, html } = writeEmail(kind, language, 'a-secret', 'http://orkult.test');
+    expect(text).not.toMatch(/[[\]{}]/);
+    expect(html).toMatch(/href="http:\/\/orkult\.test\//);
+  }
+});
+
+let people = 0;
+function newAddress(): string {
+  people += 1;
+  return `person${people}@example.com`;
+}
+
+function request(changes: Partial<AccountEmailRequested> = {}): AccountEmailRequested {
+  return {
+    to: newAddress(),
+    language: 'pt-BR',
+    userId: undefined,
+    expiresAt: new Date(Date.now() + 60_000),
+    email: { $case: 'passwordChanged', value: {} },
+    ...changes,
+  };
+}
+
+async function ask(
+  changes: Partial<AccountEmailRequested>,
+  id: string = randomUUID(),
+): Promise<string> {
+  const asked = request(changes);
+  await send('accounts.emails', Buffer.from(AccountEmailRequested.encode(asked).finish()), id);
+  return asked.to;
+}
+
+async function send(topic: string, value: Buffer, id?: string): Promise<void> {
+  const headers: Record<string, string> = id ? { id } : {};
+  await producer.send({ messages: [{ topic, key: randomUUID(), value, headers }] });
+}
+
+async function received(address: string, count: number) {
+  return vi.waitFor(async () => {
+    const emails = await mail.receivedBy(address);
+    expect(emails.length).toBeGreaterThanOrEqual(count);
+    return emails;
+  }, 20_000);
+}
+
+async function everythingSent(): Promise<void> {
+  await vi.waitFor(async () => {
+    const { rowCount } = await postgres.pool.query("SELECT FROM emails WHERE status = 'waiting'");
+    expect(rowCount).toBe(0);
+  }, 10_000);
+}
+
+async function rowOf(id: string) {
+  const { rows } = await postgres.pool.query('SELECT * FROM emails WHERE event_id = $1', [id]);
+  return rows[0];
+}

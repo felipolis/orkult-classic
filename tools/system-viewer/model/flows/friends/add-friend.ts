@@ -160,7 +160,7 @@ export default defineFlow({
       kind: 'write',
       label: 'saída do e-mail',
       detail: 'O e-mail entra na tabela de saída com o código do evento, para nunca sair duas vezes.',
-      effect: { type: 'row', table: 'notifications.email_outbox', row: { event_id: 'friends:5:3208114', to: 'caio.lima@…', kind: 'friend_request', status: 'pending' } },
+      effect: { type: 'row', table: 'notifications.emails', row: { event_id: 'cd7f3d22-…', to: 'caio.lima@…', kind: 'friend_request', status: 'waiting' } },
     },
     {
       id: 'mail',

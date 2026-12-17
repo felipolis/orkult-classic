@@ -10,3 +10,4 @@ plugins:
       - importSuffix=.js
       - outputJsonMethods=false
       - outputPartialMethods=false
+      - oneof=unions-value

@@ -1,5 +1,5 @@
+import type { Language } from '@orkult/contracts/account-rules';
 import type messages from '../../messages/pt-BR.json';
-import type { Language } from './languages.ts';
 
 declare module 'next-intl' {
   interface AppConfig {

@@ -1,0 +1,46 @@
+import {
+  Client,
+  credentials,
+  type handleUnaryCall,
+  Metadata,
+  type ServiceDefinition,
+} from '@grpc/grpc-js';
+
+/** The calls of a contract as plain functions: a request goes in, a promise of the response comes out. */
+export type Calls<Server> = {
+  [Method in keyof Server as string extends Method
+    ? never
+    : Method]: Server[Method] extends handleUnaryCall<infer Request, infer Response>
+    ? (request: Request) => Promise<Response>
+    : never;
+};
+
+/** Without this limit, it can take two minutes to notice that a service is back. */
+const MAX_RECONNECT_WAIT_MS = 2_000;
+
+/** Calls a service that answers at this address. Nobody waits longer than the deadline. */
+export function connectTo<Server>(
+  contract: ServiceDefinition,
+  address: string,
+  deadlineMs: number,
+): { calls: Calls<Server>; close(): void } {
+  const client = new Client(address, credentials.createInsecure(), {
+    'grpc.max_reconnect_backoff_ms': MAX_RECONNECT_WAIT_MS,
+  });
+  const calls = Object.entries(contract).map(([name, method]) => [
+    name,
+    (request: unknown) =>
+      new Promise((resolve, reject) => {
+        client.makeUnaryRequest(
+          method.path,
+          method.requestSerialize,
+          method.responseDeserialize,
+          request,
+          new Metadata(),
+          { deadline: Date.now() + deadlineMs },
+          (error, response) => (error ? reject(error) : resolve(response)),
+        );
+      }),
+  ]);
+  return { calls: Object.fromEntries(calls), close: () => client.close() };
+}

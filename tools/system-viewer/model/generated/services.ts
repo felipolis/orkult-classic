@@ -34,7 +34,7 @@ export const services = [
     "lines": [
       "banco: Postgres (e-mail, senha, sessões)",
       "publica: Kafka (conta excluída, removida,",
-      "verificar e-mail, trocar senha)",
+      "e-mails de conta e senha)",
       "escuta: Kafka (\"apagado em X\")",
       "job: confere a exclusão em 48 h",
       "atende: site, Moderação (gRPC)"

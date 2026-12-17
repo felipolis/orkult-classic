@@ -3,5 +3,7 @@ modules:
   - path: proto
 lint:
   use: [STANDARD]
+  # "Accounts", as in gRPC's own "Health"; the generated code adds the word Service itself.
+  except: [SERVICE_SUFFIX]
   # The standard gRPC health contract, copied as published.
   ignore: [proto/grpc]

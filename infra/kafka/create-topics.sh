@@ -1,0 +1,23 @@
+#!/bin/sh
+# Creates the topics the services use. Safe to run again: an existing topic is left alone.
+set -eu
+
+create_topic() {
+  name=$1
+  shift
+  /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 \
+    --create --if-not-exists --topic "$name" --partitions 3 --replication-factor 1 "$@"
+}
+
+HOUR_MS=3600000
+DAY_MS=86400000
+
+create_topic accounts
+# These carry the links that open an account: gone once the longest-lived link has expired.
+create_topic accounts.emails --config retention.ms=$DAY_MS --config segment.ms=$HOUR_MS
+
+# Debezium's sign of life for each database it follows. Without this topic it waits forever,
+# and the events wait with it.
+for service in accounts; do
+  create_topic "__debezium-heartbeat.debezium.$service" --config retention.ms=$DAY_MS
+done

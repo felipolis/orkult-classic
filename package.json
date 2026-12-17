@@ -13,7 +13,7 @@
     "check": "biome check . && turbo run typecheck test",
     "test:e2e": "pnpm infra:up && turbo run build --filter=./services/* && turbo run test:e2e",
     "format": "biome check --write .",
-    "infra:up": "docker compose -f infra/compose.yaml up --detach --wait postgres && docker compose -f infra/compose.yaml up --detach --force-recreate envoy && docker compose -f infra/compose.yaml exec postgres sh /usr/local/bin/create-databases",
+    "infra:up": "node infra/up.ts",
     "infra:down": "docker compose -f infra/compose.yaml down"
   },
   "devDependencies": {

@@ -1,0 +1,45 @@
+.rows {
+  display: grid;
+  gap: 6px;
+  padding: 8px 0 14px;
+  background: #f3f9ff;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 197px 1fr;
+  gap: 16px;
+}
+
+.row > label {
+  padding-top: 3px;
+  color: #666;
+  text-align: right;
+  text-transform: lowercase;
+}
+
+.row input {
+  width: 260px;
+  height: 20px;
+  padding: 0 3px;
+  background: #fff;
+  border: 1px solid #97adc4;
+}
+
+.hint {
+  margin-top: 2px;
+  color: #666;
+  font-size: 10px;
+}
+
+.buttons {
+  display: flex;
+  gap: 9px;
+  padding: 8px 0 6px;
+  border-top: 1px solid #d4e1ee;
+}
+
+.error {
+  color: #936;
+  font-weight: 700;
+}

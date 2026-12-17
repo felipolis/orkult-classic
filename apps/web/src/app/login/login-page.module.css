@@ -106,7 +106,16 @@
   margin: 3px 3px 0 4px;
 }
 
-.signIn p {
+.signIn [role="alert"] {
+  grid-column: 2;
+  margin: 2px 0 6px;
+  color: #f00;
+  font:
+    11px Arial,
+    sans-serif;
+}
+
+.fields > div > p {
   margin-top: 3px;
   color: #678;
   font-family: Verdana, Arial, sans-serif;

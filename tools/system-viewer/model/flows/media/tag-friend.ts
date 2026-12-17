@@ -164,7 +164,7 @@ export default defineFlow({
       kind: 'write',
       label: 'saída do e-mail',
       detail: 'O e-mail entra na tabela de saída com o código do evento. Se a fila entregar o evento de novo, não sai um segundo e-mail.',
-      effect: { type: 'row', table: 'notifications.email_outbox', row: { event_id: 'media:4:811073', to: 'bia@…', kind: 'photo_tag', status: 'pending' } },
+      effect: { type: 'row', table: 'notifications.emails', row: { event_id: 'dc6e5e1f-…', to: 'bia@…', kind: 'photo_tag', status: 'waiting' } },
     },
     {
       id: 'mail',

@@ -141,7 +141,7 @@ export default defineFlow({
       kind: 'write',
       label: 'saída do e-mail',
       detail: 'O e-mail entra na tabela de saída com o código do evento, para não sair duas vezes.',
-      effect: { type: 'row', table: 'notifications.email_outbox', row: { event_id: 'events:3:78904:20871', to: 'bia@…', kind: 'event_cancelled', status: 'pending' } },
+      effect: { type: 'row', table: 'notifications.emails', row: { event_id: '0496abeb-…:20871', to: 'bia@…', kind: 'event_cancelled', status: 'waiting' } },
     },
     {
       id: 'mail',

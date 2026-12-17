@@ -9,7 +9,8 @@
     "about": "About orkult",
     "safety": "Safety Center",
     "privacy": "Privacy",
-    "terms": "Terms"
+    "terms": "Terms",
+    "logOut": "Logout"
   },
   "Login": {
     "connect": "<b>Connect</b> with friends and family using scraps and instant messaging",
@@ -37,6 +38,65 @@
   "NotFound": {
     "title": "Page not found",
     "explanation": "The address may be wrong, or this part of orkult has not been built yet.",
+    "back": "Back to the start"
+  },
+  "Fields": {
+    "email": "Email:",
+    "password": "Password:",
+    "passwordHint": "At least {min} characters.",
+    "repeatPassword": "Repeat password:"
+  },
+  "FormErrors": {
+    "wrongEmailOrPassword": "The email and password do not match. If you have just signed up, first confirm it with the link we sent.",
+    "tooManyAttempts": "Too many attempts in a row. Wait 15 minutes or choose a new password.",
+    "differentPasswords": "The two passwords are not the same.",
+    "oldLink": "This link no longer works.",
+    "invalidEmailOrPassword": "Check what you typed: the email must be complete, and the password must have {min} to {max} characters.",
+    "wrongSignUpPassword": "This is not the password of this request. If you got more than one email, try the link in the other.",
+    "tooManyEmails": "Too many emails were asked for. Wait an hour and use the last link that arrived.",
+    "invalidEmail": "Check the email: it must be complete.",
+    "invalidPassword": "The password must have {min} to {max} characters.",
+    "alreadyMember": "This email already has an account, with another password."
+  },
+  "EmailSent": {
+    "to": "We sent an email to <b>{email}</b>.",
+    "notArrived": "Nothing there? Wait a few minutes and check your spam too."
+  },
+  "Join": {
+    "title": "Join orkult",
+    "explanation": "All you need to take part is an email and a password.",
+    "submit": "create account",
+    "sent": "Open the link in it to confirm that the address is yours. You will need the password you have just chosen."
+  },
+  "Verify": {
+    "title": "Confirm your email",
+    "explanation": "Type the password you chose. That creates your account and signs you in.",
+    "submit": "confirm",
+    "signUpAgain": "Sign up again",
+    "newPassword": "Choose a new password"
+  },
+  "RecoverPassword": {
+    "title": "Recover your account",
+    "explanation": "Type the email of your account. We will send a link for you to choose a new password.",
+    "submit": "send",
+    "sent": "Open the link in it to choose the new password."
+  },
+  "NewPassword": {
+    "title": "Choose a new password",
+    "explanation": "Changing the password signs your account out of every computer where it was open.",
+    "submit": "change password",
+    "done": "Done, your password was changed.",
+    "logIn": "Sign in to orkult",
+    "askAgain": "Ask for another link"
+  },
+  "Home": {
+    "pageTitle": "home",
+    "title": "Welcome to orkult",
+    "ready": "Your account is ready.",
+    "next": "The profile and the friends are the next part to be built."
+  },
+  "Error": {
+    "explanation": "orkult could not answer right now. Try again in a little while.",
     "back": "Back to the start"
   }
 }

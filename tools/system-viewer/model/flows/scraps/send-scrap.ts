@@ -201,7 +201,7 @@ export default defineFlow({
       label: 'saída do e-mail',
       detail:
         'O e-mail entra numa tabela de saída com o código do evento. Se a fila entregar o mesmo evento de novo, a linha já existe e não sai um segundo e-mail.',
-      effect: { type: 'row', table: 'notifications.email_outbox', row: { event_id: 'scraps:3:4120877', to: 'bia@…', kind: 'scrap', status: 'pending' } },
+      effect: { type: 'row', table: 'notifications.emails', row: { event_id: '337e3a01-…', to: 'bia@…', kind: 'scrap', status: 'waiting' } },
     },
     {
       id: 'mail',

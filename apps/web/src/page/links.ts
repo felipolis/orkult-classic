@@ -1,11 +1,11 @@
 import type { PageLink } from '@orkult/ui';
-import { getTranslations } from 'next-intl/server';
+import { useTranslations } from 'next-intl';
 
 export const signUpLink = '/join';
 
-/** Pages anyone can read, shown in the footer before signing in. */
-export async function getAboutLinks(): Promise<PageLink[]> {
-  const t = await getTranslations('Links');
+/** Pages anyone can read, shown in the footer. */
+export function useAboutLinks(): PageLink[] {
+  const t = useTranslations('Links');
   return [
     { label: t('about'), href: '/about' },
     { label: t('safety'), href: '/safety' },

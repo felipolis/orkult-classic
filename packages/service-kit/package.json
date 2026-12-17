@@ -1,7 +1,7 @@
 {
   "name": "@orkult/service-kit",
   "private": true,
-  "description": "What every Orkult service repeats: starting over gRPC, settings, Postgres and health",
+  "description": "What every Orkult service repeats: starting over gRPC, settings, Postgres, events, background work and health",
   "type": "module",
   "exports": {
     ".": "./dist/index.js"
@@ -17,6 +17,7 @@
     "@nestjs/core": "^12.7.0",
     "@nestjs/microservices": "^12.7.0",
     "@orkult/contracts": "workspace:*",
+    "@platformatic/kafka": "^2.21.0",
     "pg": "^8.23.1",
     "reflect-metadata": "^0.2.2",
     "rxjs": "^7.8.2",

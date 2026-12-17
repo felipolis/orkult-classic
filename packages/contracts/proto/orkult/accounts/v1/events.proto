@@ -1,0 +1,53 @@
+syntax = "proto3";
+
+package orkult.accounts.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// Topic "accounts", one entry per fact, keyed by user.
+message AccountEvent {
+  oneof event {
+    AccountDeleted deleted = 1;
+  }
+}
+
+// Every service erases what it keeps about this person.
+message AccountDeleted {
+  string user_id = 1;
+}
+
+// Topic "accounts.emails": an e-mail to be sent. Kept for one day only, because of the links.
+message AccountEmailRequested {
+  string to = 1;
+  // "pt-BR" or "en".
+  string language = 2;
+  // Absent when the address has no account.
+  optional string user_id = 3;
+  // After this moment the e-mail is of no use and is not sent.
+  google.protobuf.Timestamp expires_at = 4;
+
+  oneof email {
+    // Someone signed up: the link proves the address is theirs.
+    ConfirmSignUpEmail confirm_sign_up = 5;
+    // Someone signed up with an address that already has an account.
+    AlreadyMemberEmail already_member = 6;
+    ResetPasswordEmail reset_password = 7;
+    // Someone asked for a new password with an address that has no account.
+    NoAccountEmail no_account = 8;
+    PasswordChangedEmail password_changed = 9;
+  }
+}
+
+message ConfirmSignUpEmail {
+  string token = 1;
+}
+
+message AlreadyMemberEmail {}
+
+message ResetPasswordEmail {
+  string token = 1;
+}
+
+message NoAccountEmail {}
+
+message PasswordChangedEmail {}

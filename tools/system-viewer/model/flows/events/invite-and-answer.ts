@@ -148,7 +148,7 @@ export default defineFlow({
       kind: 'write',
       label: 'saída do e-mail',
       detail: 'A Bia deixou ligado o e-mail de eventos. O e-mail entra na tabela de saída com o código do evento, para nunca sair duas vezes.',
-      effect: { type: 'row', table: 'notifications.email_outbox', row: { event_id: 'events:3:77410:20871', to: 'bia@…', kind: 'event_invite', status: 'pending' } },
+      effect: { type: 'row', table: 'notifications.emails', row: { event_id: '09529316-…:20871', to: 'bia@…', kind: 'event_invite', status: 'waiting' } },
     },
     {
       id: 'mail',

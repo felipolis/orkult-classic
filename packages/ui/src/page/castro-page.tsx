@@ -6,6 +6,8 @@ export type PageLink = { label: string; href: string };
 
 type CastroPageProps = {
   menu: PageLink[];
+  /** The right end of the blue bar, such as who is signed in. */
+  menuEnd?: ReactNode;
   footer: PageLink[];
   /** What comes after the footer links, such as the language switch. */
   footerEnd: ReactNode;
@@ -14,7 +16,7 @@ type CastroPageProps = {
 };
 
 /** A page in the castro layout: blue bar on top, narrow column on the left, content, footer. */
-export function CastroPage({ menu, footer, footerEnd, side, children }: CastroPageProps) {
+export function CastroPage({ menu, menuEnd, footer, footerEnd, side, children }: CastroPageProps) {
   return (
     <div className={styles.page}>
       <header className={styles.header}>
@@ -26,6 +28,7 @@ export function CastroPage({ menu, footer, footerEnd, side, children }: CastroPa
             </span>
           </a>
           <Links links={menu} />
+          {menuEnd && <div className={styles.menuEnd}>{menuEnd}</div>}
         </nav>
       </header>
       <div className={styles.columns}>

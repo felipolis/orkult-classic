@@ -6,13 +6,14 @@ Sem ligação com o Google nem com o Orkut original.
 
 ## O que já funciona
 
-O Orkult é construído em [15 etapas](docs/plan/roadmap.md). Pronta: **1. Base**.
+O Orkult é construído em [15 etapas](docs/plan/roadmap.md). Prontas: **1. Base** e **2. Conta e login**.
 
-- A tela de login de 2008, a página "Sobre o orkult" e a de endereço não encontrado.
-- Tudo em português e em inglês: o site começa no idioma do navegador, e a troca fica no rodapé.
-- O caminho inteiro por trás delas: navegador → Envoy → site → Contas → Postgres.
+- **Criar a conta** com e-mail e senha, e confirmar pelo link que chega por e-mail. A conta só nasce depois disso. O link pede a senha, então um estranho que use o seu endereço não ganha nada.
+- **Entrar e sair**, com "Salvar as minhas informações" e limite de tentativas.
+- **Recuperar a senha** por um link que vale uma vez só e fecha as sessões abertas.
+- Tudo em português e em inglês, dos e-mails às telas. O site começa no idioma do navegador, a troca fica no rodapé, e a escolha fica guardada na conta.
 
-Ainda não dá para criar conta nem entrar: isso é a etapa 2. Até lá, o botão de login e os links de páginas futuras abrem "Página não encontrada".
+Quem entra ainda vê uma página quase vazia: o perfil e os amigos são a etapa 3. Os links de páginas futuras abrem "Página não encontrada".
 
 ## Como rodar
 
@@ -23,7 +24,9 @@ pnpm install
 pnpm dev
 ```
 
-Abra **<http://localhost:4700>**. Em <http://localhost:4700/api/health>, `{"status":"ok"}` quer dizer que o caminho até o banco responde.
+Abra **<http://localhost:4700>**. Nenhum e-mail sai do seu computador: todos caem numa caixa de correio de mentira, em **<http://localhost:4725>**. É lá que está o link para confirmar a conta.
+
+O Docker usa cerca de 1 GB de memória. Em <http://localhost:4700/api/health>, `{"status":"ok"}` quer dizer que o caminho até o banco responde.
 
 | Comando           | O que faz                                                                                                 |
 | ----------------- | --------------------------------------------------------------------------------------------------------- |
@@ -36,15 +39,17 @@ Abra **<http://localhost:4700>**. Em <http://localhost:4700/api/health>, `{"stat
 ## Onde está cada coisa
 
 ```text
-apps/web/              o site (Next.js), única parte que fala com o navegador
-services/accounts/     Contas: e-mail, senha e sessões
-packages/contracts/    o que os serviços dizem uns aos outros (gRPC)
-packages/service-kit/  o que todo serviço repete: início, configuração, banco e saúde
-packages/ui/           as peças do castro, o layout de 2007 a 2009, refeitas em CSS
-packages/tsconfig/     regras de TypeScript
-infra/                 Docker: Envoy e Postgres
-docs/                  plano, arquitetura, pesquisa e marca
-tools/                 visualizadores da arquitetura
+apps/web/               o site (Next.js), única parte que fala com o navegador
+services/accounts/      Contas: e-mail, senha e sessões
+services/notifications/ Notificações: por enquanto, só os e-mails
+packages/contracts/     o que os serviços dizem uns aos outros (gRPC e eventos)
+packages/service-kit/   o que todo serviço repete: início, banco, eventos e saúde
+packages/test-kit/      Postgres e Kafka descartáveis para os testes
+packages/ui/            as peças do castro, o layout de 2007 a 2009, refeitas em CSS
+packages/tsconfig/      regras de TypeScript
+infra/                  Docker: Envoy, Postgres, Redis, Kafka, Debezium e Mailpit
+docs/                   plano, arquitetura, pesquisa e marca
+tools/                  visualizadores da arquitetura
 ```
 
-Cada serviço tem o próprio banco e o próprio usuário no Postgres. Para entender o sistema todo, abra o passeio animado em [`tools/system-viewer`](tools/system-viewer).
+Cada serviço tem o próprio banco e o próprio usuário no Postgres. Quando algo acontece num serviço, o aviso é gravado na mesma transação, o Debezium o leva ao Kafka e os outros leem de lá: nenhum aviso se perde, mesmo com uma parte fora do ar. Para entender o sistema todo, abra o passeio animado em [`tools/system-viewer`](tools/system-viewer).

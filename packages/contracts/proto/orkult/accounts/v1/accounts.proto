@@ -1,0 +1,160 @@
+syntax = "proto3";
+
+package orkult.accounts.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// Who someone is on Orkult: e-mail, password and sessions. The only service that sees passwords.
+service Accounts {
+  // Answers the same whether or not the e-mail already has an account.
+  // The account only exists once the link in the e-mail is confirmed.
+  // Fails with RESOURCE_EXHAUSTED when too many e-mails were asked for.
+  rpc SignUp(SignUpRequest) returns (SignUpResponse);
+  // Asks for the password of that request, so a link made by a stranger opens nothing.
+  rpc ConfirmSignUp(ConfirmSignUpRequest) returns (ConfirmSignUpResponse);
+
+  rpc LogIn(LogInRequest) returns (LogInResponse);
+  // Whose session this is. Asked on every page.
+  rpc GetSession(GetSessionRequest) returns (GetSessionResponse);
+  rpc LogOut(LogOutRequest) returns (LogOutResponse);
+
+  // Answers the same whether or not the e-mail has an account.
+  // Fails with RESOURCE_EXHAUSTED when too many e-mails were asked for.
+  rpc RequestPasswordReset(RequestPasswordResetRequest) returns (RequestPasswordResetResponse);
+  // Also closes every open session.
+  rpc ResetPassword(ResetPasswordRequest) returns (ResetPasswordResponse);
+
+  rpc SetLanguage(SetLanguageRequest) returns (SetLanguageResponse);
+
+  // Erases the account at once and tells the other services to erase what they keep.
+  rpc DeleteAccount(DeleteAccountRequest) returns (DeleteAccountResponse);
+}
+
+message Account {
+  string user_id = 1;
+  string email = 2;
+  // "pt-BR" or "en".
+  string language = 3;
+}
+
+message SignUpRequest {
+  string email = 1;
+  string password = 2;
+  string language = 3;
+  // Where the request comes from, to count the e-mails asked for.
+  string client_address = 4;
+}
+
+message SignUpResponse {}
+
+message ConfirmSignUpRequest {
+  string token = 1;
+  string password = 2;
+}
+
+message ConfirmSignUpResponse {
+  oneof outcome {
+    OpenedSession session = 1;
+    ConfirmSignUpDenial denial = 2;
+  }
+}
+
+enum ConfirmSignUpDenial {
+  CONFIRM_SIGN_UP_DENIAL_UNSPECIFIED = 0;
+  // Wrong or too old.
+  CONFIRM_SIGN_UP_DENIAL_OLD_LINK = 1;
+  CONFIRM_SIGN_UP_DENIAL_WRONG_PASSWORD = 2;
+  CONFIRM_SIGN_UP_DENIAL_TOO_MANY_ATTEMPTS = 3;
+  // The address already has an account, and its password is another one.
+  CONFIRM_SIGN_UP_DENIAL_ALREADY_MEMBER = 4;
+}
+
+message LogInRequest {
+  string email = 1;
+  string password = 2;
+  // Keeps the session after the browser closes.
+  bool remember = 3;
+  // Where the attempt comes from, to count wrong passwords.
+  string client_address = 4;
+}
+
+message LogInResponse {
+  oneof outcome {
+    OpenedSession session = 1;
+    LogInDenial denial = 2;
+  }
+}
+
+message OpenedSession {
+  // Shown only this once: Contas keeps just its hash.
+  string token = 1;
+  google.protobuf.Timestamp expires_at = 2;
+  string language = 3;
+}
+
+enum LogInDenial {
+  LOG_IN_DENIAL_UNSPECIFIED = 0;
+  // Never says which of the two is wrong.
+  LOG_IN_DENIAL_WRONG_EMAIL_OR_PASSWORD = 1;
+  LOG_IN_DENIAL_TOO_MANY_ATTEMPTS = 2;
+}
+
+message GetSessionRequest {
+  string token = 1;
+}
+
+message GetSessionResponse {
+  // Absent when the session does not exist or has ended.
+  optional Account account = 1;
+}
+
+message LogOutRequest {
+  string token = 1;
+}
+
+message LogOutResponse {}
+
+message RequestPasswordResetRequest {
+  string email = 1;
+  // For the answer to an e-mail without an account.
+  string language = 2;
+  // Where the request comes from, to count the e-mails asked for.
+  string client_address = 3;
+}
+
+message RequestPasswordResetResponse {}
+
+message ResetPasswordRequest {
+  string token = 1;
+  string password = 2;
+  // Where the person is, to forget the wrong passwords tried from there.
+  string client_address = 3;
+}
+
+message ResetPasswordResponse {
+  // False when the link is wrong, too old or already used.
+  bool changed = 1;
+}
+
+message SetLanguageRequest {
+  string user_id = 1;
+  string language = 2;
+}
+
+message SetLanguageResponse {}
+
+message DeleteAccountRequest {
+  string user_id = 1;
+  // Asked again: a forgotten open session is not enough to erase an account.
+  string password = 2;
+  string client_address = 3;
+}
+
+message DeleteAccountResponse {
+  oneof outcome {
+    AccountErased erased = 1;
+    LogInDenial denial = 2;
+  }
+}
+
+message AccountErased {}

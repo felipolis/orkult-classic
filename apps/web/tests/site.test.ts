@@ -64,18 +64,6 @@ test('a made-up language is ignored', async ({ request }) => {
   expect(await answer.text()).toContain('lang="pt-BR"');
 });
 
-test('while nobody can sign in, the form never puts the password in the address', async ({
-  page,
-}) => {
-  await page.goto('/');
-  await page.getByLabel('E-mail:').fill('ana@example.com');
-  await page.getByLabel('Senha:').fill('a-secret');
-  await page.getByRole('button', { name: 'Login' }).click();
-
-  await expect(page.getByRole('heading', { name: 'Página não encontrada' })).toBeVisible();
-  expect(page.url()).not.toContain('a-secret');
-});
-
 test('no other site can put Orkult in a frame', async ({ request }) => {
   const headers = (await request.get('/')).headers();
 

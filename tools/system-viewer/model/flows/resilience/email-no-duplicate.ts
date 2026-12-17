@@ -1,6 +1,6 @@
 import { defineFlow } from '../../nodes.ts';
 
-const EVENT_ID = 'friends:1:902114';
+const EVENT_ID = 'c2e7a5d1-…';
 
 export default defineFlow({
   id: 'email-no-duplicate',
@@ -8,7 +8,7 @@ export default defineFlow({
   domain: 'resilience',
   teaser: 'Se o serviço cai no meio do envio, você recebe o mesmo e-mail duas vezes?',
   summary:
-    'O Caio pede a Duda em amizade e as Notificações mandam o e-mail, depois de uma tentativa que falha e é repetida. Logo depois do envio, a instância cai antes de confirmar o evento na fila, e o Kafka entrega o mesmo evento de novo. A tabela de saída já tem aquele código de evento como enviado, então o segundo e-mail nunca sai.',
+    'O Caio pede a Duda em amizade e as Notificações mandam o e-mail, depois de uma tentativa que falha e é repetida. Logo depois do envio, a instância cai antes de confirmar o evento na fila, e o Kafka entrega o mesmo evento de novo. A tabela de espera já tem aquele código de evento como enviado, então o segundo e-mail nunca sai.',
   steps: [
     {
       from: 'kafka',
@@ -32,10 +32,10 @@ export default defineFlow({
       from: 'notifications',
       to: 'postgres',
       kind: 'write',
-      label: 'saída · pendente',
+      label: 'na espera',
       detail:
-        'Antes de enviar, o e-mail entra na tabela de saída. A chave da linha é o código do evento (tópico, partição e offset), e o banco não aceita duas linhas com a mesma chave.',
-      effect: { type: 'row', table: 'notifications.email_outbox', row: { event_id: EVENT_ID, to: 'duda@…', kind: 'friend_request', status: 'pending', attempts: 0 } },
+        'Antes de enviar, o e-mail entra na tabela de espera. A chave da linha é o código do evento, sorteado por quem o publicou, e o banco não aceita duas linhas com a mesma chave.',
+      effect: { type: 'row', table: 'notifications.emails', row: { event_id: EVENT_ID, to: 'duda@…', kind: 'friend_request', status: 'waiting', attempts: 0 } },
     },
     {
       from: 'notifications',
@@ -71,9 +71,9 @@ export default defineFlow({
       from: 'notifications',
       to: 'postgres',
       kind: 'write',
-      label: 'saída · enviado',
-      detail: 'A linha da saída passa a "enviado".',
-      effect: { type: 'row', table: 'notifications.email_outbox', row: { event_id: EVENT_ID, status: 'sent', attempts: 2, sent_at: '2026-12-13T20:31:07Z' } },
+      label: 'enviado',
+      detail: 'A linha passa a "enviado" e perde o endereço da Duda, que não serve para mais nada. Só o código do evento fica.',
+      effect: { type: 'row', table: 'notifications.emails', row: { event_id: EVENT_ID, status: 'sent', attempts: 2, recipient: null, finished_at: '2026-12-13T20:31:07Z' } },
     },
     {
       from: 'notifications',
@@ -98,9 +98,9 @@ export default defineFlow({
       from: 'notifications',
       to: 'postgres',
       kind: 'write',
-      label: 'saída · já existe',
-      detail: 'As Notificações tentam pôr o e-mail na saída de novo, com o mesmo código de evento. O banco recusa: a linha já existe, e está como "enviado".',
-      effect: { type: 'row', table: 'notifications.email_outbox', row: { event_id: EVENT_ID, status: 'sent', attempts: 2 } },
+      label: 'já existe',
+      detail: 'As Notificações tentam pôr o e-mail na espera de novo, com o mesmo código de evento. O banco recusa: a linha já existe, e está como "enviado".',
+      effect: { type: 'row', table: 'notifications.emails', row: { event_id: EVENT_ID, status: 'sent', attempts: 2 } },
     },
     {
       from: 'postgres',
@@ -108,7 +108,7 @@ export default defineFlow({
       kind: 'response',
       label: 'nada a fazer',
       detail: 'Nenhum segundo e-mail sai. A Duda recebeu exatamente um.',
-      effect: { type: 'checks', checks: ['evento friends:1:902114 já tratado', 'e-mail já enviado', 'nenhum envio novo'] },
+      effect: { type: 'checks', checks: ['evento c2e7a5d1-… já tratado', 'e-mail já enviado', 'nenhum envio novo'] },
     },
     {
       from: 'notifications',
