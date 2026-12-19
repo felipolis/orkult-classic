@@ -194,6 +194,13 @@ Referência visual: out/2008, [`referencias/telas/047_Picture_2.png`](referencia
 - **Anti-spam:** "denunciar spam" (jan/2008); espera antes do 5º recado seguido; pasta "spam" no menu (2008). [oficial]
 - **Notificações:** e-mail e SMS de recado novo; aviso dentro do site (nov/2007). [oficial]
 - **Recado para todos os amigos:** não era recurso oficial (só ferramentas de terceiros). [reportado] **Recado privado:** só no Novo orkut (fora).
+- **Como ficou no Orkult (etapa 4, dez/2026).** Seguido da captura: tudo do layout acima, menos "adicionar foto" (etapa 6), "alterar configurações" e "denunciar spam" (etapa 13). Inferido, sem fonte:
+  - **Cores:** as 18 de [aqua] a [yellow] vêm de um post de blog de 2007 [reportado]. **[b] e [u]** seguem o [i] reportado. **Carinhas:** os nove códigos ([:)], [;)], [:D], [:P], [:(], [:o], [:x], [8)], [/)]) imitam os que as pessoas digitavam; as imagens são nossas (Google Flow, Nano Banana 3).
+  - **Tamanhos da página:** só "Ver 10 recados" aparece na captura; 20 e 30 são inferidos.
+  - **Hora:** a captura mostra "16:29 (2 minutos atrás)" e "13 out (3 dias atrás)". Depois de 30 dias, só a data.
+  - **Pausa depois de 4 seguidos:** 5 minutos. A fonte diz só "alguns minutos".
+  - **Pergunta antes de apagar**, "Conversa entre A e B" (quem vê a conversa de outros) e a página "dicas de recados" com a lista de códigos.
+  - **Recado de quem você ignora:** chega, mas só o autor o vê, e não conta nem gera e-mail. Assim ninguém descobre que é ignorado.
 
 ## 7. Depoimentos e mensagens
 

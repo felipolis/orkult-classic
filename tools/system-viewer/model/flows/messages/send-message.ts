@@ -155,7 +155,7 @@ export default defineFlow({
       kind: 'write',
       label: 'canal do Caio',
       detail: 'Vai um sinal no canal do Caio no Redis: "o contador de mensagens mudou". Só o sinal, nunca o número.',
-      effect: { type: 'cache', key: 'user:44190', op: 'push', value: 'messages.count.changed' },
+      effect: { type: 'cache', key: 'live:44190', op: 'push', value: 'messages.count.changed' },
     },
     {
       id: 'listen',
@@ -172,7 +172,7 @@ export default defineFlow({
       kind: 'stream',
       label: 'SSE · mensagens mudou',
       detail: 'O sinal desce pela conexão SSE da aba do Caio.',
-      payload: { id: 21_904, event: 'counter', data: { kind: 'messages' } },
+      payload: { id: 21_904, event: 'notice', data: { changed: 'messages' } },
     },
     {
       id: 'ask',

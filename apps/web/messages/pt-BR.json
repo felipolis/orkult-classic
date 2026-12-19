@@ -12,6 +12,7 @@
     "terms": "Termos de uso",
     "logOut": "Sair",
     "profile": "Perfil",
+    "scraps": "Página de recados",
     "friends": "Amigos"
   },
   "Login": {
@@ -175,7 +176,8 @@
     "requestSent": "aguardando aprovação",
     "answerRequest": "responder ao pedido de amizade",
     "ignore": "ignorar",
-    "stopIgnoring": "parar de ignorar"
+    "stopIgnoring": "parar de ignorar",
+    "scraps": "recados"
   },
   "InviteBox": {
     "title": "convidar amigos",
@@ -287,5 +289,83 @@
     "age": "O orkult é só para quem tem 18 anos ou mais.",
     "respect": "Respeite as outras pessoas. Não publique o que não é seu nem o que possa ferir alguém.",
     "leave": "Ao excluir a sua conta, o seu perfil, as suas fotos e as suas amizades são apagados."
+  },
+  "Scraps": {
+    "mine": "Minha página de recados",
+    "theirs": "Página de recados de {name}",
+    "home": "Início",
+    "scrapbook": "Página de recados",
+    "pages": "Páginas de recados",
+    "first": "primeira",
+    "previous": "anterior",
+    "next": "próxima",
+    "last": "última",
+    "pageSize": "Recados por página",
+    "show": "Ver {count} recados",
+    "deleteSelected": "excluir recados selecionados",
+    "select": "Selecionar:",
+    "all": "Todos",
+    "none": "Nenhum",
+    "selectOne": "Selecionar o recado de {name}",
+    "delete": "apagar",
+    "reply": "Responder",
+    "confirmDelete": "{count, plural, one {Apagar este recado?} other {Apagar os # recados selecionados?}} Não dá para desfazer.",
+    "noneMine": "Você ainda não tem recados.",
+    "noneTheirs": "{name} ainda não tem recados. Que tal deixar o primeiro?"
+  },
+  "ScrapForm": {
+    "label": "Recado",
+    "replyLabel": "Resposta para {name}",
+    "placeholder": "digite o texto ou cole HTML (HTML apenas para amigos)",
+    "send": "enviar recado",
+    "sendReply": "enviar",
+    "preview": "visualizar",
+    "cancel": "cancelar",
+    "tips": "dicas de recados",
+    "sending": "enviando…",
+    "replySent": "Resposta enviada para a página de recados de {name}.",
+    "previewTitle": "Visualização:",
+    "wait": "Você enviou vários recados seguidos para esta pessoa. Espere {minutes, plural, one {# minuto} other {# minutos}} e tente de novo.",
+    "notNow": "Não deu para enviar agora. O texto continua aqui: tente de novo em alguns instantes.",
+    "denials": {
+      "empty": "Escreva alguma coisa antes de enviar.",
+      "tooLong": "O recado pode ter no máximo {max} caracteres.",
+      "richOnlyForFriends": "Este recado com conteúdo elaborado não foi postado. HTML apenas para amigos: tire o HTML do texto ou adicione {name} como amigo.",
+      "noProfile": "Esta pessoa não está mais no orkult."
+    }
+  },
+  "ScrapTime": {
+    "justNow": "agora mesmo",
+    "minutesAgo": "{count, plural, one {# minuto} other {# minutos}} atrás",
+    "hoursAgo": "{count, plural, one {# hora} other {# horas}} atrás",
+    "daysAgo": "{count, plural, one {# dia} other {# dias}} atrás",
+    "dayMonth": "{day} {month}",
+    "dayMonthYear": "{day} {month} {year}"
+  },
+  "Conversation": {
+    "show": "Exibir essa conversa",
+    "loading": "Carregando a conversa…",
+    "mine": "Minha conversa com {name}",
+    "between": "Conversa entre {first} e {second}",
+    "close": "fechar",
+    "delete": "apagar",
+    "confirmDelete": "Apagar este recado? Não dá para desfazer.",
+    "failed": "Não deu para abrir a conversa agora. Tente de novo."
+  },
+  "ScrapTips": {
+    "title": "Dicas de recados",
+    "home": "Início",
+    "intro": "Deixe o seu recado mais divertido com cores, estilos e carinhas. Funciona em qualquer recado, para qualquer pessoa.",
+    "stylesTitle": "Estilos",
+    "colorsTitle": "Cores",
+    "smileysTitle": "Carinhas",
+    "htmlTitle": "HTML",
+    "youType": "você digita",
+    "looks": "fica assim",
+    "bold": "negrito",
+    "italic": "itálico",
+    "underline": "sublinhado",
+    "colorExample": "texto",
+    "html": "Para os seus amigos, você também pode colar HTML: links e vídeos do YouTube. O orkult deixa só o que é seguro."
   }
 }

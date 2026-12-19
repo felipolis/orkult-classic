@@ -1,0 +1,149 @@
+import { DEFAULT_SCRAP_PAGE_SIZE, SCRAP_PAGE_SIZES } from '@orkult/contracts/scrap-rules';
+import type { ListScrapsRequest } from '@orkult/contracts/scraps';
+import { Frame } from '@orkult/ui';
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { getTranslations } from 'next-intl/server';
+import type { ReactNode } from 'react';
+import { PageLayout } from '../../page/page-layout.tsx';
+import { fullName, profileLink } from '../../people/names.ts';
+import { pageOwner } from '../../people/owner.ts';
+import { relationBetween } from '../../people/person.ts';
+import { PersonColumn } from '../../people/person-column.tsx';
+import { scrapsLink } from '../../scraps/links.ts';
+import { LiveScraps } from '../../scraps/live-scraps.tsx';
+import { PageSize } from '../../scraps/page-size.tsx';
+import { ScrapForm } from '../../scraps/scrap-form.tsx';
+import { ScrapItem } from '../../scraps/scrap-item.tsx';
+import { viewsOf } from '../../scraps/scrap-view.ts';
+import { DeleteForm, DeleteSelected, SelectScraps } from '../../scraps/selecting.tsx';
+import { unlessInvalid } from '../../server/connect.ts';
+import { scraps } from '../../server/scraps.ts';
+import styles from './scraps.module.css';
+
+type ScrapsSearch = {
+  uid?: string;
+  size?: string;
+  older?: string;
+  newer?: string;
+  last?: string;
+};
+type ScrapsPageProps = { searchParams: Promise<ScrapsSearch> };
+
+export async function generateMetadata({ searchParams }: ScrapsPageProps): Promise<Metadata> {
+  const t = await getTranslations('Scraps');
+  const page = await pageOwner((await searchParams).uid);
+  return {
+    title: page?.own === false ? t('theirs', { name: fullName(page.owner.card) }) : t('mine'),
+  };
+}
+
+/** A scrapbook: the box to write in, and the scraps, newest first, a page at a time. */
+export default async function ScrapsPage({ searchParams }: ScrapsPageProps) {
+  const params = await searchParams;
+  const page = await pageOwner(params.uid);
+  if (!page) notFound();
+  const { person, owner, own } = page;
+  const t = await getTranslations('Scraps');
+  const viewerId = person.account.userId;
+  const ownerId = owner.card.userId;
+  const size = SCRAP_PAGE_SIZES.find((each) => String(each) === params.size);
+  const pageSize = size ?? DEFAULT_SCRAP_PAGE_SIZE;
+
+  const [list, relation] = await Promise.all([
+    // A scrap id that cannot be one, typed into the address: the page does not exist.
+    unlessInvalid(
+      scraps().listScraps({ viewerId, ownerId, pageSize, page: pageOf(params) }),
+      undefined,
+    ),
+    own ? undefined : relationBetween(viewerId, ownerId),
+  ]);
+  if (!list) notFound();
+  const views = await viewsOf(list.scraps);
+  const title = own ? t('mine') : t('theirs', { name: fullName(owner.card) });
+  const link = (to: Record<string, string>) =>
+    scrapsLink(own ? undefined : ownerId, { ...(size ? { size: String(size) } : {}), ...to });
+  const first = views[0]?.id;
+  const last = views.at(-1)?.id;
+  const pager = list.total > 0 && (
+    <nav className={styles.pager} aria-label={t('pages')}>
+      <Step to={list.hasNewer && link({})}>{t('first')}</Step>
+      <Step to={list.hasNewer && first !== undefined && link({ newer: first })}>
+        &lt; {t('previous')}
+      </Step>
+      <Step to={list.hasOlder && last !== undefined && link({ older: last })}>
+        {t('next')} &gt;
+      </Step>
+      <Step to={list.hasOlder && link({ last: '1' })}>{t('last')}</Step>
+    </nav>
+  );
+
+  return (
+    <PageLayout
+      signedInAs={person.account.email}
+      side={<PersonColumn owner={owner} relation={relation} />}
+    >
+      <Frame>
+        <ScrapForm ownerId={ownerId} ownerFirstName={owner.card.firstName} />
+      </Frame>
+      <Frame
+        title={
+          <>
+            {title} (<LiveScraps total={list.total} listening={own} />)
+          </>
+        }
+        heading="h1"
+        large
+        trail={
+          <>
+            <a href="/home">{t('home')}</a> &gt;{' '}
+            {own ? (
+              t('mine')
+            ) : (
+              <>
+                <a href={profileLink(ownerId)}>{fullName(owner.card)}</a> &gt; {t('scrapbook')}
+              </>
+            )}
+          </>
+        }
+      >
+        <DeleteForm ownerId={ownerId} />
+        <div className={styles.toolbar}>
+          {own && list.total > 0 ? <DeleteSelected /> : <span />}
+          <PageSize current={pageSize} />
+        </div>
+        {list.total > 0 && (
+          <div className={styles.toolbar}>
+            {own ? <SelectScraps /> : <span />}
+            {pager}
+          </div>
+        )}
+        {views.length === 0 ? (
+          <p className={styles.empty}>
+            {t(own ? 'noneMine' : 'noneTheirs', { name: owner.card.firstName })}
+          </p>
+        ) : (
+          <ul className={styles.list}>
+            {views.map((scrap) => (
+              <ScrapItem key={scrap.id} scrap={scrap} viewerId={viewerId} own={own} />
+            ))}
+          </ul>
+        )}
+        {views.length > 0 && <div className={styles.bottom}>{pager}</div>}
+      </Frame>
+    </PageLayout>
+  );
+}
+
+/** Which page of scraps the address asks for; the newest when it asks for none. */
+function pageOf({ older, newer, last }: ScrapsSearch): ListScrapsRequest['page'] {
+  if (older) return { $case: 'olderThan', value: older };
+  if (newer) return { $case: 'newerThan', value: newer };
+  if (last) return { $case: 'oldest', value: true };
+  return { $case: 'newest', value: true };
+}
+
+/** A link of the pager, or grey text where there is no page to go to. */
+function Step({ to, children }: { to: string | false; children: ReactNode }) {
+  return to ? <a href={to}>{children}</a> : <span className={styles.nowhere}>{children}</span>;
+}

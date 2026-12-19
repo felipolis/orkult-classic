@@ -157,7 +157,7 @@ export default defineFlow({
       kind: 'write',
       label: 'canal da Duda',
       detail: 'Um sinal vai para o canal da Duda no Redis: "seus avisos mudaram". O e-mail de depoimento, se ligado, sai pelo mesmo caminho do de recado.',
-      effect: { type: 'cache', key: 'user:51233', op: 'push', value: 'notices.changed' },
+      effect: { type: 'cache', key: 'live:51233', op: 'push', value: 'notices.changed' },
     },
     {
       id: 'sse',

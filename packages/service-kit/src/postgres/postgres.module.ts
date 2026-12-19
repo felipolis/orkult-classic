@@ -1,12 +1,25 @@
 import { Logger, Module, type OnApplicationShutdown } from '@nestjs/common';
 import { Pool } from 'pg';
 import { z } from 'zod';
+import { DatabaseProbe } from '../health/database-probe.js';
 import { readSettings } from '../settings.js';
 
 /** The service's own database. */
 @Module({
-  providers: [{ provide: Pool, useFactory: createPool }],
-  exports: [Pool],
+  providers: [
+    { provide: Pool, useFactory: createPool },
+    {
+      provide: DatabaseProbe,
+      useFactory: (pool: Pool): DatabaseProbe => ({
+        name: 'Postgres',
+        ping: async () => {
+          await pool.query('SELECT 1');
+        },
+      }),
+      inject: [Pool],
+    },
+  ],
+  exports: [Pool, DatabaseProbe],
 })
 export class PostgresModule implements OnApplicationShutdown {
   constructor(private readonly pool: Pool) {}

@@ -1,0 +1,58 @@
+import { Module, type OnApplicationShutdown } from '@nestjs/common';
+import { auth, Client, types } from 'cassandra-driver';
+import { z } from 'zod';
+import { DatabaseProbe } from '../health/database-probe.js';
+import { readSettings } from '../settings.js';
+
+/** The service's own keyspace. */
+export abstract class Cassandra {
+  abstract readonly client: Client;
+}
+
+@Module({
+  providers: [
+    { provide: Cassandra, useFactory: () => ({ client: connectToCassandra() }) },
+    {
+      provide: DatabaseProbe,
+      useFactory: ({ client }: Cassandra): DatabaseProbe => ({
+        name: 'Cassandra',
+        ping: async () => {
+          await client.execute('SELECT release_version FROM system.local');
+        },
+      }),
+      inject: [Cassandra],
+    },
+  ],
+  exports: [Cassandra, DatabaseProbe],
+})
+export class CassandraModule implements OnApplicationShutdown {
+  constructor(private readonly cassandra: Cassandra) {}
+
+  async onApplicationShutdown(): Promise<void> {
+    await this.cassandra.client.shutdown();
+  }
+}
+
+/** Reads and writes go to a majority of the copies, so a write is always seen by the next read. */
+export function connectToCassandra(keyspace?: string): Client {
+  const settings = readSettings({
+    CASSANDRA_CONTACT_POINTS: z.string().min(1),
+    CASSANDRA_DATACENTER: z.string().min(1),
+    CASSANDRA_KEYSPACE: z.string().regex(/^[a-z_]+$/),
+    CASSANDRA_USER: z.string().optional(),
+    CASSANDRA_PASSWORD: z.string().optional(),
+  });
+  const { CASSANDRA_USER: user, CASSANDRA_PASSWORD: password } = settings;
+  return new Client({
+    contactPoints: settings.CASSANDRA_CONTACT_POINTS.split(','),
+    localDataCenter: settings.CASSANDRA_DATACENTER,
+    keyspace: keyspace ?? settings.CASSANDRA_KEYSPACE,
+    authProvider: user && password ? new auth.PlainTextAuthProvider(user, password) : undefined,
+    queryOptions: {
+      consistency: types.consistencies.localQuorum,
+      serialConsistency: types.consistencies.localSerial,
+      prepare: true,
+    },
+    socketOptions: { connectTimeout: 2_000, readTimeout: 5_000 },
+  });
+}

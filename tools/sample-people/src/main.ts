@@ -1,6 +1,7 @@
 // Creates the fictional people of Orkult through the same calls the site makes: sign-up with the
-// e-mail link, profile, photo, friend requests and groups. Running it again changes nothing.
+// e-mail link, profile, photo, friend requests, groups and scraps. Running it again changes nothing.
 //   pnpm sample-people         (with pnpm dev or pnpm infra:up plus the services running)
+import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { AnswerOutcome, RequestOutcome } from '@orkult/contracts/friends';
 import { signUpLinkFor } from './mailbox.ts';
@@ -11,8 +12,9 @@ import {
   pendingRequests,
   people,
   type SamplePerson,
+  scraps as sampleScraps,
 } from './people.ts';
-import { accounts, closeAll, friends, profiles } from './services.ts';
+import { accounts, closeAll, friends, profiles, scraps } from './services.ts';
 
 const HERE = '127.0.0.1';
 
@@ -57,6 +59,22 @@ for (const { owner, friend, starter } of groups) {
 
 for (const { from, to, message } of pendingRequests) {
   await friends.requestFriendship({ fromUserId: id(from), toUserId: id(to), message });
+}
+
+// Scraps have no key that lasts: once Alice has any, they were all left before.
+if ((await scraps.countScraps({ ownerId: id('alice'), viewerId: id('alice') })).total === 0) {
+  const sent = new Map<string, string>();
+  for (const { key, from, to, text, answers } of sampleScraps) {
+    const { outcome } = await scraps.sendScrap({
+      authorId: id(from),
+      ownerId: id(to),
+      text,
+      sendKey: randomUUID(),
+      replyTo: answers && sent.get(answers),
+    });
+    if (outcome?.$case !== 'scrap') throw new Error(`${from} could not leave a scrap to ${to}`);
+    sent.set(key, outcome.value.id);
+  }
 }
 
 closeAll();

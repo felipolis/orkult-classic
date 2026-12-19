@@ -249,7 +249,7 @@ export default defineFlow({
       kind: 'write',
       label: 'canal da Ana',
       detail: 'Um sinal vai para o canal da Ana no Redis (pub/sub): "seus avisos mudaram".',
-      effect: { type: 'cache', key: 'user:31402', op: 'push', value: 'notices.changed' },
+      effect: { type: 'cache', key: 'live:31402', op: 'push', value: 'notices.changed' },
     },
     {
       id: 'listen',

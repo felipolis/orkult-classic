@@ -166,7 +166,7 @@ export default defineFlow({
       label: 'canal da Ana',
       detail: 'Sai um sinal no canal de cada amigo no Redis (pub/sub). Vai só o aviso de que há item novo, nunca o conteúdo.',
       after: ['fanout'],
-      effect: { type: 'cache', key: 'user:31402', op: 'push', value: 'updates.new' },
+      effect: { type: 'cache', key: 'live:31402', op: 'push', value: 'updates.new' },
     },
     {
       id: 'listen',

@@ -6,7 +6,7 @@ Sem ligação com o Google nem com o Orkut original.
 
 ## O que já funciona
 
-O Orkult é construído em [15 etapas](docs/plan/roadmap.md). Prontas: **1. Base**, **2. Conta e login** e **3. Perfil e amigos**.
+O Orkult é construído em [15 etapas](docs/plan/roadmap.md). Prontas: **1. Base**, **2. Conta e login**, **3. Perfil e amigos** e **4. Recados**.
 
 - **Criar a conta** com e-mail e senha, e confirmar pelo link que chega por e-mail. A conta só nasce depois disso. O link pede a senha, então um estranho que use o seu endereço não ganha nada.
 - **Entrar e sair**, com "Salvar as minhas informações" e limite de tentativas.
@@ -19,6 +19,12 @@ O Orkult é construído em [15 etapas](docs/plan/roadmap.md). Prontas: **1. Base
 - **Grupos de amigos**: os cinco de 2008 (melhores amigos, família, amigos, escola, trabalho) e outros que você criar, até 30. Só você vê os seus grupos.
 - **Ignorar** alguém: o pedido dessa pessoa nunca chega até você, e ela não fica sabendo.
 - **Desfazer amizade** e **convidar amigos** por e-mail.
+
+- **Deixar recados** na página de qualquer pessoa, com cores, negrito, itálico, sublinhado e carinhas (veja "dicas de recados"). HTML, links e vídeos do YouTube só entre amigos, e o que não for seguro some. Dá para visualizar antes de enviar.
+- **Responder** um recado: a resposta vai para a página de quem escreveu, e "Exibir essa conversa" mostra as duas páginas juntas.
+- **Apagar** um recado ou vários de uma vez: o dono da página apaga qualquer um; quem escreveu, só os seus.
+- **O contador muda sozinho**: com a sua página de recados aberta, um recado novo aparece sem recarregar. Quem recebe também ganha um e-mail.
+- Mandar muitos recados seguidos para a mesma pessoa pede uma pausa de alguns minutos, e o recado de quem você ignora fica escondido de você, sem que a pessoa saiba.
 
 Ainda não há busca (é a etapa 9). Para achar gente, há as pessoas de exemplo, os amigos dos amigos e o convite. Os links de páginas futuras abrem "Página não encontrada".
 
@@ -33,9 +39,9 @@ pnpm dev
 
 Abra **<http://localhost:4700>**. Nenhum e-mail sai do seu computador: todos caem numa caixa de correio de mentira, em **<http://localhost:4725>**. É lá que está o link para confirmar a conta.
 
-Para ter gente com quem conversar, rode `pnpm sample-people` com o `pnpm dev` no ar: ele cria 12 pessoas de mentira, com fotos e amizades, pelos mesmos caminhos do site. Entre como `alice@example.com` (ou `ben@`, `chloe@`…), com a senha `orkult-sample`. Rodar de novo não muda nada.
+Para ter gente com quem conversar, rode `pnpm sample-people` com o `pnpm dev` no ar: ele cria 12 pessoas de mentira, com fotos, amizades e recados, pelos mesmos caminhos do site. Entre como `alice@example.com` (ou `ben@`, `chloe@`…), com a senha `orkult-sample`. Rodar de novo não muda nada.
 
-O Docker usa cerca de 1 GB de memória. Em <http://localhost:4700/api/health>, `{"status":"ok"}` quer dizer que o caminho até o banco responde.
+O Docker usa cerca de 3,5 GB de memória (só o Cassandra fica com 1,5 GB). Em <http://localhost:4700/api/health>, `{"status":"ok"}` quer dizer que o caminho até o banco responde.
 
 | Comando              | O que faz                                                                                                 |
 | -------------------- | --------------------------------------------------------------------------------------------------------- |
@@ -53,15 +59,17 @@ apps/web/               o site (Next.js), única parte que fala com o navegador
 services/accounts/      Contas: e-mail, senha e sessões
 services/profiles/      Perfil: dados, foto e quem vê o quê
 services/friends/       Amigos: pedidos, amizades, grupos e quem você ignora
+services/scraps/        Recados: escrever, responder, apagar e contar
+services/live/          Tempo real: avisa as páginas abertas, por Server-Sent Events
 services/notifications/ Notificações: por enquanto, só os e-mails
 packages/contracts/     o que os serviços dizem uns aos outros (gRPC e eventos)
 packages/service-kit/   o que todo serviço repete: início, banco, eventos e saúde
-packages/test-kit/      Postgres e Kafka descartáveis para os testes
+packages/test-kit/      Postgres, Cassandra e Kafka descartáveis para os testes
 packages/ui/            as peças do castro, o layout de 2007 a 2009, refeitas em CSS
 packages/tsconfig/      regras de TypeScript
-infra/                  Docker: Envoy, Postgres, Redis, Kafka, Debezium, SeaweedFS e Mailpit
+infra/                  Docker: Envoy, Postgres, Cassandra, Redis, Kafka, Debezium, SeaweedFS e Mailpit
 docs/                   plano, arquitetura, pesquisa e marca
 tools/                  visualizadores da arquitetura e as pessoas de exemplo
 ```
 
-Cada serviço tem o próprio banco e o próprio usuário no Postgres. Quando algo acontece num serviço, o aviso é gravado na mesma transação, o Debezium o leva ao Kafka e os outros leem de lá: nenhum aviso se perde, mesmo com uma parte fora do ar. Para entender o sistema todo, abra o passeio animado em [`tools/system-viewer`](tools/system-viewer).
+Cada serviço tem o próprio banco. Quando algo acontece num serviço de Postgres, o aviso é gravado na mesma transação, o Debezium o leva ao Kafka e os outros leem de lá: nenhum aviso se perde, mesmo com uma parte fora do ar. Os Recados, que guardam no Cassandra, fazem o contrário: primeiro o aviso chega ao Kafka, depois o recado é gravado, e se a gravação cair no meio, o próprio serviço a termina lendo o aviso. Para entender o sistema todo, abra o passeio animado em [`tools/system-viewer`](tools/system-viewer).

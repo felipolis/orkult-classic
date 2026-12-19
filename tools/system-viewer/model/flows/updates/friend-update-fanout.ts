@@ -116,7 +116,7 @@ export default defineFlow({
       label: 'canal da Ana',
       detail: 'Para cada amigo, um sinal no canal dele no Redis: "chegou atualização". Quem não está on-line simplesmente não tem ninguém escutando.',
       after: ['copies'],
-      effect: { type: 'cache', key: 'user:31402', op: 'push', value: 'updates.new' },
+      effect: { type: 'cache', key: 'live:31402', op: 'push', value: 'updates.new' },
     },
     {
       id: 'listen',

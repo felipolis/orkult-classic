@@ -12,6 +12,7 @@
     "terms": "Terms",
     "logOut": "Logout",
     "profile": "Profile",
+    "scraps": "Scrapbook",
     "friends": "Friends"
   },
   "Login": {
@@ -175,7 +176,8 @@
     "requestSent": "waiting for approval",
     "answerRequest": "answer the friend request",
     "ignore": "ignore",
-    "stopIgnoring": "stop ignoring"
+    "stopIgnoring": "stop ignoring",
+    "scraps": "scrapbook"
   },
   "InviteBox": {
     "title": "invite friends",
@@ -287,5 +289,83 @@
     "age": "orkult is only for people 18 or older.",
     "respect": "Respect other people. Don't post what isn't yours or what could hurt someone.",
     "leave": "When you delete your account, your profile, photos and friendships are erased."
+  },
+  "Scraps": {
+    "mine": "My scrapbook",
+    "theirs": "{name}'s scrapbook",
+    "home": "Home",
+    "scrapbook": "Scrapbook",
+    "pages": "Scrapbook pages",
+    "first": "first",
+    "previous": "previous",
+    "next": "next",
+    "last": "last",
+    "pageSize": "Scraps per page",
+    "show": "Show {count} scraps",
+    "deleteSelected": "delete selected scraps",
+    "select": "Select:",
+    "all": "All",
+    "none": "None",
+    "selectOne": "Select the scrap from {name}",
+    "delete": "delete",
+    "reply": "Reply",
+    "confirmDelete": "{count, plural, one {Delete this scrap?} other {Delete the # selected scraps?}} This cannot be undone.",
+    "noneMine": "You have no scraps yet.",
+    "noneTheirs": "{name} has no scraps yet. Why not leave the first one?"
+  },
+  "ScrapForm": {
+    "label": "Scrap",
+    "replyLabel": "Reply to {name}",
+    "placeholder": "type text or paste HTML (HTML for friends only)",
+    "send": "post scrap",
+    "sendReply": "post",
+    "preview": "preview",
+    "cancel": "cancel",
+    "tips": "scrap tips",
+    "sending": "posting…",
+    "replySent": "Reply posted to {name}'s scrapbook.",
+    "previewTitle": "Preview:",
+    "wait": "You have posted several scraps in a row to this person. Wait {minutes, plural, one {# minute} other {# minutes}} and try again.",
+    "notNow": "The scrap could not be posted right now. Your text is still here: try again in a moment.",
+    "denials": {
+      "empty": "Write something before posting.",
+      "tooLong": "A scrap can have at most {max} characters.",
+      "richOnlyForFriends": "This scrap with rich content was not posted. HTML for friends only: take the HTML out of the text or add {name} as a friend.",
+      "noProfile": "This person is no longer on orkult."
+    }
+  },
+  "ScrapTime": {
+    "justNow": "just now",
+    "minutesAgo": "{count, plural, one {# minute} other {# minutes}} ago",
+    "hoursAgo": "{count, plural, one {# hour} other {# hours}} ago",
+    "daysAgo": "{count, plural, one {# day} other {# days}} ago",
+    "dayMonth": "{month} {day}",
+    "dayMonthYear": "{month} {day}, {year}"
+  },
+  "Conversation": {
+    "show": "Show this conversation",
+    "loading": "Loading the conversation…",
+    "mine": "My conversation with {name}",
+    "between": "Conversation between {first} and {second}",
+    "close": "close",
+    "delete": "delete",
+    "confirmDelete": "Delete this scrap? This cannot be undone.",
+    "failed": "The conversation could not be opened right now. Try again."
+  },
+  "ScrapTips": {
+    "title": "Scrap tips",
+    "home": "Home",
+    "intro": "Make your scraps more fun with colors, styles and smileys. They work in any scrap, to anyone.",
+    "stylesTitle": "Styles",
+    "colorsTitle": "Colors",
+    "smileysTitle": "Smileys",
+    "htmlTitle": "HTML",
+    "youType": "you type",
+    "looks": "it looks like",
+    "bold": "bold",
+    "italic": "italic",
+    "underline": "underlined",
+    "colorExample": "text",
+    "html": "To your friends, you can also paste HTML: links and YouTube videos. orkult keeps only what is safe."
   }
 }

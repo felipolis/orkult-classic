@@ -134,7 +134,7 @@ export default defineFlow({
       chapter: 'E se uma frase se perder?',
       label: 'frases 16 e 17 no canal',
       detail: 'A Ana escreve mais duas frases. O Chat grava as duas e põe cada uma no canal da Bia.',
-      effect: { type: 'cache', key: 'user:20871', op: 'push', value: 'chat 16 · chat 17' },
+      effect: { type: 'cache', key: 'live:20871', op: 'push', value: 'chat 16 · chat 17' },
     },
     {
       from: 'redis',

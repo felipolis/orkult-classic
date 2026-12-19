@@ -171,7 +171,7 @@ export default defineFlow({
       kind: 'write',
       label: 'canal de cada amigo',
       detail: 'Para cada amigo, sai um sinal no canal dele no Redis (pub/sub): "chegou atualização".',
-      effect: { type: 'cache', key: 'user:20871', op: 'push', value: 'updates.new' },
+      effect: { type: 'cache', key: 'live:20871', op: 'push', value: 'updates.new' },
     },
     {
       id: 'listen',

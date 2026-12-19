@@ -265,3 +265,46 @@ export const groups: { owner: string; friend: string; starter: StarterGroup }[] 
   { owner: 'alice', friend: 'daniel', starter: StarterGroup.STARTER_GROUP_WORK },
   { owner: 'alice', friend: 'jack', starter: StarterGroup.STARTER_GROUP_FAMILY },
 ];
+
+/**
+ * Scraps, oldest first. An answer names the scrap it answers, which must be on the page of whoever
+ * answers; it goes to the page of that scrap's author. Alice gets more than ten, to show the pages.
+ */
+export const scraps: { key: string; from: string; to: string; text: string; answers?: string }[] = [
+  {
+    key: 'b1',
+    from: 'ben',
+    to: 'alice',
+    text: 'Alice!! Did you see the photos from Saturday? [:D]',
+  },
+  { key: 'a1', from: 'alice', to: 'ben', text: 'Not yet, send them to me! [;)]', answers: 'b1' },
+  { key: 'b2', from: 'ben', to: 'alice', text: 'Sending tonight, promise [8)]', answers: 'a1' },
+  {
+    key: 'c1',
+    from: 'chloe',
+    to: 'alice',
+    text: '[pink]Happy birthday, Alice![/pink] [:)] Have a [b]wonderful[/b] day!',
+  },
+  { key: 'd1', from: 'daniel', to: 'alice', text: 'Meeting moved to 3pm tomorrow, ok?' },
+  {
+    key: 'e1',
+    from: 'emma',
+    to: 'alice',
+    text: 'Miss you already [:(]\nCome back to London soon!',
+  },
+  { key: 'f1', from: 'felix', to: 'alice', text: '[blue]Bom dia[/blue] from Lisbon [:P]' },
+  { key: 'g1', from: 'grace', to: 'alice', text: 'Is the book club still on Thursday? [:o]' },
+  { key: 'h1', from: 'henry', to: 'alice', text: '[i]Who ate the last cookie?[/i] [:x]' },
+  { key: 'i1', from: 'isla', to: 'alice', text: 'Look at this <b>song</b>, you will love it [/)]' },
+  { key: 'j1', from: 'jack', to: 'alice', text: 'Mom says dinner is at 7 on Sunday.' },
+  {
+    key: 'c2',
+    from: 'chloe',
+    to: 'alice',
+    text: '[u]Reminder:[/u] bring the [green]camera[/green]!',
+  },
+  { key: 'g2', from: 'grace', to: 'alice', text: 'Thanks for the cake recipe [:D]' },
+  { key: 'b3', from: 'ben', to: 'alice', text: 'Photos are up! [orange]Finally[/orange] [:)]' },
+  { key: 'l1', from: 'lily', to: 'chloe', text: 'Hi Chloe, nice to meet you [:)]' },
+  { key: 'n1', from: 'noah', to: 'ben', text: 'E aí Ben, tudo certo pro jogo de sábado?' },
+];

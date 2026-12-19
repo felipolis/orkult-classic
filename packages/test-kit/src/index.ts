@@ -1,3 +1,4 @@
+export { startCassandra } from './cassandra.js';
 export { startContainer } from './container.js';
 export { startFakeService } from './fake-service.js';
 export { freePort } from './free-port.js';

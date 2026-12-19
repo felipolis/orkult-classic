@@ -84,7 +84,7 @@ export default defineFlow({
       kind: 'write',
       label: 'canal da Ana',
       detail: 'Um sinal vai para o canal da Ana no Redis: "seus avisos mudaram".',
-      effect: { type: 'cache', key: 'user:31402', op: 'push', value: 'notices.changed' },
+      effect: { type: 'cache', key: 'live:31402', op: 'push', value: 'notices.changed' },
     },
     {
       id: 'listen',
@@ -209,7 +209,7 @@ export default defineFlow({
       kind: 'write',
       label: 'canal da Ana',
       detail: 'Outro sinal "avisos mudaram". Todas as abas abertas da Ana tiram o aviso da tela.',
-      effect: { type: 'cache', key: 'user:31402', op: 'push', value: 'notices.changed' },
+      effect: { type: 'cache', key: 'live:31402', op: 'push', value: 'notices.changed' },
     },
   ],
 });

@@ -101,7 +101,7 @@ export default defineFlow({
       kind: 'write',
       label: 'canal da Ana',
       detail: 'Para cada amigo, vai um sinal no canal dele no Redis: "chegou atualização". Vai só o sinal, não o item.',
-      effect: { type: 'cache', key: 'user:31402', op: 'push', value: 'updates.new' },
+      effect: { type: 'cache', key: 'live:31402', op: 'push', value: 'updates.new' },
     },
     {
       from: 'redis',

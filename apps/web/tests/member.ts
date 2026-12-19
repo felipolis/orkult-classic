@@ -1,4 +1,4 @@
-import { expect, type Page } from '@playwright/test';
+import { type Browser, expect, type Page } from '@playwright/test';
 import { linkReceivedBy, newAddress } from './mailbox.ts';
 
 export const PASSWORD = 'pão de queijo';
@@ -46,4 +46,31 @@ export async function logIn(page: Page, email: string, password = PASSWORD): Pro
   await page.getByLabel('E-mail:').fill(email);
   await page.getByLabel('Senha:').fill(password);
   await page.getByRole('button', { name: 'Login' }).click();
+}
+
+/** Someone else, in a browser of their own, signed in and with a profile. */
+export async function secondPerson(
+  browser: Browser,
+  firstName: string,
+): Promise<Member & { page: Page }> {
+  const page = await (await browser.newContext({ locale: 'pt-BR' })).newPage();
+  return { ...(await newMember(page, firstName)), page };
+}
+
+/** The first asks, from their page, and the second says yes on the home page. */
+export async function befriend(
+  asking: Page,
+  answering: Page,
+  answeringUid: string,
+  askingName: string,
+) {
+  await asking.goto(`/friends/add?uid=${answeringUid}`);
+  await asking.getByRole('button', { name: 'enviar' }).click();
+  await expect(asking).toHaveURL(`/profile?uid=${answeringUid}`);
+  await answering.goto('/home');
+  await answering
+    .getByRole('form', { name: `${askingName} Example` })
+    .getByRole('button', { name: 'sim' })
+    .click();
+  await expect(answering.getByText('novos pedidos de amizade')).toBeHidden();
 }

@@ -121,7 +121,7 @@ export default defineFlow({
       chapter: 'A frase desce',
       label: 'canal da Bia',
       detail: 'O Chat publica a frase no canal da Bia no Redis. Ele não sabe em qual servidor estão as abas dela; só publica.',
-      effect: { type: 'cache', key: 'user:20871', op: 'push', value: 'chat 13 · Ana: viu as fotos…' },
+      effect: { type: 'cache', key: 'live:20871', op: 'push', value: 'chat 13 · Ana: viu as fotos…' },
     },
     {
       id: 'to-ana',
@@ -130,7 +130,7 @@ export default defineFlow({
       kind: 'write',
       label: 'canal da Ana',
       detail: 'E publica no canal da própria Ana. Se ela tiver duas abas abertas, a frase aparece nas duas, não só na que enviou.',
-      effect: { type: 'cache', key: 'user:31402', op: 'push', value: 'chat 13 · Ana: viu as fotos…' },
+      effect: { type: 'cache', key: 'live:31402', op: 'push', value: 'chat 13 · Ana: viu as fotos…' },
     },
     {
       id: 'listen',

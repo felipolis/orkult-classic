@@ -1,6 +1,13 @@
 export { type Repetition, repeat } from './background/repeat.js';
+export { Cassandra, CassandraModule } from './cassandra/cassandra.module.js';
+export { migrateCassandra } from './cassandra/migrate.js';
 export { announce } from './events/outbox.js';
 export { readEvents } from './events/read-events.js';
+export {
+  type DirectEvent,
+  EventNotSafe,
+  sendEvents,
+} from './events/send-events.js';
 export { check, databaseId, refuse } from './grpc/check.js';
 export { PostgresModule } from './postgres/postgres.module.js';
 export { inTransaction } from './postgres/transaction.js';

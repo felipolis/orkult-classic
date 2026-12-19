@@ -135,7 +135,7 @@ export default defineFlow({
       label: 'post com HTML pronto',
       detail: 'O serviço devolve o post já desenhado pelo mesmo renderizador dos recados: só tags de colchete e smileys de uma lista fechada. Nenhum HTML digitado vira código.',
       after: ['topic'],
-      payload: { postId: POST_ID, html: 'gente, achei a receita da minha vó!! <b>polvilho azedo</b> … <img src="/img/i_smile.gif">' },
+      payload: { postId: POST_ID, html: 'gente, achei a receita da minha vó!! <b>polvilho azedo</b> … <img class="smiley" src="/img/smileys/smile.png" alt=":)">' },
     },
     {
       id: 'page',

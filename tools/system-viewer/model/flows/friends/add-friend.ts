@@ -177,7 +177,7 @@ export default defineFlow({
       label: 'canal do Caio',
       detail: 'Ao mesmo tempo, sai um sinal no canal do Caio no Redis (pub/sub): "seus avisos mudaram".',
       after: ['notice'],
-      effect: { type: 'cache', key: 'user:44190', op: 'push', value: 'notices.changed' },
+      effect: { type: 'cache', key: 'live:44190', op: 'push', value: 'notices.changed' },
     },
     {
       id: 'listen',
@@ -295,7 +295,7 @@ export default defineFlow({
       kind: 'write',
       label: 'canal do Caio',
       detail: 'Um sinal "avisos mudaram" vai para o canal do Caio. Se ele tiver outra aba aberta, o pedido some dela também.',
-      effect: { type: 'cache', key: 'user:44190', op: 'push', value: 'notices.changed' },
+      effect: { type: 'cache', key: 'live:44190', op: 'push', value: 'notices.changed' },
     },
   ],
 });

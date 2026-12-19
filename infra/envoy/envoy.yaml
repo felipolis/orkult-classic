@@ -34,10 +34,11 @@ static_resources:
                 route_config:
                   request_headers_to_remove: [x-forwarded-host]
                   response_headers_to_add:
-                    # No other site may show Orkult inside a frame or receive its forms.
+                    # No other site may show Orkult inside a frame or receive its forms. The only
+                    # frames Orkult shows are the YouTube videos of rich scraps.
                     - header:
                         key: Content-Security-Policy
-                        value: "frame-ancestors 'none'; form-action 'self'; base-uri 'self'; object-src 'none'"
+                        value: "frame-ancestors 'none'; form-action 'self'; base-uri 'self'; object-src 'none'; frame-src https://www.youtube-nocookie.com"
                       append_action: OVERWRITE_IF_EXISTS_OR_ADD
                     - header: { key: X-Content-Type-Options, value: nosniff }
                       append_action: OVERWRITE_IF_EXISTS_OR_ADD
@@ -58,6 +59,13 @@ static_resources:
                               - name: ":method"
                                 string_match: { safe_regex: { regex: "GET|HEAD" } }
                           route: { cluster: photos, timeout: 10s }
+                        # The live notices: a request that never ends, so it is the only one
+                        # without a time limit. Tempo real checks the session itself.
+                        - match: { path: /live }
+                          route:
+                            cluster: live
+                            timeout: 0s
+                            idle_timeout: 0s
                         # Forms. Each address may send 120 a minute, which stops whoever creates
                         # accounts or guesses passwords in bulk.
                         - match:
@@ -123,3 +131,15 @@ static_resources:
               - endpoint:
                   address:
                     socket_address: { address: host.docker.internal, port_value: 4701 }
+
+    - name: live
+      type: STRICT_DNS
+      dns_lookup_family: V4_ONLY
+      connect_timeout: 2s
+      load_assignment:
+        cluster_name: live
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address: { address: host.docker.internal, port_value: 4719 }

@@ -1,5 +1,6 @@
+import { execFileSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { Producer } from '@platformatic/kafka';
+import { Consumer, MessagesStreamModes, Producer } from '@platformatic/kafka';
 import { GenericContainer, Wait } from 'testcontainers';
 import { freePort } from './free-port.js';
 
@@ -43,6 +44,7 @@ export async function startKafka(...topics: string[]) {
       headerValue: (text) => Buffer.from(text ?? ''),
     },
   });
+  const watching: Consumer<Buffer, Buffer, string, string>[] = [];
   return {
     address,
     /** Each event goes with the id header that the outbox gives it; null sends it without one. */
@@ -52,7 +54,38 @@ export async function startKafka(...topics: string[]) {
         messages: [{ topic, key: randomUUID(), value: Buffer.from(payload), headers }],
       });
     },
+    /** Starts reading a topic from its beginning; each call returns what arrived since the last one. */
+    async watch(topic: string) {
+      const consumer = new Consumer<Buffer, Buffer, string, string>({
+        clientId: 'tests',
+        groupId: `tests-${randomUUID()}`,
+        bootstrapBrokers: [address],
+        deserializers: { headerKey: String, headerValue: String },
+      });
+      const stream = await consumer.consume({
+        topics: [topic],
+        mode: MessagesStreamModes.EARLIEST,
+      });
+      const arrived: { key: string; id: string; value: Buffer }[] = [];
+      stream.on('data', (message) =>
+        arrived.push({
+          key: message.key.toString(),
+          id: message.headers.get('id') ?? '',
+          value: message.value,
+        }),
+      );
+      watching.push(consumer);
+      return () => arrived.splice(0);
+    },
+    /** Kafka stops answering, as when its machine hangs, and later goes on where it was. */
+    pause() {
+      execFileSync('docker', ['pause', container.getId()]);
+    },
+    resume() {
+      execFileSync('docker', ['unpause', container.getId()]);
+    },
     async stop() {
+      await Promise.all(watching.map((consumer) => consumer.close(true)));
       await producer.close();
       await container.stop();
     },

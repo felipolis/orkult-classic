@@ -9,6 +9,7 @@ import { type AccountsServer, AccountsService } from '@orkult/contracts/accounts
 import { AccountEmailRequested, AccountEvent } from '@orkult/contracts/accounts-events';
 import { FriendsEvent } from '@orkult/contracts/friends-events';
 import { type ProfilesServer, ProfilesService } from '@orkult/contracts/profiles';
+import { ScrapsEvent } from '@orkult/contracts/scraps-events';
 import { runService } from '@orkult/service-kit';
 import { freePort, startFakeService, startKafka, startPostgres } from '@orkult/test-kit';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
@@ -24,17 +25,18 @@ let service: INestMicroservice;
 let contas: Awaited<ReturnType<typeof startFakeService>>;
 let perfil: Awaited<ReturnType<typeof startFakeService>>;
 
-/** Who exists, as Contas and Perfil would say: Bia speaks English, Caio has no profile. */
+/** Who exists, as Contas and Perfil would say: Bia and Edu speak English, Caio has no profile. */
 const people: Record<string, { email: string; language: string; name?: [string, string] }> = {
   '501': { email: 'ana@example.com', language: 'pt-BR', name: ['Ana', 'Souza <b>'] },
   '502': { email: 'bia@example.com', language: 'en', name: ['Bia', 'Lima'] },
   '503': { email: 'caio@example.com', language: 'pt-BR' },
+  '504': { email: 'edu@example.com', language: 'en', name: ['Edu', 'Reis'] },
 };
 
 beforeAll(async () => {
   [postgres, kafka, mail] = await Promise.all([
     startPostgres(),
-    startKafka('accounts', 'accounts.emails', 'friends'),
+    startKafka('accounts', 'accounts.emails', 'friends', 'scraps'),
     startMailServer(),
   ]);
   [contas, perfil] = await Promise.all([
@@ -262,6 +264,34 @@ test('an invitation goes to the address typed, in the language chosen', async ()
   expect(email?.Text).toContain('http://orkult.test/join');
 });
 
+test('a scrap reaches the owner by e-mail, once', async () => {
+  const scrapId = randomUUID();
+  await announceScrap({ scrapId, ownerId: '502', authorId: '501' });
+  await announceScrap({ scrapId, ownerId: '502', authorId: '501' });
+
+  const scrapEmails = async () =>
+    (await mail.receivedBy('bia@example.com')).filter(({ Subject }) => Subject.includes('scrap'));
+  const [email] = await vi.waitFor(async () => {
+    const found = await scrapEmails();
+    expect(found).not.toEqual([]);
+    return found;
+  }, 20_000);
+  expect(email?.Subject).toBe('orkult - Ana Souza <b> has left you a scrap');
+  expect(email?.Text).toContain('http://orkult.test/scraps');
+  await everythingSent();
+  expect(await scrapEmails()).toHaveLength(1);
+});
+
+test('no e-mail for a scrap from someone ignored, nor for one on your own page', async () => {
+  await announceScrap({ scrapId: randomUUID(), ownerId: '504', authorId: '501', hidden: true });
+  await announceScrap({ scrapId: randomUUID(), ownerId: '504', authorId: '504' });
+  const other = await ask({});
+
+  await received(other, 1);
+  await everythingSent();
+  expect(await mail.receivedBy('edu@example.com')).toEqual([]);
+});
+
 test('nothing goes about someone without a profile, nor to someone who left', async () => {
   await announceFriends({
     $case: 'requestSent',
@@ -308,6 +338,27 @@ function request(changes: Partial<AccountEmailRequested> = {}): AccountEmailRequ
 
 async function announceFriends(event: NonNullable<FriendsEvent['event']>, id?: string) {
   await kafka.send('friends', FriendsEvent.encode({ event }).finish(), id);
+}
+
+async function announceScrap(scrap: {
+  scrapId: string;
+  ownerId: string;
+  authorId: string;
+  hidden?: boolean;
+}): Promise<void> {
+  const sent = {
+    text: 'oi',
+    rootId: scrap.scrapId,
+    sentAt: Date.now(),
+    rich: false,
+    hidden: false,
+    ...scrap,
+  };
+  await kafka.send(
+    'scraps',
+    ScrapsEvent.encode({ event: { $case: 'sent', value: sent } }).finish(),
+    scrap.scrapId,
+  );
 }
 
 async function ask(

@@ -15,6 +15,7 @@ DAY_MS=86400000
 create_topic accounts
 create_topic profiles
 create_topic friends
+create_topic scraps
 # These carry the links that open an account: gone once the longest-lived link has expired.
 create_topic accounts.emails --config retention.ms=$DAY_MS --config segment.ms=$HOUR_MS
 

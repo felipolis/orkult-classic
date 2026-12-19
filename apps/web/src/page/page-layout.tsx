@@ -22,6 +22,7 @@ export function PageLayout({ signedInAs, side, end, children }: PageLayoutProps)
     ? [
         { label: t('home'), href: '/home' },
         { label: t('profile'), href: '/profile' },
+        { label: t('scraps'), href: '/scraps' },
         { label: t('friends'), href: '/friends' },
       ]
     : [

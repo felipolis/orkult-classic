@@ -5,6 +5,7 @@ const settings = z.object({
   ACCOUNTS_ADDRESS: z.string().min(1),
   PROFILES_ADDRESS: z.string().min(1),
   FRIENDS_ADDRESS: z.string().min(1),
+  SCRAPS_ADDRESS: z.string().min(1),
   /** What people type to get here, such as "https://orkult.example". */
   SITE_URL: z.url({ protocol: /^https?$/ }),
 });

@@ -1,0 +1,72 @@
+import { status } from '@grpc/grpc-js';
+import { Injectable, Logger, type OnApplicationShutdown } from '@nestjs/common';
+import { RpcException } from '@nestjs/microservices';
+import { connectTo } from '@orkult/contracts/calls';
+import { type FriendsServer, FriendsService, Relation } from '@orkult/contracts/friends';
+import { type ProfilesServer, ProfilesService } from '@orkult/contracts/profiles';
+import { readSettings } from '@orkult/service-kit';
+import { z } from 'zod';
+
+const DEADLINE_MS = 1_000;
+
+export type Between = {
+  /** Friends, or the author's own page: HTML is allowed. */
+  close: boolean;
+  /** Told to nobody: the author must not find out. */
+  ownerIgnoresAuthor: boolean;
+};
+
+/** What Recados asks Perfil and Amigos before a scrap is written. */
+@Injectable()
+export class PeopleClient implements OnApplicationShutdown {
+  private readonly logger = new Logger(PeopleClient.name);
+  private readonly settings = readSettings({
+    FRIENDS_ADDRESS: z.string().min(1),
+    PROFILES_ADDRESS: z.string().min(1),
+  });
+  private readonly friends = connectTo<FriendsServer>(
+    FriendsService,
+    this.settings.FRIENDS_ADDRESS,
+    DEADLINE_MS,
+  );
+  private readonly profiles = connectTo<ProfilesServer>(
+    ProfilesService,
+    this.settings.PROFILES_ADDRESS,
+    DEADLINE_MS,
+  );
+
+  /** Both have a profile: a scrapbook only exists with one. */
+  async bothHaveProfiles(authorId: string, ownerId: string): Promise<boolean> {
+    const ids = [...new Set([authorId, ownerId])];
+    const { cards } = await this.ask('Perfil', () =>
+      this.profiles.calls.getCards({ userIds: ids }),
+    );
+    return cards.length === ids.length;
+  }
+
+  async between(authorId: string, ownerId: string): Promise<Between> {
+    const answer = await this.ask('Amigos', () =>
+      this.friends.calls.getRelation({ viewerId: authorId, ownerId }),
+    );
+    return {
+      close:
+        answer.relation === Relation.RELATION_FRIEND || answer.relation === Relation.RELATION_SELF,
+      ownerIgnoresAuthor: answer.ownerIgnoresViewer,
+    };
+  }
+
+  /** Without an answer nothing is decided: the site tries again later. */
+  private async ask<Answer>(service: string, call: () => Promise<Answer>): Promise<Answer> {
+    try {
+      return await call();
+    } catch (error) {
+      this.logger.warn(`${service} did not answer: ${error}`);
+      throw new RpcException({ code: status.UNAVAILABLE, message: `${service} did not answer` });
+    }
+  }
+
+  onApplicationShutdown(): void {
+    this.friends.close();
+    this.profiles.close();
+  }
+}

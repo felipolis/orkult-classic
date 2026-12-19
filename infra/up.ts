@@ -21,6 +21,7 @@ compose(
   '--detach',
   '--wait',
   'postgres',
+  'cassandra',
   'redis',
   'kafka',
   'debezium',

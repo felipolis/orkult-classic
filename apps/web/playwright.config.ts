@@ -1,12 +1,20 @@
 import { defineConfig } from '@playwright/test';
 
 /** The services, each started as "pnpm dev" starts it. */
-const SERVICE_PORTS = { accounts: 4711, profiles: 4712, friends: 4713, notifications: 4718 };
+const SERVICE_PORTS = {
+  accounts: 4711,
+  profiles: 4712,
+  friends: 4713,
+  scraps: 4714,
+  notifications: 4718,
+  live: 4719,
+};
 /** Where the site finds the services it talks to. */
 const ADDRESSES = {
   ACCOUNTS_ADDRESS: `127.0.0.1:${SERVICE_PORTS.accounts}`,
   PROFILES_ADDRESS: `127.0.0.1:${SERVICE_PORTS.profiles}`,
   FRIENDS_ADDRESS: `127.0.0.1:${SERVICE_PORTS.friends}`,
+  SCRAPS_ADDRESS: `127.0.0.1:${SERVICE_PORTS.scraps}`,
 };
 const SITE_URL = 'http://localhost:4700';
 const UNREACHABLE_ADDRESS = '127.0.0.1:4799';

@@ -158,7 +158,7 @@ export default defineFlow({
       kind: 'write',
       label: 'canal da Bia',
       detail: 'Um sinal vai para o canal da Bia no Redis (pub/sub).',
-      effect: { type: 'cache', key: 'user:20871', op: 'push', value: 'notices.changed' },
+      effect: { type: 'cache', key: 'live:20871', op: 'push', value: 'notices.changed' },
     },
     {
       id: 'listen',

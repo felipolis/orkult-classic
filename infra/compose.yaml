@@ -21,6 +21,25 @@ services:
       timeout: 3s
       retries: 30
 
+  # The scraps: many rows per person, always read the same way, newest first.
+  cassandra:
+    image: cassandra:5.0.9
+    environment:
+      MAX_HEAP_SIZE: 768M
+      HEAP_NEWSIZE: 128M
+      CASSANDRA_CLUSTER_NAME: orkult
+      CASSANDRA_DC: local
+      CASSANDRA_ENDPOINT_SNITCH: GossipingPropertyFileSnitch
+    ports:
+      - 127.0.0.1:4742:9042
+    volumes:
+      - cassandra:/var/lib/cassandra
+    healthcheck:
+      test: cqlsh -e "DESCRIBE KEYSPACES"
+      interval: 5s
+      timeout: 10s
+      retries: 60
+
   # Counters that may be lost, such as wrong passwords. Nothing here is the only copy.
   redis:
     image: redis:8.12.2-alpine
@@ -130,5 +149,6 @@ services:
 
 volumes:
   postgres:
+  cassandra:
   kafka:
   seaweedfs:

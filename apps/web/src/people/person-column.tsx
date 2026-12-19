@@ -3,9 +3,11 @@ import { Frame, LinkButton } from '@orkult/ui';
 import Image, { type StaticImageData } from 'next/image';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
+import { scrapsLink } from '../scraps/links.ts';
 import { ignore, stopIgnoring } from './actions.ts';
 import listIcon from './icons/list.png';
 import profileIcon from './icons/profile.png';
+import scrapsIcon from './icons/scraps.png';
 import { InviteBox } from './invite-box.tsx';
 import { fullName, profileLink } from './names.ts';
 import type { FullProfile } from './person.ts';
@@ -22,7 +24,7 @@ type PersonColumnProps = {
 
 /**
  * The left column of the pages of a person: the photo, who they are, and what can be done there.
- * Only what this stage built is in it; recados, fotos and the rest come with their stages.
+ * Only what is built is in it; fotos, vídeos and the rest come with their stages.
  */
 export async function PersonColumn({ owner, relation }: PersonColumnProps) {
   const t = await getTranslations('PersonColumn');
@@ -47,6 +49,9 @@ export async function PersonColumn({ owner, relation }: PersonColumnProps) {
         <ul className={styles.buttons}>
           <Item icon={profileIcon} aux={own && <a href="/profile/edit">{t('edit')}</a>}>
             <a href={profileLink(card.userId)}>{t('profile')}</a>
+          </Item>
+          <Item icon={scrapsIcon}>
+            <a href={scrapsLink(own ? undefined : card.userId)}>{t('scraps')}</a>
           </Item>
           {own ? (
             <Item icon={listIcon}>

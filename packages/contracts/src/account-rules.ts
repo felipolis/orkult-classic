@@ -6,3 +6,6 @@ export const MAX_EMAIL_LENGTH = 254;
 
 export const MIN_PASSWORD_LENGTH = 8;
 export const MAX_PASSWORD_LENGTH = 128;
+
+/** The cookie that carries the session, read by the site and by Tempo real. */
+export const SESSION_COOKIE = 'session';

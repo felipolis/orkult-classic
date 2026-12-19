@@ -4,7 +4,8 @@ import noPhoto from './images/no-photo.png';
 import { fullName } from './names.ts';
 import styles from './person-photo.module.css';
 
-const SIDES = { large: 200, small: 80 } as const;
+/** The small photo serves both small sizes: a scrap shows it smaller. */
+const SIDES = { large: 200, small: 80, mini: 50 } as const;
 
 type PersonPhotoProps = { card: Card; size: keyof typeof SIDES };
 

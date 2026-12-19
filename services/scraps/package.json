@@ -1,0 +1,33 @@
+{
+  "name": "@orkult/scraps",
+  "private": true,
+  "description": "Recados: the scrapbooks. Who wrote what on whose page, the conversations and the counters",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit && tsc -p tests",
+    "migrate": "node --env-file=.env.development dist/migrate.js",
+    "watch": "tsc --watch --preserveWatchOutput",
+    "dev": "node --env-file=.env.development --watch dist/main.js",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@grpc/grpc-js": "^1.14.7",
+    "@nestjs/common": "^12.7.0",
+    "@nestjs/microservices": "^12.7.0",
+    "@orkult/contracts": "workspace:*",
+    "@orkult/service-kit": "workspace:*",
+    "cassandra-driver": "^4.10.0",
+    "sanitize-html": "^2.19.0",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@orkult/test-kit": "workspace:*",
+    "@orkult/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/sanitize-html": "^2.16.0",
+    "redis": "^6.4.0",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

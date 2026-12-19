@@ -1,9 +1,10 @@
-import { Module } from '@nestjs/common';
-import { PostgresModule } from '../postgres/postgres.module.js';
+import { type DynamicModule, Module, type Type } from '@nestjs/common';
 import { HealthController } from './health.controller.js';
 
-@Module({
-  imports: [PostgresModule],
-  controllers: [HealthController],
-})
-export class HealthModule {}
+@Module({})
+class HealthModule {}
+
+/** The health check, looking at the database the given module provides a DatabaseProbe for. */
+export function healthWatching(database: Type): DynamicModule {
+  return { module: HealthModule, imports: [database], controllers: [HealthController] };
+}

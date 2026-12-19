@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url';
-import { type Browser, expect, type Page, test } from '@playwright/test';
+import { expect, type Page, test } from '@playwright/test';
 import { receivedBy } from './mailbox.ts';
-import { type Member, newMember } from './member.ts';
+import { newMember, secondPerson } from './member.ts';
 
 /** One of the photos made for the sample people. */
 const SAMPLE_PHOTO = fileURLToPath(
@@ -132,11 +132,6 @@ test('a stranger sees only what the owner shows to everyone', async ({ page, bro
     await expect(bia.page.getByText('Página não encontrada')).toBeVisible();
   }
 });
-
-async function secondPerson(browser: Browser, firstName: string): Promise<Member & { page: Page }> {
-  const page = await (await browser.newContext({ locale: 'pt-BR' })).newPage();
-  return { ...(await newMember(page, firstName)), page };
-}
 
 async function askFrom(page: Page, uid: string): Promise<void> {
   await page.goto(`/friends/add?uid=${uid}`);

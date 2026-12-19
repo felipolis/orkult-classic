@@ -115,15 +115,7 @@ export default defineFlow({
       kind: 'compute',
       label: 'SMTP · e-mail de recado',
       detail: 'O worker entrega o e-mail. A Bia recebe com alguns minutos de atraso, mas recebe.',
-      payload: { subject: 'Ana te deixou um recado no orkut' },
-    },
-    {
-      from: 'notifications',
-      to: 'redis',
-      kind: 'write',
-      label: 'canal da Bia',
-      detail: 'O sinal "recados mudou" vai para o canal da Bia, e a aba dela atualiza o contador.',
-      effect: { type: 'cache', key: 'user:20871', op: 'push', value: 'scraps.count.changed' },
+      payload: { subject: 'Ana deixou um recado para você' },
     },
     {
       from: 'notifications',

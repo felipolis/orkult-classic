@@ -1,0 +1,69 @@
+/* A scrap: the box, the photo, the text, and at the right when it came and "apagar". */
+.scrap {
+  display: grid;
+  grid-template-columns: 22px 64px 1fr auto;
+  column-gap: 0;
+  padding: 7px 8px 5px 2px;
+  background: #f3f9ff;
+  border-bottom: 2px solid #fff;
+}
+
+.check {
+  padding-top: 1px;
+}
+
+.check input {
+  margin: 0;
+}
+
+.photo {
+  width: 50px;
+}
+
+.photo img {
+  width: 50px;
+  height: 50px;
+}
+
+.body {
+  min-width: 0;
+  padding-right: 12px;
+}
+
+.name {
+  font-weight: 700;
+}
+
+.side {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+/* "Responder" and "Exibir essa conversa", under the text. */
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 20px;
+  grid-column: 3 / -1;
+  padding-top: 8px;
+  font-size: 11px;
+}
+
+.actions > button {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.icon {
+  display: block;
+}
+
+.replyForm {
+  flex-basis: 100%;
+  padding: 4px 0 2px;
+}

@@ -1,0 +1,130 @@
+syntax = "proto3";
+
+package orkult.scraps.v1;
+
+// The scrapbooks: who wrote what on whose page. Texts come in raw and go out as HTML made
+// here, from a closed list of colors and smileys, and from a short list of tags between friends.
+service Scraps {
+  // Sending again with the same key never makes a second scrap. Answers UNAVAILABLE, quickly,
+  // when the scrap could not be made safe: the site then tries again with the same key.
+  rpc SendScrap(SendScrapRequest) returns (SendScrapResponse);
+  // The scrap as it would look, made by the same code that makes the real one.
+  rpc PreviewScrap(PreviewScrapRequest) returns (PreviewScrapResponse);
+  // A page of someone's scrapbook, newest first.
+  rpc ListScraps(ListScrapsRequest) returns (ListScrapsResponse);
+  // The scraps hanging from the same first scrap, oldest first.
+  rpc GetConversation(GetConversationRequest) returns (GetConversationResponse);
+  // Only the owner of the page or whoever wrote a scrap may delete it. For good.
+  rpc DeleteScraps(DeleteScrapsRequest) returns (DeleteScrapsResponse);
+  rpc CountScraps(CountScrapsRequest) returns (CountScrapsResponse);
+}
+
+message SendScrapRequest {
+  string author_id = 1;
+  string owner_id = 2;
+  string text = 3;
+  // Made by the site once per scrap, and sent again with it on every try.
+  string send_key = 4;
+  // The scrap being answered, on the author's own page.
+  optional string reply_to = 5;
+}
+
+message SendScrapResponse {
+  oneof outcome {
+    Scrap scrap = 1;
+    SendDenial denial = 2;
+    // Too many scraps in a row to the same person: how long until the next one.
+    uint32 wait_seconds = 3;
+  }
+}
+
+enum SendDenial {
+  SEND_DENIAL_UNSPECIFIED = 0;
+  SEND_DENIAL_EMPTY = 1;
+  SEND_DENIAL_TOO_LONG = 2;
+  // HTML only between friends, as the box itself says.
+  SEND_DENIAL_RICH_ONLY_FOR_FRIENDS = 3;
+  SEND_DENIAL_NO_PROFILE = 4;
+}
+
+message PreviewScrapRequest {
+  string author_id = 1;
+  string owner_id = 2;
+  string text = 3;
+}
+
+message PreviewScrapResponse {
+  oneof outcome {
+    string html = 1;
+    SendDenial denial = 2;
+  }
+}
+
+message Scrap {
+  string id = 1;
+  string owner_id = 2;
+  string author_id = 3;
+  string html = 4;
+  // Milliseconds since 1970.
+  int64 sent_at = 5;
+  // The first scrap of the conversation; its own id when it opened one.
+  string root_id = 6;
+  // There is more than this scrap to see under "show this conversation".
+  bool in_conversation = 7;
+  // The one asking may delete it.
+  bool deletable = 8;
+}
+
+message ListScrapsRequest {
+  string viewer_id = 1;
+  string owner_id = 2;
+  uint32 page_size = 3;
+  oneof page {
+    // The first page, as when the scrapbook opens.
+    bool newest = 4;
+    // The scraps older than this one.
+    string older_than = 5;
+    // The scraps newer than this one.
+    string newer_than = 6;
+    // The last page: the oldest scraps.
+    bool oldest = 7;
+  }
+}
+
+message ListScrapsResponse {
+  repeated Scrap scraps = 1;
+  uint32 total = 2;
+  bool has_newer = 3;
+  bool has_older = 4;
+}
+
+message GetConversationRequest {
+  string viewer_id = 1;
+  string root_id = 2;
+}
+
+message GetConversationResponse {
+  repeated Scrap scraps = 1;
+}
+
+message DeleteScrapsRequest {
+  string user_id = 1;
+  // The page the scraps are on.
+  string owner_id = 2;
+  repeated string scrap_ids = 3;
+}
+
+message DeleteScrapsResponse {
+  uint32 deleted = 1;
+  uint32 total = 2;
+}
+
+message CountScrapsRequest {
+  string owner_id = 1;
+  // The number each person sees: an author ignored by the owner also counts their own scraps.
+  string viewer_id = 2;
+}
+
+message CountScrapsResponse {
+  uint32 total = 1;
+}

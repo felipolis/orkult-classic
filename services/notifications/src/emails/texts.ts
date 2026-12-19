@@ -2,7 +2,7 @@ import type { Language } from '@orkult/contracts/account-rules';
 import type { AccountEmailRequested } from '@orkult/contracts/accounts-events';
 
 export type EmailKind =
-  NonNullable<AccountEmailRequested['email']>['$case'] | 'friendRequest' | 'invitation';
+  NonNullable<AccountEmailRequested['email']>['$case'] | 'friendRequest' | 'invitation' | 'scrap';
 
 export type EmailText = {
   subject: string;
@@ -77,6 +77,15 @@ export const texts: Record<Language, Record<EmailKind, EmailText>> = {
       ],
       footnote: 'Se não conhece essa pessoa, recuse o pedido. Ela não fica sabendo.',
     },
+    scrap: {
+      subject: '{name} deixou um recado para você',
+      body: [
+        'Olá,',
+        '{name} deixou um recado na sua página de recados.',
+        'Para ler e responder, [clique aqui](/scraps).',
+      ],
+      footnote: 'Você recebeu este e-mail porque alguém deixou um recado para você no orkult.',
+    },
     invitation: {
       // The name is typed by whoever sends: it stays out of the subject, where it would look like ours.
       subject: 'Você recebeu um convite para o orkult',
@@ -148,6 +157,15 @@ export const texts: Record<Language, Record<EmailKind, EmailText>> = {
         'To see the profile, [click here](/profile?uid={uid}).',
       ],
       footnote: 'If you do not know this person, decline the request. They will not be told.',
+    },
+    scrap: {
+      subject: '{name} has left you a scrap',
+      body: [
+        'Hello,',
+        '{name} has left a scrap in your scrapbook.',
+        'To read it and reply, [click here](/scraps).',
+      ],
+      footnote: 'You received this e-mail because someone left you a scrap on orkult.',
     },
     invitation: {
       subject: 'You were invited to orkult',

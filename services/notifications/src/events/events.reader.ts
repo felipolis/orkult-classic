@@ -10,13 +10,14 @@ import {
   type InvitationSent,
   type RequestSent,
 } from '@orkult/contracts/friends-events';
+import { type ScrapSent, ScrapsEvent } from '@orkult/contracts/scraps-events';
 import { type Repetition, readEvents } from '@orkult/service-kit';
 import { EmailsRepository, type NewEmail } from '../emails/emails.repository.js';
 import { PeopleClient } from './people.client.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Listens to what Contas and Amigos announce, and turns it into e-mails. */
+/** Listens to what Contas, Amigos and Recados announce, and turns it into e-mails. */
 @Injectable()
 export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdown {
   private reading?: Repetition;
@@ -48,6 +49,13 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
           if (event?.$case === 'invited') await this.invitation(event.value, id);
         },
       },
+      {
+        topic: 'scraps',
+        decode: ScrapsEvent.decode,
+        handle: async ({ event }: ScrapsEvent, id) => {
+          if (event?.$case === 'sent') await this.scrap(event.value, id);
+        },
+      },
     ]);
   }
 
@@ -65,6 +73,23 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
     await this.emails.add(id, {
       ...mailbox,
       kind: 'friendRequest',
+      token: undefined,
+      sender,
+      expiresAt: new Date(Date.now() + DAY_MS),
+    });
+  }
+
+  /** Nobody is told about a scrap from someone they ignore, nor about one on their own page. */
+  private async scrap({ ownerId, authorId, hidden }: ScrapSent, id: string): Promise<void> {
+    if (hidden || authorId === ownerId) return;
+    const [mailbox, sender] = await Promise.all([
+      this.people.mailbox(ownerId),
+      this.people.sender(authorId),
+    ]);
+    if (!mailbox || !sender) return;
+    await this.emails.add(id, {
+      ...mailbox,
+      kind: 'scrap',
       token: undefined,
       sender,
       expiresAt: new Date(Date.now() + DAY_MS),

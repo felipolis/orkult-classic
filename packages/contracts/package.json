@@ -13,7 +13,11 @@
     "./profiles-events": "./dist/generated/orkult/profiles/v1/events.js",
     "./friends": "./dist/generated/orkult/friends/v1/friends.js",
     "./friends-events": "./dist/generated/orkult/friends/v1/events.js",
-    "./people-rules": "./dist/people-rules.js"
+    "./people-rules": "./dist/people-rules.js",
+    "./scraps": "./dist/generated/orkult/scraps/v1/scraps.js",
+    "./scraps-events": "./dist/generated/orkult/scraps/v1/events.js",
+    "./scrap-rules": "./dist/scrap-rules.js",
+    "./live": "./dist/live.js"
   },
   "scripts": {
     "build": "buf generate && tsc"

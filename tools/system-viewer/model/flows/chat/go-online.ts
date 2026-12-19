@@ -95,7 +95,7 @@ export default defineFlow({
       label: 'canal da Bia',
       detail:
         'O Chat publica a mudança no canal de cada um dos 9 que estão on-line, entre eles a Bia. Quem não está na lista da Ana continua vendo a Ana off-line.',
-      effect: { type: 'cache', key: 'user:20871', op: 'push', value: 'presence · 31402 · disponível' },
+      effect: { type: 'cache', key: 'live:20871', op: 'push', value: 'presence · 31402 · disponível' },
     },
     {
       id: 'listen',

@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package orkult.scraps.v1;
+
+// Topic "scraps", keyed by the owner of the page: what reaches one page stays in order.
+// Recados writes here before its own tables and reads it back to finish what a fall left
+// undone. The id of a ScrapSent event is the id of the scrap, so a second copy is the same event.
+message ScrapsEvent {
+  oneof event {
+    ScrapSent sent = 1;
+  }
+}
+
+message ScrapSent {
+  string scrap_id = 1;
+  string owner_id = 2;
+  string author_id = 3;
+  // As it was typed.
+  string text = 4;
+  string root_id = 5;
+  // Milliseconds since 1970.
+  int64 sent_at = 6;
+  // The owner ignores the author: only the author ever sees it, and nobody is told.
+  bool hidden = 7;
+  // The author could send HTML: they were friends, or it was their own page.
+  bool rich = 8;
+}

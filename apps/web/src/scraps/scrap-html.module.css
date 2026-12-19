@@ -1,0 +1,90 @@
+/* The HTML of a scrap, as Recados writes it: its colours, smileys and the YouTube player. */
+.html {
+  padding-top: 2px;
+  overflow-wrap: anywhere;
+}
+
+.html :global(.smiley) {
+  width: 19px;
+  height: 19px;
+  vertical-align: text-bottom;
+}
+
+.html iframe {
+  display: block;
+  max-width: 100%;
+  margin: 4px 0;
+  border: 0;
+}
+
+.html :global(.scrap-aqua) {
+  color: aqua;
+}
+
+.html :global(.scrap-blue) {
+  color: blue;
+}
+
+.html :global(.scrap-fuchsia) {
+  color: fuchsia;
+}
+
+.html :global(.scrap-gold) {
+  color: gold;
+}
+
+.html :global(.scrap-gray) {
+  color: gray;
+}
+
+.html :global(.scrap-green) {
+  color: green;
+}
+
+.html :global(.scrap-lime) {
+  color: lime;
+}
+
+.html :global(.scrap-maroon) {
+  color: maroon;
+}
+
+.html :global(.scrap-navy) {
+  color: navy;
+}
+
+.html :global(.scrap-olive) {
+  color: olive;
+}
+
+.html :global(.scrap-orange) {
+  color: orange;
+}
+
+.html :global(.scrap-pink) {
+  color: pink;
+}
+
+.html :global(.scrap-purple) {
+  color: purple;
+}
+
+.html :global(.scrap-red) {
+  color: red;
+}
+
+.html :global(.scrap-silver) {
+  color: silver;
+}
+
+.html :global(.scrap-teal) {
+  color: teal;
+}
+
+.html :global(.scrap-violet) {
+  color: violet;
+}
+
+.html :global(.scrap-yellow) {
+  color: yellow;
+}

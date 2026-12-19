@@ -11,7 +11,7 @@ As decisões estão em [`docs/architecture`](../architecture) e a pesquisa em [`
 | **1 · O primeiro Orkut**      | 1. Base                     | subir tudo com um comando e ver a tela de login de 2008       | pronta   |
 |                               | 2. Conta e login            | criar a conta, confirmar o e-mail, entrar e recuperar a senha | pronta   |
 |                               | 3. Perfil e amigos          | montar um perfil simples, visitar outros e fazer amigos       | pronta   |
-|                               | 4. Recados                  | trocar recados e ver o contador mudar na hora                 | a fazer  |
+|                               | 4. Recados                  | trocar recados e ver o contador mudar na hora                 | pronta   |
 | **2 · A vida social**         | 5. Perfil completo          | virar fã, dar carma, escrever depoimento e ver quem visitou   | a fazer  |
 |                               | 6. Fotos e vídeos           | criar álbuns, marcar amigos e comentar                        | a fazer  |
 |                               | 7. Atualizações             | abrir a home e ver o que os amigos fizeram                    | a fazer  |
@@ -117,6 +117,8 @@ Ainda não há busca. Para achar gente, há as pessoas de exemplo, os amigos dos
 
 **Primeiro marco: já é um Orkut.** Duas pessoas criam conta, ficam amigas e trocam recados. Todas as peças difíceis, menos a busca, já estão provadas.
 
+**Ficou para depois:** "adicionar foto" ao recado vai para a etapa 6, junto com as fotos. "alterar configurações" (quem pode deixar recados) e "denunciar spam" vão para a etapa 13.
+
 ---
 
 ## Bloco 2 · A vida social
@@ -132,7 +134,7 @@ Ainda não há busca. Para achar gente, há as pessoas de exemplo, os amigos dos
 
 ### 6. Fotos e vídeos
 
-**Entrega:** álbuns com privacidade, envio de várias fotos, marcações, comentários e vídeos favoritos do YouTube.
+**Entrega:** álbuns com privacidade, envio de várias fotos, marcações, comentários, vídeos favoritos do YouTube e o "adicionar foto" dos recados.
 
 - **Serviços:** Mídia.
 - **Fluxos:** `upload-photos`, `share-album`, `tag-friend`, `comment-photo`, `add-youtube-video`.

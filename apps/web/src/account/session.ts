@@ -1,11 +1,10 @@
 import 'server-only';
+import { SESSION_COOKIE } from '@orkult/contracts/account-rules';
 import type { Account, OpenedSession } from '@orkult/contracts/accounts';
 import { cookies } from 'next/headers';
 import { cache } from 'react';
 import { accounts } from '../server/accounts.ts';
 import { readSettings } from '../server/settings.ts';
-
-const SESSION_COOKIE = 'session';
 
 /** Who is signed in. Asked to Contas once per page, however many parts of it need to know. */
 export const getAccount = cache(async (): Promise<Account | undefined> => {

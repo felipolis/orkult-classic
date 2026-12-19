@@ -1,0 +1,64 @@
+/* "Minha conversa com Eduardo": a white box over the page, as in 2008. */
+.dialog {
+  width: 620px;
+  max-width: calc(100vw - 20px);
+  max-height: calc(100vh - 40px);
+  padding: 8px 4px 6px;
+  overflow-y: auto;
+  border: 0;
+  border-radius: 6px;
+  box-shadow: 0 2px 12px rgb(0 0 0 / 35%);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 20%);
+}
+
+.head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 0 6px 8px 8px;
+}
+
+.title {
+  font-family: Tahoma, Verdana, Arial, sans-serif;
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 28px;
+}
+
+.head button {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.list {
+  border-top: 2px solid #fff;
+}
+
+.scrap {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  padding: 6px 8px 8px 20px;
+  background: #f3f9ff;
+  border-bottom: 3px solid #fff;
+}
+
+.name {
+  font-weight: 700;
+}
+
+.side {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.problem {
+  padding: 0 8px 8px;
+  color: #c00;
+}

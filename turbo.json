@@ -34,6 +34,11 @@
       "persistent": true
     },
     "migrate": {
+      "dependsOn": ["^build"],
+      "cache": false
+    },
+    "@orkult/scraps#migrate": {
+      "dependsOn": ["^build", "build"],
       "cache": false
     }
   }
