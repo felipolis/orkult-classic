@@ -1,11 +1,15 @@
 import type { Language } from '@orkult/contracts/account-rules';
 import type { AccountEmailRequested } from '@orkult/contracts/accounts-events';
 
-export type EmailKind = NonNullable<AccountEmailRequested['email']>['$case'];
+export type EmailKind =
+  NonNullable<AccountEmailRequested['email']>['$case'] | 'friendRequest' | 'invitation';
 
 export type EmailText = {
   subject: string;
-  /** One per paragraph. A link is written [like this](/page), and {token} is the secret it carries. */
+  /**
+   * One per paragraph. A link is written [like this](/page). {token} is the secret a link carries,
+   * {name} the name of whoever the e-mail is about and {uid} their id.
+   */
   body: string[];
   /** After the "* * *", as in the e-mails of 2008. */
   footnote: string;
@@ -63,6 +67,26 @@ export const texts: Record<Language, Record<EmailKind, EmailText>> = {
       footnote:
         'Se não foi você, [escolha outra senha](/recover-password) agora e confira quem tem acesso ao seu e-mail.',
     },
+    friendRequest: {
+      subject: '{name} enviou um pedido de amizade',
+      body: [
+        'Olá,',
+        '{name} pediu para ser seu amigo no orkult.',
+        'Para aceitar ou recusar, visite a sua [página inicial](/home).',
+        'Para ver o perfil, [clique aqui](/profile?uid={uid}).',
+      ],
+      footnote: 'Se não conhece essa pessoa, recuse o pedido. Ela não fica sabendo.',
+    },
+    invitation: {
+      // The name is typed by whoever sends: it stays out of the subject, where it would look like ours.
+      subject: 'Você recebeu um convite para o orkult',
+      body: [
+        'Olá,',
+        '{name} convidou você para o orkult, onde você encontra os seus amigos.',
+        'Para participar, [crie sua conta](/join).',
+      ],
+      footnote: 'Se não conhece essa pessoa, ignore este e-mail. Nada vai acontecer.',
+    },
   },
   en: {
     confirmSignUp: {
@@ -114,6 +138,25 @@ export const texts: Record<Language, Record<EmailKind, EmailText>> = {
       ],
       footnote:
         'If it was not you, [choose another password](/recover-password) now and check who has access to your email.',
+    },
+    friendRequest: {
+      subject: '{name} has sent you a friend request',
+      body: [
+        'Hello,',
+        '{name} has requested to be your friend on orkult.',
+        'To accept or decline, visit your [home page](/home).',
+        'To see the profile, [click here](/profile?uid={uid}).',
+      ],
+      footnote: 'If you do not know this person, decline the request. They will not be told.',
+    },
+    invitation: {
+      subject: 'You were invited to orkult',
+      body: [
+        'Hello,',
+        '{name} invited you to orkult, where you find your friends.',
+        'To join, [create your account](/join).',
+      ],
+      footnote: 'If you do not know this person, ignore this email. Nothing will happen.',
     },
   },
 };

@@ -5,7 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useActionState } from 'react';
 import { logIn } from '../../account/actions.ts';
 import { FormError } from '../../account/form-error.tsx';
-import { SendOnce } from '../../account/send-once.tsx';
+import { SendOnce } from '../../forms/send-once.tsx';
 import styles from './login-page.module.css';
 
 export function LoginForm() {

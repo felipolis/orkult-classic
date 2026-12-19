@@ -10,8 +10,12 @@ export type NewEmail = {
   recipient: string;
   userId: string | undefined;
   token: string | undefined;
+  /** Who the e-mail is about, such as whoever asked to be a friend. */
+  sender: Sender | undefined;
   expiresAt: Date;
 };
+
+export type Sender = { userId: string; name: string };
 
 export type WaitingEmail = {
   eventId: string;
@@ -19,6 +23,8 @@ export type WaitingEmail = {
   language: Language;
   recipient: string;
   token: string | null;
+  senderId: string | null;
+  senderName: string | null;
   attempts: number;
   expired: boolean;
 };
@@ -32,13 +38,15 @@ export class EmailsRepository {
 
   /** Puts an e-mail in line, unless its person has left. The same event twice makes one e-mail. */
   async add(eventId: string, email: NewEmail): Promise<void> {
-    const { kind, language, recipient, userId, token, expiresAt } = email;
+    const { kind, language, recipient, userId, token, sender, expiresAt } = email;
     await this.pool.query(
-      `INSERT INTO emails (event_id, kind, language, recipient, user_id, token, expires_at)
-       SELECT $1, $2, $3, $4, $5, $6, $7
-       WHERE NOT EXISTS (SELECT FROM erased_users WHERE user_id = $5)
+      `INSERT INTO emails (
+         event_id, kind, language, recipient, user_id, token, sender_id, sender_name, expires_at
+       )
+       SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9
+       WHERE NOT EXISTS (SELECT FROM erased_users WHERE user_id IN ($5, $7))
        ON CONFLICT DO NOTHING`,
-      [eventId, kind, language, recipient, userId, token, expiresAt],
+      [eventId, kind, language, recipient, userId, token, sender?.userId, sender?.name, expiresAt],
     );
   }
 
@@ -50,6 +58,7 @@ export class EmailsRepository {
     return inTransaction(this.pool, async (transaction) => {
       const { rows } = await transaction.query<WaitingEmail>(
         `SELECT event_id AS "eventId", kind, language, recipient, token, attempts,
+                sender_id::text AS "senderId", sender_name AS "senderName",
                 expires_at <= now() AS expired
          FROM emails
          WHERE status = 'waiting' AND next_attempt_at <= now()
@@ -65,7 +74,7 @@ export class EmailsRepository {
         await transaction.query(
           `UPDATE emails
            SET status = $2, attempts = attempts + 1, finished_at = now(),
-               recipient = NULL, user_id = NULL, token = NULL
+               recipient = NULL, user_id = NULL, token = NULL, sender_id = NULL, sender_name = NULL
            WHERE event_id = $1`,
           [email.eventId, outcome.status],
         );
@@ -81,14 +90,14 @@ export class EmailsRepository {
     });
   }
 
-  /** The person left Orkult: nothing else is sent to them. */
+  /** The person left Orkult: nothing else is sent to them, nor about them. */
   async eraseOf(userId: string): Promise<void> {
     await inTransaction(this.pool, async (transaction) => {
       await transaction.query(
         'INSERT INTO erased_users (user_id) VALUES ($1) ON CONFLICT DO NOTHING',
         [userId],
       );
-      await transaction.query('DELETE FROM emails WHERE user_id = $1', [userId]);
+      await transaction.query('DELETE FROM emails WHERE user_id = $1 OR sender_id = $1', [userId]);
     });
   }
 

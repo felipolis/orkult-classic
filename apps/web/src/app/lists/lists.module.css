@@ -1,0 +1,37 @@
+.heading {
+  padding: 0 5px 4px;
+  font-family: Tahoma, Verdana, Arial, sans-serif;
+  font-size: 15px;
+}
+
+.count {
+  color: #02679c;
+}
+
+.intro,
+.empty {
+  padding: 0 5px 10px;
+  line-height: 15px;
+}
+
+.empty {
+  color: #8c8c8c;
+}
+
+.list li {
+  display: grid;
+  grid-template-columns: 80px 1fr auto;
+  gap: 12px;
+  align-items: center;
+  padding: 6px 5px;
+  font-size: 12px;
+  border-top: 1px solid #d4e1ee;
+}
+
+.list li:nth-child(odd) {
+  background: #eff7ff;
+}
+
+.list form {
+  font-size: 11px;
+}

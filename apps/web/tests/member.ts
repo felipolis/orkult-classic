@@ -1,0 +1,49 @@
+import { expect, type Page } from '@playwright/test';
+import { linkReceivedBy, newAddress } from './mailbox.ts';
+
+export const PASSWORD = 'pão de queijo';
+
+export type Member = { email: string; uid: string; firstName: string };
+
+export async function signUp(page: Page, email: string, password = PASSWORD): Promise<void> {
+  await page.goto('/join');
+  await page.getByLabel('E-mail:').fill(email);
+  await page.getByLabel('Senha:', { exact: true }).fill(password);
+  await page.getByLabel('Repita a senha:').fill(password);
+  await page.getByRole('button', { name: 'criar conta' }).click();
+  await expect(page.getByRole('status')).toContainText(email);
+}
+
+/** Leaves the page signed in as someone new, who already made a profile. */
+export async function newMember(page: Page, firstName = 'Ana'): Promise<Member> {
+  const email = newAddress();
+  await signUp(page, email);
+  await page.goto(await linkReceivedBy(email, 'confirme'));
+  await page.getByLabel('Senha:').fill(PASSWORD);
+  await page.getByRole('button', { name: 'confirmar' }).click();
+
+  // Nobody goes further without a profile.
+  await expect(page).toHaveURL('/profile/create');
+  await page.getByLabel('nome:', { exact: true }).fill(firstName);
+  await page.getByLabel('sobrenome:', { exact: true }).fill('Example');
+  await page.getByLabel('sexo:', { exact: true }).selectOption({ label: 'feminino' });
+  await page.getByLabel('data de nascimento:', { exact: true }).selectOption('9');
+  await page.getByLabel('mês', { exact: true }).selectOption('3');
+  await page.getByLabel('ano de nascimento:', { exact: true }).fill('1988');
+  await page.getByLabel('país:', { exact: true }).selectOption({ label: 'Brasil' });
+  await page.getByLabel('Li e aceito').check();
+  await page.getByRole('button', { name: 'criar perfil' }).click();
+  await expect(page).toHaveURL('/home');
+
+  // The photo and the name both lead to the profile.
+  const link = page.getByRole('link', { name: `${firstName} Example` }).first();
+  const uid = new URL((await link.getAttribute('href')) ?? '', 'http://x').searchParams.get('uid');
+  return { email, uid: uid ?? '', firstName };
+}
+
+export async function logIn(page: Page, email: string, password = PASSWORD): Promise<void> {
+  if (new URL(page.url(), 'http://localhost').pathname !== '/') await page.goto('/');
+  await page.getByLabel('E-mail:').fill(email);
+  await page.getByLabel('Senha:').fill(password);
+  await page.getByRole('button', { name: 'Login' }).click();
+}

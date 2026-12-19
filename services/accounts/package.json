@@ -18,7 +18,6 @@
     "@orkult/contracts": "workspace:*",
     "@orkult/service-kit": "workspace:*",
     "pg": "^8.23.1",
-    "redis": "^6.4.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

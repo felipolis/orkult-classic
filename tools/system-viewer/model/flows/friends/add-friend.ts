@@ -1,14 +1,12 @@
 import { defineFlow } from '../../nodes.ts';
 
-const REQUEST_ID = '0193c3a0-51d2-7e88-a1f4-2c9b7d30e5a1';
-
 export default defineFlow({
   id: 'add-friend',
   title: 'Pedir e aceitar uma amizade',
   domain: 'friends',
   teaser: 'Do "+ amigo" ao aceite: como duas pessoas viram amigas no Orkult?',
   summary:
-    'A Ana clica em "+ amigo" no perfil do Caio. O Amigos confere se ninguém foi ignorado e se há espaço nos 1.000 amigos, grava o pedido e avisa pela fila; o Caio recebe um aviso no site e um e-mail. Quando ele aceita, amizade e grupo entram numa transação só, o cache de relação é limpo e o aviso some.',
+    'A Ana clica em "+ amigo" no perfil do Caio. O Amigos confere se ninguém foi ignorado e se há espaço nos 1.000 amigos, grava o pedido e avisa pela fila; o pedido aparece na home do Caio e chega por e-mail. Quando ele aceita, amizade e grupo entram numa transação só, o pedido sai, o cache de relação é limpo e a home dele já não o mostra.',
   steps: [
     {
       id: 'click',
@@ -53,7 +51,7 @@ export default defineFlow({
       from: 'api',
       to: 'friends',
       kind: 'request',
-      label: 'gRPC SendRequest',
+      label: 'gRPC RequestFriendship',
       detail: 'A API chama o serviço de Amigos, dono das amizades, dos pedidos e das listas.',
       payload: { from: 'uid:31402', to: 'uid:44190', message: 'oi Caio! …' },
     },
@@ -63,8 +61,8 @@ export default defineFlow({
       to: 'postgres',
       kind: 'read',
       label: 'pode pedir?',
-      detail: 'O Amigos confere tudo no Postgres. O Caio não ignorou a Ana, os dois têm menos de 1.000 amigos e não há outro pedido aberto entre eles.',
-      effect: { type: 'row', table: 'friends.friend_counts', row: { user_id: 44190, friends: 361 } },
+      detail: 'O Amigos trava as linhas dos dois, na ordem dos ids: pedidos cruzados esperam um pelo outro. Confere que ninguém ignorou ninguém, que há espaço nos 1.000 amigos e que não há pedido aberto.',
+      effect: { type: 'row', table: 'friends.people', row: { user_id: 44190, locked: 'FOR UPDATE', friends: 361 } },
     },
     {
       id: 'rules',
@@ -85,7 +83,7 @@ export default defineFlow({
       effect: {
         type: 'row',
         table: 'friends.requests',
-        row: { id: REQUEST_ID, from_id: 31402, to_id: 44190, message: 'oi Caio! …', expires_at: '2027-01-12' },
+        row: { from_id: 31402, to_id: 44190, message: 'oi Caio! …', expires_at: '2027-01-12' },
       },
     },
     {
@@ -106,7 +104,7 @@ export default defineFlow({
       label: 'friends · request sent',
       detail: 'Sai o evento "pedido de amizade" na fila (Kafka), com a chave do Caio.',
       effect: { type: 'append', topic: 'friends', partition: 5, offset: 3_208_114, key: 'uid:44190' },
-      payload: { type: 'FriendRequestSent', requestId: REQUEST_ID, from: 31402, to: 44190 },
+      payload: { type: 'requestSent', fromUserId: 31402, toUserId: 44190, message: 'oi Caio! …' },
     },
     {
       id: 'sent',
@@ -132,17 +130,17 @@ export default defineFlow({
       kind: 'consume',
       chapter: 'Avisar o Caio',
       label: 'pedido recebido',
-      detail: 'As Notificações leem o evento. Pedido de amizade abre uma pendência no site e pode virar e-mail.',
+      detail: 'As Notificações leem o evento. Pedido de amizade vira e-mail e um sinal para as abas abertas do Caio.',
       after: ['publish'],
     },
     {
       id: 'notice',
       from: 'notifications',
-      to: 'postgres',
-      kind: 'write',
-      label: 'aviso aberto',
-      detail: 'O aviso é uma pendência com estado no Postgres: fica aberto até outro evento fechá-lo, como o aceite.',
-      effect: { type: 'row', table: 'notifications.notices', row: { user_id: 44190, kind: 'friend_request', ref: REQUEST_ID, state: 'open' } },
+      to: 'accounts',
+      kind: 'request',
+      label: 'gRPC GetAccount',
+      detail: 'As Notificações pedem ao Contas o e-mail e o idioma do Caio. O pedido em si elas não copiam: ele mora só no Amigos, e a home do Caio o lê de lá.',
+      payload: { user: 'uid:44190' },
     },
     {
       id: 'prefs',
@@ -206,7 +204,7 @@ export default defineFlow({
       chapter: 'O Caio aceita',
       label: 'POST /friends/accept',
       detail: 'O Caio aceita o pedido e, como desde fevereiro de 2008, escolhe em que grupo pôr a Ana: "melhores amigos".',
-      payload: { request: REQUEST_ID, groups: ['melhores amigos'] },
+      payload: { uid: 31402, accept: 'sim', group: ['melhores amigos'] },
     },
     {
       id: 'route2',
@@ -221,9 +219,9 @@ export default defineFlow({
       from: 'api',
       to: 'friends',
       kind: 'request',
-      label: 'gRPC AcceptRequest',
+      label: 'gRPC AnswerRequest',
       detail: 'A API repassa o aceite ao Amigos.',
-      payload: { request: REQUEST_ID, by: 'uid:44190', groups: ['melhores amigos'] },
+      payload: { userId: 'uid:44190', fromUserId: 'uid:31402', accept: true, groupIds: ['melhores amigos'] },
     },
     {
       id: 'tx',
@@ -261,7 +259,7 @@ export default defineFlow({
       label: 'friends · created',
       detail: 'Sai o evento "amizade criada" na fila.',
       effect: { type: 'append', topic: 'friends', partition: 5, offset: 3_208_590, key: 'uid:44190' },
-      payload: { type: 'FriendshipCreated', a: 31402, b: 44190, requestId: REQUEST_ID },
+      payload: { type: 'created', requesterId: 31402, accepterId: 44190 },
     },
     {
       id: 'done',
@@ -285,19 +283,19 @@ export default defineFlow({
       from: 'kafka',
       to: 'notifications',
       kind: 'consume',
-      chapter: 'Fechar o aviso',
+      chapter: 'O pedido some',
       label: 'amizade criada',
-      detail: 'As Notificações leem o evento e fecham o aviso do pedido. O e-mail "amizade aprovada" para a Ana vem desligado por padrão desde 2007, então não sai.',
+      detail: 'As Notificações leem o evento. Não há aviso para fechar: o pedido saiu do Amigos na mesma transação da amizade. O e-mail "amizade aprovada" para a Ana vem desligado por padrão desde 2007, então não sai.',
       after: ['created'],
     },
     {
       id: 'closed',
       from: 'notifications',
-      to: 'postgres',
+      to: 'redis',
       kind: 'write',
-      label: 'aviso fechado',
-      detail: 'A pendência muda para fechada. Se o Caio tiver outra aba aberta, um sinal pelo SSE tira o aviso dela também.',
-      effect: { type: 'row', table: 'notifications.notices', row: { user_id: 44190, kind: 'friend_request', ref: REQUEST_ID, state: 'closed' } },
+      label: 'canal do Caio',
+      detail: 'Um sinal "avisos mudaram" vai para o canal do Caio. Se ele tiver outra aba aberta, o pedido some dela também.',
+      effect: { type: 'cache', key: 'user:44190', op: 'push', value: 'notices.changed' },
     },
   ],
 });

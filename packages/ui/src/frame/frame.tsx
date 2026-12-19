@@ -1,14 +1,34 @@
-import type { ReactNode } from 'react';
+import { type ReactNode, useId } from 'react';
 import styles from './frame.module.css';
 
-type FrameProps = { title?: ReactNode; children: ReactNode };
+type FrameProps = {
+  title?: ReactNode;
+  /** h1 for the box that is the page itself; the boxes around it are h2. */
+  heading?: 'h1' | 'h2';
+  /** As large as "Bem-vindo(a), Eduardo" or the name on a profile. */
+  large?: boolean;
+  /** Where the page is, under the title: "Início > Meu perfil". */
+  trail?: ReactNode;
+  /** Links and buttons under a line at the bottom, such as "ver todos". */
+  footer?: ReactNode;
+  children: ReactNode;
+};
 
 /** The white rounded box that holds everything in castro. */
-export function Frame({ title, children }: FrameProps) {
+export function Frame(props: FrameProps) {
+  const { title, heading: Heading = 'h2', large = false, trail, footer, children } = props;
+  // The title names the box, so a screen reader can jump from box to box.
+  const titleId = useId();
   return (
-    <section className={styles.frame}>
-      {title && <h1 className={styles.title}>{title}</h1>}
+    <section className={styles.frame} aria-labelledby={title ? titleId : undefined}>
+      {title && (
+        <Heading id={titleId} className={large ? styles.largeTitle : styles.title}>
+          {title}
+        </Heading>
+      )}
+      {trail && <nav className={styles.trail}>{trail}</nav>}
       <div className={title ? styles.bodyUnderTitle : styles.body}>{children}</div>
+      {footer && <div className={styles.footer}>{footer}</div>}
     </section>
   );
 }

@@ -101,15 +101,34 @@ services:
       - 127.0.0.1:4725:8025
       - 127.0.0.1:4726:1025
 
+  # Where photos live, behind the same interface as Amazon S3. Only Perfil writes; anyone may
+  # read the bucket "photos", and Envoy shows it at /photos.
+  seaweedfs:
+    image: chrislusf/seaweedfs:4.58
+    command: server -dir=/data -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json -volume.max=8
+    ports:
+      - 127.0.0.1:4733:8333
+    volumes:
+      - seaweedfs:/data
+      - ./seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
+    healthcheck:
+      test: wget --quiet --spider http://127.0.0.1:9333/cluster/healthz
+      interval: 2s
+      timeout: 3s
+      retries: 30
+
   envoy:
     image: envoyproxy/envoy:v1.40.2
     ports:
       - 127.0.0.1:4700:4700
     extra_hosts:
       - host.docker.internal:host-gateway
+    depends_on:
+      seaweedfs: { condition: service_healthy }
     volumes:
       - ./envoy/envoy.yaml:/etc/envoy/envoy.yaml:ro
 
 volumes:
   postgres:
   kafka:
+  seaweedfs:

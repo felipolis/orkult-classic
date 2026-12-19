@@ -103,6 +103,11 @@
   min-width: 0;
 }
 
+.end {
+  flex: none;
+  width: 284px;
+}
+
 .footer {
   --divider: #dadada;
   --divider-gap: 7px;

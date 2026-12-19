@@ -1,0 +1,59 @@
+/* Measured on the left column of 2008: 124px of text with 5px each side, rows of 17px. */
+.info {
+  display: grid;
+  gap: 2px;
+  padding: 0 5px;
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.photo {
+  justify-self: center;
+  margin-bottom: 6px;
+}
+
+.photo img {
+  max-width: 124px;
+}
+
+.about {
+  padding-bottom: 6px;
+  color: #8c8c8c;
+  border-bottom: 1px solid #d9e6f7;
+  margin: 0 -5px;
+  padding-inline: 5px;
+}
+
+.buttons {
+  margin-top: 6px;
+}
+
+.button {
+  display: flex;
+  align-items: flex-start;
+  gap: 5px;
+  min-height: 22px;
+  margin-top: -1px;
+  padding: 2px 4px 3px;
+  font-size: 11px;
+  line-height: 16px;
+  background: #eff7ff;
+  border: 1px solid #d9e6f7;
+}
+
+.button img {
+  flex: none;
+}
+
+.noIcon {
+  flex: none;
+  width: 16px;
+}
+
+.aux {
+  margin-left: auto;
+}
+
+.waiting {
+  color: #8c8c8c;
+}

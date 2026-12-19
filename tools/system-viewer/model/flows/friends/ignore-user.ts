@@ -61,8 +61,8 @@ export default defineFlow({
       to: 'postgres',
       kind: 'write',
       label: 'na lista de ignorados',
-      detail: 'O Rafael entra na lista de ignorados da Ana no Postgres. A lista é privada: só a Ana a vê, em listas.',
-      effect: { type: 'row', table: 'friends.ignored', row: { owner_id: 31402, ignored_id: 70044, since: '2026-12-13T16:30Z' } },
+      detail: 'O Rafael entra na lista de ignorados da Ana no Postgres. A lista é privada: só a Ana a vê, em listas. Os pedidos de amizade entre os dois ficam como estavam (o dele, escondido da Ana), para ele não perceber nada.',
+      effect: { type: 'row', table: 'friends.ignores', row: { user_id: 31402, ignored_id: 70044, since: '2026-12-13T16:30Z' } },
     },
     {
       id: 'uncache',
@@ -87,7 +87,7 @@ export default defineFlow({
       to: 'web',
       kind: 'response',
       label: '200 · Rafael ignorado',
-      detail: 'A Ana volta ao perfil do Rafael. Daqui em diante, ele não consegue mandar recados, mensagens, convites, pedidos de amizade nem depoimentos para ela.',
+      detail: 'A Ana volta ao perfil do Rafael. Daqui em diante, ele não consegue mandar recados, mensagens, convites nem depoimentos para ela. Um pedido de amizade dele parece enviado, mas nunca chega.',
     },
     {
       id: 'try',
@@ -141,7 +141,7 @@ export default defineFlow({
       kind: 'read',
       label: 'relação numa consulta',
       detail: 'Numa consulta só, o Amigos descobre que os dois não são amigos e que a Ana ignorou o Rafael.',
-      effect: { type: 'row', table: 'friends.ignored', row: { owner_id: 31402, ignored_id: 70044 } },
+      effect: { type: 'row', table: 'friends.ignores', row: { user_id: 31402, ignored_id: 70044 } },
     },
     {
       id: 'fill',

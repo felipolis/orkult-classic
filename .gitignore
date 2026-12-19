@@ -13,3 +13,6 @@ packages/contracts/src/generated/
 
 # Capturas e imagens originais do Orkut (Google): só para estudo local, nunca no repositório público.
 docs/research/referencias/
+
+# Settings of the editor and assistant on this machine.
+.claude/

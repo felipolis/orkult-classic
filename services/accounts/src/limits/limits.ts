@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { status } from '@grpc/grpc-js';
 import { Injectable, Logger } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
-import { Redis } from './redis.module.js';
+import { Redis } from '@orkult/service-kit';
 
 const MINUTE_S = 60;
 

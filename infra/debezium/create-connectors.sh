@@ -10,7 +10,7 @@ is_running() {
   test "$(curl --silent "$connectors/$1/status" | grep --only-matching '"state":"RUNNING"' | wc --lines)" = 2
 }
 
-for service in accounts; do
+for service in accounts profiles friends; do
   curl --fail-with-body --silent --show-error --output /dev/null \
     --request PUT "$connectors/$service/config" \
     --header 'Content-Type: application/json' --data @- <<JSON

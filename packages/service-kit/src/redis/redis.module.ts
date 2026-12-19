@@ -1,7 +1,7 @@
 import { Logger, Module, type OnApplicationShutdown, type OnModuleInit } from '@nestjs/common';
-import { readSettings } from '@orkult/service-kit';
 import { createClient } from 'redis';
 import { z } from 'zod';
+import { readSettings } from '../settings.js';
 
 const COMMAND_TIMEOUT_MS = 500;
 const LONGEST_RECONNECT_MS = 2_000;
@@ -19,7 +19,7 @@ export class RedisModule implements OnModuleInit, OnApplicationShutdown {
   constructor(private readonly redis: Redis) {}
 
   onModuleInit(): void {
-    // Without waiting: Contas also works, with fewer protections, while Redis is away.
+    // Without waiting: a service keeps working, with fewer protections or a slower answer, while Redis is away.
     void this.redis.client.connect().catch(() => {});
   }
 

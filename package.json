@@ -14,7 +14,8 @@
     "test:e2e": "pnpm infra:up && turbo run build --filter=./services/* && turbo run test:e2e",
     "format": "biome check --write .",
     "infra:up": "node infra/up.ts",
-    "infra:down": "docker compose -f infra/compose.yaml down"
+    "infra:down": "docker compose -f infra/compose.yaml down",
+    "sample-people": "pnpm --filter @orkult/sample-people start"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",

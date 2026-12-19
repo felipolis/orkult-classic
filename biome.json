@@ -6,7 +6,7 @@
     "useIgnoreFile": true
   },
   "files": {
-    "includes": ["**", "!tools"]
+    "includes": ["**", "!tools/system-viewer", "!tools/diagram-viewer"]
   },
   "formatter": {
     "indentStyle": "space",

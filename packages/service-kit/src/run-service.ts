@@ -5,7 +5,7 @@ import { NestFactory } from '@nestjs/core';
 import { type MicroserviceOptions, Transport } from '@nestjs/microservices';
 import { HealthService } from '@orkult/contracts/health';
 import { z } from 'zod';
-import { packageDefinitionOf, packagesOf } from './grpc-contracts.js';
+import { packageDefinitionOf, packagesOf } from './grpc/contracts.js';
 import { HealthModule } from './health/health.module.js';
 import { readSettings } from './settings.js';
 

@@ -1,0 +1,9 @@
+{
+  "identities": [
+    {
+      "name": "profiles",
+      "credentials": [{ "accessKey": "profiles", "secretKey": "local-secret" }],
+      "actions": ["Read:photos", "Write:photos", "List:photos"]
+    }
+  ]
+}

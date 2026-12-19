@@ -52,7 +52,7 @@ export class Mailer implements OnApplicationBootstrap, OnApplicationShutdown {
   }
 
   private async send(email: WaitingEmail): Promise<Outcome> {
-    const { eventId, kind, language, recipient, token, attempts, expired } = email;
+    const { eventId, kind, recipient, attempts, expired } = email;
     if (expired) {
       this.logger.warn(`E-mail ${eventId} (${kind}) was given up after ${attempts} attempts`);
       return { status: 'given up' };
@@ -64,7 +64,7 @@ export class Mailer implements OnApplicationBootstrap, OnApplicationShutdown {
         // If the service falls between sending and writing it down, the e-mail goes twice;
         // with the same id, most mailboxes show it once.
         messageId: `<${eventId}@${new URL(this.settings.SITE_URL).hostname}>`,
-        ...writeEmail(kind, language, token, this.settings.SITE_URL),
+        ...writeEmail(email, this.settings.SITE_URL),
       });
       return { status: 'sent' };
     } catch (error) {

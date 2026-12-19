@@ -1,0 +1,161 @@
+import { Injectable } from '@nestjs/common';
+import { Relation } from '@orkult/contracts/friends';
+import {
+  type Card,
+  CreateProfileDenial,
+  type Profile,
+  UpdateGeneralDenial,
+} from '@orkult/contracts/profiles';
+import { ProfileEvent } from '@orkult/contracts/profiles-events';
+import { announce, inTransaction } from '@orkult/service-kit';
+import { Pool, type PoolClient } from 'pg';
+import { photoPaths } from '../photos/photo-store.js';
+import { canSee } from '../viewing/audiences.js';
+import {
+  ageOf,
+  COLUMNS,
+  contractGender,
+  contractRelationship,
+  type GeneralRow,
+  isOldEnough,
+  SELECT_GENERAL,
+  toContract,
+  valuesOf,
+} from './fields.js';
+
+type StoredProfile = GeneralRow & { userId: string; photo: string | null };
+
+const PLACEHOLDERS = COLUMNS.map((_, index) => `$${index + 2}`).join(', ');
+
+@Injectable()
+export class ProfilesService {
+  constructor(private readonly pool: Pool) {}
+
+  async create(userId: string, general: GeneralRow): Promise<'created' | CreateProfileDenial> {
+    if (!isOldEnough(general)) return CreateProfileDenial.CREATE_PROFILE_DENIAL_TOO_YOUNG;
+
+    return inTransaction(this.pool, async (transaction) => {
+      // Someone who left cannot come back through a request that was already on its way.
+      await lockPerson(transaction, userId);
+      const { rowCount } = await transaction.query(
+        `INSERT INTO general (user_id, ${COLUMNS.join(', ')}, terms_accepted_at)
+         SELECT $1, ${PLACEHOLDERS}, now()
+         WHERE NOT EXISTS (SELECT FROM erased_users WHERE user_id = $1)
+         ON CONFLICT (user_id) DO NOTHING`,
+        [userId, ...valuesOf(general)],
+      );
+      if (!rowCount) return CreateProfileDenial.CREATE_PROFILE_DENIAL_ALREADY_EXISTS;
+      await announceName(transaction, userId, general, true);
+      return 'created';
+    });
+  }
+
+  async update(userId: string, general: GeneralRow): Promise<'updated' | UpdateGeneralDenial> {
+    if (!isOldEnough(general)) return UpdateGeneralDenial.UPDATE_GENERAL_DENIAL_TOO_YOUNG;
+
+    return inTransaction(this.pool, async (transaction) => {
+      // The row stays locked until the end, so two changes at once announce the right name.
+      const { rows } = await transaction.query<{ firstName: string; lastName: string }>(
+        `SELECT first_name AS "firstName", last_name AS "lastName" FROM general
+         WHERE user_id = $1 FOR UPDATE`,
+        [userId],
+      );
+      const before = rows[0];
+      if (!before) return UpdateGeneralDenial.UPDATE_GENERAL_DENIAL_NO_PROFILE;
+
+      const assignments = COLUMNS.map((column, index) => `${column} = $${index + 2}`).join(', ');
+      await transaction.query(`UPDATE general SET ${assignments} WHERE user_id = $1`, [
+        userId,
+        ...valuesOf(general),
+      ]);
+      if (before.firstName !== general.firstName || before.lastName !== general.lastName) {
+        await announceName(transaction, userId, general, false);
+      }
+      return 'updated';
+    });
+  }
+
+  /** The profile as someone with this relation to the owner sees it. */
+  async view(ownerId: string, relation: Relation): Promise<Profile | undefined> {
+    const stored = await this.read(ownerId);
+    if (!stored) return undefined;
+
+    const shows = (audience: GeneralRow['placeAudience']) => canSee(relation, audience);
+    const place = shows(stored.placeAudience);
+    return {
+      card: cardOf(stored),
+      gender: contractGender(stored),
+      relationship: shows(stored.relationshipAudience) ? contractRelationship(stored) : undefined,
+      birthDay: shows(stored.birthdayAudience) ? stored.birthDay : undefined,
+      birthMonth: shows(stored.birthdayAudience) ? stored.birthMonth : undefined,
+      age: shows(stored.birthYearAudience) ? ageOf(stored) : undefined,
+      city: place ? stored.city : undefined,
+      state: place ? stored.state : undefined,
+      country: place ? stored.country : undefined,
+      own: relation === Relation.RELATION_SELF ? toContract(stored) : undefined,
+    };
+  }
+
+  async cards(userIds: string[]): Promise<Card[]> {
+    const { rows } = await this.pool.query<StoredProfile>(
+      `SELECT user_id::text AS "userId", first_name AS "firstName", last_name AS "lastName", photo
+       FROM general WHERE user_id = ANY($1::bigint[])`,
+      [userIds],
+    );
+    const byId = new Map(rows.map((row) => [row.userId, cardOf(row)]));
+    return userIds.flatMap((userId) => byId.get(userId) ?? []);
+  }
+
+  /** Everything this person showed, photo included, and the name the others keep a copy of. */
+  async erase(userId: string): Promise<void> {
+    await inTransaction(this.pool, async (transaction) => {
+      await lockPerson(transaction, userId);
+      await transaction.query(
+        `WITH erased AS (
+         INSERT INTO erased_users (user_id) VALUES ($1) ON CONFLICT DO NOTHING
+       ), gone AS (DELETE FROM general WHERE user_id = $1 RETURNING photo)
+       INSERT INTO old_photos (photo) SELECT photo FROM gone WHERE photo IS NOT NULL
+       ON CONFLICT DO NOTHING`,
+        [userId],
+      );
+    });
+  }
+
+  private async read(userId: string): Promise<StoredProfile | undefined> {
+    const { rows } = await this.pool.query<StoredProfile>(
+      `SELECT user_id::text AS "userId", ${SELECT_GENERAL}, photo FROM general WHERE user_id = $1`,
+      [userId],
+    );
+    return rows[0];
+  }
+}
+
+/** Making and erasing a profile wait for each other, even before the row exists. */
+async function lockPerson(transaction: PoolClient, userId: string): Promise<void> {
+  await transaction.query('SELECT pg_advisory_xact_lock($1::bigint)', [userId]);
+}
+
+export function cardOf({
+  userId,
+  firstName,
+  lastName,
+  photo,
+}: Pick<StoredProfile, 'userId' | 'firstName' | 'lastName' | 'photo'>): Card {
+  return { userId, firstName, lastName, ...(photo ? photoPaths(photo) : {}) };
+}
+
+/** Friends keeps the names in order, for its alphabetical lists. */
+async function announceName(
+  transaction: PoolClient,
+  userId: string,
+  { firstName, lastName }: GeneralRow,
+  created: boolean,
+): Promise<void> {
+  await announce(transaction, {
+    topic: 'profiles',
+    key: userId,
+    payload: ProfileEvent.encode({
+      event: { $case: 'named', value: { userId, firstName, lastName, created } },
+    }).finish(),
+  });
+}

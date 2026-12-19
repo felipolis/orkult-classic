@@ -31,3 +31,15 @@ export function FormRow({ label, hint, ...input }: FormRowProps) {
     </div>
   );
 }
+
+type FieldRowProps = { label: string; htmlFor: string; children: ReactNode };
+
+/** A row with more than one control, such as a day, a month and who may see them. */
+export function FieldRow({ label, htmlFor, children }: FieldRowProps) {
+  return (
+    <div className={styles.row}>
+      <label htmlFor={htmlFor}>{label}</label>
+      <div className={styles.controls}>{children}</div>
+    </div>
+  );
+}

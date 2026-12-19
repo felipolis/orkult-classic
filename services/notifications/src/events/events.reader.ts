@@ -1,0 +1,103 @@
+import {
+  Injectable,
+  type OnApplicationBootstrap,
+  type OnApplicationShutdown,
+} from '@nestjs/common';
+import { languages } from '@orkult/contracts/account-rules';
+import { AccountEmailRequested, AccountEvent } from '@orkult/contracts/accounts-events';
+import {
+  FriendsEvent,
+  type InvitationSent,
+  type RequestSent,
+} from '@orkult/contracts/friends-events';
+import { type Repetition, readEvents } from '@orkult/service-kit';
+import { EmailsRepository, type NewEmail } from '../emails/emails.repository.js';
+import { PeopleClient } from './people.client.js';
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Listens to what Contas and Amigos announce, and turns it into e-mails. */
+@Injectable()
+export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdown {
+  private reading?: Repetition;
+
+  constructor(
+    private readonly emails: EmailsRepository,
+    private readonly people: PeopleClient,
+  ) {}
+
+  onApplicationBootstrap(): void {
+    this.reading = readEvents('notifications', [
+      {
+        topic: 'accounts.emails',
+        decode: readEmail,
+        handle: (email: NewEmail, id) => this.emails.add(id, email),
+      },
+      {
+        topic: 'accounts',
+        decode: AccountEvent.decode,
+        handle: async ({ event }: AccountEvent) => {
+          if (event?.$case === 'deleted') await this.emails.eraseOf(event.value.userId);
+        },
+      },
+      {
+        topic: 'friends',
+        decode: FriendsEvent.decode,
+        handle: async ({ event }: FriendsEvent, id) => {
+          if (event?.$case === 'requestSent') await this.friendRequest(event.value, id);
+          if (event?.$case === 'invited') await this.invitation(event.value, id);
+        },
+      },
+    ]);
+  }
+
+  async onApplicationShutdown(): Promise<void> {
+    await this.reading?.stop();
+  }
+
+  /** Whoever left in the meantime, on either side, gets nothing and is named in nothing. */
+  private async friendRequest({ fromUserId, toUserId }: RequestSent, id: string): Promise<void> {
+    const [mailbox, sender] = await Promise.all([
+      this.people.mailbox(toUserId),
+      this.people.sender(fromUserId),
+    ]);
+    if (!mailbox || !sender) return;
+    await this.emails.add(id, {
+      ...mailbox,
+      kind: 'friendRequest',
+      token: undefined,
+      sender,
+      expiresAt: new Date(Date.now() + DAY_MS),
+    });
+  }
+
+  private async invitation({ fromUserId, email, language }: InvitationSent, id: string) {
+    const known = languages.find((each) => each === language);
+    const sender = await this.people.sender(fromUserId);
+    if (!known || !sender) return;
+    await this.emails.add(id, {
+      kind: 'invitation',
+      language: known,
+      recipient: email,
+      userId: undefined,
+      token: undefined,
+      sender,
+      expiresAt: new Date(Date.now() + DAY_MS),
+    });
+  }
+}
+
+function readEmail(payload: Uint8Array): NewEmail {
+  const { to, language, userId, expiresAt, email } = AccountEmailRequested.decode(payload);
+  const known = languages.find((each) => each === language);
+  if (!email || !known || !expiresAt) throw new Error('not an e-mail we know how to write');
+  return {
+    kind: email.$case,
+    language: known,
+    recipient: to,
+    userId,
+    token: 'token' in email.value ? email.value.token : undefined,
+    sender: undefined,
+    expiresAt,
+  };
+}

@@ -1,0 +1,19 @@
+syntax = "proto3";
+
+package orkult.profiles.v1;
+
+// Topic "profiles", one entry per fact, keyed by user.
+message ProfileEvent {
+  oneof event {
+    ProfileNamed named = 1;
+  }
+}
+
+// Someone joined Orkult with this name, or changed it.
+message ProfileNamed {
+  string user_id = 1;
+  string first_name = 2;
+  string last_name = 3;
+  // True only the first time, when the profile is created.
+  bool created = 4;
+}

@@ -47,6 +47,17 @@ static_resources:
                     - name: site
                       domains: ["*"]
                       routes:
+                        # Profile photos, read straight from the bucket. Only a photo's own name
+                        # matches, so nobody can list the bucket or reach anything else in it.
+                        - match:
+                            safe_regex:
+                              {
+                                regex: "/photos/[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}(-small)?[.]jpg",
+                              }
+                            headers:
+                              - name: ":method"
+                                string_match: { safe_regex: { regex: "GET|HEAD" } }
+                          route: { cluster: photos, timeout: 10s }
                         # Forms. Each address may send 120 a minute, which stops whoever creates
                         # accounts or guesses passwords in bulk.
                         - match:
@@ -89,6 +100,18 @@ static_resources:
                       "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
 
   clusters:
+    - name: photos
+      type: STRICT_DNS
+      dns_lookup_family: V4_ONLY
+      connect_timeout: 2s
+      load_assignment:
+        cluster_name: photos
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address: { address: seaweedfs, port_value: 8333 }
+
     - name: web
       type: STRICT_DNS
       dns_lookup_family: V4_ONLY

@@ -1,6 +1,5 @@
-import { status } from '@grpc/grpc-js';
 import { Controller } from '@nestjs/common';
-import { GrpcMethod, RpcException } from '@nestjs/microservices';
+import { GrpcMethod } from '@nestjs/microservices';
 import {
   languages,
   MAX_EMAIL_LENGTH,
@@ -13,6 +12,8 @@ import type {
   ConfirmSignUpResponse,
   DeleteAccountRequest,
   DeleteAccountResponse,
+  GetAccountRequest,
+  GetAccountResponse,
   GetSessionRequest,
   GetSessionResponse,
   LogInRequest,
@@ -30,6 +31,7 @@ import type {
   SignUpResponse,
 } from '@orkult/contracts/accounts';
 import type { Calls } from '@orkult/contracts/calls';
+import { check, databaseId } from '@orkult/service-kit';
 import { z } from 'zod';
 import { AccountService } from './lifecycle/account.service.js';
 import { LogInService } from './log-in/log-in.service.js';
@@ -42,7 +44,6 @@ const newPassword = z.string().min(MIN_PASSWORD_LENGTH).max(MAX_PASSWORD_LENGTH)
 /** Any size that can be right. Long ones are refused before the slow hash. */
 const typedPassword = z.string().max(MAX_PASSWORD_LENGTH);
 const language = z.enum(languages);
-const userId = z.string().regex(/^\d{1,19}$/);
 const clientAddress = z.string();
 
 const signUpRequest = z.object({ email, password: newPassword, language, clientAddress });
@@ -59,8 +60,13 @@ const resetPasswordRequest = z.object({
   password: newPassword,
   clientAddress,
 });
-const setLanguageRequest = z.object({ userId, language });
-const deleteAccountRequest = z.object({ userId, password: typedPassword, clientAddress });
+const getAccountRequest = z.object({ userId: databaseId });
+const setLanguageRequest = z.object({ userId: databaseId, language });
+const deleteAccountRequest = z.object({
+  userId: databaseId,
+  password: typedPassword,
+  clientAddress,
+});
 
 /** Receives the gRPC calls, refuses the malformed ones and hands the rest over. */
 @Controller()
@@ -119,6 +125,12 @@ export class AccountsController implements Calls<AccountsServer> {
     return { changed: await this.passwordResets.reset(token, password, clientAddress) };
   }
 
+  @GrpcMethod('Accounts', 'getAccount')
+  async getAccount(request: GetAccountRequest): Promise<GetAccountResponse> {
+    const { userId } = check(getAccountRequest, request);
+    return { account: await this.accounts.get(userId) };
+  }
+
   @GrpcMethod('Accounts', 'setLanguage')
   async setLanguage(request: SetLanguageRequest): Promise<SetLanguageResponse> {
     const { userId, language } = check(setLanguageRequest, request);
@@ -141,12 +153,4 @@ function sessionOrDenial<Denial extends number>(result: OpenedSession | Denial) 
   return typeof result === 'object'
     ? { $case: 'session' as const, value: result }
     : { $case: 'denial' as const, value: result };
-}
-
-function check<Schema extends z.ZodType>(schema: Schema, request: unknown): z.infer<Schema> {
-  const result = schema.safeParse(request);
-  if (result.success) return result.data;
-  // Only the names of the fields: the values may be someone's password.
-  const fields = result.error.issues.map((issue) => issue.path.join('.')).join(', ');
-  throw new RpcException({ code: status.INVALID_ARGUMENT, message: `Invalid: ${fields}` });
 }

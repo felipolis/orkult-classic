@@ -4,6 +4,7 @@ import { status } from '@grpc/grpc-js';
 import { ConfirmSignUpDenial, LogInDenial, type OpenedSession } from '@orkult/contracts/accounts';
 import { redirect } from 'next/navigation';
 import { getLocale } from 'next-intl/server';
+import { read } from '../forms/read.ts';
 import { keepLanguage } from '../i18n/language-cookie.ts';
 import { accounts } from '../server/accounts.ts';
 import { clientAddress } from '../server/client-address.ts';
@@ -102,11 +103,6 @@ export async function resetPassword(_: FormState, form: FormData): Promise<FormS
     const { changed } = await accounts().resetPassword(request);
     return changed ? { done: true } : { error: 'oldLink' };
   });
-}
-
-function read(form: FormData, field: string): string {
-  const value = form.get(field);
-  return typeof value === 'string' ? value : '';
 }
 
 /** The password typed twice, or nothing when the two are not the same. */

@@ -1,0 +1,25 @@
+.message {
+  display: grid;
+  gap: 4px;
+  max-width: 360px;
+  font-size: 11px;
+}
+
+.message textarea {
+  width: 100%;
+  padding: 3px;
+  font: inherit;
+  font-size: 12px;
+  border: 1px solid #97adc4;
+}
+
+.counter {
+  color: #666;
+}
+
+.cancel {
+  align-self: center;
+  font-size: 10px;
+  font-weight: 700;
+  text-decoration: underline;
+}

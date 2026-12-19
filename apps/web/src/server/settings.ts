@@ -3,6 +3,8 @@ import { z } from 'zod';
 const settings = z.object({
   /** Where the Contas service answers, such as "127.0.0.1:4711". */
   ACCOUNTS_ADDRESS: z.string().min(1),
+  PROFILES_ADDRESS: z.string().min(1),
+  FRIENDS_ADDRESS: z.string().min(1),
   /** What people type to get here, such as "https://orkult.example". */
   SITE_URL: z.url({ protocol: /^https?$/ }),
 });

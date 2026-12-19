@@ -8,7 +8,12 @@
     "./accounts": "./dist/generated/orkult/accounts/v1/accounts.js",
     "./accounts-events": "./dist/generated/orkult/accounts/v1/events.js",
     "./calls": "./dist/calls.js",
-    "./account-rules": "./dist/account-rules.js"
+    "./account-rules": "./dist/account-rules.js",
+    "./profiles": "./dist/generated/orkult/profiles/v1/profiles.js",
+    "./profiles-events": "./dist/generated/orkult/profiles/v1/events.js",
+    "./friends": "./dist/generated/orkult/friends/v1/friends.js",
+    "./friends-events": "./dist/generated/orkult/friends/v1/events.js",
+    "./people-rules": "./dist/people-rules.js"
   },
   "scripts": {
     "build": "buf generate && tsc"

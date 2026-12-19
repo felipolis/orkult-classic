@@ -12,11 +12,17 @@ type CastroPageProps = {
   /** What comes after the footer links, such as the language switch. */
   footerEnd: ReactNode;
   side: ReactNode;
+  /** The column on the right, such as a box of friends. */
+  end?: ReactNode;
   children: ReactNode;
 };
 
-/** A page in the castro layout: blue bar on top, narrow column on the left, content, footer. */
-export function CastroPage({ menu, menuEnd, footer, footerEnd, side, children }: CastroPageProps) {
+/**
+ * A page in the castro layout: blue bar on top, a narrow column on the left, the content,
+ * sometimes a column on the right, and the footer.
+ */
+export function CastroPage(props: CastroPageProps) {
+  const { menu, menuEnd, footer, footerEnd, side, end, children } = props;
   return (
     <div className={styles.page}>
       <header className={styles.header}>
@@ -34,6 +40,7 @@ export function CastroPage({ menu, menuEnd, footer, footerEnd, side, children }:
       <div className={styles.columns}>
         <aside className={styles.side}>{side}</aside>
         <main className={styles.content}>{children}</main>
+        {end && <aside className={styles.end}>{end}</aside>}
       </div>
       <footer className={styles.footerPlace}>
         <div className={styles.footer}>

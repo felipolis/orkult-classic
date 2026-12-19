@@ -5,10 +5,12 @@ import { createServer } from 'node:net';
 import { setTimeout as wait } from 'node:timers/promises';
 import type { INestMicroservice } from '@nestjs/common';
 import { languages } from '@orkult/contracts/account-rules';
+import { type AccountsServer, AccountsService } from '@orkult/contracts/accounts';
 import { AccountEmailRequested, AccountEvent } from '@orkult/contracts/accounts-events';
+import { FriendsEvent } from '@orkult/contracts/friends-events';
+import { type ProfilesServer, ProfilesService } from '@orkult/contracts/profiles';
 import { runService } from '@orkult/service-kit';
-import { freePort, startKafka, startPostgres } from '@orkult/test-kit';
-import { Producer } from '@platformatic/kafka';
+import { freePort, startFakeService, startKafka, startPostgres } from '@orkult/test-kit';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { texts } from '../src/emails/texts.js';
 import { writeEmail } from '../src/emails/write-email.js';
@@ -18,14 +20,38 @@ import { startMailServer } from './support/mail-server.js';
 let postgres: Awaited<ReturnType<typeof startPostgres>>;
 let kafka: Awaited<ReturnType<typeof startKafka>>;
 let mail: Awaited<ReturnType<typeof startMailServer>>;
-let producer: Producer<string, Buffer, string, string>;
 let service: INestMicroservice;
+let contas: Awaited<ReturnType<typeof startFakeService>>;
+let perfil: Awaited<ReturnType<typeof startFakeService>>;
+
+/** Who exists, as Contas and Perfil would say: Bia speaks English, Caio has no profile. */
+const people: Record<string, { email: string; language: string; name?: [string, string] }> = {
+  '501': { email: 'ana@example.com', language: 'pt-BR', name: ['Ana', 'Souza <b>'] },
+  '502': { email: 'bia@example.com', language: 'en', name: ['Bia', 'Lima'] },
+  '503': { email: 'caio@example.com', language: 'pt-BR' },
+};
 
 beforeAll(async () => {
   [postgres, kafka, mail] = await Promise.all([
     startPostgres(),
-    startKafka('accounts', 'accounts.emails'),
+    startKafka('accounts', 'accounts.emails', 'friends'),
     startMailServer(),
+  ]);
+  [contas, perfil] = await Promise.all([
+    startFakeService<AccountsServer>(AccountsService, {
+      getAccount: async ({ userId }) => {
+        const person = people[userId];
+        return { account: person && { userId, email: person.email, language: person.language } };
+      },
+    }),
+    startFakeService<ProfilesServer>(ProfilesService, {
+      getCards: async ({ userIds }) => ({
+        cards: userIds.flatMap((userId) => {
+          const name = people[userId]?.name;
+          return name ? [{ userId, firstName: name[0], lastName: name[1] }] : [];
+        }),
+      }),
+    }),
   ]);
   Object.assign(process.env, {
     DATABASE_URL: postgres.url,
@@ -34,24 +60,15 @@ beforeAll(async () => {
     MAIL_FROM: 'orkult <noreply@orkult.local>',
     SITE_URL: 'http://orkult.test',
     GRPC_ADDRESS: `127.0.0.1:${await freePort()}`,
-  });
-  producer = new Producer({
-    clientId: 'tests',
-    bootstrapBrokers: [kafka.address],
-    serializers: {
-      key: (text) => Buffer.from(text ?? ''),
-      value: (bytes) => bytes,
-      headerKey: (text) => Buffer.from(text ?? ''),
-      headerValue: (text) => Buffer.from(text ?? ''),
-    },
+    ACCOUNTS_ADDRESS: contas.address,
+    PROFILES_ADDRESS: perfil.address,
   });
   service = await runService(NotificationsModule);
 }, 120_000);
 
 afterAll(async () => {
   await service.close();
-  await producer.close();
-  await Promise.all([postgres.stop(), kafka.stop(), mail.stop()]);
+  await Promise.all([postgres.stop(), kafka.stop(), mail.stop(), contas.stop(), perfil.stop()]);
 });
 
 test('an event becomes an e-mail with its link, and the secret is erased after it goes', async () => {
@@ -154,14 +171,14 @@ test('our own wrong address as the sender does not lose the e-mails', async () =
 test('an event nobody can read does not hold the ones behind it', async () => {
   const good = Buffer.from(AccountEmailRequested.encode(request()).finish());
   const badUser = request({ userId: 'not a number' });
-  await send('accounts.emails', Buffer.from('not protobuf'), randomUUID());
-  await send('accounts.emails', good, 'not-a-uuid');
-  await send(
+  await kafka.send('accounts.emails', Buffer.from('not protobuf'), randomUUID());
+  await kafka.send('accounts.emails', good, 'not-a-uuid');
+  await kafka.send(
     'accounts.emails',
     Buffer.from(AccountEmailRequested.encode(badUser).finish()),
     randomUUID(),
   );
-  await send('accounts.emails', Buffer.from(AccountEmailRequested.encode(request()).finish()));
+  await kafka.send('accounts.emails', AccountEmailRequested.encode(request()).finish(), null);
   const to = await ask({});
 
   await received(to, 1);
@@ -190,7 +207,7 @@ test('someone who left Orkult gets nothing else', async () => {
   await vi.waitFor(async () => expect(await rowOf(id)).toBeDefined(), 10_000);
 
   const event = { event: { $case: 'deleted' as const, value: { userId: '31402' } } };
-  await send('accounts', Buffer.from(AccountEvent.encode(event).finish()), randomUUID());
+  await kafka.send('accounts', Buffer.from(AccountEvent.encode(event).finish()), randomUUID());
 
   await vi.waitFor(async () => expect(await rowOf(id)).toBeUndefined(), 10_000);
   mail.refuseWith(undefined);
@@ -218,18 +235,64 @@ test('stopping does not wait for the whole line of e-mails', async () => {
   await received(to, 60);
 });
 
+test('a friend request is told in the language of whoever receives it, with the name escaped', async () => {
+  const id = randomUUID();
+  await announceFriends(
+    { $case: 'requestSent', value: { fromUserId: '501', toUserId: '502', message: '' } },
+    id,
+  );
+
+  const [email] = await received('bia@example.com', 1);
+  expect(email?.Subject).toBe('orkult - Ana Souza <b> has sent you a friend request');
+  expect(email?.HTML).toContain('Ana Souza &lt;b&gt;');
+  expect(email?.HTML).toContain('href="http://orkult.test/profile?uid=501"');
+  await vi.waitFor(async () =>
+    expect(await rowOf(id)).toMatchObject({ status: 'sent', sender_id: null, sender_name: null }),
+  );
+});
+
+test('an invitation goes to the address typed, in the language chosen', async () => {
+  await announceFriends({
+    $case: 'invited',
+    value: { fromUserId: '502', email: 'dani@example.com', language: 'pt-BR' },
+  });
+
+  const [email] = await received('dani@example.com', 1);
+  expect(email?.Subject).toBe('orkult - Você recebeu um convite para o orkult');
+  expect(email?.Text).toContain('http://orkult.test/join');
+});
+
+test('nothing goes about someone without a profile, nor to someone who left', async () => {
+  await announceFriends({
+    $case: 'requestSent',
+    value: { fromUserId: '503', toUserId: '501', message: '' },
+  });
+  await announceFriends({
+    $case: 'requestSent',
+    value: { fromUserId: '502', toUserId: '599', message: '' },
+  });
+  const other = await ask({});
+
+  await received(other, 1);
+  await wait(1_000);
+  expect(await mail.receivedBy('ana@example.com')).toEqual([]);
+});
+
 test.each(languages)('every e-mail in %s has only complete links', (language) => {
   for (const kind of Object.keys(texts[language]) as (keyof (typeof texts)['en'])[]) {
-    const { text, html } = writeEmail(kind, language, 'a-secret', 'http://orkult.test');
+    const { text, html } = writeEmail(
+      { kind, language, token: 'a-secret', senderId: '501', senderName: 'Ana' },
+      'http://orkult.test',
+    );
     expect(text).not.toMatch(/[[\]{}]/);
     expect(html).toMatch(/href="http:\/\/orkult\.test\//);
   }
 });
 
-let people = 0;
+let addresses = 0;
 function newAddress(): string {
-  people += 1;
-  return `person${people}@example.com`;
+  addresses += 1;
+  return `person${addresses}@example.com`;
 }
 
 function request(changes: Partial<AccountEmailRequested> = {}): AccountEmailRequested {
@@ -243,18 +306,21 @@ function request(changes: Partial<AccountEmailRequested> = {}): AccountEmailRequ
   };
 }
 
+async function announceFriends(event: NonNullable<FriendsEvent['event']>, id?: string) {
+  await kafka.send('friends', FriendsEvent.encode({ event }).finish(), id);
+}
+
 async function ask(
   changes: Partial<AccountEmailRequested>,
   id: string = randomUUID(),
 ): Promise<string> {
   const asked = request(changes);
-  await send('accounts.emails', Buffer.from(AccountEmailRequested.encode(asked).finish()), id);
+  await kafka.send(
+    'accounts.emails',
+    Buffer.from(AccountEmailRequested.encode(asked).finish()),
+    id,
+  );
   return asked.to;
-}
-
-async function send(topic: string, value: Buffer, id?: string): Promise<void> {
-  const headers: Record<string, string> = id ? { id } : {};
-  await producer.send({ messages: [{ topic, key: randomUUID(), value, headers }] });
 }
 
 async function received(address: string, count: number) {

@@ -14,7 +14,7 @@ export default defineFlow({
       to: 'envoy',
       kind: 'request',
       chapter: 'Uma visita durante o dia',
-      label: 'GET /Profile?uid=31402',
+      label: 'GET /profile?uid=31402',
       detail: 'A Bia abre o perfil da Ana. O fluxo "Visitar um perfil" conta essa parte em detalhe.',
       after: [],
     },
@@ -23,7 +23,7 @@ export default defineFlow({
       from: 'envoy',
       to: 'api',
       kind: 'request',
-      label: 'rota /Profile',
+      label: 'rota /profile',
       detail: 'O pedido passa pelo Gateway (Envoy) e chega à API, que confere o cookie com o Contas: é a Bia.',
     },
     {

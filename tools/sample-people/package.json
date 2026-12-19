@@ -1,0 +1,21 @@
+{
+  "name": "@orkult/sample-people",
+  "private": true,
+  "description": "Creates fictional people, with their photos and friendships, through the real services",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "start": "node src/main.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@orkult/contracts": "workspace:*"
+  },
+  "devDependencies": {
+    "@orkult/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

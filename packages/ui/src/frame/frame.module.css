@@ -21,3 +21,34 @@
 .bodyUnderTitle {
   padding: 7px 10px 2px 7px;
 }
+
+/* "Bem-vindo(a), Eduardo" and the name on a profile. */
+.largeTitle {
+  padding: 9px 0 4px 12px;
+  font-family: Tahoma, Verdana, Arial, sans-serif;
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 30px;
+}
+
+.footer {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 2px 7px 0;
+  padding-top: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  border-top: 1px solid #d4e1ee;
+}
+
+.footer a {
+  text-decoration: underline;
+}
+
+.trail {
+  padding: 0 0 5px 12px;
+  color: #7b7b7b;
+  font-size: 11px;
+  line-height: 14px;
+}

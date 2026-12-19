@@ -83,7 +83,7 @@ export default defineFlow({
       from: 'api',
       to: 'friends',
       kind: 'request',
-      label: 'gRPC AcceptRequest',
+      label: 'gRPC AnswerRequest',
       detail: 'O Amigos guarda os dados no Postgres, e lá o caminho é outro.',
     },
     {

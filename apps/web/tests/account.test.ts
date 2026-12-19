@@ -1,13 +1,12 @@
 import { type BrowserContext, expect, type Page, test } from '@playwright/test';
 import { SITE_WITHOUT_ACCOUNTS } from '../playwright.config.ts';
 import { linkReceivedBy, newAddress, receivedBy } from './mailbox.ts';
-
-const PASSWORD = 'pão de queijo';
+import { logIn, newMember, PASSWORD, signUp } from './member.ts';
 
 test.use({ locale: 'pt-BR' });
 
 test('someone signs up, confirms by e-mail, comes in and leaves', async ({ page, context }) => {
-  const email = await newMember(page);
+  const { email } = await newMember(page);
 
   await expect(page.getByRole('navigation').getByText(email)).toBeVisible();
   const [session] = await sessionOf(context);
@@ -71,7 +70,7 @@ test('a wrong password keeps what was typed, except the password', async ({ page
 });
 
 test('"remember" keeps the session after the browser closes', async ({ page, context }) => {
-  const email = await newMember(page);
+  const { email } = await newMember(page);
   await page.getByRole('button', { name: 'Sair' }).click();
   await page.getByRole('checkbox').check();
   await logIn(page, email);
@@ -83,7 +82,7 @@ test('"remember" keeps the session after the browser closes', async ({ page, con
 });
 
 test('a new password closes the sessions that were open', async ({ page, browser }) => {
-  const email = await newMember(page);
+  const { email } = await newMember(page);
   const other = await (await browser.newContext({ locale: 'pt-BR' })).newPage();
   await logIn(other, email);
   await expect(other).toHaveURL('/home');
@@ -114,9 +113,9 @@ test('the language goes with the account: to the e-mails and to other computers'
   page,
   browser,
 }) => {
-  const email = await newMember(page);
+  const { email } = await newMember(page);
   await page.getByRole('button', { name: 'orkult in English' }).click();
-  await expect(page.getByRole('heading', { name: 'Welcome to orkult' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Welcome, Ana' })).toBeVisible();
 
   const other = await (await browser.newContext({ locale: 'pt-BR' })).newPage();
   await other.goto('/recover-password');
@@ -125,7 +124,7 @@ test('the language goes with the account: to the e-mails and to other computers'
   expect(await linkReceivedBy(email, 'choose a new password')).toContain('/new-password?t=');
 
   await logIn(other, email);
-  await expect(other.getByRole('heading', { name: 'Welcome to orkult' })).toBeVisible();
+  await expect(other.getByRole('heading', { name: 'Welcome, Ana' })).toBeVisible();
   await other.context().close();
 });
 
@@ -174,39 +173,12 @@ test.describe('in a browser without JavaScript', () => {
   test.use({ javaScriptEnabled: false });
 
   test('the forms still work', async ({ page }) => {
-    const email = await newMember(page);
+    const { email } = await newMember(page);
     await page.getByRole('button', { name: 'Sair' }).click();
     await logIn(page, email);
     await expect(page).toHaveURL('/home');
   });
 });
-
-async function signUp(page: Page, email: string, password = PASSWORD): Promise<void> {
-  await page.goto('/join');
-  await page.getByLabel('E-mail:').fill(email);
-  await page.getByLabel('Senha:', { exact: true }).fill(password);
-  await page.getByLabel('Repita a senha:').fill(password);
-  await page.getByRole('button', { name: 'criar conta' }).click();
-  await expect(page.getByRole('status')).toContainText(email);
-}
-
-/** Leaves the page signed in as someone new. */
-async function newMember(page: Page): Promise<string> {
-  const email = newAddress();
-  await signUp(page, email);
-  await page.goto(await linkReceivedBy(email, 'confirme'));
-  await page.getByLabel('Senha:').fill(PASSWORD);
-  await page.getByRole('button', { name: 'confirmar' }).click();
-  await expect(page).toHaveURL('/home');
-  return email;
-}
-
-async function logIn(page: Page, email: string, password = PASSWORD): Promise<void> {
-  if (new URL(page.url(), 'http://localhost').pathname !== '/') await page.goto('/');
-  await page.getByLabel('E-mail:').fill(email);
-  await page.getByLabel('Senha:').fill(password);
-  await page.getByRole('button', { name: 'Login' }).click();
-}
 
 async function chooseNewPassword(page: Page, password: string): Promise<void> {
   await page.getByLabel('Senha:', { exact: true }).fill(password);

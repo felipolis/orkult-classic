@@ -1,0 +1,42 @@
+.intro {
+  padding: 0 5px 10px;
+  line-height: 15px;
+}
+
+.groups {
+  margin-bottom: 6px;
+  background: #eff7ff;
+}
+
+.groups li {
+  padding: 3px 8px;
+  border-bottom: 1px solid #d4e1ee;
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  line-height: 18px;
+}
+
+.row::before {
+  color: #5888c6;
+  content: "•";
+}
+
+.tool {
+  margin-left: auto;
+  line-height: 0;
+}
+
+.editor {
+  display: grid;
+  gap: 6px;
+  padding: 6px 0 4px 12px;
+  font-size: 11px;
+}
+
+.new {
+  padding: 0 0 6px;
+}

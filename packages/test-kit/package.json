@@ -11,6 +11,9 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@grpc/grpc-js": "^1.14.7",
+    "@orkult/contracts": "workspace:*",
+    "@platformatic/kafka": "^2.21.0",
     "@testcontainers/postgresql": "^12.2.3",
     "node-pg-migrate": "^9.0.1",
     "pg": "^8.23.1",

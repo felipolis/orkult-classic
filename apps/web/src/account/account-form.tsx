@@ -1,8 +1,8 @@
 import { FormRows, SmallButton } from '@orkult/ui';
 import type { ReactNode } from 'react';
+import { SendOnce } from '../forms/send-once.tsx';
 import type { FormState } from './actions.ts';
 import { FormError } from './form-error.tsx';
-import { SendOnce } from './send-once.tsx';
 
 type AccountFormProps = {
   explanation: string;

@@ -1,0 +1,42 @@
+/* The grid of 2008: tiles of 87px on a light grey, 80px for the photo, the name under it. */
+.count {
+  color: #02679c;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 87px);
+  gap: 4px 5px;
+  padding-bottom: 4px;
+}
+
+.tile {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  height: 105px;
+  padding-top: 3px;
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 13px;
+  text-align: center;
+  background: #f0f0f0;
+}
+
+.thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 80px;
+  margin-bottom: 3px;
+}
+
+.thumb img {
+  max-height: 80px;
+}
+
+.empty {
+  padding-bottom: 8px;
+  color: #8c8c8c;
+  font-size: 11px;
+}

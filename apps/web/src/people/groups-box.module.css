@@ -1,0 +1,28 @@
+.groups {
+  margin-bottom: 4px;
+  padding: 4px 0;
+  background: #eff7ff;
+}
+
+.groups li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  line-height: 18px;
+}
+
+.groups li::before {
+  color: #5888c6;
+  content: "•";
+}
+
+.current {
+  font-weight: 700;
+  background: #def;
+}
+
+.tool {
+  margin-left: auto;
+  line-height: 0;
+}

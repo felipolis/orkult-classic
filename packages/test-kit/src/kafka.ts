@@ -1,7 +1,9 @@
+import { randomUUID } from 'node:crypto';
+import { Producer } from '@platformatic/kafka';
 import { GenericContainer, Wait } from 'testcontainers';
 import { freePort } from './free-port.js';
 
-/** A Kafka with these topics, empty. */
+/** A Kafka with these topics, empty, and a way to announce on them as Debezium does. */
 export async function startKafka(...topics: string[]) {
   // Kafka tells its clients where to find it, so the port is chosen before it starts.
   const port = await freePort();
@@ -31,5 +33,28 @@ export async function startKafka(...topics: string[]) {
     ]);
     if (exitCode !== 0) throw new Error(output);
   }
-  return { address, stop: () => container.stop() };
+  const producer = new Producer<string, Buffer, string, string>({
+    clientId: 'tests',
+    bootstrapBrokers: [address],
+    serializers: {
+      key: (text) => Buffer.from(text ?? ''),
+      value: (bytes) => bytes,
+      headerKey: (text) => Buffer.from(text ?? ''),
+      headerValue: (text) => Buffer.from(text ?? ''),
+    },
+  });
+  return {
+    address,
+    /** Each event goes with the id header that the outbox gives it; null sends it without one. */
+    async send(topic: string, payload: Uint8Array, id: string | null = randomUUID()) {
+      const headers: Record<string, string> = id === null ? {} : { id };
+      await producer.send({
+        messages: [{ topic, key: randomUUID(), value: Buffer.from(payload), headers }],
+      });
+    },
+    async stop() {
+      await producer.close();
+      await container.stop();
+    },
+  };
 }

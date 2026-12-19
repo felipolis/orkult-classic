@@ -1,14 +1,12 @@
 import { defineFlow } from '../../nodes.ts';
 
-const REQUEST_ID = 5_520_918;
-
 export default defineFlow({
   id: 'site-notice',
   title: 'Abrir e fechar um aviso do site',
   domain: 'updates',
   teaser: 'Como o aviso de um pedido de amizade aparece e some da home sozinho?',
   summary:
-    'O Caio pede a Ana em amizade. As Notificações abrem uma pendência para ela, e a home da Ana mostra o aviso na hora. Quando ela aceita, o evento "amizade criada" fecha a pendência e o aviso some, sem nenhum serviço mexer no banco do outro.',
+    'O Caio pede a Ana em amizade. O pedido mora só no Amigos, e a home da Ana o lê de lá; as Notificações só mandam o sinal para a aba aberta dela mostrar o aviso na hora. Quando ela aceita, o pedido sai do Amigos na mesma transação da amizade, e o aviso some sem que nenhum serviço mexa no banco do outro.',
   steps: [
     {
       id: 'ask',
@@ -35,7 +33,7 @@ export default defineFlow({
       from: 'api',
       to: 'friends',
       kind: 'request',
-      label: 'gRPC SendRequest',
+      label: 'gRPC RequestFriendship',
       detail:
         'O pedido é do Amigos, dono das amizades.',
       payload: { from: 'uid:44190', to: 'uid:31402' },
@@ -48,7 +46,7 @@ export default defineFlow({
       label: 'pedido pendente',
       detail:
         'O Amigos grava o pedido pendente no Postgres dele. Na mesma transação, o aviso entra na caixa de saída (outbox).',
-      effect: { type: 'row', table: 'friends.requests', row: { id: REQUEST_ID, from_id: 44190, to_id: 31402, status: 'pending' } },
+      effect: { type: 'row', table: 'friends.requests', row: { from_id: 44190, to_id: 31402, expires_at: '2027-01-12' } },
     },
     {
       id: 'wal',
@@ -68,26 +66,16 @@ export default defineFlow({
       label: 'friends · request-sent',
       detail: 'Sai o evento "pedido de amizade enviado". O Amigos não sabe nada de avisos; ele só conta o que aconteceu.',
       effect: { type: 'append', topic: 'friends', partition: 6, offset: 702_115, key: 'uid:31402' },
-      payload: { type: 'FriendRequestSent', requestId: REQUEST_ID, from: 44190, to: 31402 },
+      payload: { type: 'requestSent', fromUserId: 44190, toUserId: 31402 },
     },
     {
       id: 'consume',
       from: 'kafka',
       to: 'notifications',
       kind: 'consume',
-      chapter: 'Abrir a pendência',
+      chapter: 'O aviso aparece',
       label: 'pedido recebido',
-      detail: 'As Notificações leem o evento.',
-    },
-    {
-      id: 'open',
-      from: 'notifications',
-      to: 'postgres',
-      kind: 'write',
-      label: 'aviso aberto',
-      detail:
-        'Um aviso do site é uma pendência com estado, não uma mensagem solta. Fica aberto até um evento fechá-lo. Se o mesmo evento chegar duas vezes, a chave do pedido impede um segundo aviso.',
-      effect: { type: 'row', table: 'notifications.notices', row: { user_id: 31402, kind: 'friend_request', ref: REQUEST_ID, actor_id: 44190, state: 'open' } },
+      detail: 'As Notificações leem o evento. Elas não copiam o pedido: só avisam a Ana, por e-mail e pelo sinal abaixo.',
     },
     {
       id: 'signal',
@@ -126,28 +114,28 @@ export default defineFlow({
     {
       id: 'list',
       from: 'api',
-      to: 'notifications',
+      to: 'friends',
       kind: 'request',
-      label: 'gRPC ListNotices',
-      detail: 'A API pergunta às Notificações, donas dos avisos.',
+      label: 'gRPC ListRequests',
+      detail: 'A API pergunta ao Amigos, dono dos pedidos. O aviso é o próprio pedido: não existe uma cópia dele em outro lugar.',
       payload: { user: 'uid:31402' },
     },
     {
       id: 'read',
-      from: 'notifications',
+      from: 'friends',
       to: 'postgres',
       kind: 'read',
-      label: 'avisos abertos',
-      detail: 'Uma consulta pelos avisos com estado "aberto" da Ana.',
-      effect: { type: 'row', table: 'notifications.notices', row: { user_id: 31402, open: 1, kind: 'friend_request' } },
+      label: 'pedidos para a Ana',
+      detail: 'Uma consulta pelos pedidos ainda no prazo para a Ana, os mais novos primeiro. Os de quem ela ignora ficam de fora.',
+      effect: { type: 'row', table: 'friends.requests', row: { to_id: 31402, from_id: 44190, waiting: 1 } },
     },
     {
       id: 'shown',
-      from: 'notifications',
+      from: 'friends',
       to: 'api',
       kind: 'response',
       label: '1 pedido de amizade',
-      detail: 'Volta o aviso, com o nome e a foto do Caio.',
+      detail: 'Volta o pedido do Caio, com a mensagem. O nome e a foto, a API pede ao Perfil num lote só.',
     },
     {
       id: 'home',
@@ -165,16 +153,15 @@ export default defineFlow({
       chapter: 'A Ana aceita',
       label: 'POST aceitar',
       detail: 'A Ana aceita o pedido.',
-      payload: { requestId: REQUEST_ID },
+      payload: { uid: 44190, accept: 'sim' },
     },
     {
       id: 'grpc-accept',
       from: 'api',
       to: 'friends',
       kind: 'request',
-      label: 'gRPC AcceptRequest',
-      detail:
-        'A API repassa o "aceitar" ao Amigos.',
+      label: 'gRPC AnswerRequest',
+      detail: 'A API repassa o "sim" ao Amigos.',
     },
     {
       id: 'tx',
@@ -183,7 +170,7 @@ export default defineFlow({
       kind: 'write',
       label: 'amizade criada',
       detail:
-        'O Amigos cria a amizade numa transação só: as duas linhas, mais o grupo, se ela escolheu um. O aviso entra junto, na caixa de saída (outbox).',
+        'O Amigos cria a amizade numa transação só: o pedido sai, entram as duas linhas e o grupo, se ela escolheu um. O aviso entra junto, na caixa de saída (outbox).',
       effect: { type: 'row', table: 'friends.friendships', row: { user_id: 31402, friend_id: 44190, since: '2026-12-13' } },
     },
     {
@@ -204,7 +191,7 @@ export default defineFlow({
       label: 'friends · created',
       detail: 'Sai o evento "amizade criada".',
       effect: { type: 'append', topic: 'friends', partition: 6, offset: 702_388, key: 'uid:31402' },
-      payload: { type: 'FriendshipCreated', requestId: REQUEST_ID, a: 31402, b: 44190 },
+      payload: { type: 'created', requesterId: 44190, accepterId: 31402 },
     },
     {
       id: 'consume-close',
@@ -213,16 +200,7 @@ export default defineFlow({
       kind: 'consume',
       chapter: 'O aviso some',
       label: 'amizade criada',
-      detail: 'As Notificações leem o evento e reconhecem nele o fim do pedido pendente.',
-    },
-    {
-      id: 'close',
-      from: 'notifications',
-      to: 'postgres',
-      kind: 'write',
-      label: 'aviso fechado',
-      detail: 'A pendência passa a "fechada". É o evento que fecha, não a página: não importa por onde a Ana aceite, o aviso some do mesmo jeito.',
-      effect: { type: 'row', table: 'notifications.notices', row: { user_id: 31402, ref: REQUEST_ID, state: 'closed' } },
+      detail: 'As Notificações leem o evento. Não há nada para fechar: o pedido saiu do Amigos na mesma transação da amizade, então nenhuma página pode mostrá-lo de novo, aceite a Ana por onde aceitar.',
     },
     {
       id: 'signal-close',

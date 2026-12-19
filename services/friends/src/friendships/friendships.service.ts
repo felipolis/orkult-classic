@@ -1,0 +1,97 @@
+import { Injectable } from '@nestjs/common';
+import type { FriendsBoxResponse, ListFriendsResponse } from '@orkult/contracts/friends';
+import { FRIENDS_BOX_SIZE, FRIENDS_PER_PAGE } from '@orkult/contracts/people-rules';
+import { inTransaction } from '@orkult/service-kit';
+import { Pool } from 'pg';
+import { announceFriends, pairKey } from '../events/announce.js';
+import { lockPeople } from '../people/people.js';
+import { RelationCache } from '../relation/relation-cache.js';
+
+/** People without a name yet, whose profile is still on its way, go to the end. */
+const ALPHABETICAL = 'people.sort_name NULLS LAST, friendships.friend_id';
+
+@Injectable()
+export class FriendshipsService {
+  constructor(
+    private readonly pool: Pool,
+    private readonly cache: RelationCache,
+  ) {}
+
+  /** Both rows go together, and with them the places in each other's groups. */
+  async remove(userId: string, friendId: string): Promise<void> {
+    await inTransaction(this.pool, async (transaction) => {
+      await lockPeople(transaction, userId, friendId);
+      const { rowCount } = await transaction.query(
+        `DELETE FROM friendships
+         WHERE (user_id = $1 AND friend_id = $2) OR (user_id = $2 AND friend_id = $1)`,
+        [userId, friendId],
+      );
+      if (rowCount) {
+        await announceFriends(transaction, pairKey(userId, friendId), {
+          $case: 'removed',
+          value: { userId, friendId },
+        });
+      }
+    });
+    await this.cache.changed(userId, friendId);
+  }
+
+  async list(
+    ownerId: string,
+    viewerId: string,
+    page: number,
+    groupId: string | undefined,
+  ): Promise<ListFriendsResponse> {
+    const inGroup = groupId
+      ? `AND EXISTS (SELECT FROM group_members
+                     WHERE group_id = $2 AND owner_id = friendships.user_id
+                       AND friend_id = friendships.friend_id)`
+      : 'AND $2::bigint IS NULL';
+    const [pageRows, totalRows, mutualRows] = await Promise.all([
+      this.pool.query<{ id: string }>(
+        `SELECT friend_id::text AS id FROM friendships
+         LEFT JOIN people ON people.user_id = friend_id
+         WHERE friendships.user_id = $1 ${inGroup}
+         ORDER BY ${ALPHABETICAL}
+         LIMIT $3 OFFSET $4`,
+        [ownerId, groupId ?? null, FRIENDS_PER_PAGE, (page - 1) * FRIENDS_PER_PAGE],
+      ),
+      this.pool.query<{ total: number }>(
+        `SELECT count(*)::int AS total FROM friendships
+         WHERE friendships.user_id = $1 ${inGroup}`,
+        [ownerId, groupId ?? null],
+      ),
+      viewerId === ownerId
+        ? { rows: [] }
+        : this.pool.query<{ id: string }>(
+            `SELECT friendships.friend_id::text AS id FROM friendships
+             JOIN friendships mine ON mine.user_id = $2 AND mine.friend_id = friendships.friend_id
+             LEFT JOIN people ON people.user_id = friendships.friend_id
+             WHERE friendships.user_id = $1
+             ORDER BY ${ALPHABETICAL}`,
+            [ownerId, viewerId],
+          ),
+    ]);
+    return {
+      userIds: pageRows.rows.map(({ id }) => id),
+      total: totalRows.rows[0]?.total ?? 0,
+      mutualIds: mutualRows.rows.map(({ id }) => id),
+    };
+  }
+
+  /** The newest friends first. */
+  async box(ownerId: string): Promise<FriendsBoxResponse> {
+    const [newest, total] = await Promise.all([
+      this.pool.query<{ id: string }>(
+        `SELECT friend_id::text AS id FROM friendships
+         WHERE user_id = $1 ORDER BY since DESC, friend_id LIMIT $2`,
+        [ownerId, FRIENDS_BOX_SIZE],
+      ),
+      this.pool.query<{ total: number }>(
+        'SELECT count(*)::int AS total FROM friendships WHERE user_id = $1',
+        [ownerId],
+      ),
+    ]);
+    return { userIds: newest.rows.map(({ id }) => id), total: total.rows[0]?.total ?? 0 };
+  }
+}

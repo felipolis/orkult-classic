@@ -10,7 +10,9 @@
     "safety": "Centro de segurança",
     "privacy": "Privacidade",
     "terms": "Termos de uso",
-    "logOut": "Sair"
+    "logOut": "Sair",
+    "profile": "Perfil",
+    "friends": "Amigos"
   },
   "Login": {
     "connect": "<b>Conecte-se</b> aos seus amigos e familiares usando recados e mensagens instantâneas",
@@ -91,12 +93,199 @@
   },
   "Home": {
     "pageTitle": "início",
-    "title": "Bem-vindo(a) ao orkult",
-    "ready": "Sua conta está pronta.",
-    "next": "O perfil e os amigos são a próxima parte a ser construída."
+    "welcome": "Bem-vindo(a), {name}",
+    "full": "Você já tem 1.000 amigos, o máximo do orkult. Para aceitar alguém, exclua antes outro amigo.",
+    "noFriendsYet": "Você ainda não tem amigos aqui. Convide alguém pela caixa ao lado ou visite o perfil de quem você conhece para adicionar como amigo.",
+    "friendsSoFar": "{count, plural, one {Você tem # amigo no orkult.} other {Você tem # amigos no orkult.}}"
   },
   "Error": {
     "explanation": "O orkult não conseguiu responder agora. Tente de novo daqui a pouco.",
     "back": "Voltar para o início"
+  },
+  "Choices": {
+    "gender": {
+      "female": "feminino",
+      "male": "masculino"
+    },
+    "relationship": {
+      "noAnswer": "não há resposta",
+      "single": "solteiro(a)",
+      "married": "casado(a)",
+      "committed": "namorando",
+      "openMarriage": "casamento aberto",
+      "openRelationship": "relacionamento aberto"
+    },
+    "audience": {
+      "onlyMe": "só eu",
+      "friends": "amigos",
+      "friendsOfFriends": "amigos dos amigos",
+      "everyone": "todos"
+    }
+  },
+  "GeneralForm": {
+    "firstName": "nome:",
+    "lastName": "sobrenome:",
+    "gender": "sexo:",
+    "choose": "escolha",
+    "relationship": "relacionamento:",
+    "birthday": "data de nascimento:",
+    "day": "dia",
+    "month": "mês",
+    "birthYear": "ano de nascimento:",
+    "city": "cidade:",
+    "state": "estado:",
+    "country": "país:",
+    "place": "local",
+    "whoSees": "Quem vê: {field}",
+    "create": "criar perfil",
+    "save": "atualizar",
+    "terms": "Li e aceito os <terms>termos de uso</terms>.",
+    "errors": {
+      "tooYoung": "O orkult é só para quem tem 18 anos ou mais.",
+      "invalid": "Confira os campos: o nome, o sobrenome, a data e o país precisam estar completos.",
+      "terms": "Para criar o perfil, aceite os termos de uso."
+    }
+  },
+  "CreateProfile": {
+    "title": "Crie seu perfil",
+    "explanation": "Falta pouco. Conte quem você é: o nome e a foto são vistos por todos; as outras informações, só por quem você escolher."
+  },
+  "EditProfile": {
+    "title": "Editar perfil",
+    "home": "Início",
+    "profile": "Meu perfil",
+    "general": "geral",
+    "photo": "foto",
+    "removePhoto": "remover foto"
+  },
+  "PhotoForm": {
+    "rules": "Você pode enviar arquivos JPG, GIF ou PNG de até {kilobytes} KB.",
+    "choose": "Escolha uma foto",
+    "send": "enviar foto",
+    "errors": {
+      "tooBig": "A foto passa de {kilobytes} KB. Escolha uma menor.",
+      "notAPhoto": "Este arquivo não é uma foto JPG, GIF ou PNG."
+    }
+  },
+  "PersonColumn": {
+    "profile": "perfil",
+    "edit": "editar",
+    "lists": "listas",
+    "addFriend": "adicionar como amigo",
+    "requestSent": "aguardando aprovação",
+    "answerRequest": "responder ao pedido de amizade",
+    "ignore": "ignorar",
+    "stopIgnoring": "parar de ignorar"
+  },
+  "InviteBox": {
+    "title": "convidar amigos",
+    "email": "e-mail",
+    "send": "enviar",
+    "sent": "Convite enviado.",
+    "tooMany": "Você já enviou muitos convites hoje. Tente amanhã.",
+    "invalid": "Confira o e-mail: ele precisa estar completo."
+  },
+  "FriendsBox": {
+    "mine": "meus amigos",
+    "theirs": "amigos",
+    "seeAll": "ver todos",
+    "manage": "gerenciar",
+    "noneMine": "Você ainda não tem amigos.",
+    "noneTheirs": "Nenhum amigo ainda."
+  },
+  "RequestsBox": {
+    "title": "novos pedidos de amizade",
+    "organize": "Organize seus amigos:",
+    "newGroup": "novo grupo",
+    "manageGroups": "gerenciar grupos",
+    "question": "{name} é seu amigo?",
+    "yes": "sim",
+    "no": "não",
+    "more": "Há mais pedidos esperando. Aceite ou recuse estes para ver os próximos."
+  },
+  "Groups": {
+    "pageTitle": "Grupos de amigos",
+    "title": "grupos de amigos",
+    "home": "Início",
+    "friends": "Amigos",
+    "explanation": "Só você vê os seus grupos, e ninguém fica sabendo em qual grupo está. Clique na chave para renomear ou excluir um grupo.",
+    "all": "todos os amigos",
+    "new": "novo grupo",
+    "name": "nome do grupo",
+    "add": "adicionar",
+    "save": "salvar",
+    "manage": "gerenciar o grupo {name}",
+    "delete": "excluir o grupo {name}",
+    "starter": {
+      "bestFriends": "melhores amigos",
+      "family": "família",
+      "friends": "amigos",
+      "school": "escola",
+      "work": "trabalho"
+    },
+    "errors": {
+      "tooManyGroups": "Você já tem 30 grupos, o máximo. Exclua um para criar outro.",
+      "nameTaken": "Você já tem um grupo com este nome.",
+      "invalid": "Dê ao grupo um nome de até 40 caracteres."
+    }
+  },
+  "Profile": {
+    "seenAs": "Quem vê meu perfil assim?",
+    "edit": "editar",
+    "home": "Início",
+    "mine": "Meu perfil",
+    "age": "idade",
+    "birthday": "aniversário",
+    "place": "local",
+    "relationship": "relacionamento",
+    "nothingShown": "Nada do perfil está à vista para você."
+  },
+  "Friends": {
+    "mine": "Meus amigos",
+    "theirs": "Amigos de {name}",
+    "theirsTitle": "Amigos de {name}",
+    "home": "Início",
+    "previous": "anterior",
+    "next": "próxima",
+    "showing": "{first} - {last} de {total}",
+    "mutual": "amigo em comum",
+    "edit": "editar",
+    "groupsOf": "Grupos de {name}:",
+    "update": "atualizar",
+    "cancel": "cancelar",
+    "remove": "excluir {name} dos meus amigos",
+    "noneMine": "Você ainda não tem amigos.",
+    "noneTheirs": "Nenhum amigo para mostrar."
+  },
+  "RequestForm": {
+    "title": "Adicionar amigo",
+    "home": "Início",
+    "message": "mensagem:",
+    "explanation": "Escreva algo que ajude {name} a saber quem você é (no máximo {max} caracteres, sem tags HTML).",
+    "placeholder": "(sua identificação, seu local de encontro ou outra saudação pessoal)",
+    "counter": "seu texto contém <b>{count}</b> caracteres",
+    "send": "enviar",
+    "cancel": "cancelar",
+    "errors": {
+      "tooManyFriends": "Você já tem 1.000 amigos, o máximo do orkult.",
+      "youIgnore": "Você ignora esta pessoa. Pare de ignorá-la para pedir amizade.",
+      "invalid": "A mensagem pode ter no máximo 100 caracteres."
+    }
+  },
+  "Lists": {
+    "title": "listas",
+    "home": "Início",
+    "ignored": "ignorados",
+    "explanation": "Quem você ignora não pode pedir a sua amizade, e os pedidos dessas pessoas não chegam até você.",
+    "none": "Você não ignora ninguém.",
+    "stopIgnoring": "parar de ignorar"
+  },
+  "Terms": {
+    "title": "Termos de uso",
+    "study": "O orkult é um projeto de estudo e uma homenagem ao Orkut de 2008. Ele não tem ligação com o Google nem com o Orkut original.",
+    "fictional": "Não coloque aqui dados que você não queira mostrar: tudo pode ser apagado a qualquer momento, e o site pode sair do ar.",
+    "age": "O orkult é só para quem tem 18 anos ou mais.",
+    "respect": "Respeite as outras pessoas. Não publique o que não é seu nem o que possa ferir alguém.",
+    "leave": "Ao excluir a sua conta, o seu perfil, as suas fotos e as suas amizades são apagados."
   }
 }

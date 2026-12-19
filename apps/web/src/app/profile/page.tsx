@@ -1,0 +1,93 @@
+import type { Profile } from '@orkult/contracts/profiles';
+import { Frame, SmallButtonLink } from '@orkult/ui';
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { getLocale, getTranslations } from 'next-intl/server';
+import { PageLayout } from '../../page/page-layout.tsx';
+import { FriendsBox } from '../../people/friends-box.tsx';
+import { fullName } from '../../people/names.ts';
+import { pageOwner } from '../../people/owner.ts';
+import { friendsBoxOf, relationBetween } from '../../people/person.ts';
+import { PersonColumn } from '../../people/person-column.tsx';
+import { placeOf, relationshipLabel } from '../../people/summary.ts';
+import { getChoices } from '../../profile/choices.ts';
+import styles from './profile.module.css';
+import { SeenAs } from './seen-as.tsx';
+
+type ProfilePageProps = { searchParams: Promise<{ uid?: string; seenAs?: string }> };
+
+export async function generateMetadata({ searchParams }: ProfilePageProps): Promise<Metadata> {
+  const { uid, seenAs } = await searchParams;
+  const page = await pageOwner(uid, seenAs);
+  return {
+    title: page ? fullName(page.owner.card) : (await getTranslations('NotFound'))('title'),
+  };
+}
+
+export default async function ProfilePage({ searchParams }: ProfilePageProps) {
+  const { uid, seenAs: asked } = await searchParams;
+  const page = await pageOwner(uid, asked);
+  if (!page) notFound();
+  const { person, owner: profile, own, seenAs } = page;
+  const t = await getTranslations('Profile');
+  const ownerId = profile.card.userId;
+  const [relation, box, choices] = await Promise.all([
+    own ? undefined : relationBetween(person.account.userId, ownerId),
+    friendsBoxOf(ownerId),
+    getChoices(),
+  ]);
+  const trail = (
+    <>
+      <a href="/home">{t('home')}</a> &gt; {own ? t('mine') : fullName(profile.card)}
+    </>
+  );
+
+  return (
+    <PageLayout
+      signedInAs={person.account.email}
+      side={<PersonColumn owner={profile} relation={relation} />}
+      end={<FriendsBox ownerId={ownerId} own={own} cards={box.cards} total={box.total} />}
+    >
+      <Frame title={fullName(profile.card)} heading="h1" large trail={trail}>
+        {own && (
+          <div className={styles.ownBar}>
+            <SeenAs current={seenAs} audiences={choices.audiences} />
+            <SmallButtonLink href="/profile/edit">{t('edit')}</SmallButtonLink>
+          </div>
+        )}
+        <Fields profile={profile} />
+      </Frame>
+    </PageLayout>
+  );
+}
+
+/** The table of 2008: only the rows the viewer may see, light and dark in turn. */
+async function Fields({ profile }: { profile: Profile }) {
+  const t = await getTranslations('Profile');
+  const choices = await getTranslations('Choices');
+  const locale = await getLocale();
+  const birthday =
+    profile.birthDay && profile.birthMonth
+      ? new Intl.DateTimeFormat(locale, { day: 'numeric', month: 'long', timeZone: 'UTC' }).format(
+          new Date(Date.UTC(2000, profile.birthMonth - 1, profile.birthDay)),
+        )
+      : undefined;
+  const rows = [
+    { label: t('age'), value: profile.age?.toString() },
+    { label: t('birthday'), value: birthday },
+    { label: t('place'), value: (await placeOf(profile)) || undefined },
+    { label: t('relationship'), value: relationshipLabel(choices, profile.relationship) },
+  ].filter((row) => row.value);
+
+  if (rows.length === 0) return <p className={styles.nothing}>{t('nothingShown')}</p>;
+  return (
+    <dl className={styles.fields}>
+      {rows.map(({ label, value }) => (
+        <div key={label}>
+          <dt>{label}:</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}

@@ -1,0 +1,178 @@
+syntax = "proto3";
+
+package orkult.profiles.v1;
+
+// What people show about themselves: name, photo and the general tab, each field with the
+// key that says who may see it. Who is whose friend is asked to the Friends service.
+service Profiles {
+  // Once per account, right after the first login.
+  rpc CreateProfile(CreateProfileRequest) returns (CreateProfileResponse);
+  // The profile as one person sees it. Fields the key hides do not leave the service.
+  rpc GetProfile(GetProfileRequest) returns (GetProfileResponse);
+  rpc UpdateGeneral(UpdateGeneralRequest) returns (UpdateGeneralResponse);
+  // A JPEG, PNG or GIF of up to 500 KB. Stored again as JPEG, in two sizes.
+  rpc SetPhoto(SetPhotoRequest) returns (SetPhotoResponse);
+  rpc RemovePhoto(RemovePhotoRequest) returns (RemovePhotoResponse);
+  // Name and photo of many people at once, for grids and lists. Leaves out who has no profile.
+  rpc GetCards(GetCardsRequest) returns (GetCardsResponse);
+}
+
+// Who may see a field.
+enum Audience {
+  AUDIENCE_UNSPECIFIED = 0;
+  AUDIENCE_ONLY_ME = 1;
+  AUDIENCE_FRIENDS = 2;
+  AUDIENCE_FRIENDS_OF_FRIENDS = 3;
+  AUDIENCE_EVERYONE = 4;
+}
+
+enum Gender {
+  GENDER_UNSPECIFIED = 0;
+  GENDER_FEMALE = 1;
+  GENDER_MALE = 2;
+}
+
+enum Relationship {
+  RELATIONSHIP_UNSPECIFIED = 0;
+  RELATIONSHIP_NO_ANSWER = 1;
+  RELATIONSHIP_SINGLE = 2;
+  RELATIONSHIP_MARRIED = 3;
+  RELATIONSHIP_COMMITTED = 4;
+  RELATIONSHIP_OPEN_MARRIAGE = 5;
+  RELATIONSHIP_OPEN_RELATIONSHIP = 6;
+}
+
+// The fields of the general tab, as their owner fills them in.
+message General {
+  string first_name = 1;
+  string last_name = 2;
+  Gender gender = 3;
+  Relationship relationship = 4;
+  Audience relationship_audience = 5;
+  // Day and month, shown as the birthday.
+  uint32 birth_day = 6;
+  uint32 birth_month = 7;
+  Audience birthday_audience = 8;
+  // Shown as the age.
+  uint32 birth_year = 9;
+  Audience birth_year_audience = 10;
+  string city = 11;
+  string state = 12;
+  // ISO 3166 code, such as "BR".
+  string country = 13;
+  Audience place_audience = 14;
+}
+
+message CreateProfileRequest {
+  string user_id = 1;
+  General general = 2;
+  // The terms of use were read and accepted.
+  bool accepts_terms = 3;
+}
+
+message CreateProfileResponse {
+  oneof outcome {
+    ProfileCreated created = 1;
+    CreateProfileDenial denial = 2;
+  }
+}
+
+message ProfileCreated {}
+
+enum CreateProfileDenial {
+  CREATE_PROFILE_DENIAL_UNSPECIFIED = 0;
+  // Orkut was only for people of 18 or more.
+  CREATE_PROFILE_DENIAL_TOO_YOUNG = 1;
+  CREATE_PROFILE_DENIAL_ALREADY_EXISTS = 2;
+}
+
+message GetProfileRequest {
+  string owner_id = 1;
+  // Absent for someone who is not logged in.
+  optional string viewer_id = 2;
+  // Only the owner may ask: "who sees my profile like this?".
+  optional Audience seen_as = 3;
+}
+
+message GetProfileResponse {
+  optional Profile profile = 1;
+}
+
+// A profile as one person sees it. A field the key hides is absent.
+message Profile {
+  Card card = 1;
+  Gender gender = 2;
+  optional Relationship relationship = 3;
+  optional uint32 birth_day = 4;
+  optional uint32 birth_month = 5;
+  optional uint32 age = 6;
+  optional string city = 7;
+  optional string state = 8;
+  optional string country = 9;
+  // Only for the owner: the fields as filled in, keys included.
+  optional General own = 10;
+}
+
+message Card {
+  string user_id = 1;
+  string first_name = 2;
+  string last_name = 3;
+  // Paths under /photos. Absent when there is no photo.
+  optional string photo = 4;
+  optional string small_photo = 5;
+}
+
+message UpdateGeneralRequest {
+  string user_id = 1;
+  General general = 2;
+}
+
+message UpdateGeneralResponse {
+  oneof outcome {
+    ProfileUpdated updated = 1;
+    UpdateGeneralDenial denial = 2;
+  }
+}
+
+message ProfileUpdated {}
+
+enum UpdateGeneralDenial {
+  UPDATE_GENERAL_DENIAL_UNSPECIFIED = 0;
+  UPDATE_GENERAL_DENIAL_TOO_YOUNG = 1;
+  UPDATE_GENERAL_DENIAL_NO_PROFILE = 2;
+}
+
+message SetPhotoRequest {
+  string user_id = 1;
+  bytes image = 2;
+}
+
+message SetPhotoResponse {
+  oneof outcome {
+    Card card = 1;
+    SetPhotoDenial denial = 2;
+  }
+}
+
+enum SetPhotoDenial {
+  SET_PHOTO_DENIAL_UNSPECIFIED = 0;
+  SET_PHOTO_DENIAL_TOO_BIG = 1;
+  // Not a JPEG, PNG or GIF, or a broken one.
+  SET_PHOTO_DENIAL_NOT_A_PHOTO = 2;
+  SET_PHOTO_DENIAL_NO_PROFILE = 3;
+}
+
+message RemovePhotoRequest {
+  string user_id = 1;
+}
+
+message RemovePhotoResponse {}
+
+message GetCardsRequest {
+  repeated string user_ids = 1;
+}
+
+message GetCardsResponse {
+  // In the order asked.
+  repeated Card cards = 1;
+}

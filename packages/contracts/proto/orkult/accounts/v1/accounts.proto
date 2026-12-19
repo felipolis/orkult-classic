@@ -24,6 +24,9 @@ service Accounts {
   // Also closes every open session.
   rpc ResetPassword(ResetPasswordRequest) returns (ResetPasswordResponse);
 
+  // Address and language of a member, for the services that write to them.
+  rpc GetAccount(GetAccountRequest) returns (GetAccountResponse);
+
   rpc SetLanguage(SetLanguageRequest) returns (SetLanguageResponse);
 
   // Erases the account at once and tells the other services to erase what they keep.
@@ -134,6 +137,15 @@ message ResetPasswordRequest {
 message ResetPasswordResponse {
   // False when the link is wrong, too old or already used.
   bool changed = 1;
+}
+
+message GetAccountRequest {
+  string user_id = 1;
+}
+
+message GetAccountResponse {
+  // Absent when there is no such account.
+  optional Account account = 1;
 }
 
 message SetLanguageRequest {

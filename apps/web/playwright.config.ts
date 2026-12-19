@@ -1,6 +1,13 @@
 import { defineConfig } from '@playwright/test';
 
-const ACCOUNTS_ADDRESS = '127.0.0.1:4711';
+/** The services, each started as "pnpm dev" starts it. */
+const SERVICE_PORTS = { accounts: 4711, profiles: 4712, friends: 4713, notifications: 4718 };
+/** Where the site finds the services it talks to. */
+const ADDRESSES = {
+  ACCOUNTS_ADDRESS: `127.0.0.1:${SERVICE_PORTS.accounts}`,
+  PROFILES_ADDRESS: `127.0.0.1:${SERVICE_PORTS.profiles}`,
+  FRIENDS_ADDRESS: `127.0.0.1:${SERVICE_PORTS.friends}`,
+};
 const SITE_URL = 'http://localhost:4700';
 const UNREACHABLE_ADDRESS = '127.0.0.1:4799';
 
@@ -12,6 +19,8 @@ export const SITE_WITHOUT_ACCOUNTS = 'http://127.0.0.1:4702';
 export default defineConfig({
   testDir: './tests',
   fullyParallel: true,
+  // Some tests sign up two people, profile and all, before they start.
+  timeout: 60_000,
   reporter: 'list',
   use: {
     // Edge, which every Windows has, so there is nothing else to download.
@@ -20,27 +29,21 @@ export default defineConfig({
     viewport: { width: 1280, height: 800 },
   },
   webServer: [
-    {
+    ...Object.entries(SERVICE_PORTS).map(([service, port]) => ({
       command: 'node --env-file=.env.development dist/main.js',
-      cwd: '../../services/accounts',
-      port: 4711,
+      cwd: `../../services/${service}`,
+      port,
       reuseExistingServer: true,
-    },
-    {
-      command: 'node --env-file=.env.development dist/main.js',
-      cwd: '../../services/notifications',
-      port: 4718,
-      reuseExistingServer: true,
-    },
+    })),
     {
       command: 'pnpm start',
-      env: { ACCOUNTS_ADDRESS, SITE_URL },
+      env: { ...ADDRESSES, SITE_URL },
       port: 4701,
       reuseExistingServer: true,
     },
     {
       command: 'pnpm exec next start --hostname 127.0.0.1 --port 4702',
-      env: { ACCOUNTS_ADDRESS: UNREACHABLE_ADDRESS, SITE_URL },
+      env: { ...ADDRESSES, ACCOUNTS_ADDRESS: UNREACHABLE_ADDRESS, SITE_URL },
       port: 4702,
     },
   ],

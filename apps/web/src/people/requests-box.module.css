@@ -1,0 +1,73 @@
+.count {
+  color: #02679c;
+}
+
+.request {
+  display: flex;
+  gap: 12px;
+  padding: 8px;
+  margin-bottom: 6px;
+  background: #eff7ff;
+}
+
+.body {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+}
+
+.message {
+  color: #8c8c8c;
+  font-style: italic;
+}
+
+/* Two columns filled from top to bottom, as in 2008. */
+.groups {
+  columns: 2 150px;
+  column-gap: 24px;
+  max-width: 400px;
+  margin: 6px 0 0;
+  padding: 0;
+  border: 0;
+}
+
+.groups legend {
+  margin-bottom: 3px;
+  padding: 0;
+  font-weight: 700;
+}
+
+.groups label {
+  display: flex;
+  break-inside: avoid;
+  padding-bottom: 2px;
+  align-items: center;
+  gap: 4px;
+}
+
+.manage {
+  font-size: 10px;
+  font-weight: 700;
+  text-decoration: underline;
+}
+
+.question {
+  margin-top: 8px;
+  font-weight: 700;
+}
+
+.answers {
+  display: flex;
+  gap: 6px;
+}
+
+.more {
+  color: #8c8c8c;
+  font-size: 11px;
+}
+
+.groupLinks {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}

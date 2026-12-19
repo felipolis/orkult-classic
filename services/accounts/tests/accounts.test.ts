@@ -83,6 +83,16 @@ describe('signing up', () => {
     expect(rowCount).toBe(1);
   });
 
+  test('an id says nothing about who came before: 19 random digits', async () => {
+    const ids: string[] = [];
+    for (let made = 0; made < 5; made += 1) ids.push((await newMember()).userId);
+
+    for (const id of ids) expect(id).toMatch(/^[12]\d{18}$/);
+    const sorted = ids.map(BigInt).toSorted((a, b) => (a < b ? -1 : 1));
+    const gaps = sorted.slice(1).map((id, index) => id - (sorted[index] as bigint));
+    expect(gaps.every((gap) => gap > 1_000_000n)).toBe(true);
+  });
+
   test('a made-up or old link opens nothing', async () => {
     const email = newEmail();
     await signUp(email);

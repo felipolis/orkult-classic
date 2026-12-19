@@ -13,7 +13,7 @@ SELECT 'CREATE ROLE debezium LOGIN REPLICATION PASSWORD ''local'''
 WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = 'debezium') \gexec
 SQL
 
-for service in accounts notifications; do
+for service in accounts notifications profiles friends; do
   run_sql --set=service="$service" <<'SQL'
 SELECT format('CREATE ROLE %I LOGIN PASSWORD %L', :'service', 'local')
 WHERE NOT EXISTS (SELECT FROM pg_roles WHERE rolname = :'service') \gexec

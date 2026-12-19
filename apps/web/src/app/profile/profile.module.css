@@ -1,0 +1,93 @@
+.ownBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 0 8px 5px;
+}
+
+.seenAs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.seenAs select {
+  width: 160px;
+  height: 20px;
+}
+
+/* Measured on the profile of 2008: labels on the right of a column, rows dark and light. */
+.fields {
+  margin: 0;
+  border-bottom: 1px solid #d4e1ee;
+}
+
+.fields > div {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 8px;
+  padding: 2px 0;
+}
+
+.fields > div:nth-child(odd) {
+  background: #def;
+}
+
+.fields > div:nth-child(even) {
+  background: #eff7ff;
+}
+
+.fields dt {
+  color: #666;
+  text-align: right;
+}
+
+.fields dd {
+  margin: 0;
+}
+
+.nothing {
+  padding: 0 5px 8px;
+  color: #8c8c8c;
+}
+
+.intro {
+  padding: 0 5px 10px;
+  line-height: 15px;
+}
+
+/* The tabs of "Editar perfil"; only "geral" exists so far. */
+.tabs {
+  display: flex;
+  gap: 3px;
+  margin: 4px 0 0 5px;
+  border-bottom: 1px solid #5888c6;
+}
+
+.tab {
+  padding: 3px 14px;
+  color: #fff;
+  font-weight: 700;
+  background: #5888c6;
+  border-radius: 5px 5px 0 0;
+}
+
+.photoBox {
+  display: flex;
+  gap: 16px;
+  padding: 0 5px 8px;
+}
+
+.photoBox > img {
+  flex: none;
+  max-width: 124px;
+  margin: 0;
+}
+
+.photoActions {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 8px;
+  line-height: 15px;
+}

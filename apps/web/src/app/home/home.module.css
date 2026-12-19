@@ -1,0 +1,12 @@
+.welcome {
+  display: grid;
+  gap: 10px;
+  padding: 0 5px 8px;
+  line-height: 15px;
+}
+
+/* The yellow note of 2008, as "Dica" on the home page. */
+.alert {
+  padding: 4px 6px;
+  background: #ffffe0;
+}

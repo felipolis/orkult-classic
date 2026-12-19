@@ -1,0 +1,18 @@
+.box {
+  display: grid;
+  justify-items: start;
+  gap: 5px;
+  font-size: 11px;
+}
+
+.box input {
+  width: 100%;
+  height: 20px;
+  padding: 0 3px;
+  border: 1px solid #97adc4;
+}
+
+.error {
+  color: #936;
+  font-weight: 700;
+}

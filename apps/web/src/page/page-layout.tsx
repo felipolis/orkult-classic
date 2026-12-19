@@ -6,14 +6,24 @@ import { LanguageSwitch } from '../i18n/language-switch.tsx';
 import { signUpLink, useAboutLinks } from './links.ts';
 import styles from './page-layout.module.css';
 
-type PageLayoutProps = { title: ReactNode; signedInAs?: string; children: ReactNode };
+type PageLayoutProps = {
+  signedInAs?: string;
+  /** The left column. Without one, the pages about Orkult. */
+  side?: ReactNode;
+  end?: ReactNode;
+  children: ReactNode;
+};
 
-/** What every castro page has around its text. Asks nothing to any service, so it never fails. */
-export function PageLayout({ title, signedInAs, children }: PageLayoutProps) {
+/** What every castro page has around its content. Asks nothing to any service, so it never fails. */
+export function PageLayout({ signedInAs, side, end, children }: PageLayoutProps) {
   const t = useTranslations('Links');
   const aboutLinks = useAboutLinks();
   const menu = signedInAs
-    ? [{ label: t('home'), href: '/home' }]
+    ? [
+        { label: t('home'), href: '/home' },
+        { label: t('profile'), href: '/profile' },
+        { label: t('friends'), href: '/friends' },
+      ]
     : [
         { label: t('home'), href: '/' },
         { label: t('join'), href: signUpLink },
@@ -24,7 +34,7 @@ export function PageLayout({ title, signedInAs, children }: PageLayoutProps) {
       <LinkButton>{t('logOut')}</LinkButton>
     </form>
   );
-  const side = (
+  const about = (
     <Frame>
       <ul className={styles.side}>
         {aboutLinks.map(({ label, href }) => (
@@ -42,11 +52,19 @@ export function PageLayout({ title, signedInAs, children }: PageLayoutProps) {
       menuEnd={account}
       footer={aboutLinks}
       footerEnd={<LanguageSwitch />}
-      side={side}
+      side={side ?? about}
+      end={end}
     >
-      <Frame title={title}>
-        <div className={styles.text}>{children}</div>
-      </Frame>
+      {children}
     </CastroPage>
+  );
+}
+
+/** A page of text: one box with a title. */
+export function TextFrame({ title, children }: { title: ReactNode; children: ReactNode }) {
+  return (
+    <Frame title={title} heading="h1">
+      <div className={styles.text}>{children}</div>
+    </Frame>
   );
 }

@@ -13,11 +13,13 @@ HOUR_MS=3600000
 DAY_MS=86400000
 
 create_topic accounts
+create_topic profiles
+create_topic friends
 # These carry the links that open an account: gone once the longest-lived link has expired.
 create_topic accounts.emails --config retention.ms=$DAY_MS --config segment.ms=$HOUR_MS
 
 # Debezium's sign of life for each database it follows. Without this topic it waits forever,
 # and the events wait with it.
-for service in accounts; do
+for service in accounts profiles friends; do
   create_topic "__debezium-heartbeat.debezium.$service" --config retention.ms=$DAY_MS
 done

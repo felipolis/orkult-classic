@@ -22,7 +22,6 @@
   "devDependencies": {
     "@orkult/test-kit": "workspace:*",
     "@orkult/tsconfig": "workspace:*",
-    "@platformatic/kafka": "^2.21.0",
     "@types/node": "catalog:",
     "@types/pg": "^8.23.1",
     "node-pg-migrate": "^9.0.1",

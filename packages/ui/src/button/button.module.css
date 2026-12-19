@@ -37,3 +37,12 @@
   color: #999;
   cursor: default;
 }
+
+.smallLink {
+  display: inline-block;
+  text-decoration: none;
+}
+
+.smallLink:hover {
+  text-decoration: none;
+}

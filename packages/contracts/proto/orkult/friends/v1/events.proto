@@ -1,0 +1,38 @@
+syntax = "proto3";
+
+package orkult.friends.v1;
+
+// Topic "friends", one entry per fact. Keyed by whoever the fact is for.
+message FriendsEvent {
+  oneof event {
+    RequestSent request_sent = 1;
+    FriendshipCreated created = 2;
+    FriendshipRemoved removed = 3;
+    InvitationSent invited = 4;
+  }
+}
+
+message RequestSent {
+  string from_user_id = 1;
+  string to_user_id = 2;
+  string message = 3;
+}
+
+message FriendshipCreated {
+  // Who asked, and who accepted.
+  string requester_id = 1;
+  string accepter_id = 2;
+}
+
+message FriendshipRemoved {
+  string user_id = 1;
+  string friend_id = 2;
+}
+
+// Someone typed an address to invite to Orkult.
+message InvitationSent {
+  string from_user_id = 1;
+  string email = 2;
+  // The language of the page where the invitation was typed.
+  string language = 3;
+}

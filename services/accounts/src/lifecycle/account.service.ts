@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { Language } from '@orkult/contracts/account-rules';
-import { LogInDenial } from '@orkult/contracts/accounts';
+import { type Account, LogInDenial } from '@orkult/contracts/accounts';
 import { AccountEvent } from '@orkult/contracts/accounts-events';
 import { announce, inTransaction } from '@orkult/service-kit';
 import { Pool } from 'pg';
@@ -12,6 +12,14 @@ export class AccountService {
     private readonly pool: Pool,
     private readonly logIn: LogInService,
   ) {}
+
+  async get(userId: string): Promise<Account | undefined> {
+    const { rows } = await this.pool.query<Account>(
+      'SELECT id AS "userId", email, language FROM users WHERE id = $1',
+      [userId],
+    );
+    return rows[0];
+  }
 
   async setLanguage(userId: string, language: Language): Promise<void> {
     await this.pool.query('UPDATE users SET language = $2 WHERE id = $1', [userId, language]);

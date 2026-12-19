@@ -3,7 +3,7 @@ import { AccountEmailRequested, AccountEvent } from '@orkult/contracts/accounts-
 import { connectTo } from '@orkult/contracts/calls';
 import { type HealthServer, HealthService } from '@orkult/contracts/health';
 import { runService } from '@orkult/service-kit';
-import { freePort, startContainer, startPostgres } from '@orkult/test-kit';
+import { freePort, startContainer, startPostgres, watchOutbox } from '@orkult/test-kit';
 import { AccountsModule } from '../../src/accounts.module.js';
 
 const REDIS_PORT = 6379;
@@ -20,7 +20,7 @@ export async function startContas() {
   process.env.REDIS_URL = `redis://127.0.0.1:${redis.getMappedPort(REDIS_PORT)}`;
   process.env.GRPC_ADDRESS = `127.0.0.1:${await freePort()}`;
 
-  await database.query("SELECT pg_create_logical_replication_slot('tests', 'test_decoding')");
+  const outbox = await watchOutbox(database);
 
   const service = await runService(AccountsModule, [AccountsService]);
   const address = process.env.GRPC_ADDRESS;
@@ -36,13 +36,7 @@ export async function startContas() {
 
     /** What was announced since the last time, read where Debezium reads: the write-ahead log. */
     async announced() {
-      const { rows } = await database.query<{ data: string }>(
-        "SELECT data FROM pg_logical_slot_get_changes('tests', NULL, NULL) WHERE data LIKE 'table public.outbox: INSERT%'",
-      );
-      const events = rows.map(({ data }) => ({
-        topic: data.match(/topic\[text\]:'([^']*)'/)?.[1],
-        payload: Buffer.from(data.match(/payload\[bytea\]:'\\x([^']*)'/)?.[1] ?? '', 'hex'),
-      }));
+      const events = await outbox();
       return {
         emails: events
           .filter(({ topic }) => topic === 'accounts.emails')

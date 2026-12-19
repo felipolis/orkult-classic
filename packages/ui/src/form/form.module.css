@@ -18,12 +18,24 @@
   text-transform: lowercase;
 }
 
-.row input {
+.row input:not([type="checkbox"]),
+.row select {
   width: 260px;
   height: 20px;
   padding: 0 3px;
   background: #fff;
   border: 1px solid #97adc4;
+}
+
+.controls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.row .controls > :is(input, select) {
+  width: auto;
 }
 
 .hint {

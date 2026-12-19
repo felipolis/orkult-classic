@@ -1,0 +1,271 @@
+syntax = "proto3";
+
+package orkult.friends.v1;
+
+// Who is whose friend, the requests on the way, the groups and who ignores whom. Every other
+// service asks here: none keeps its own copy of these rules.
+service Friends {
+  rpc RequestFriendship(RequestFriendshipRequest) returns (RequestFriendshipResponse);
+  rpc AnswerRequest(AnswerRequestRequest) returns (AnswerRequestResponse);
+  // The requests someone has received and not answered, newest first.
+  rpc ListRequests(ListRequestsRequest) returns (ListRequestsResponse);
+  // Either of the two may end it, without asking the other.
+  rpc RemoveFriend(RemoveFriendRequest) returns (RemoveFriendResponse);
+
+  // What one person is to another. Asked all the time, so it is answered from a cache.
+  rpc GetRelation(GetRelationRequest) returns (GetRelationResponse);
+  // A page of someone's friends in alphabetical order.
+  rpc ListFriends(ListFriendsRequest) returns (ListFriendsResponse);
+  // The 9 friends of the "my friends" box: the newest first.
+  rpc FriendsBox(FriendsBoxRequest) returns (FriendsBoxResponse);
+
+  // Groups are private: only their owner asks for them.
+  rpc ListGroups(ListGroupsRequest) returns (ListGroupsResponse);
+  rpc CreateGroup(CreateGroupRequest) returns (CreateGroupResponse);
+  rpc RenameGroup(RenameGroupRequest) returns (RenameGroupResponse);
+  // The friends stay friends.
+  rpc DeleteGroup(DeleteGroupRequest) returns (DeleteGroupResponse);
+  // Puts a friend in exactly these groups.
+  rpc SetFriendGroups(SetFriendGroupsRequest) returns (SetFriendGroupsResponse);
+
+  // Nobody is told: the ignored person cannot find out.
+  rpc Ignore(IgnoreRequest) returns (IgnoreResponse);
+  rpc StopIgnoring(StopIgnoringRequest) returns (StopIgnoringResponse);
+  rpc ListIgnored(ListIgnoredRequest) returns (ListIgnoredResponse);
+
+  // Asks Notificações to invite someone by e-mail. Counted per person, to stop spam.
+  rpc Invite(InviteRequest) returns (InviteResponse);
+}
+
+message RequestFriendshipRequest {
+  string from_user_id = 1;
+  string to_user_id = 2;
+  // Up to 100 characters, may be empty.
+  string message = 3;
+}
+
+message RequestFriendshipResponse {
+  RequestOutcome outcome = 1;
+}
+
+enum RequestOutcome {
+  REQUEST_OUTCOME_UNSPECIFIED = 0;
+  // Also the answer when the other person ignores the asker, who must not find out.
+  REQUEST_OUTCOME_SENT = 1;
+  // The other person had already asked: now they are friends.
+  REQUEST_OUTCOME_BECAME_FRIENDS = 2;
+  REQUEST_OUTCOME_ALREADY_FRIENDS = 3;
+  // The asker has 1,000 friends.
+  REQUEST_OUTCOME_TOO_MANY_FRIENDS = 4;
+  // The asker ignores the other person.
+  REQUEST_OUTCOME_YOU_IGNORE = 5;
+}
+
+message AnswerRequestRequest {
+  string user_id = 1;
+  string from_user_id = 2;
+  bool accept = 3;
+  // Where the new friend goes. Only on accepting.
+  repeated string group_ids = 4;
+}
+
+message AnswerRequestResponse {
+  AnswerOutcome outcome = 1;
+}
+
+enum AnswerOutcome {
+  ANSWER_OUTCOME_UNSPECIFIED = 0;
+  ANSWER_OUTCOME_FRIENDS = 1;
+  ANSWER_OUTCOME_DECLINED = 2;
+  // Already answered, expired or taken back.
+  ANSWER_OUTCOME_NO_REQUEST = 3;
+  // One of the two has 1,000 friends.
+  ANSWER_OUTCOME_TOO_MANY_FRIENDS = 4;
+}
+
+message ListRequestsRequest {
+  string user_id = 1;
+}
+
+message ListRequestsResponse {
+  repeated FriendRequest requests = 1;
+}
+
+message FriendRequest {
+  string from_user_id = 1;
+  string message = 2;
+}
+
+message RemoveFriendRequest {
+  string user_id = 1;
+  string friend_id = 2;
+}
+
+message RemoveFriendResponse {}
+
+message GetRelationRequest {
+  string viewer_id = 1;
+  string owner_id = 2;
+}
+
+message GetRelationResponse {
+  Relation relation = 1;
+  // The owner ignores the viewer. Told only to services, never to the viewer.
+  bool owner_ignores_viewer = 2;
+  bool viewer_ignores_owner = 3;
+  // A request waiting between the two, and who sent it.
+  PendingRequest pending = 4;
+}
+
+enum Relation {
+  RELATION_UNSPECIFIED = 0;
+  RELATION_NONE = 1;
+  RELATION_FRIEND_OF_FRIEND = 2;
+  RELATION_FRIEND = 3;
+  RELATION_SELF = 4;
+}
+
+enum PendingRequest {
+  PENDING_REQUEST_UNSPECIFIED = 0;
+  PENDING_REQUEST_NONE = 1;
+  PENDING_REQUEST_FROM_VIEWER = 2;
+  PENDING_REQUEST_FROM_OWNER = 3;
+}
+
+message ListFriendsRequest {
+  string owner_id = 1;
+  string viewer_id = 2;
+  // Pages of 20, the first is 1.
+  uint32 page = 3;
+  // Only the owner may filter by one of their groups.
+  optional string group_id = 4;
+}
+
+message ListFriendsResponse {
+  repeated string user_ids = 1;
+  // All the friends, or all in the group.
+  uint32 total = 2;
+  // Friends of the owner who are also the viewer's, in alphabetical order. Empty on one's own page.
+  repeated string mutual_ids = 3;
+}
+
+message FriendsBoxRequest {
+  string owner_id = 1;
+}
+
+message FriendsBoxResponse {
+  repeated string user_ids = 1;
+  uint32 total = 2;
+}
+
+message ListGroupsRequest {
+  string owner_id = 1;
+  // When present, each group also says whether this friend is in it.
+  optional string friend_id = 2;
+}
+
+message ListGroupsResponse {
+  repeated Group groups = 1;
+}
+
+message Group {
+  string group_id = 1;
+  // Empty for a group every account starts with that keeps no name of its own: each language
+  // names it by its starter.
+  string name = 2;
+  uint32 members = 3;
+  bool has_friend = 4;
+  StarterGroup starter = 5;
+}
+
+// The five groups every account starts with, as in 2008.
+enum StarterGroup {
+  STARTER_GROUP_UNSPECIFIED = 0;
+  STARTER_GROUP_BEST_FRIENDS = 1;
+  STARTER_GROUP_FAMILY = 2;
+  STARTER_GROUP_FRIENDS = 3;
+  STARTER_GROUP_SCHOOL = 4;
+  STARTER_GROUP_WORK = 5;
+}
+
+message CreateGroupRequest {
+  string owner_id = 1;
+  string name = 2;
+  reserved 3;
+}
+
+message CreateGroupResponse {
+  oneof outcome {
+    Group group = 1;
+    GroupDenial denial = 2;
+  }
+}
+
+enum GroupDenial {
+  GROUP_DENIAL_UNSPECIFIED = 0;
+  // 30 groups is the most.
+  GROUP_DENIAL_TOO_MANY_GROUPS = 1;
+  GROUP_DENIAL_NAME_TAKEN = 2;
+  GROUP_DENIAL_NO_GROUP = 3;
+}
+
+message RenameGroupRequest {
+  string owner_id = 1;
+  string group_id = 2;
+  string name = 3;
+}
+
+message RenameGroupResponse {
+  optional GroupDenial denial = 1;
+}
+
+message DeleteGroupRequest {
+  string owner_id = 1;
+  string group_id = 2;
+}
+
+message DeleteGroupResponse {}
+
+message SetFriendGroupsRequest {
+  string owner_id = 1;
+  string friend_id = 2;
+  repeated string group_ids = 3;
+}
+
+message SetFriendGroupsResponse {
+  // False when they are not friends.
+  bool set = 1;
+}
+
+message IgnoreRequest {
+  string user_id = 1;
+  string ignored_id = 2;
+}
+
+message IgnoreResponse {}
+
+message StopIgnoringRequest {
+  string user_id = 1;
+  string ignored_id = 2;
+}
+
+message StopIgnoringResponse {}
+
+message ListIgnoredRequest {
+  string user_id = 1;
+}
+
+message ListIgnoredResponse {
+  repeated string user_ids = 1;
+}
+
+message InviteRequest {
+  string user_id = 1;
+  string email = 2;
+  string language = 3;
+}
+
+message InviteResponse {
+  // False when this person has already sent all the invitations of the day.
+  bool sent = 1;
+}

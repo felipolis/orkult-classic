@@ -1,0 +1,17 @@
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.form input {
+  width: 200px;
+  height: 20px;
+  padding: 0 3px;
+  border: 1px solid #97adc4;
+}
+
+.form > p {
+  flex-basis: 100%;
+}
