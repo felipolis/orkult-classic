@@ -1,0 +1,62 @@
+/* An album, dez/2008: the blue "compartilhar álbum", then the photos on light blue, centred. */
+.description {
+  padding: 2px 0 6px;
+}
+
+.sharedNote {
+  padding: 2px 0 8px;
+  color: #666;
+}
+
+.share {
+  padding: 8px 0 12px;
+}
+
+.empty {
+  padding: 12px 10px;
+  color: #666;
+  background: #eff7ff;
+}
+
+.photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 18px 10px;
+  padding: 14px 0;
+  background: #eff7ff;
+}
+
+.photos > li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 6px;
+  text-align: center;
+}
+
+.framed {
+  padding: 4px;
+  background: #fff;
+  border: 1px solid #c6c6c6;
+}
+
+.processing {
+  display: grid;
+  place-items: center;
+  width: 200px;
+  height: 150px;
+  color: #666;
+  background: #fff;
+  border: 1px dashed #a9bfd6;
+}
+
+.caption {
+  max-width: 210px;
+  overflow-wrap: anywhere;
+  color: #36c;
+}
+
+.buttons {
+  display: flex;
+  gap: 8px;
+}

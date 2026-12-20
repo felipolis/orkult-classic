@@ -10,18 +10,20 @@ import {
   type InvitationSent,
   type RequestSent,
 } from '@orkult/contracts/friends-events';
+import { AlbumShared, MediaEvent, type PhotoTagged } from '@orkult/contracts/media-events';
 import { CrushEvent, type CrushMatched, type TeaserSent } from '@orkult/contracts/profiles-events';
 import { type ScrapSent, ScrapsEvent } from '@orkult/contracts/scraps-events';
 import { TestimonialsEvent, type TestimonialWritten } from '@orkult/contracts/testimonials-events';
 import { type Repetition, readEvents } from '@orkult/service-kit';
 import { EmailsRepository, type NewEmail } from '../emails/emails.repository.js';
+import { onceFor } from '../emails/once.js';
 import { PeopleClient } from './people.client.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * Listens to what Contas, Amigos, Perfil (paqueras and teasers) and Recados (scraps and
- * testimonials) announce, and turns it into e-mails.
+ * Listens to what Contas, Amigos, Perfil (paqueras and teasers), Recados (scraps and
+ * testimonials) and Mídia (tags and shared albums) announce, and turns it into e-mails.
  */
 @Injectable()
 export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdown {
@@ -68,6 +70,18 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
           if (event?.$case === 'matched') await this.crushMatch(event.value, id);
           if (event?.$case === 'teaserSent') await this.teaser(event.value, id);
         },
+      },
+      {
+        topic: 'media',
+        decode: MediaEvent.decode,
+        handle: async ({ event }: MediaEvent) => {
+          if (event?.$case === 'tagged') await this.photoTag(event.value);
+        },
+      },
+      {
+        topic: 'media.shares',
+        decode: AlbumShared.decode,
+        handle: (shared: AlbumShared) => this.albumShared(shared),
       },
       {
         topic: 'testimonials',
@@ -161,6 +175,46 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
       message: text,
       expiresAt: new Date(Date.now() + DAY_MS),
     });
+  }
+
+  /** Once per photo and person: tagging, untagging and tagging again sends nothing more. */
+  private async photoTag({ photoId, personId, taggerId }: PhotoTagged) {
+    const [mailbox, sender] = await Promise.all([
+      this.people.mailbox(personId),
+      this.people.sender(taggerId),
+    ]);
+    if (!mailbox || !sender) return;
+    await this.emails.add(onceFor('photoTag', photoId, personId), {
+      ...mailbox,
+      kind: 'photoTag',
+      token: photoId,
+      sender,
+      expiresAt: new Date(Date.now() + DAY_MS),
+    });
+  }
+
+  /**
+   * One e-mail per address, each with its own link, in the owner's language. Each share's id
+   * stands for the event's: the same event twice still makes one e-mail per address.
+   */
+  private async albumShared({ ownerId, message, sharedWith }: AlbumShared) {
+    const [owner, sender] = await Promise.all([
+      this.people.mailbox(ownerId),
+      this.people.sender(ownerId),
+    ]);
+    if (!owner || !sender) return;
+    for (const { address, linkKey, shareId } of sharedWith) {
+      await this.emails.add(shareId, {
+        kind: 'albumShared',
+        language: owner.language,
+        recipient: address,
+        userId: undefined,
+        token: linkKey,
+        sender,
+        message,
+        expiresAt: new Date(Date.now() + DAY_MS),
+      });
+    }
   }
 
   private async invitation({ fromUserId, email, language }: InvitationSent, id: string) {

@@ -6,6 +6,7 @@ import { PersonPhoto } from '../people/person-photo.tsx';
 import { ConversationButton } from './conversation.tsx';
 import { ReplyBox } from './reply-box.tsx';
 import styles from './scrap-item.module.css';
+import { ScrapPhoto } from './scrap-photo.tsx';
 import { ScrapTime } from './scrap-time.tsx';
 import type { ScrapView } from './scrap-view.ts';
 import { DELETE_FORM } from './selecting.tsx';
@@ -45,6 +46,7 @@ export async function ScrapItem({ scrap, viewerId, own }: ScrapItemProps) {
         </a>
         :
         <FormattedHtml html={scrap.html} />
+        {scrap.photo && <ScrapPhoto photo={scrap.photo} />}
       </div>
       <div className={styles.side}>
         <ScrapTime sentAt={scrap.sentAt} />

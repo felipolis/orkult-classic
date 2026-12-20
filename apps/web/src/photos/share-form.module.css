@@ -1,0 +1,42 @@
+/* "Convidar pessoas", dez/2008: grey labels at the right, on light blue. */
+.form {
+  display: grid;
+  grid-template-columns: 80px 1fr;
+  gap: 8px 10px;
+  align-items: start;
+  padding: 10px 10px 8px 0;
+  background: #e8f1fb;
+}
+
+.form > label,
+.label {
+  padding-top: 2px;
+  color: #666;
+  text-align: right;
+}
+
+.form > label::after,
+.label::after {
+  content: ":";
+}
+
+.form textarea {
+  width: 100%;
+  padding: 2px 4px;
+  font: inherit;
+  background: #fff;
+  border: 1px solid #97adc4;
+  resize: vertical;
+}
+
+.buttons {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 9px;
+}
+
+.done {
+  color: #2a7a2a;
+  font-weight: 700;
+}

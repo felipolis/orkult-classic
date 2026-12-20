@@ -1,6 +1,6 @@
 // Creates the fictional people of Orkult through the same calls the site makes: sign-up with the
 // e-mail link, profile, the other tabs, photo, status, friend requests, groups, fans, karma, crush
-// lists, scraps and testimonials. Running it again changes nothing.
+// lists, scraps, testimonials, albums and favorite videos. Running it again changes nothing.
 //   pnpm sample-people         (with pnpm dev or pnpm infra:up plus the services running)
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
@@ -9,6 +9,7 @@ import { keysOf } from '@orkult/contracts/profile-fields';
 import { Audience, CrushList, FeedDenial } from '@orkult/contracts/profiles';
 import { serveSampleFeeds } from './feeds.ts';
 import { signUpLinkFor } from './mailbox.ts';
+import { addMedia } from './media.ts';
 import {
   crushLists,
   fans,
@@ -151,6 +152,8 @@ for (const { from, to, text, accepted } of sampleTestimonials) {
     });
   }
 }
+
+await addMedia(id);
 
 closeAll();
 console.log(

@@ -20,7 +20,10 @@
     "./scrap-rules": "./dist/scrap-rules.js",
     "./testimonials": "./dist/generated/orkult/testimonials/v1/testimonials.js",
     "./testimonials-events": "./dist/generated/orkult/testimonials/v1/events.js",
-    "./live": "./dist/live.js"
+    "./live": "./dist/live.js",
+    "./media": "./dist/generated/orkult/media/v1/media.js",
+    "./media-events": "./dist/generated/orkult/media/v1/events.js",
+    "./media-rules": "./dist/media-rules.js"
   },
   "scripts": {
     "build": "buf generate && tsc"

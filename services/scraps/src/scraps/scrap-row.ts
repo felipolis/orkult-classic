@@ -9,6 +9,8 @@ export type ScrapRow = {
   text: string;
   rich: boolean;
   hidden: boolean;
+  /** A photo of the author's album of scraps, shown under the text. */
+  photoId?: string;
 };
 
 /** Reads a row of by_owner or by_thread, which keep the same columns. */
@@ -21,6 +23,7 @@ export function scrapRow(row: types.Row): ScrapRow {
     text: row.get('text'),
     rich: row.get('rich') === true,
     hidden: row.get('hidden') === true,
+    ...(row.get('photo_id') ? { photoId: row.get('photo_id').toString() } : {}),
   };
 }
 

@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { AccountEvent } from '@orkult/contracts/accounts-events';
 import { connectTo } from '@orkult/contracts/calls';
 import {
@@ -7,6 +8,7 @@ import {
   Relation,
 } from '@orkult/contracts/friends';
 import { liveChannel } from '@orkult/contracts/live';
+import { type MediaServer, MediaService } from '@orkult/contracts/media';
 import { type ProfilesServer, ProfilesService } from '@orkult/contracts/profiles';
 import { type ScrapsServer, ScrapsService } from '@orkult/contracts/scraps';
 import { ScrapsEvent } from '@orkult/contracts/scraps-events';
@@ -36,16 +38,19 @@ const REDIS_PORT = 6379;
 const DEADLINE_MS = 20_000;
 
 /**
- * The real service, with a Cassandra, a Redis and a Kafka of its own. Perfil and Amigos are
- * played by the test, from who has a profile, who is whose friend and who ignores whom.
+ * The real service, with a Cassandra, a Redis and a Kafka of its own. Perfil, Amigos and Mídia
+ * are played by the test, from who has a profile, who is whose friend and who ignores whom, and
+ * whose photos for scraps there are.
  */
 export async function startRecados() {
   const withProfile = new Set<string>();
   const friendships = new Set<string>();
   const ignores = new Set<string>();
+  /** Photo id → its author, as Mídia keeps the albums of scraps. */
+  const scrapPhotos = new Map<string, string>();
   const pair = (a: string, b: string) => [a, b].sort().join(':');
 
-  const [cassandra, postgres, redis, kafka, perfil, amigos] = await Promise.all([
+  const [cassandra, postgres, redis, kafka, perfil, amigos, midia] = await Promise.all([
     startCassandra(),
     startPostgres(),
     startContainer('redis:8.12.2-alpine', [REDIS_PORT]),
@@ -70,6 +75,11 @@ export async function startRecados() {
         pending: PendingRequest.PENDING_REQUEST_NONE,
       }),
     }),
+    startFakeService<MediaServer>(MediaService, {
+      claimScrapPhoto: async ({ authorId, photoId }) => ({
+        claimed: scrapPhotos.get(photoId) === authorId,
+      }),
+    }),
   ]);
   const address = `127.0.0.1:${await freePort()}`;
   Object.assign(process.env, {
@@ -82,6 +92,7 @@ export async function startRecados() {
     KAFKA_BROKERS: kafka.address,
     FRIENDS_ADDRESS: amigos.address,
     PROFILES_ADDRESS: perfil.address,
+    MEDIA_ADDRESS: midia.address,
     GRPC_ADDRESS: address,
   });
   await migrateCassandra('cassandra');
@@ -125,6 +136,12 @@ export async function startRecados() {
     },
     ignore(userId: string, ignoredId: string) {
       ignores.add(`${userId}:${ignoredId}`);
+    },
+    /** A photo the person sent for a scrap. */
+    scrapPhoto(authorId: string): string {
+      const photoId = randomUUID();
+      scrapPhotos.set(photoId, authorId);
+      return photoId;
     },
 
     /** Puts the page's counter 5 too high and the author's hidden count 3 too low. */

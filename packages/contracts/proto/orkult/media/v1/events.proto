@@ -1,0 +1,58 @@
+syntax = "proto3";
+
+package orkult.media.v1;
+
+// Topic "media", one entry per fact, keyed by the owner of what changed.
+message MediaEvent {
+  oneof event {
+    PhotoUploaded uploaded = 1;
+    PhotosAdded photos_added = 2;
+    PhotoTagged tagged = 3;
+    VideoAdded video_added = 4;
+  }
+}
+
+// The file of a photo reached the bucket: Mídia's own worker reads it and makes it ready.
+message PhotoUploaded {
+  string photo_id = 1;
+  string owner_id = 2;
+}
+
+// Photos became ready in an album: the updates of friends read it (stage 7).
+message PhotosAdded {
+  string owner_id = 1;
+  string album_id = 2;
+  repeated string photo_ids = 3;
+}
+
+// Someone was tagged on a photo, by someone else, and may see it: they are told by e-mail.
+message PhotoTagged {
+  string photo_id = 1;
+  string owner_id = 2;
+  string person_id = 3;
+  string tagger_id = 4;
+}
+
+// A favorite video was added: the updates of friends read it (stage 7).
+message VideoAdded {
+  string video_id = 1;
+  string owner_id = 2;
+}
+
+// Topic "media.shares", keyed by the album's owner: an album shared by e-mail. Kept for one day,
+// because each address carries the secret that opens the album.
+message AlbumShared {
+  string owner_id = 1;
+  string album_id = 2;
+  // The e-mail's subject is always ours: whoever shares types only a message, which goes in as text.
+  reserved 3, 4;
+  string message = 5;
+  repeated SharedWith shared_with = 6;
+}
+
+message SharedWith {
+  string address = 1;
+  // The album's address with its secret, for this address alone.
+  string link_key = 2;
+  string share_id = 3;
+}

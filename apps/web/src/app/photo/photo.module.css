@@ -1,0 +1,113 @@
+/* A photo of an album: the steps between photos, the photo framed, then what is known of it. */
+.steps {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  padding: 4px 0;
+}
+
+.steps > span:not(.position) {
+  color: #aaa;
+}
+
+.position {
+  color: #666;
+}
+
+.caption {
+  padding: 4px 0 8px;
+  color: #36c;
+  font-size: 13px;
+  text-align: center;
+}
+
+.inPhoto {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  padding: 6px 10px;
+  background: #eff7ff;
+  border-top: 1px solid #d9e6f7;
+}
+
+.inPhoto ul {
+  display: contents;
+}
+
+.inPhoto li {
+  display: inline-flex;
+  gap: 3px;
+}
+
+.inPhoto li:not(:last-child)::after {
+  content: ",";
+}
+
+.buttons {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0 2px;
+}
+
+.edit {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 10px 0;
+  background: #e8f1fb;
+}
+
+.editRows {
+  display: grid;
+  grid-template-columns: 140px 320px;
+  gap: 6px 10px;
+  align-items: center;
+}
+
+.editRows > label:not(.check) {
+  color: #666;
+  text-align: right;
+}
+
+.editRows input:not([type="checkbox"]) {
+  height: 20px;
+  padding: 0 3px;
+  border: 1px solid #97adc4;
+}
+
+.editRows input[name="to"] {
+  width: 60px;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.none {
+  color: #666;
+}
+
+.comments {
+  display: grid;
+}
+
+.comments > li {
+  display: grid;
+  grid-template-columns: 50px 1fr auto;
+  gap: 10px;
+  padding: 8px 4px;
+  border-bottom: 1px solid #d9e6f7;
+}
+
+.author {
+  font-weight: 700;
+}
+
+.when {
+  color: #8c8c8c;
+  font-size: 10px;
+  font-weight: 400;
+}

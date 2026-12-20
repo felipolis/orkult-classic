@@ -59,6 +59,25 @@ static_resources:
                               - name: ":method"
                                 string_match: { safe_regex: { regex: "GET|HEAD" } }
                           route: { cluster: photos, timeout: 10s }
+                        # Album photos, in the private bucket "media". Every address is signed by
+                        # Mídia and SeaweedFS checks the signature against the Host kept here, so
+                        # a photo is reached only through an address Mídia gave out. The two sizes
+                        # are read; only the original is sent, once, up to 10 MB.
+                        - match:
+                            safe_regex: { regex: "/media/[0-9a-f-]+/(large|thumb)[.]jpg" }
+                            headers:
+                              - name: ":method"
+                                string_match: { safe_regex: { regex: "GET|HEAD" } }
+                          route: { cluster: photos, timeout: 10s }
+                        - match:
+                            safe_regex: { regex: "/media/[0-9a-f-]+/original" }
+                            headers:
+                              - { name: ":method", string_match: { exact: PUT } }
+                          route: { cluster: photos, timeout: 120s }
+                          typed_per_filter_config:
+                            envoy.filters.http.buffer:
+                              "@type": type.googleapis.com/envoy.extensions.filters.http.buffer.v3.BufferPerRoute
+                              buffer: { max_request_bytes: 10485760 }
                         # The live notices: a request that never ends, so it is the only one
                         # without a time limit. Tempo real checks the session itself.
                         - match: { path: /live }
@@ -103,6 +122,12 @@ static_resources:
                     typed_config:
                       "@type": type.googleapis.com/envoy.extensions.filters.http.local_ratelimit.v3.LocalRateLimit
                       stat_prefix: no_limit
+                  # Off too: only the upload of an album photo turns it on, to refuse past 10 MB.
+                  - name: envoy.filters.http.buffer
+                    disabled: true
+                    typed_config:
+                      "@type": type.googleapis.com/envoy.extensions.filters.http.buffer.v3.Buffer
+                      max_request_bytes: 10485760
                   - name: envoy.filters.http.router
                     typed_config:
                       "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router

@@ -1,0 +1,137 @@
+import { Frame, SmallButton, SmallButtonLink } from '@orkult/ui';
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { getTranslations } from 'next-intl/server';
+import { PageLayout } from '../../page/page-layout.tsx';
+import { fullName, profileLink } from '../../people/names.ts';
+import { cardsOf } from '../../people/person.ts';
+import { PersonColumn } from '../../people/person-column.tsx';
+import { deletePhoto } from '../../photos/actions.ts';
+import { albumTitleOf } from '../../photos/album-title.ts';
+import { BigButton } from '../../photos/big-button.tsx';
+import { photoLink, photosLink, shareAlbumLink } from '../../photos/links.ts';
+import { RefreshWhileProcessing } from '../../photos/refresh-while-processing.tsx';
+import { Thumb } from '../../photos/thumb.tsx';
+import { UploadForm } from '../../photos/upload-form.tsx';
+import { ownerSeenBy, whoViews } from '../../photos/viewing.ts';
+import { unlessInvalid } from '../../server/connect.ts';
+import { media } from '../../server/media.ts';
+import styles from './album.module.css';
+
+type AlbumPageProps = { searchParams: Promise<{ aid?: string; k?: string }> };
+
+async function albumOf({ aid, k }: { aid?: string; k?: string }) {
+  const { person, viewerId, shareKey } = await whoViews(k);
+  const answer = await unlessInvalid(media().getAlbum({ albumId: aid ?? '', viewerId, shareKey }), {
+    album: undefined,
+    photos: [],
+  });
+  return { person, viewerId, shareKey, ...answer };
+}
+
+export async function generateMetadata({ searchParams }: AlbumPageProps): Promise<Metadata> {
+  const { album } = await albumOf(await searchParams);
+  return {
+    title: album ? await albumTitleOf(album) : (await getTranslations('NotFound'))('title'),
+  };
+}
+
+/**
+ * An album (dez/2008): "Graduation! (1 fotos)", "compartilhar álbum" for its owner, and its photos
+ * with their captions. Its owner also sends more photos here and sees the ones still being made.
+ * Someone with a shared link sees it without signing in, and only it.
+ */
+export default async function AlbumPage({ searchParams }: AlbumPageProps) {
+  const { person, viewerId, shareKey, album, photos } = await albumOf(await searchParams);
+  if (!album) notFound();
+  const t = await getTranslations('Album');
+  const title = await albumTitleOf(album);
+  const own = viewerId === album.ownerId;
+  const [card] = await cardsOf([album.ownerId]);
+  const side = person && (await ownerSeenBy(person, album.ownerId));
+  const ready = photos.filter((photo) => !photo.processing);
+  const trail = (
+    <>
+      {person && (
+        <>
+          <a href="/home">{t('home')}</a> &gt;{' '}
+        </>
+      )}
+      {!own && card && (
+        <>
+          {person ? <a href={profileLink(card.userId)}>{fullName(card)}</a> : fullName(card)} &gt;{' '}
+        </>
+      )}
+      {person && (
+        <>
+          <a href={photosLink(own ? undefined : album.ownerId)}>{t('albums')}</a> &gt;{' '}
+        </>
+      )}
+      {title}
+    </>
+  );
+
+  return (
+    <PageLayout
+      signedInAs={person?.account.email}
+      side={side && <PersonColumn owner={side.owner} relation={side.relation} />}
+    >
+      <Frame
+        title={`${title} (${t('photoCount', { count: ready.length })})`}
+        heading="h1"
+        large
+        trail={trail}
+      >
+        {album.description && <p className={styles.description}>{album.description}</p>}
+        {!person && card && (
+          <p className={styles.sharedNote}>{t('sharedBy', { name: fullName(card) })}</p>
+        )}
+        {own && (
+          <div className={styles.share}>
+            <BigButton href={shareAlbumLink(album.id)} small>
+              {t('share')}
+            </BigButton>
+          </div>
+        )}
+        {photos.length === 0 ? (
+          <p className={styles.empty}>{own ? t('emptyMine') : t('empty')}</p>
+        ) : (
+          <ul className={styles.photos}>
+            {photos.map((photo) => (
+              <li key={photo.id}>
+                {photo.processing ? (
+                  <span className={styles.processing}>{t('processing')}</span>
+                ) : (
+                  <a className={styles.framed} href={photoLink(photo.id, shareKey)}>
+                    <Thumb files={photo.files} alt={photo.caption || title} />
+                  </a>
+                )}
+                {photo.caption && <p className={styles.caption}>{photo.caption}</p>}
+                {own && (
+                  <div className={styles.buttons}>
+                    {!photo.processing && (
+                      <SmallButtonLink href={`${photoLink(photo.id)}&edit=1`}>
+                        {t('edit')}
+                      </SmallButtonLink>
+                    )}
+                    <form action={deletePhoto}>
+                      <input type="hidden" name="pid" value={photo.id} />
+                      <input type="hidden" name="aid" value={album.id} />
+                      <SmallButton>{t('delete')}</SmallButton>
+                    </form>
+                  </div>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        {own && <RefreshWhileProcessing waiting={photos.length - ready.length} />}
+      </Frame>
+      {own && (
+        <Frame title={t('upload')}>
+          <UploadForm albumId={album.id} />
+        </Frame>
+      )}
+    </PageLayout>
+  );
+}

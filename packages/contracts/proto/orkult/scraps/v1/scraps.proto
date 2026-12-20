@@ -27,6 +27,8 @@ message SendScrapRequest {
   string send_key = 4;
   // The scrap being answered, on the author's own page.
   optional string reply_to = 5;
+  // "adicionar foto": a photo the author sent to their album "Fotos dos recados".
+  optional string photo_id = 6;
 }
 
 message SendScrapResponse {
@@ -45,6 +47,8 @@ enum SendDenial {
   // HTML only between friends, as the box itself says.
   SEND_DENIAL_RICH_ONLY_FOR_FRIENDS = 3;
   SEND_DENIAL_NO_PROFILE = 4;
+  // The photo is not the author's photo for scraps, or never arrived.
+  SEND_DENIAL_NO_PHOTO = 5;
 }
 
 message PreviewScrapRequest {
@@ -73,6 +77,8 @@ message Scrap {
   bool in_conversation = 7;
   // The one asking may delete it.
   bool deletable = 8;
+  // Shown under the text; Mídia says whether it can be seen.
+  optional string photo_id = 9;
 }
 
 message ListScrapsRequest {

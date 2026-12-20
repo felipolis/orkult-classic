@@ -24,4 +24,5 @@ message ScrapSent {
   bool hidden = 7;
   // The author could send HTML: they were friends, or it was their own page.
   bool rich = 8;
+  optional string photo_id = 9;
 }

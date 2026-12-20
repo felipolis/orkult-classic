@@ -10,6 +10,8 @@ import { pageOwner } from '../../people/owner.ts';
 import { friendsBoxOf, relationBetween } from '../../people/person.ts';
 import { PersonColumn } from '../../people/person-column.tsx';
 import { placeOf, relationshipLabel } from '../../people/summary.ts';
+import { RecentMedia } from '../../photos/recent-media.tsx';
+import { mediaSummaryOf } from '../../photos/summary.ts';
 import { getChoices } from '../../profile/choices.ts';
 import { Counters } from '../../profile/counters.tsx';
 import { FieldTable, FullProfile, generalRows } from '../../profile/field-sections.tsx';
@@ -40,11 +42,12 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
   const t = await getTranslations('Profile');
   const ownerId = profile.card.userId;
   const viewerId = person.account.userId;
-  const [relation, box, choices, scrapCount] = await Promise.all([
+  const [relation, box, choices, scrapCount, mediaSummary] = await Promise.all([
     own ? undefined : relationBetween(viewerId, ownerId),
     friendsBoxOf(ownerId),
     getChoices(),
     countScraps(ownerId, viewerId),
+    mediaSummaryOf(ownerId, viewerId),
     // A visit counts once the page is drawn for somebody else; a failure only loses the visit.
     own
       ? undefined
@@ -79,6 +82,7 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
         <Counters
           ownerId={ownerId}
           scraps={scrapCount}
+          media={mediaSummary}
           fans={profile.fans}
           karma={{ shown: profile.karma }}
         />
@@ -91,6 +95,14 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
           <FullProfile fields={profile.fields} />
         )}
       </Frame>
+      {mediaSummary && (
+        <RecentMedia
+          summary={mediaSummary}
+          ownerId={ownerId}
+          own={own}
+          firstName={profile.card.firstName}
+        />
+      )}
       <ProfileTestimonials owner={profile.card} viewerId={viewerId} own={own} />
     </PageLayout>
   );

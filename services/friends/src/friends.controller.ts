@@ -9,6 +9,8 @@ import type {
   CreateGroupResponse,
   DeleteGroupRequest,
   DeleteGroupResponse,
+  FriendsAmongRequest,
+  FriendsAmongResponse,
   FriendsBoxRequest,
   FriendsBoxResponse,
   FriendsServer,
@@ -73,6 +75,11 @@ const answerRequestRequest = z.object({
   accept: z.boolean(),
   groupIds,
 });
+const friendsAmongRequest = z.object({
+  ownerId: databaseId,
+  userIds: z.array(databaseId).max(5_000),
+  groupIds: z.array(databaseId).max(100),
+});
 const listFriendsRequest = z.object({
   ownerId: databaseId,
   viewerId: databaseId,
@@ -136,6 +143,12 @@ export class FriendsController implements Calls<FriendsServer> {
       request,
     );
     return this.relations.between(viewerId, ownerId);
+  }
+
+  @GrpcMethod('Friends', 'friendsAmong')
+  async friendsAmong(request: FriendsAmongRequest): Promise<FriendsAmongResponse> {
+    const { ownerId, userIds, groupIds } = check(friendsAmongRequest, request);
+    return { friendIds: await this.friendships.among(ownerId, userIds, groupIds) };
   }
 
   @GrpcMethod('Friends', 'listFriends')

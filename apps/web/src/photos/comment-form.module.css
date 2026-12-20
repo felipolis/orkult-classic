@@ -1,0 +1,22 @@
+.form {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+  padding: 8px;
+  background: #e8f1fb;
+}
+
+.form textarea {
+  width: 100%;
+  padding: 2px 4px;
+  font: inherit;
+  background: #fff;
+  border: 1px solid #97adc4;
+  resize: vertical;
+}
+
+.buttons {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}

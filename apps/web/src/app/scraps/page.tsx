@@ -59,7 +59,7 @@ export default async function ScrapsPage({ searchParams }: ScrapsPageProps) {
     own ? undefined : relationBetween(viewerId, ownerId),
   ]);
   if (!list) notFound();
-  const views = await viewsOf(list.scraps);
+  const views = await viewsOf(list.scraps, viewerId);
   const title = own ? t('mine') : t('theirs', { name: fullName(owner.card) });
   const link = (to: Record<string, string>) =>
     scrapsLink(own ? undefined : ownerId, { ...(size ? { size: String(size) } : {}), ...to });

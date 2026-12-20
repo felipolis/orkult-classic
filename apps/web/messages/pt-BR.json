@@ -189,7 +189,9 @@
     "scraps": "recados",
     "testimonials": "depoimentos",
     "writeTestimonial": "criar depoimento",
-    "editFeeds": "editar feeds"
+    "editFeeds": "editar feeds",
+    "photos": "fotos",
+    "videos": "vídeos"
   },
   "InviteBox": {
     "title": "convidar amigos",
@@ -357,7 +359,22 @@
       "empty": "Escreva alguma coisa antes de enviar.",
       "tooLong": "O recado pode ter no máximo {max} caracteres.",
       "richOnlyForFriends": "Este recado com conteúdo elaborado não foi postado. HTML apenas para amigos: tire o HTML do texto ou adicione {name} como amigo.",
-      "noProfile": "Esta pessoa não está mais no orkult."
+      "noProfile": "Esta pessoa não está mais no orkult.",
+      "noPhoto": "A foto não chegou. Remova a foto e adicione de novo."
+    },
+    "addPhoto": "adicionar foto",
+    "photo": "Foto: {name}",
+    "photoSending": "(enviando…)",
+    "photoAdded": "(vai junto com o recado)",
+    "removePhoto": "remover",
+    "photoProcessing": "preparando a foto…",
+    "photoAlt": "Foto do recado",
+    "photoErrors": {
+      "tooBig": "(grande demais)",
+      "notAPhoto": "(não é uma foto em JPG, PNG ou GIF)",
+      "tooMany": "(fotos demais na última hora; espere um pouco)",
+      "noAlbum": "(não foi possível guardar a foto)",
+      "failed": "(não foi possível enviar; tente de novo)"
     }
   },
   "ScrapTime": {
@@ -409,7 +426,9 @@
     "cool": "legal",
     "sexy": "sexy",
     "karmaShown": "{percent}%",
-    "karmaHidden": "Aparece quando {least} amigos tiverem votado"
+    "karmaHidden": "Aparece quando {least} amigos tiverem votado",
+    "photos": "fotos",
+    "videos": "vídeos"
   },
   "Rating": {
     "fan": "fã",
@@ -876,5 +895,210 @@
     "saved": "salvo",
     "noItems": "Este feed ainda não tem nada para mostrar.",
     "viewSite": "ver site"
+  },
+  "AlbumForm": {
+    "title": "título",
+    "description": "descrição",
+    "shareWith": "compartilhar com",
+    "audiences": {
+      "everyone": "todos",
+      "friends": "somente meus amigos",
+      "chosen": "somente os amigos selecionados"
+    },
+    "chooseFriends": "escolher amigos",
+    "groups": "grupos",
+    "friends": "amigos",
+    "noFriends": "Você ainda não tem amigos para escolher.",
+    "save": "salvar",
+    "create": "criar álbum",
+    "cancel": "cancelar",
+    "errors": {
+      "noTitle": "Dê um título ao álbum.",
+      "tooLong": "O título ou a descrição passou do tamanho.",
+      "nobodyChosen": "Escolha pelo menos um amigo ou grupo.",
+      "noProfile": "Crie seu perfil antes de criar álbuns."
+    }
+  },
+  "Photos": {
+    "title": "Fotos",
+    "theirs": "Fotos de {name}",
+    "home": "Início",
+    "tabs": "Fotos",
+    "tab": {
+      "albums": "minhas fotos",
+      "of": "fotos comigo"
+    },
+    "theirTab": {
+      "albums": "fotos de {name}",
+      "of": "fotos com {name}"
+    },
+    "createAlbum": "Criar novo álbum",
+    "albums": "Álbuns",
+    "photoCount": "{count, plural, =0 {# fotos} one {# foto} other {# fotos}}",
+    "created": "data de criação: {day}",
+    "updated": "última atualização: {day}",
+    "whoSees": "<b>{who}</b> podem ver este álbum",
+    "audience": {
+      "everyone": "todos",
+      "friends": "amigos",
+      "chosen": "amigos selecionados"
+    },
+    "change": "alterar",
+    "view": "Ver álbum",
+    "addMore": "Adicionar mais fotos",
+    "edit": "Editar álbum",
+    "delete": "Excluir álbum",
+    "noneMine": "Você ainda não tem álbuns. Que tal criar o primeiro?",
+    "noneTheirs": "Nenhum álbum para ver aqui.",
+    "photosWith": "Fotos com {name}",
+    "noneOfMe": "Ninguém marcou você em fotos ainda.",
+    "noneOf": "Nenhuma foto para ver aqui.",
+    "removeTag": "excluir marcação",
+    "scrapsAlbum": "Fotos dos recados",
+    "untitled": "foto sem legenda"
+  },
+  "Album": {
+    "home": "Início",
+    "albums": "Álbuns",
+    "photoCount": "{count, plural, =0 {# fotos} one {# foto} other {# fotos}}",
+    "sharedBy": "{name} compartilhou este álbum com você.",
+    "share": "compartilhar álbum",
+    "empty": "Este álbum ainda não tem fotos.",
+    "emptyMine": "Este álbum ainda não tem fotos. Envie as primeiras abaixo.",
+    "processing": "preparando…",
+    "edit": "editar",
+    "delete": "excluir",
+    "upload": "Adicionar fotos",
+    "editTitle": "Editar álbum",
+    "deleteAlbum": "excluir álbum",
+    "cancel": "cancelar",
+    "confirmDelete": "Excluir o álbum <b>{title}</b> e {count, plural, =0 {nenhuma foto} one {sua foto} other {suas # fotos}}? Os comentários e marcações vão junto, e não dá para desfazer."
+  },
+  "Upload": {
+    "hint": "Até {count} fotos por vez, em JPG, PNG ou GIF, de até {megabytes} MB cada.",
+    "choose": "Escolher fotos",
+    "send": "enviar fotos",
+    "sending": "enviando…",
+    "tooManyAtOnce": "Escolha no máximo {count} fotos por vez.",
+    "state": {
+      "sending": "enviando…",
+      "sent": "enviada",
+      "failed": "não foi possível enviar; tente de novo",
+      "tooBig": "grande demais",
+      "notAPhoto": "não é uma foto em JPG, PNG ou GIF",
+      "tooMany": "você enviou fotos demais na última hora; espere um pouco",
+      "noAlbum": "o álbum não existe mais"
+    }
+  },
+  "ShareAlbum": {
+    "pageTitle": "Compartilhar álbum",
+    "title": "Compartilhar álbum: {album}",
+    "home": "Início",
+    "albums": "Álbuns",
+    "invite": "Convidar pessoas",
+    "from": "de",
+    "to": "para",
+    "toHint": "endereços de e-mail, separados por vírgula",
+    "message": "mensagem",
+    "greeting": "Olá, compartilhei algumas fotos exclusivamente com você no orkult. Conte o que você achou delas!\n\nAbraços,\n{name}",
+    "send": "enviar",
+    "sent": "Convites enviados.",
+    "note": "Cada pessoa recebe um link só dela, que abre este álbum sem precisar de conta. Remova o contato para o link parar de funcionar.",
+    "sharedNow": "compartilhado atualmente com",
+    "friends": "amigos",
+    "contacts": "contatos",
+    "audience": {
+      "everyone": "todos",
+      "friends": "todos os meus amigos",
+      "chosen": "amigos selecionados"
+    },
+    "change": "alterar",
+    "nobody": "nenhum contato",
+    "revoke": "Remover {address}",
+    "revokeShort": "remover",
+    "errors": {
+      "noAddress": "Escreva pelo menos um endereço de e-mail.",
+      "invalidAddress": "Algum endereço não parece um e-mail.",
+      "tooManyAddresses": "Endereços demais de uma vez.",
+      "tooManyToday": "Você já compartilhou demais hoje. Tente amanhã.",
+      "noAlbum": "O álbum não existe mais."
+    }
+  },
+  "Photo": {
+    "home": "Início",
+    "albums": "Álbuns",
+    "steps": "Fotos do álbum",
+    "previous": "anterior",
+    "next": "próxima",
+    "position": "foto {position} de {count}",
+    "inThisPhoto": "Nesta foto:",
+    "removeTag": "excluir marcação",
+    "caption": "legenda",
+    "useAsCover": "usar como capa do álbum",
+    "save": "salvar",
+    "cancel": "cancelar",
+    "moveTo": "mudar para a posição",
+    "move": "mover",
+    "edit": "editar",
+    "delete": "excluir",
+    "comments": "Comentários",
+    "noComments": "Nenhum comentário ainda.",
+    "removeComment": "excluir",
+    "commentLabel": "Seu comentário",
+    "postComment": "postar comentário",
+    "commentErrors": {
+      "empty": "Escreva alguma coisa.",
+      "tooLong": "O comentário passou do tamanho.",
+      "notAllowed": "Só os amigos do dono comentam aqui."
+    },
+    "addTag": "adicionar marcação",
+    "drawHint": "Arraste sobre a foto para marcar onde a pessoa está.",
+    "whoIsIt": "quem é?",
+    "choose": "escolha…",
+    "me": "eu",
+    "tag": "marcar",
+    "tagErrors": {
+      "notFriends": "Só dá para marcar seus amigos.",
+      "alreadyTagged": "Essa pessoa já está marcada.",
+      "notAllowed": "Você não pode marcar pessoas nesta foto."
+    }
+  },
+  "Videos": {
+    "title": "Vídeos favoritos",
+    "theirs": "Vídeos favoritos de {name}",
+    "home": "Início",
+    "videos": "Vídeos",
+    "url": "endereço do vídeo no YouTube",
+    "add": "adicionar vídeo",
+    "edit": "editar",
+    "remove": "excluir",
+    "videoTitle": "título",
+    "description": "descrição",
+    "save": "salvar",
+    "cancel": "cancelar",
+    "noneMine": "Você ainda não tem vídeos favoritos. Cole acima o endereço de um vídeo do YouTube.",
+    "noneTheirs": "{name} ainda não tem vídeos favoritos para você ver.",
+    "whoSees": "quem pode ver meus vídeos",
+    "audience": {
+      "friends": "somente meus amigos",
+      "friendsOfFriends": "amigos de amigos",
+      "everyone": "todos"
+    },
+    "errors": {
+      "invalidUrl": "Esse endereço não é de um vídeo do YouTube.",
+      "notFound": "O YouTube não encontrou esse vídeo, ou ele não pode ser incorporado.",
+      "alreadyAdded": "Esse vídeo já está nos seus favoritos.",
+      "tooMany": "Você já tem o máximo de vídeos favoritos.",
+      "tooLong": "O título ou a descrição passou do tamanho.",
+      "notNow": "O YouTube não respondeu. Tente de novo daqui a pouco."
+    }
+  },
+  "RecentMedia": {
+    "myPhotos": "minhas fotos recentes",
+    "theirPhotos": "fotos recentes de {name}",
+    "seeAllPhotos": "ver todas",
+    "myVideos": "meus vídeos recentes",
+    "theirVideos": "vídeos recentes de {name}",
+    "seeAllVideos": "ver todos"
   }
 }

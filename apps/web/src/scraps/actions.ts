@@ -11,7 +11,7 @@ import { type ScrapView, viewsOf } from './scrap-view.ts';
 
 // Who writes, reads or deletes is always whoever is signed in, never someone the request names.
 
-export type Denial = 'empty' | 'tooLong' | 'richOnlyForFriends' | 'noProfile';
+export type Denial = 'empty' | 'tooLong' | 'richOnlyForFriends' | 'noProfile' | 'noPhoto';
 
 /** What became of a scrap. "tryAgain": nothing was written, and the same key may be sent again. */
 export type SendResult =
@@ -23,9 +23,17 @@ type Draft = {
   /** Made by the page for this scrap: however many times it arrives, it is written once. */
   sendKey: string;
   replyTo?: string;
+  /** "adicionar foto": a photo already in the author's album of scraps. */
+  photoId?: string;
 };
 
-export async function sendScrap({ ownerId, text, sendKey, replyTo }: Draft): Promise<SendResult> {
+export async function sendScrap({
+  ownerId,
+  text,
+  sendKey,
+  replyTo,
+  photoId,
+}: Draft): Promise<SendResult> {
   const { account } = await requirePerson();
   try {
     const { outcome } = await scraps().sendScrap({
@@ -34,6 +42,7 @@ export async function sendScrap({ ownerId, text, sendKey, replyTo }: Draft): Pro
       text,
       sendKey,
       replyTo,
+      photoId,
     });
     if (outcome?.$case === 'scrap') return { sent: true };
     if (outcome?.$case === 'waitSeconds') return { waitSeconds: outcome.value };
@@ -92,7 +101,7 @@ export async function readConversation(rootId: string): Promise<ScrapView[]> {
       if ((error as { code?: unknown }).code === status.INVALID_ARGUMENT) return { scraps: [] };
       throw error;
     });
-  return viewsOf(found);
+  return viewsOf(found, account.userId);
 }
 
 /** Back to the scrapbook the deletion was made from; never to another site. */
@@ -114,6 +123,8 @@ function denialOf(denial: SendDenial | undefined): Denial {
       return 'tooLong';
     case SendDenial.SEND_DENIAL_RICH_ONLY_FOR_FRIENDS:
       return 'richOnlyForFriends';
+    case SendDenial.SEND_DENIAL_NO_PHOTO:
+      return 'noPhoto';
     default:
       return 'noProfile';
   }

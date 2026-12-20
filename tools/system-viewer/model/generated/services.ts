@@ -94,7 +94,7 @@ export const services = [
     "group": "talk",
     "lines": [
       "banco: Cassandra (recados), Postgres (depoimentos)",
-      "mais: S3 (fotos), Redis (espera)",
+      "mais: Redis (espera); fotos no Mídia",
       "job: confere o contador de recados",
       "publica: Kafka (recado, depoimento, spam)",
       "escuta: Kafka (os próprios, para completar)",
@@ -163,7 +163,7 @@ export const services = [
       "publica: Kafka (fotos novas, vídeo, marcação)",
       "escuta: Kafka (foto insegura)",
       "chama: Amigos e Eventos (gRPC, quem vê)",
-      "atende: Perfil (gRPC, recentes)"
+      "atende: site (gRPC, recentes)"
     ],
     "kind": "service"
   },

@@ -189,7 +189,9 @@
     "scraps": "scrapbook",
     "testimonials": "testimonials",
     "writeTestimonial": "write testimonial",
-    "editFeeds": "edit feeds"
+    "editFeeds": "edit feeds",
+    "photos": "photos",
+    "videos": "videos"
   },
   "InviteBox": {
     "title": "invite friends",
@@ -357,7 +359,22 @@
       "empty": "Write something before posting.",
       "tooLong": "A scrap can have at most {max} characters.",
       "richOnlyForFriends": "This scrap with rich content was not posted. HTML for friends only: take the HTML out of the text or add {name} as a friend.",
-      "noProfile": "This person is no longer on orkult."
+      "noProfile": "This person is no longer on orkult.",
+      "noPhoto": "The photo did not arrive. Remove it and add it again."
+    },
+    "addPhoto": "add photo",
+    "photo": "Photo: {name}",
+    "photoSending": "(sending…)",
+    "photoAdded": "(goes with the scrap)",
+    "removePhoto": "remove",
+    "photoProcessing": "preparing the photo…",
+    "photoAlt": "Photo of the scrap",
+    "photoErrors": {
+      "tooBig": "(too big)",
+      "notAPhoto": "(not a JPG, PNG or GIF photo)",
+      "tooMany": "(too many photos in the last hour; wait a little)",
+      "noAlbum": "(the photo could not be kept)",
+      "failed": "(could not be sent; try again)"
     }
   },
   "ScrapTime": {
@@ -409,7 +426,9 @@
     "cool": "cool",
     "sexy": "sexy",
     "karmaShown": "{percent}%",
-    "karmaHidden": "Shown once {least} friends have rated"
+    "karmaHidden": "Shown once {least} friends have rated",
+    "photos": "photos",
+    "videos": "videos"
   },
   "Rating": {
     "fan": "fan",
@@ -876,5 +895,210 @@
     "saved": "saved",
     "noItems": "This feed has nothing to show yet.",
     "viewSite": "view website"
+  },
+  "AlbumForm": {
+    "title": "title",
+    "description": "description",
+    "shareWith": "share with",
+    "audiences": {
+      "everyone": "everyone",
+      "friends": "only my friends",
+      "chosen": "only selected friends"
+    },
+    "chooseFriends": "choose friends",
+    "groups": "groups",
+    "friends": "friends",
+    "noFriends": "You have no friends to choose yet.",
+    "save": "save",
+    "create": "create album",
+    "cancel": "cancel",
+    "errors": {
+      "noTitle": "Give the album a title.",
+      "tooLong": "The title or description is too long.",
+      "nobodyChosen": "Choose at least one friend or group.",
+      "noProfile": "Create your profile before creating albums."
+    }
+  },
+  "Photos": {
+    "title": "Photos",
+    "theirs": "{name}'s photos",
+    "home": "Home",
+    "tabs": "Photos",
+    "tab": {
+      "albums": "my photos",
+      "of": "photos of me"
+    },
+    "theirTab": {
+      "albums": "{name}'s photos",
+      "of": "photos of {name}"
+    },
+    "createAlbum": "Create new album",
+    "albums": "Albums",
+    "photoCount": "{count, plural, one {# photo} other {# photos}}",
+    "created": "created: {day}",
+    "updated": "last updated: {day}",
+    "whoSees": "<b>{who}</b> can see this album",
+    "audience": {
+      "everyone": "everyone",
+      "friends": "friends",
+      "chosen": "selected friends"
+    },
+    "change": "change",
+    "view": "View album",
+    "addMore": "Add more photos",
+    "edit": "Edit album",
+    "delete": "Delete album",
+    "noneMine": "You have no albums yet. How about creating the first one?",
+    "noneTheirs": "No albums to see here.",
+    "photosWith": "Photos of {name}",
+    "noneOfMe": "Nobody has tagged you in photos yet.",
+    "noneOf": "No photos to see here.",
+    "removeTag": "remove tag",
+    "scrapsAlbum": "Scrap photos",
+    "untitled": "untitled photo"
+  },
+  "Album": {
+    "home": "Home",
+    "albums": "Albums",
+    "photoCount": "{count, plural, one {# photo} other {# photos}}",
+    "sharedBy": "{name} shared this album with you.",
+    "share": "share album",
+    "empty": "This album has no photos yet.",
+    "emptyMine": "This album has no photos yet. Send the first ones below.",
+    "processing": "preparing…",
+    "edit": "edit",
+    "delete": "delete",
+    "upload": "Add photos",
+    "editTitle": "Edit album",
+    "deleteAlbum": "delete album",
+    "cancel": "cancel",
+    "confirmDelete": "Delete the album <b>{title}</b> and {count, plural, =0 {no photos} one {its photo} other {its # photos}}? Their comments and tags go too, and this cannot be undone."
+  },
+  "Upload": {
+    "hint": "Up to {count} photos at a time, in JPG, PNG or GIF, up to {megabytes} MB each.",
+    "choose": "Choose photos",
+    "send": "send photos",
+    "sending": "sending…",
+    "tooManyAtOnce": "Choose at most {count} photos at a time.",
+    "state": {
+      "sending": "sending…",
+      "sent": "sent",
+      "failed": "could not be sent; try again",
+      "tooBig": "too big",
+      "notAPhoto": "not a JPG, PNG or GIF photo",
+      "tooMany": "you sent too many photos in the last hour; wait a little",
+      "noAlbum": "the album no longer exists"
+    }
+  },
+  "ShareAlbum": {
+    "pageTitle": "Share album",
+    "title": "Share album: {album}",
+    "home": "Home",
+    "albums": "Albums",
+    "invite": "Invite people",
+    "from": "from",
+    "to": "to",
+    "toHint": "e-mail addresses, separated by commas",
+    "message": "message",
+    "greeting": "Hi, I shared some photos only with you on orkult. Tell me what you think of them!\n\nCheers,\n{name}",
+    "send": "send",
+    "sent": "Invitations sent.",
+    "note": "Each person gets a link of their own, which opens this album without an account. Remove the contact to make the link stop working.",
+    "sharedNow": "currently shared with",
+    "friends": "friends",
+    "contacts": "contacts",
+    "audience": {
+      "everyone": "everyone",
+      "friends": "all my friends",
+      "chosen": "selected friends"
+    },
+    "change": "change",
+    "nobody": "no contacts",
+    "revoke": "Remove {address}",
+    "revokeShort": "remove",
+    "errors": {
+      "noAddress": "Write at least one e-mail address.",
+      "invalidAddress": "Some address does not look like an e-mail.",
+      "tooManyAddresses": "Too many addresses at once.",
+      "tooManyToday": "You have shared too much today. Try tomorrow.",
+      "noAlbum": "The album no longer exists."
+    }
+  },
+  "Photo": {
+    "home": "Home",
+    "albums": "Albums",
+    "steps": "Photos of the album",
+    "previous": "previous",
+    "next": "next",
+    "position": "photo {position} of {count}",
+    "inThisPhoto": "In this photo:",
+    "removeTag": "remove tag",
+    "caption": "caption",
+    "useAsCover": "use as album cover",
+    "save": "save",
+    "cancel": "cancel",
+    "moveTo": "move to position",
+    "move": "move",
+    "edit": "edit",
+    "delete": "delete",
+    "comments": "Comments",
+    "noComments": "No comments yet.",
+    "removeComment": "delete",
+    "commentLabel": "Your comment",
+    "postComment": "post comment",
+    "commentErrors": {
+      "empty": "Write something.",
+      "tooLong": "The comment is too long.",
+      "notAllowed": "Only the owner's friends comment here."
+    },
+    "addTag": "add tag",
+    "drawHint": "Drag over the photo to mark where the person is.",
+    "whoIsIt": "who is it?",
+    "choose": "choose…",
+    "me": "me",
+    "tag": "tag",
+    "tagErrors": {
+      "notFriends": "You can only tag your friends.",
+      "alreadyTagged": "That person is already tagged.",
+      "notAllowed": "You cannot tag people in this photo."
+    }
+  },
+  "Videos": {
+    "title": "Favorite videos",
+    "theirs": "{name}'s favorite videos",
+    "home": "Home",
+    "videos": "Videos",
+    "url": "YouTube video address",
+    "add": "add video",
+    "edit": "edit",
+    "remove": "delete",
+    "videoTitle": "title",
+    "description": "description",
+    "save": "save",
+    "cancel": "cancel",
+    "noneMine": "You have no favorite videos yet. Paste the address of a YouTube video above.",
+    "noneTheirs": "{name} has no favorite videos for you to see yet.",
+    "whoSees": "who can see my videos",
+    "audience": {
+      "friends": "only my friends",
+      "friendsOfFriends": "friends of friends",
+      "everyone": "everyone"
+    },
+    "errors": {
+      "invalidUrl": "That address is not a YouTube video.",
+      "notFound": "YouTube did not find that video, or it cannot be embedded.",
+      "alreadyAdded": "That video is already among your favorites.",
+      "tooMany": "You already have the most favorite videos allowed.",
+      "tooLong": "The title or description is too long.",
+      "notNow": "YouTube did not answer. Try again in a little while."
+    }
+  },
+  "RecentMedia": {
+    "myPhotos": "my recent photos",
+    "theirPhotos": "{name}'s recent photos",
+    "seeAllPhotos": "see all",
+    "myVideos": "my recent videos",
+    "theirVideos": "{name}'s recent videos",
+    "seeAllVideos": "see all"
   }
 }

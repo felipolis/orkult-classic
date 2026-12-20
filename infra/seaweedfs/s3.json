@@ -2,8 +2,23 @@
   "identities": [
     {
       "name": "profiles",
-      "credentials": [{ "accessKey": "profiles", "secretKey": "local-secret" }],
+      "credentials": [
+        {
+          "accessKey": "profiles",
+          "secretKey": "local-secret"
+        }
+      ],
       "actions": ["Read:photos", "Write:photos", "List:photos"]
+    },
+    {
+      "name": "media",
+      "credentials": [
+        {
+          "accessKey": "media",
+          "secretKey": "local-secret"
+        }
+      ],
+      "actions": ["Read:media", "Write:media", "List:media"]
     }
   ]
 }

@@ -1,0 +1,19 @@
+/* Thumbs fit a box of 200 × 150, as Mídia makes them. */
+.thumb {
+  display: block;
+  max-width: 200px;
+  max-height: 150px;
+}
+
+.large {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+
+.empty {
+  display: block;
+  width: 160px;
+  height: 120px;
+  background: #e5ecf4;
+}

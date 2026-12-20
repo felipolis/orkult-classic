@@ -1,0 +1,41 @@
+import { Module } from '@nestjs/common';
+import { CassandraModule, PostgresModule } from '@orkult/service-kit';
+import { AlbumAccess } from './albums/album-access.js';
+import { AlbumsService } from './albums/albums.service.js';
+import { CommentsService } from './comments/comments.service.js';
+import { EventsReader } from './events/events.reader.js';
+import { FileStore } from './files/file-store.js';
+import { Cleanup } from './lifecycle/cleanup.js';
+import { ErasePerson } from './lifecycle/erase-person.js';
+import { MediaController } from './media.controller.js';
+import { PeopleClient } from './people/people.client.js';
+import { PhotosService } from './photos/photos.service.js';
+import { UploadService } from './photos/upload.service.js';
+import { SharesService } from './shares/shares.service.js';
+import { SummaryService } from './summary/summary.service.js';
+import { TagsService } from './tags/tags.service.js';
+import { VideosService } from './videos/videos.service.js';
+import { YouTube } from './videos/youtube.js';
+
+@Module({
+  imports: [CassandraModule, PostgresModule],
+  controllers: [MediaController],
+  providers: [
+    PeopleClient,
+    FileStore,
+    AlbumAccess,
+    AlbumsService,
+    UploadService,
+    TagsService,
+    CommentsService,
+    PhotosService,
+    SharesService,
+    YouTube,
+    VideosService,
+    SummaryService,
+    ErasePerson,
+    Cleanup,
+    EventsReader,
+  ],
+})
+export class MediaModule {}

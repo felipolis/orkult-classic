@@ -22,7 +22,8 @@ export function writeEmail(
   { kind, language, token, senderId, senderName, message }: Fill,
   siteUrl: string,
 ) {
-  const { subject, body, footnote } = texts[language][kind];
+  const { subject, body: lines, footnote } = texts[language][kind];
+  const body = message ? lines : lines.filter((line) => !/^"?\{message\}"?$/.test(line));
   // What someone else typed goes in after the links are found, so it never becomes one.
   const typed = (text: string, written: (value: string) => string) =>
     text

@@ -44,6 +44,10 @@
     "@orkult/profiles#migrate": {
       "dependsOn": ["^build", "build"],
       "cache": false
+    },
+    "@orkult/media#migrate": {
+      "dependsOn": ["^build", "build"],
+      "cache": false
     }
   }
 }

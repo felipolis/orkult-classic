@@ -6,6 +6,7 @@ const SERVICE_PORTS = {
   profiles: 4712,
   friends: 4713,
   scraps: 4714,
+  media: 4715,
   notifications: 4718,
   live: 4719,
 };
@@ -15,6 +16,7 @@ const ADDRESSES = {
   PROFILES_ADDRESS: `127.0.0.1:${SERVICE_PORTS.profiles}`,
   FRIENDS_ADDRESS: `127.0.0.1:${SERVICE_PORTS.friends}`,
   SCRAPS_ADDRESS: `127.0.0.1:${SERVICE_PORTS.scraps}`,
+  MEDIA_ADDRESS: `127.0.0.1:${SERVICE_PORTS.media}`,
 };
 const SITE_URL = 'http://localhost:4700';
 const UNREACHABLE_ADDRESS = '127.0.0.1:4799';

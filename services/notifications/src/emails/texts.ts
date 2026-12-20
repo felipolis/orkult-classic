@@ -8,13 +8,16 @@ export type EmailKind =
   | 'scrap'
   | 'testimonial'
   | 'crushMatch'
-  | 'teaser';
+  | 'teaser'
+  | 'photoTag'
+  | 'albumShared';
 
 export type EmailText = {
   subject: string;
   /**
-   * One per paragraph. A link is written [like this](/page). {token} is the secret a link carries,
-   * {name} the name of whoever the e-mail is about, {uid} their id and {message} what they wrote.
+   * One per paragraph. A link is written [like this](/page). {token} is what a link carries: a
+   * secret, or the photo it opens. {name} is the name of whoever the e-mail is about, {uid} their
+   * id and {message} what they wrote; a paragraph of {message} alone is left out without one.
    */
   body: string[];
   /** After the "* * *", as in the e-mails of 2008. */
@@ -124,6 +127,27 @@ export const texts: Record<Language, Record<EmailKind, EmailText>> = {
       ],
       footnote:
         'Você recebeu este e-mail porque alguém mandou uma cantada para você no orkult. Para não receber mais nada dessa pessoa, visite o perfil dela e clique em "ignorar".',
+    },
+    photoTag: {
+      subject: '{name} marcou você em uma foto',
+      body: [
+        'Olá,',
+        '{name} marcou você em uma foto no orkult.',
+        'Para ver a foto, [clique aqui](/photo?pid={token}).',
+      ],
+      footnote:
+        'Se não quiser aparecer nessa foto, abra a foto e clique em "excluir marcação" ao lado do seu nome.',
+    },
+    albumShared: {
+      // Sent to any address, as an invitation is: the name stays out of the subject.
+      subject: 'Um álbum de fotos foi compartilhado com você',
+      body: [
+        'Olá,',
+        '{name} compartilhou com você um álbum de fotos do orkult.',
+        '"{message}"',
+        'Para ver o álbum, [clique aqui](/album?k={token}). Você não precisa ter conta.',
+      ],
+      footnote: 'O link é só seu: não o repasse. Se não conhece essa pessoa, ignore este e-mail.',
     },
     invitation: {
       // The name is typed by whoever sends: it stays out of the subject, where it would look like ours.
@@ -236,6 +260,27 @@ export const texts: Record<Language, Record<EmailKind, EmailText>> = {
       ],
       footnote:
         'You received this e-mail because someone sent you a teaser on orkult. To get nothing else from this person, visit their profile and click "ignore".',
+    },
+    photoTag: {
+      subject: '{name} has tagged you in a photo',
+      body: [
+        'Hello,',
+        '{name} has tagged you in a photo on orkult.',
+        'To see the photo, [click here](/photo?pid={token}).',
+      ],
+      footnote:
+        'If you do not want to be in this photo, open it and click "remove tag" next to your name.',
+    },
+    albumShared: {
+      subject: 'A photo album was shared with you',
+      body: [
+        'Hello,',
+        '{name} has shared an orkult photo album with you.',
+        '"{message}"',
+        'To see the album, [click here](/album?k={token}). You do not need an account.',
+      ],
+      footnote:
+        'The link is yours alone: do not pass it on. If you do not know this person, ignore this email.',
     },
     invitation: {
       subject: 'You were invited to orkult',

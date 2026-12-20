@@ -33,8 +33,12 @@ compose('up', '--detach', '--force-recreate', '--no-deps', 'envoy');
 
 compose('exec', 'postgres', 'sh', '/usr/local/bin/create-databases');
 compose('exec', 'kafka', 'sh', '/usr/local/bin/create-topics');
-// The bucket of the photos, which anyone may read but only Perfil may write.
-if (!/\bphotos\b/.test(weedShell('s3.bucket.list'))) weedShell('s3.bucket.create -name photos');
+// The bucket of the profile photos, which anyone may read but only Perfil may write; and the
+// bucket of the albums, which nobody reads without an address signed by Mídia.
+const buckets = weedShell('s3.bucket.list');
+for (const bucket of ['photos', 'media']) {
+  if (!new RegExp(`\\b${bucket}\\b`).test(buckets)) weedShell(`s3.bucket.create -name ${bucket}`);
+}
 weedShell('s3.anonymous.set -bucket photos -access Read');
 execSync('pnpm exec turbo run migrate', { stdio: 'inherit' });
 compose('exec', 'debezium', 'sh', '/usr/local/bin/create-connectors');

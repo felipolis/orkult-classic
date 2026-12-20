@@ -10,6 +10,7 @@ import {
 import { ScrapsEvent } from '@orkult/contracts/scraps-events';
 import { hasHtml } from '@orkult/formatting';
 import { Cassandra, EventNotSafe } from '@orkult/service-kit';
+import { MediaClient } from '../media/media.client.js';
 import { PeopleClient } from '../people/people.client.js';
 import { newScrapId, person, scrap, sentAt } from '../scraps/ids.js';
 import { present } from '../scraps/present.js';
@@ -20,6 +21,7 @@ import { ScrapStore } from './scrap-store.js';
 
 type Send = Required<Pick<SendScrapRequest, 'authorId' | 'ownerId' | 'text' | 'sendKey'>> & {
   replyTo?: string;
+  photoId?: string;
 };
 
 /**
@@ -31,19 +33,24 @@ export class SendService {
   constructor(
     private readonly cassandra: Cassandra,
     private readonly people: PeopleClient,
+    private readonly media: MediaClient,
     private readonly inARow: InARow,
     private readonly events: ScrapEvents,
     private readonly store: ScrapStore,
   ) {}
 
   async send(request: Send): Promise<SendScrapResponse> {
-    const { authorId, ownerId, text } = request;
+    const { authorId, ownerId, text, photoId } = request;
     if (!(await this.people.bothHaveProfiles(authorId, ownerId))) {
       return denied(SendDenial.SEND_DENIAL_NO_PROFILE);
     }
     const between = await this.people.between(authorId, ownerId);
     if (hasHtml(text) && !between.close)
       return denied(SendDenial.SEND_DENIAL_RICH_ONLY_FOR_FRIENDS);
+    // Claimed again by a second try of the same scrap, it is still the author's.
+    if (photoId && !(await this.media.claimPhoto(authorId, photoId))) {
+      return denied(SendDenial.SEND_DENIAL_NO_PHOTO);
+    }
 
     const kept = await this.reserve(request);
     const stored = kept.fresh ? undefined : await this.find(ownerId, kept.scrapId);
@@ -61,6 +68,7 @@ export class SendService {
       text,
       rich: between.close,
       hidden: between.ownerIgnoresAuthor,
+      ...(photoId ? { photoId } : {}),
     };
     if (!stored) {
       await this.announce(row);
@@ -136,6 +144,7 @@ export class SendService {
           sentAt: sentAt(row.scrapId),
           hidden: row.hidden,
           rich: row.rich,
+          ...(row.photoId ? { photoId: row.photoId } : {}),
         },
       },
     }).finish();
@@ -153,11 +162,14 @@ export class SendService {
   }
 }
 
-/** What a key stands for: the page, the scrap answered and the text. */
-function hashOf({ ownerId, replyTo, text }: Send): Buffer {
-  return createHash('sha256')
-    .update(JSON.stringify([ownerId, replyTo ?? '', text]))
-    .digest();
+/** What a key stands for: the page, the scrap answered, the text and the photo. */
+function hashOf({ ownerId, replyTo, text, photoId }: Send): Buffer {
+  return (
+    createHash('sha256')
+      // Without a photo, the same as before scraps had photos: keys already kept still match.
+      .update(JSON.stringify([ownerId, replyTo ?? '', text, ...(photoId ? [photoId] : [])]))
+      .digest()
+  );
 }
 
 function denied(denial: SendDenial): SendScrapResponse {

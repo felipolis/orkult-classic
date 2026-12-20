@@ -1,0 +1,53 @@
+.add {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin: 6px 0 12px;
+  padding: 8px 10px;
+  background: #e8f1fb;
+}
+
+.add label,
+.edit label {
+  color: #666;
+}
+
+.add input {
+  width: 340px;
+  height: 20px;
+  padding: 0 3px;
+  border: 1px solid #97adc4;
+}
+
+.edit {
+  display: grid;
+  grid-template-columns: 70px 1fr;
+  gap: 6px 10px;
+  align-items: start;
+  padding: 8px 10px;
+  background: #e8f1fb;
+}
+
+.edit label {
+  padding-top: 2px;
+  text-align: right;
+}
+
+.edit input,
+.edit textarea {
+  width: 100%;
+  padding: 1px 3px;
+  font: inherit;
+  border: 1px solid #97adc4;
+}
+
+.edit input {
+  height: 20px;
+}
+
+.buttons {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}

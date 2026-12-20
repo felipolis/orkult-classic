@@ -43,8 +43,17 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
         // Almost always written already: then this changes nothing.
         handle: async ({ event }: ScrapsEvent) => {
           if (event?.$case !== 'sent') return;
-          const { scrapId, ownerId, authorId, rootId, text, rich, hidden } = event.value;
-          await this.store.store({ scrapId, ownerId, authorId, rootId, text, rich, hidden });
+          const { scrapId, ownerId, authorId, rootId, text, rich, hidden, photoId } = event.value;
+          await this.store.store({
+            scrapId,
+            ownerId,
+            authorId,
+            rootId,
+            text,
+            rich,
+            hidden,
+            ...(photoId ? { photoId } : {}),
+          });
           if (!hidden) await this.live.tell(ownerId, { changed: 'scraps' });
         },
       },

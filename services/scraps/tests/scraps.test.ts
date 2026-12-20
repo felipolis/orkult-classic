@@ -105,6 +105,57 @@ describe('leaving a scrap', () => {
   });
 });
 
+describe('adicionar foto', () => {
+  test('a photo goes with the scrap, with text or alone, wherever the scrap is shown', async () => {
+    const [ana, bia] = people(2);
+    const photoId = recados.scrapPhoto(ana);
+    const send = (text: string) =>
+      recados.sendScrap({ authorId: ana, ownerId: bia, text, sendKey: randomUUID(), photoId });
+
+    const { outcome: alone } = await send('  ');
+    const { outcome: withText } = await send('olha só');
+    expect(alone).toMatchObject({ $case: 'scrap', value: { html: '', photoId } });
+    expect(withText).toMatchObject({ $case: 'scrap', value: { photoId } });
+
+    const page = await newest(bia, bia);
+    expect(page.scraps.map((scrap) => scrap.photoId)).toEqual([photoId, photoId]);
+    const rootId = page.scraps[0]?.rootId ?? '';
+    const { scraps } = await recados.getConversation({ viewerId: bia, rootId });
+    expect(scraps[0]?.photoId).toBe(photoId);
+    // Without a photo, a scrap still needs its text.
+    expect(await denial(ana, bia, '  ')).toBe(SendDenial.SEND_DENIAL_EMPTY);
+  });
+
+  test('only a photo of its author, for scraps, goes with a scrap', async () => {
+    const [ana, bia] = people(2);
+    const send = async (photoId: string) =>
+      (
+        await recados.sendScrap({
+          authorId: ana,
+          ownerId: bia,
+          text: 'oi',
+          sendKey: randomUUID(),
+          photoId,
+        })
+      ).outcome;
+    const noPhoto = { $case: 'denial', value: SendDenial.SEND_DENIAL_NO_PHOTO };
+    expect(await send(recados.scrapPhoto(bia))).toEqual(noPhoto);
+    expect(await send(randomUUID())).toEqual(noPhoto);
+    expect((await newest(bia, bia)).scraps).toEqual([]);
+  });
+
+  test('a key is for one photo too', async () => {
+    const [ana, bia] = people(2);
+    const sendKey = randomUUID();
+    const send = (photoId: string) =>
+      recados.sendScrap({ authorId: ana, ownerId: bia, text: 'oi', sendKey, photoId });
+    await send(recados.scrapPhoto(ana));
+    await expect(send(recados.scrapPhoto(ana))).rejects.toMatchObject({
+      code: status.INVALID_ARGUMENT,
+    });
+  });
+});
+
 describe('one scrap per send', () => {
   test('ten tries with the same key, at once, make one scrap counted once', async () => {
     const [ana, bia] = people(2);

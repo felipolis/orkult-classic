@@ -7,6 +7,7 @@ import { useRef, useState } from 'react';
 import { FormattedHtml } from '../formatting/formatted-html.tsx';
 import { deleteScraps, readConversation } from './actions.ts';
 import styles from './conversation.module.css';
+import { ScrapPhoto } from './scrap-photo.tsx';
 import { ScrapTime } from './scrap-time.tsx';
 import type { ScrapView } from './scrap-view.ts';
 
@@ -62,6 +63,7 @@ export function ConversationButton({ rootId, viewerId }: ConversationProps) {
                 </a>
                 :
                 <FormattedHtml html={scrap.html} />
+                {scrap.photo && <ScrapPhoto photo={scrap.photo} />}
               </div>
               <div className={styles.side}>
                 <ScrapTime sentAt={scrap.sentAt} />

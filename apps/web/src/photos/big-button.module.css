@@ -1,0 +1,28 @@
+/* "Criar novo álbum" (out/2008): the large blue button, 33px high, #628CCB with a lighter top. */
+.button {
+  display: inline-block;
+  height: 33px;
+  padding: 0 12px;
+  color: #fff;
+  font-size: 17px;
+  font-weight: 700;
+  line-height: 31px;
+  text-decoration: none;
+  background: linear-gradient(#7fa3d8, #628ccb 55%, #5279b9);
+  border: 1px solid #4a6fae;
+  border-radius: 3px;
+  box-shadow: 1px 1px 0 #3d5f99;
+}
+
+.button:hover {
+  color: #fff;
+  background: linear-gradient(#8aaee0, #6c96d3 55%, #5a82c2);
+}
+
+/* "compartilhar álbum": the same blue, small. */
+.small {
+  height: 17px;
+  padding: 0 8px;
+  font-size: 11px;
+  line-height: 15px;
+}

@@ -1,0 +1,12 @@
+.confirm {
+  display: grid;
+  gap: 10px;
+  padding: 12px 10px;
+  background: #fff7e0;
+  border: 1px solid #f0d58c;
+}
+
+.buttons {
+  display: flex;
+  gap: 9px;
+}

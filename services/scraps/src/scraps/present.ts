@@ -14,5 +14,6 @@ export function present(row: ScrapRow, viewerId: string, inConversation: boolean
     rootId: row.rootId,
     inConversation,
     deletable: viewerId === row.ownerId || viewerId === row.authorId,
+    ...(row.photoId ? { photoId: row.photoId } : {}),
   };
 }

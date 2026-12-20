@@ -16,8 +16,11 @@ const IDENTITIES = {
   ],
 };
 
-/** A SeaweedFS with an empty bucket that anyone may read, as Envoy serves the photos. */
-export async function startSeaweedfs(bucket: string) {
+/**
+ * A SeaweedFS with an empty bucket: one anyone may read, as Envoy serves the photos of
+ * profiles, or a private one, whose files open only with a signed address.
+ */
+export async function startSeaweedfs(bucket: string, access: 'public' | 'private' = 'public') {
   const config = join(tmpdir(), `seaweedfs-tests-${process.pid}.json`);
   await writeFile(config, JSON.stringify(IDENTITIES));
   const container = await new GenericContainer('chrislusf/seaweedfs:4.58')
@@ -34,10 +37,9 @@ export async function startSeaweedfs(bucket: string) {
     .withWaitStrategy(Wait.forHttp('/cluster/healthz', MASTER_PORT).forStatusCode(200))
     .start();
 
-  for (const command of [
-    `s3.bucket.create -name ${bucket}`,
-    `s3.anonymous.set -bucket ${bucket} -access Read`,
-  ]) {
+  const commands = [`s3.bucket.create -name ${bucket}`];
+  if (access === 'public') commands.push(`s3.anonymous.set -bucket ${bucket} -access Read`);
+  for (const command of commands) {
     const { exitCode, output } = await container.exec([
       'sh',
       '-c',

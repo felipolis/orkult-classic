@@ -40,6 +40,7 @@ const sendScrapRequest = z.object({
   text,
   sendKey: z.uuid(),
   replyTo: scrapId.optional(),
+  photoId: z.uuid().optional(),
 });
 const previewScrapRequest = z.object({ authorId: databaseId, ownerId: databaseId, text });
 const listScrapsRequest = z.object({
@@ -62,8 +63,8 @@ const deleteScrapsRequest = z.object({
 const countScrapsRequest = z.object({ ownerId: databaseId, viewerId: databaseId });
 
 /** How the text of a scrap may be refused before anything else is looked at. */
-function lengthDenial(typed: string): SendDenial | undefined {
-  if (typed.length === 0) return SendDenial.SEND_DENIAL_EMPTY;
+function lengthDenial(typed: string, withPhoto = false): SendDenial | undefined {
+  if (typed.length === 0 && !withPhoto) return SendDenial.SEND_DENIAL_EMPTY;
   if (typed.length > MAX_SCRAP_LENGTH) return SendDenial.SEND_DENIAL_TOO_LONG;
   return undefined;
 }
@@ -80,7 +81,7 @@ export class ScrapsController implements Calls<ScrapsServer> {
   @GrpcMethod('Scraps', 'sendScrap')
   async sendScrap(request: SendScrapRequest): Promise<SendScrapResponse> {
     const send = check(sendScrapRequest, request);
-    const denial = lengthDenial(send.text);
+    const denial = lengthDenial(send.text, send.photoId !== undefined);
     if (denial) return { outcome: { $case: 'denial', value: denial } };
     return this.sending.send(send);
   }

@@ -1,8 +1,13 @@
+import type { GetSummaryResponse } from '@orkult/contracts/media';
 import { KARMA_SHOWN_FROM } from '@orkult/contracts/people-rules';
 import type { Karma } from '@orkult/contracts/profiles';
 import Image, { type StaticImageData } from 'next/image';
 import { getTranslations } from 'next-intl/server';
+import photosIcon from '../people/icons/photos.png';
 import scrapsIcon from '../people/icons/scraps.png';
+import videosIcon from '../people/icons/videos.png';
+import { photosLink } from '../photos/links.ts';
+import { videosLink } from '../videos/links.ts';
 import styles from './counters.module.css';
 import cool from './icons/cool.png';
 import fan from './icons/fan.png';
@@ -13,6 +18,8 @@ type CountersProps = {
   ownerId: string;
   /** Absent when Recados did not answer: the profile still shows, without that number. */
   scraps: number | undefined;
+  /** Absent when Mídia did not answer: the photos and videos are left out. */
+  media: Pick<GetSummaryResponse, 'photoCount' | 'videoCount'> | undefined;
   fans: number;
   /** Only on the profile: the home page of 2008 shows no karma. */
   karma?: { shown: Karma | undefined };
@@ -25,7 +32,7 @@ const KARMA: { key: keyof Karma; icon: StaticImageData }[] = [
 ];
 
 /** The row of counters: under "Quem vê meu perfil assim?" and on the home page, as in 2008. */
-export async function Counters({ ownerId, scraps, fans, karma }: CountersProps) {
+export async function Counters({ ownerId, scraps, media, fans, karma }: CountersProps) {
   const t = await getTranslations('Counters');
   return (
     <ul className={styles.counters}>
@@ -37,6 +44,24 @@ export async function Counters({ ownerId, scraps, fans, karma }: CountersProps) 
             {scraps}
           </a>
         </li>
+      )}
+      {media && (
+        <>
+          <li>
+            <span className={styles.label}>{t('photos')}</span>
+            <a href={photosLink(ownerId)} className={styles.count}>
+              <Image src={photosIcon} alt="" width={16} height={16} />
+              {media.photoCount}
+            </a>
+          </li>
+          <li>
+            <span className={styles.label}>{t('videos')}</span>
+            <a href={videosLink(ownerId)} className={styles.count}>
+              <Image src={videosIcon} alt="" width={16} height={16} />
+              {media.videoCount}
+            </a>
+          </li>
+        </>
       )}
       <li>
         <span className={styles.label}>{t('fans')}</span>

@@ -27,10 +27,11 @@ title: |md
 
 service: "serviço e envio" {
   class: layer
-  grid-columns: 3
+  grid-columns: 4
   grid-gap: 48
   store: "✔ Serviço Mídia\nálbuns, fotos, marcas no Postgres;\ncomentários na Cassandra; S3" {class: [decided; flow]}
   upload: "✔ Enviar fotos\nlink assinado para o S3; worker\nvalida, tira EXIF, gera tamanhos" {class: [decided; flow]}
+  scraps: "✔ Foto no recado\nvai para o álbum automático\n'Fotos dos recados'; recado guarda o id" {class: [decided; flow]}
   limit: "✔ Limite de fotos\nsem limite (jun/2008);\nsó limite de envio por hora" {class: [decided; flow]}
 }
 
@@ -47,7 +48,7 @@ social: "comentários e marcação" {
   class: layer
   grid-columns: 3
   grid-gap: 48
-  comments: "✔ Comentários e legendas\nquem vê a foto comenta; autor\nou dono apagam; sem aviso" {class: [decided; flow]}
+  comments: "✔ Comentários e legendas\ndono e amigos que veem comentam;\nautor ou dono apagam; sem aviso" {class: [decided; flow]}
   tags: "✔ Marcar pessoas\nsó amigos; área em proporção;\nKafka avisa o marcado por e-mail" {class: [decided; flow]}
   ofme: "✔ Fotos comigo\nconsulta pelo marcado,\ncom a privacidade de cada álbum" {class: [decided; flow]}
 }
@@ -58,7 +59,7 @@ videos: "vídeos" {
   grid-gap: 48
   favorites: "✔ Vídeos favoritos\ntítulo pelo oEmbed, renovado em\n30 dias; todos, amigos ou amigos de amigos" {class: [decided; flow]}
   button: "✔ Botão no YouTube fica fora\na página aceita ?url= e\nfunciona como atalho" {class: [decided; flow]}
-  recent: "✔ Fotos e vídeos recentes\nPerfil pede 8 e 4 ao Mídia (gRPC),\njá filtrados; sem cópia" {class: [decided; flow]}
+  recent: "✔ Fotos e vídeos recentes\no site pede 8 e 4 ao Mídia (gRPC),\njá filtrados; sem cópia" {class: [decided; flow]}
 }
 
 extras: "avisos e segurança" {
@@ -67,5 +68,5 @@ extras: "avisos e segurança" {
   grid-gap: 48
   updates: "✔ Atualizações dos amigos\nKafka para o domínio 8; fotos\nde uma hora viram um evento" {class: [decided; flow]}
   unsafe: "✔ Filtro de segurança\nmoderação marca (domínio 12);\nopção nas configurações da conta" {class: [decided; flow]}
-  counters: "✔ Contadores do perfil\nPerfil conta pelos eventos\ndo Kafka; job confere" {class: [decided; flow]}
+  counters: "✔ Contadores do perfil\nMídia conta na hora (GetSummary),\njunto com os recentes" {class: [decided; flow]}
 }

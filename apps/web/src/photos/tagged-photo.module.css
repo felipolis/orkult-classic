@@ -1,0 +1,88 @@
+.wrapper {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+  padding: 10px 0;
+}
+
+.frame {
+  position: relative;
+  width: 100%;
+  padding: 0;
+  background: #fff;
+  outline: 1px solid #c6c6c6;
+  outline-offset: 4px;
+  touch-action: none;
+  user-select: none;
+}
+
+.frame img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* The shade around a new box stays on the photo. */
+.drawing {
+  overflow: hidden;
+  cursor: crosshair;
+}
+
+/* Each box shows only while the photo is hovered, as in jun/2008; its name sits under it. */
+.tag {
+  position: absolute;
+  border: 2px solid transparent;
+}
+
+.frame:hover .tag {
+  border-color: rgb(255 255 255 / 0.8);
+  box-shadow: 0 0 0 1px #5888c6;
+}
+
+.name {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  display: none;
+  padding: 1px 5px;
+  white-space: nowrap;
+  color: #fff;
+  font-size: 11px;
+  background: #36c;
+  transform: translate(-50%, 3px);
+}
+
+.tag:hover .name,
+.frame:hover .tag:hover .name {
+  display: block;
+}
+
+.newTag {
+  position: absolute;
+  border: 2px dashed #fff;
+  box-shadow:
+    0 0 0 1px #36c,
+    0 0 0 9999px rgb(0 0 0 / 0.25);
+}
+
+.picker {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 6px 10px;
+  background: #e8f1fb;
+  border: 1px solid #bcd;
+}
+
+.hint {
+  flex-basis: 100%;
+  color: #666;
+  text-align: center;
+}
+
+.picker select {
+  height: 20px;
+  border: 1px solid #97adc4;
+}

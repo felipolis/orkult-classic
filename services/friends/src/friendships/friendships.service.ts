@@ -36,6 +36,19 @@ export class FriendshipsService {
     await this.cache.changed(userId, friendId);
   }
 
+  /** The owner's friends among these people and in these groups of the owner's. */
+  async among(ownerId: string, userIds: string[], groupIds: string[]): Promise<string[]> {
+    const { rows } = await this.pool.query<{ id: string }>(
+      `SELECT friend_id::text AS id FROM friendships
+       WHERE user_id = $1 AND friend_id = ANY($2::bigint[])
+       UNION
+       SELECT friend_id::text FROM group_members
+       WHERE owner_id = $1 AND group_id = ANY($3::bigint[])`,
+      [ownerId, userIds, groupIds],
+    );
+    return rows.map(({ id }) => id);
+  }
+
   async list(
     ownerId: string,
     viewerId: string,

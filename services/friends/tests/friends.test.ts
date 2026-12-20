@@ -281,6 +281,25 @@ describe('groups', () => {
     });
   });
 
+  test('friends among some people and groups: only the owner’s own friends, each once', async () => {
+    const [ana, bia, caio, davi] = await people(4);
+    await befriend(ana, bia);
+    await befriend(ana, caio);
+    await befriend(davi, bia);
+    const groupId = (await amigos.listGroups({ ownerId: ana })).groups[0]?.groupId ?? '';
+    const davisGroup = (await amigos.listGroups({ ownerId: davi })).groups[0]?.groupId ?? '';
+    await amigos.setFriendGroups({ ownerId: ana, friendId: caio, groupIds: [groupId] });
+    await amigos.setFriendGroups({ ownerId: davi, friendId: bia, groupIds: [davisGroup] });
+
+    const { friendIds } = await amigos.friendsAmong({
+      ownerId: ana,
+      userIds: [bia, davi, ana],
+      // Davi's group is no group of Ana's: Bia comes in once, as named.
+      groupIds: [groupId, davisGroup],
+    });
+    expect(friendIds.toSorted()).toEqual([bia, caio].toSorted());
+  });
+
   test('a name is used once, whatever the case', async () => {
     const [ana] = await people(1);
     const created = await createGroup(ana, 'Escola');

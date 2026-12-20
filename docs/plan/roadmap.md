@@ -13,7 +13,7 @@ As decisões estão em [`docs/architecture`](../architecture) e a pesquisa em [`
 |                               | 3. Perfil e amigos          | montar um perfil simples, visitar outros e fazer amigos       | pronta   |
 |                               | 4. Recados                  | trocar recados e ver o contador mudar na hora                 | pronta   |
 | **2 · A vida social**         | 5. Perfil completo          | virar fã, dar carma, escrever depoimento e ver quem visitou   | pronta   |
-|                               | 6. Fotos e vídeos           | criar álbuns, marcar amigos e comentar                        | a fazer  |
+|                               | 6. Fotos e vídeos           | criar álbuns, marcar amigos e comentar                        | pronta   |
 |                               | 7. Atualizações             | abrir a home e ver o que os amigos fizeram                    | a fazer  |
 |                               | 8. Comunidades              | criar, participar, usar o fórum e votar em enquetes           | a fazer  |
 | **3 · Encontrar e conversar** | 9. Busca                    | achar pessoas, comunidades e tópicos                          | a fazer  |
@@ -141,7 +141,13 @@ Ainda não há busca. Para achar gente, há as pessoas de exemplo, os amigos dos
 **Entrega:** álbuns com privacidade, envio de várias fotos, marcações, comentários, vídeos favoritos do YouTube e o "adicionar foto" dos recados.
 
 - **Serviços:** Mídia.
-- **Fluxos:** `upload-photos`, `share-album`, `tag-friend`, `comment-photo`, `add-youtube-video`.
+- **Fluxos:** `upload-photos`, `share-album`, `tag-friend`, `comment-photo`, `add-youtube-video`, `scrap-photo`.
+
+**Decidido ao construir:** a foto de um recado vai para um álbum automático, "Fotos dos recados", que todos veem, com o título do site e sem edição (como o Picasa fazia em 2008); o recado guarda só o id da foto. Os contadores e as fotos e vídeos recentes do perfil vêm do Mídia na hora, sem cópia no Perfil. Só o dono e os amigos dele comentam. O e-mail de marcação só sai se a pessoa marcada pode ver a foto. Os grupos escolhidos num álbum viram a lista de amigos daquele momento.
+
+**Ficou para depois:** as atualizações dos amigos ("fotos novas", "vídeo adicionado") na etapa 7. O filtro de fotos inseguras e a opção de não aparecer em "fotos comigo" vão para a etapa 13.
+
+**Sem fonte da época, deduzido:** os limites de tamanho do título, da descrição, da legenda e do comentário, as 20 fotos por envio, os 200 envios por hora, o máximo de 100 vídeos, os 20 endereços por convite de álbum e o layout das páginas de compartilhar e de vídeos.
 
 ### 7. Atualizações dos amigos
 

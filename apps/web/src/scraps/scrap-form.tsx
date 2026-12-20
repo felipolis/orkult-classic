@@ -1,11 +1,14 @@
 'use client';
 
+import { ALBUM_PHOTO_TYPES } from '@orkult/contracts/media-rules';
 import { MAX_SCRAP_LENGTH } from '@orkult/contracts/scrap-rules';
-import { SmallButton } from '@orkult/ui';
+import { LinkButton, SmallButton } from '@orkult/ui';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useId, useRef, useState } from 'react';
 import { FormattedHtml } from '../formatting/formatted-html.tsx';
+import type { UploadError } from '../photos/actions.ts';
+import { sendPhoto } from '../photos/send-photo.ts';
 import { type Denial, previewScrap, sendScrap } from './actions.ts';
 import styles from './scrap-form.module.css';
 
@@ -13,6 +16,12 @@ import styles from './scrap-form.module.css';
 const RETRY_AFTER_S = [1, 2, 4, 8, 15, 30];
 
 type Problem = { denial: Denial } | { waitSeconds: number } | { notNow: true };
+
+/** "adicionar foto": the file chosen, on its way to the album of scraps, or there. */
+type AddedPhoto =
+  | { name: string; sending: true }
+  | { name: string; photoId: string }
+  | { name: string; error: UploadError | 'failed' };
 
 type ScrapFormProps = {
   ownerId: string;
@@ -39,6 +48,9 @@ export function ScrapForm({ ownerId, ownerFirstName, replyTo, onCancel }: ScrapF
   const [problem, setProblem] = useState<Problem>();
   const [preview, setPreview] = useState<string>();
   const [sent, setSent] = useState(false);
+  const [photo, setPhoto] = useState<AddedPhoto>();
+  const fileInput = useRef<HTMLInputElement>(null);
+  const photoId = photo && 'photoId' in photo ? photo.photoId : undefined;
 
   function edit(value: string) {
     current.current = value;
@@ -49,13 +61,30 @@ export function ScrapForm({ ownerId, ownerFirstName, replyTo, onCancel }: ScrapF
     setSent(false);
   }
 
+  /** The photo goes to the album of scraps at once; the scrap only names it. */
+  async function addPhoto(file: File | undefined) {
+    if (!file) return;
+    // Another photo is another scrap.
+    sendKey.current = crypto.randomUUID();
+    setSent(false);
+    setPhoto({ name: file.name, sending: true });
+    const result = await sendPhoto({ scrapsAlbum: true }, file);
+    setPhoto({ name: file.name, ...result });
+  }
+
+  function removePhoto() {
+    sendKey.current = crypto.randomUUID();
+    setPhoto(undefined);
+    if (fileInput.current) fileInput.current.value = '';
+  }
+
   async function send() {
-    if (sending) return;
+    if (sending || (photo && 'sending' in photo)) return;
     setSending(true);
     setProblem(undefined);
     setPreview(undefined);
     try {
-      const draft = { ownerId, text, sendKey: sendKey.current, replyTo };
+      const draft = { ownerId, text, sendKey: sendKey.current, replyTo, photoId };
       for (const wait of [0, ...RETRY_AFTER_S]) {
         if (wait > 0) await new Promise((done) => setTimeout(done, wait * 1_000));
         const result = await sendScrap(draft);
@@ -63,6 +92,7 @@ export function ScrapForm({ ownerId, ownerFirstName, replyTo, onCancel }: ScrapF
         if ('sent' in result) {
           // Whatever was typed in the meantime is another scrap: it stays.
           if (current.current === draft.text) edit('');
+          if (draft.photoId) removePhoto();
           setSent(true);
           router.refresh();
         } else {
@@ -120,6 +150,22 @@ export function ScrapForm({ ownerId, ownerFirstName, replyTo, onCancel }: ScrapF
         <SmallButton type="button" onClick={() => void showPreview()}>
           {t('preview')}
         </SmallButton>
+        {!replyTo && (
+          <>
+            <SmallButton type="button" onClick={() => fileInput.current?.click()}>
+              {t('addPhoto')}
+            </SmallButton>
+            <input
+              ref={fileInput}
+              className={styles.file}
+              type="file"
+              accept={ALBUM_PHOTO_TYPES.join(',')}
+              aria-label={t('addPhoto')}
+              tabIndex={-1}
+              onChange={(event) => void addPhoto(event.target.files?.[0])}
+            />
+          </>
+        )}
         {onCancel ? (
           <SmallButton type="button" onClick={onCancel}>
             {t('cancel')}
@@ -133,6 +179,19 @@ export function ScrapForm({ ownerId, ownerFirstName, replyTo, onCancel }: ScrapF
           {sending ? t('sending') : sent && replyTo ? t('replySent', { name: ownerFirstName }) : ''}
         </span>
       </div>
+      {photo && (
+        <p className={'error' in photo ? styles.problem : styles.photo} aria-live="polite">
+          {t('photo', { name: photo.name })}{' '}
+          {'sending' in photo
+            ? t('photoSending')
+            : 'error' in photo
+              ? t(`photoErrors.${photo.error}`)
+              : t('photoAdded')}{' '}
+          <LinkButton type="button" onClick={removePhoto}>
+            {t('removePhoto')}
+          </LinkButton>
+        </p>
+      )}
       {message}
       {preview !== undefined && (
         <div className={styles.preview}>

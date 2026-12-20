@@ -1,0 +1,527 @@
+syntax = "proto3";
+
+package orkult.media.v1;
+
+// Albums, photos, tags, photo comments and favorite videos. Served by Mídia: albums, photos,
+// tags and videos in its Postgres, comments in its Cassandra, the files in its own bucket.
+// Every address of a file is signed and lasts about an hour: nobody reaches a photo by guessing.
+service Media {
+  // Albums, as the page "Fotos" of dez/2008 makes them: a title, a description and who sees it.
+  rpc CreateAlbum(CreateAlbumRequest) returns (CreateAlbumResponse);
+  rpc UpdateAlbum(UpdateAlbumRequest) returns (UpdateAlbumResponse);
+  // The album, its photos and their files go. Only its owner.
+  rpc DeleteAlbum(DeleteAlbumRequest) returns (DeleteAlbumResponse);
+  // The albums of someone that this viewer may see, the last updated first.
+  rpc ListAlbums(ListAlbumsRequest) returns (ListAlbumsResponse);
+  // One album and its photos, in their order. Absent when the viewer may not see it.
+  rpc GetAlbum(GetAlbumRequest) returns (GetAlbumResponse);
+  // The first half of sending a photo: a photo "waiting" for its file, and an address to send
+  // the file to, straight to the bucket. Nothing passes through the site or through Mídia.
+  rpc StartUpload(StartUploadRequest) returns (StartUploadResponse);
+  // The browser sent the file: the worker reads it, checks it, takes its EXIF away and makes the
+  // sizes. Until then only its owner sees it, as "processing".
+  rpc FinishUpload(FinishUploadRequest) returns (FinishUploadResponse);
+  // One photo, its neighbours in the album, its tags and comments. Absent when not to be seen.
+  rpc GetPhoto(GetPhotoRequest) returns (GetPhotoResponse);
+  // The photos added to scraps, each only if it is in its author's album "Fotos dos recados".
+  rpc GetScrapPhotos(GetScrapPhotosRequest) returns (GetScrapPhotosResponse);
+  // Asked by Recados as a scrap goes: the photo is its author's, in "Fotos dos recados", and
+  // its file came. Until a scrap claims it, a photo of that album shows nowhere.
+  rpc ClaimScrapPhoto(ClaimScrapPhotoRequest) returns (ClaimScrapPhotoResponse);
+  // The caption, and whether it is the album's cover. Only the owner.
+  rpc EditPhoto(EditPhotoRequest) returns (EditPhotoResponse);
+  // To this place in its album, the others moving along. Only the owner.
+  rpc MovePhoto(MovePhotoRequest) returns (MovePhotoResponse);
+  rpc DeletePhoto(DeletePhotoRequest) returns (DeletePhotoResponse);
+
+  // The owner and their friends comment on a photo they may see (Help 93142, 2008: "só se
+  // comenta foto de amigo"); the author or the photo's owner remove it.
+  rpc CommentPhoto(CommentPhotoRequest) returns (CommentPhotoResponse);
+  rpc RemoveComment(RemoveCommentRequest) returns (RemoveCommentResponse);
+
+  // The owner and their friends tag friends of whoever tags, or themselves [inferred]; the
+  // person tagged is told by e-mail.
+  rpc TagPhoto(TagPhotoRequest) returns (TagPhotoResponse);
+  // By the person tagged, whoever tagged, or the photo's owner.
+  rpc RemoveTag(RemoveTagRequest) returns (RemoveTagResponse);
+  // "fotos comigo": the photos someone is tagged in that this viewer may see, newest tag first.
+  rpc ListPhotosOf(ListPhotosOfRequest) returns (ListPhotosOfResponse);
+
+  // "compartilhar álbum": an e-mail to each address, with a secret link to the album. The
+  // link shows only that album, never anything else, and stops working when revoked.
+  rpc ShareAlbum(ShareAlbumRequest) returns (ShareAlbumResponse);
+  // The owner sees whom an album was shared with, and stops a link.
+  rpc ListShares(ListSharesRequest) returns (ListSharesResponse);
+  rpc RevokeShare(RevokeShareRequest) returns (RevokeShareResponse);
+
+  // Favorite videos: an address of YouTube, its title read from YouTube itself.
+  rpc AddVideo(AddVideoRequest) returns (AddVideoResponse);
+  rpc EditVideo(EditVideoRequest) returns (EditVideoResponse);
+  rpc RemoveVideo(RemoveVideoRequest) returns (RemoveVideoResponse);
+  rpc ListVideos(ListVideosRequest) returns (ListVideosResponse);
+  rpc SetVideosAudience(SetVideosAudienceRequest) returns (SetVideosAudienceResponse);
+
+  // For the profile: the counters and the 8 photos and 4 videos most recent, as this viewer
+  // may see them.
+  rpc GetSummary(GetSummaryRequest) returns (GetSummaryResponse);
+}
+
+// Who sees an album. Friends of friends never: the Help of 2008 offers it for testimonials,
+// videos, scraps and feeds, not for photos.
+enum AlbumAudience {
+  ALBUM_AUDIENCE_UNSPECIFIED = 0;
+  ALBUM_AUDIENCE_EVERYONE = 1;
+  ALBUM_AUDIENCE_FRIENDS = 2;
+  // "somente os amigos selecionados": friends chosen one by one, or by their groups.
+  ALBUM_AUDIENCE_CHOSEN = 3;
+}
+
+// The albums a person makes, and the one made for them the first time they add a photo to a
+// scrap: as in 2008, when those photos went to an album of their own (blog, 08/08/2007). It is
+// seen by everyone, as scraps are; its title is the site's, in the reader's language.
+enum AlbumKind {
+  ALBUM_KIND_UNSPECIFIED = 0;
+  ALBUM_KIND_OWN = 1;
+  ALBUM_KIND_SCRAPS = 2;
+}
+
+// Who sees the videos of a profile: one key for all of them, as in the settings of 2008.
+enum VideosAudience {
+  VIDEOS_AUDIENCE_UNSPECIFIED = 0;
+  VIDEOS_AUDIENCE_FRIENDS = 1;
+  VIDEOS_AUDIENCE_FRIENDS_OF_FRIENDS = 2;
+  VIDEOS_AUDIENCE_EVERYONE = 3;
+}
+
+message Album {
+  string id = 1;
+  string owner_id = 2;
+  string title = 3;
+  string description = 4;
+  // Photos ready to be seen.
+  uint32 photo_count = 5;
+  // Absent while the album has no photo ready.
+  optional PhotoFiles cover = 6;
+  // Unix milliseconds.
+  int64 created_at = 7;
+  int64 updated_at = 8;
+  // Only for the owner: who sees it, and the friends chosen.
+  optional AlbumAudience audience = 9;
+  repeated string chosen_ids = 10;
+  AlbumKind kind = 11;
+}
+
+// Signed addresses of a photo's two sizes, both without EXIF.
+message PhotoFiles {
+  // Up to 1024 pixels on the longer side.
+  string large = 1;
+  // Up to 200 × 150, for the lists.
+  string thumb = 2;
+}
+
+message Photo {
+  string id = 1;
+  string album_id = 2;
+  string owner_id = 3;
+  string caption = 4;
+  // Absent while it is processed.
+  optional PhotoFiles files = 5;
+  bool processing = 6;
+  uint32 width = 7;
+  uint32 height = 8;
+  int64 added_at = 9;
+}
+
+message AlbumDraft {
+  string title = 1;
+  string description = 2;
+  AlbumAudience audience = 3;
+  // With CHOSEN: friends, and the friend groups whose members are taken as they are now.
+  repeated string chosen_ids = 4;
+  repeated string chosen_group_ids = 5;
+}
+
+enum AlbumDenial {
+  ALBUM_DENIAL_UNSPECIFIED = 0;
+  ALBUM_DENIAL_NO_TITLE = 1;
+  ALBUM_DENIAL_TOO_LONG = 2;
+  // CHOSEN with nobody chosen.
+  ALBUM_DENIAL_NOBODY_CHOSEN = 3;
+  ALBUM_DENIAL_NO_PROFILE = 4;
+}
+
+message CreateAlbumRequest {
+  string owner_id = 1;
+  AlbumDraft draft = 2;
+}
+
+message CreateAlbumResponse {
+  oneof outcome {
+    Album created = 1;
+    AlbumDenial denial = 2;
+  }
+}
+
+message UpdateAlbumRequest {
+  string owner_id = 1;
+  string album_id = 2;
+  AlbumDraft draft = 3;
+}
+
+message UpdateAlbumResponse {
+  oneof outcome {
+    Album updated = 1;
+    AlbumDenial denial = 2;
+  }
+}
+
+message DeleteAlbumRequest {
+  string owner_id = 1;
+  string album_id = 2;
+}
+
+message DeleteAlbumResponse {}
+
+message ListAlbumsRequest {
+  string owner_id = 1;
+  optional string viewer_id = 2;
+}
+
+message ListAlbumsResponse {
+  repeated Album albums = 1;
+}
+
+message GetAlbumRequest {
+  // Empty when the share key alone names the album, as in the link of the e-mail.
+  string album_id = 1;
+  optional string viewer_id = 2;
+  // The secret of a link from "compartilhar álbum", for someone not signed in.
+  optional string share_key = 3;
+}
+
+message GetAlbumResponse {
+  optional Album album = 1;
+  repeated Photo photos = 2;
+}
+
+enum UploadDenial {
+  UPLOAD_DENIAL_UNSPECIFIED = 0;
+  // Over 10 MB.
+  UPLOAD_DENIAL_TOO_BIG = 1;
+  // Not JPEG, PNG or GIF, as the browser says; the worker checks the bytes again.
+  UPLOAD_DENIAL_NOT_A_PHOTO = 2;
+  UPLOAD_DENIAL_TOO_MANY_THIS_HOUR = 3;
+  UPLOAD_DENIAL_NO_ALBUM = 4;
+}
+
+message StartUploadRequest {
+  string owner_id = 1;
+  oneof into {
+    string album_id = 2;
+    // The album "Fotos dos recados", made now if the owner has none yet.
+    bool scraps_album = 5;
+  }
+  string content_type = 3;
+  uint64 size = 4;
+}
+
+message StartUploadResponse {
+  oneof outcome {
+    Upload upload = 1;
+    UploadDenial denial = 2;
+  }
+}
+
+message Upload {
+  string photo_id = 1;
+  // Where the browser sends the file, with PUT, within ten minutes.
+  string address = 2;
+}
+
+message FinishUploadRequest {
+  string owner_id = 1;
+  string photo_id = 2;
+}
+
+message FinishUploadResponse {}
+
+message GetPhotoRequest {
+  string photo_id = 1;
+  optional string viewer_id = 2;
+  optional string share_key = 3;
+}
+
+message GetScrapPhotosRequest {
+  string viewer_id = 1;
+  repeated ScrapPhoto photos = 2;
+}
+
+// A photo as a scrap names it, with who wrote the scrap.
+message ScrapPhoto {
+  string photo_id = 1;
+  string author_id = 2;
+}
+
+message ClaimScrapPhotoRequest {
+  string author_id = 1;
+  string photo_id = 2;
+}
+
+message ClaimScrapPhotoResponse {
+  // Claiming it again, for a second try of the same scrap, still says so.
+  bool claimed = 1;
+}
+
+message GetScrapPhotosResponse {
+  // Those found, in any order; one still being made comes as "processing", without files.
+  repeated Photo photos = 1;
+}
+
+message GetPhotoResponse {
+  optional Photo photo = 1;
+  optional Album album = 2;
+  // Its place in the album, from 1, and the photos before and after it.
+  uint32 position = 3;
+  optional string previous_id = 4;
+  optional string next_id = 5;
+  repeated Tag tags = 6;
+  repeated PhotoComment comments = 7;
+}
+
+message Tag {
+  string person_id = 1;
+  string tagger_id = 2;
+  // The person's place on the photo, each from 0 to 1 of its width or height.
+  Area area = 3;
+}
+
+message Area {
+  float x = 1;
+  float y = 2;
+  float width = 3;
+  float height = 4;
+}
+
+message PhotoComment {
+  string id = 1;
+  string author_id = 2;
+  // Styles and smileys, as in scraps; never HTML.
+  string html = 3;
+  int64 written_at = 4;
+}
+
+message EditPhotoRequest {
+  string owner_id = 1;
+  string photo_id = 2;
+  string caption = 3;
+  bool cover = 4;
+}
+
+message EditPhotoResponse {}
+
+message MovePhotoRequest {
+  string owner_id = 1;
+  string photo_id = 2;
+  // From 1; past the end, it goes last.
+  uint32 position = 3;
+}
+
+message MovePhotoResponse {}
+
+message DeletePhotoRequest {
+  string owner_id = 1;
+  string photo_id = 2;
+}
+
+message DeletePhotoResponse {}
+
+enum CommentDenial {
+  COMMENT_DENIAL_UNSPECIFIED = 0;
+  COMMENT_DENIAL_EMPTY = 1;
+  COMMENT_DENIAL_TOO_LONG = 2;
+  // Not the owner nor a friend of theirs, or a photo this person may not see.
+  COMMENT_DENIAL_NOT_ALLOWED = 3;
+}
+
+message CommentPhotoRequest {
+  string author_id = 1;
+  string photo_id = 2;
+  string text = 3;
+}
+
+message CommentPhotoResponse {
+  oneof outcome {
+    PhotoComment written = 1;
+    CommentDenial denial = 2;
+  }
+}
+
+message RemoveCommentRequest {
+  string user_id = 1;
+  string photo_id = 2;
+  string comment_id = 3;
+}
+
+message RemoveCommentResponse {}
+
+enum TagDenial {
+  TAG_DENIAL_UNSPECIFIED = 0;
+  // The person is not a friend of whoever tags, nor whoever tags themself.
+  TAG_DENIAL_NOT_FRIENDS = 1;
+  TAG_DENIAL_ALREADY_TAGGED = 2;
+  // Not the owner nor a friend of theirs, or a photo this person may not see.
+  TAG_DENIAL_NOT_ALLOWED = 3;
+}
+
+message TagPhotoRequest {
+  string tagger_id = 1;
+  string photo_id = 2;
+  string person_id = 3;
+  Area area = 4;
+}
+
+message TagPhotoResponse {
+  optional TagDenial denial = 1;
+}
+
+message RemoveTagRequest {
+  string user_id = 1;
+  string photo_id = 2;
+  string person_id = 3;
+}
+
+message RemoveTagResponse {}
+
+message ListPhotosOfRequest {
+  string person_id = 1;
+  optional string viewer_id = 2;
+}
+
+message ListPhotosOfResponse {
+  repeated Photo photos = 1;
+}
+
+enum ShareDenial {
+  SHARE_DENIAL_UNSPECIFIED = 0;
+  SHARE_DENIAL_NO_ADDRESS = 1;
+  SHARE_DENIAL_INVALID_ADDRESS = 2;
+  SHARE_DENIAL_TOO_MANY_ADDRESSES = 3;
+  SHARE_DENIAL_TOO_MANY_TODAY = 4;
+  SHARE_DENIAL_NO_ALBUM = 5;
+}
+
+message ShareAlbumRequest {
+  string owner_id = 1;
+  string album_id = 2;
+  repeated string addresses = 3;
+  reserved 4;
+  string message = 5;
+}
+
+message ShareAlbumResponse {
+  optional ShareDenial denial = 1;
+}
+
+message Share {
+  string id = 1;
+  string address = 2;
+  int64 shared_at = 3;
+}
+
+message ListSharesRequest {
+  string owner_id = 1;
+  string album_id = 2;
+}
+
+message ListSharesResponse {
+  repeated Share shares = 1;
+}
+
+message RevokeShareRequest {
+  string owner_id = 1;
+  string share_id = 2;
+}
+
+message RevokeShareResponse {}
+
+message Video {
+  string id = 1;
+  string owner_id = 2;
+  // The 11 characters of YouTube; the site embeds youtube-nocookie.com with it.
+  string youtube_id = 3;
+  string title = 4;
+  string description = 5;
+  int64 added_at = 6;
+}
+
+enum VideoDenial {
+  VIDEO_DENIAL_UNSPECIFIED = 0;
+  // Not an address of a YouTube video.
+  VIDEO_DENIAL_INVALID_URL = 1;
+  // YouTube does not know it, or it may not be embedded.
+  VIDEO_DENIAL_NOT_FOUND = 2;
+  VIDEO_DENIAL_ALREADY_ADDED = 3;
+  VIDEO_DENIAL_TOO_MANY = 4;
+  VIDEO_DENIAL_TOO_LONG = 5;
+}
+
+message AddVideoRequest {
+  string owner_id = 1;
+  string url = 2;
+}
+
+message AddVideoResponse {
+  oneof outcome {
+    Video added = 1;
+    VideoDenial denial = 2;
+  }
+}
+
+message EditVideoRequest {
+  string owner_id = 1;
+  string video_id = 2;
+  string title = 3;
+  string description = 4;
+}
+
+message EditVideoResponse {
+  optional VideoDenial denial = 1;
+}
+
+message RemoveVideoRequest {
+  string owner_id = 1;
+  string video_id = 2;
+}
+
+message RemoveVideoResponse {}
+
+message ListVideosRequest {
+  string owner_id = 1;
+  optional string viewer_id = 2;
+}
+
+message ListVideosResponse {
+  repeated Video videos = 1;
+  // Only for the owner.
+  optional VideosAudience audience = 2;
+}
+
+message SetVideosAudienceRequest {
+  string owner_id = 1;
+  VideosAudience audience = 2;
+}
+
+message SetVideosAudienceResponse {}
+
+message GetSummaryRequest {
+  string owner_id = 1;
+  optional string viewer_id = 2;
+}
+
+message GetSummaryResponse {
+  uint32 photo_count = 1;
+  uint32 video_count = 2;
+  uint32 photos_of_count = 3;
+  repeated Photo recent_photos = 4;
+  repeated Video recent_videos = 5;
+}

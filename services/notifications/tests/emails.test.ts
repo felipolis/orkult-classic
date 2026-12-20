@@ -8,6 +8,7 @@ import { languages } from '@orkult/contracts/account-rules';
 import { type AccountsServer, AccountsService } from '@orkult/contracts/accounts';
 import { AccountEmailRequested, AccountEvent } from '@orkult/contracts/accounts-events';
 import { FriendsEvent } from '@orkult/contracts/friends-events';
+import { AlbumShared, MediaEvent } from '@orkult/contracts/media-events';
 import { type ProfilesServer, ProfilesService } from '@orkult/contracts/profiles';
 import { CrushEvent } from '@orkult/contracts/profiles-events';
 import { ScrapsEvent } from '@orkult/contracts/scraps-events';
@@ -47,6 +48,8 @@ beforeAll(async () => {
       'accounts',
       'accounts.emails',
       'friends',
+      'media',
+      'media.shares',
       'profiles.crushes',
       'scraps',
       'testimonials',
@@ -402,6 +405,76 @@ test('nothing goes about someone without a profile, nor to someone who left', as
   await received(other, 1);
   await wait(1_000);
   expect(await mail.receivedBy('ana@example.com')).toEqual([]);
+});
+
+test('someone tagged on a photo is sent to that photo, once, however often tagged', async () => {
+  const photoId = randomUUID();
+  const tagged = MediaEvent.encode({
+    event: {
+      $case: 'tagged',
+      value: { photoId, ownerId: '504', personId: '502', taggerId: '501' },
+    },
+  }).finish();
+  // Tagged, untagged and tagged again: each time a new event.
+  await kafka.send('media', tagged);
+  await kafka.send('media', tagged);
+
+  const [email] = await vi.waitFor(async () => {
+    const found = (await mail.receivedBy('bia@example.com')).filter(({ Subject }) =>
+      Subject.includes('tagged'),
+    );
+    expect(found).not.toEqual([]);
+    return found;
+  }, 20_000);
+  expect(email?.Subject).toBe('orkult - Ana Souza <b> has tagged you in a photo');
+  expect(email?.Text).toContain(`http://orkult.test/photo?pid=${photoId}`);
+  await wait(1_000);
+  const all = await mail.receivedBy('bia@example.com');
+  expect(all.filter(({ Text }) => Text.includes(photoId))).toHaveLength(1);
+});
+
+test("a shared album sends each address its own link, in the owner's language, once", async () => {
+  const [tia, primo] = [newAddress(), newAddress()];
+  const shared = AlbumShared.encode({
+    ownerId: '501',
+    albumId: randomUUID(),
+    message: 'Olha <a href="http://evil.test">aqui</a>',
+    sharedWith: [
+      { address: tia, linkKey: 'key-of-tia', shareId: randomUUID() },
+      { address: primo, linkKey: 'key-of-primo', shareId: randomUUID() },
+    ],
+  }).finish();
+  await kafka.send('media.shares', shared);
+  await kafka.send('media.shares', shared);
+
+  await received(tia, 1);
+  await received(primo, 1);
+  await everythingSent();
+  const [toTia] = await mail.receivedBy(tia);
+  const [toPrimo] = await mail.receivedBy(primo);
+  expect(await mail.receivedBy(tia)).toHaveLength(1);
+  // No name in the subject: the address may belong to anyone.
+  expect(toTia?.Subject).toBe('orkult - Um álbum de fotos foi compartilhado com você');
+  expect(toTia?.Text).toContain('http://orkult.test/album?k=key-of-tia');
+  expect(toTia?.Text).not.toContain('key-of-primo');
+  expect(toPrimo?.Text).toContain('http://orkult.test/album?k=key-of-primo');
+  expect(toTia?.HTML).not.toContain('href="http://evil.test"');
+});
+
+test('a paragraph of the message alone is left out when there is none', () => {
+  const { text } = writeEmail(
+    {
+      kind: 'albumShared',
+      language: 'en',
+      token: 'k',
+      senderId: '501',
+      senderName: 'Ana',
+      message: null,
+    },
+    'http://orkult.test',
+  );
+  expect(text).not.toContain('""');
+  expect(text).toContain('Ana has shared an orkult photo album with you.');
 });
 
 test.each(languages)('every e-mail in %s has only complete links', (language) => {

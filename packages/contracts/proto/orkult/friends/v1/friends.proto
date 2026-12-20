@@ -16,6 +16,9 @@ service Friends {
   rpc GetRelation(GetRelationRequest) returns (GetRelationResponse);
   // A page of someone's friends in alphabetical order.
   rpc ListFriends(ListFriendsRequest) returns (ListFriendsResponse);
+  // The owner's friends among these people and in these groups of theirs, each once: whom an
+  // album may be shown to.
+  rpc FriendsAmong(FriendsAmongRequest) returns (FriendsAmongResponse);
   // The 9 friends of the "my friends" box: the newest first.
   rpc FriendsBox(FriendsBoxRequest) returns (FriendsBoxResponse);
 
@@ -147,6 +150,16 @@ message ListFriendsResponse {
   uint32 total = 2;
   // Friends of the owner who are also the viewer's, in alphabetical order. Empty on one's own page.
   repeated string mutual_ids = 3;
+}
+
+message FriendsAmongRequest {
+  string owner_id = 1;
+  repeated string user_ids = 2;
+  repeated string group_ids = 3;
+}
+
+message FriendsAmongResponse {
+  repeated string friend_ids = 1;
 }
 
 message FriendsBoxRequest {

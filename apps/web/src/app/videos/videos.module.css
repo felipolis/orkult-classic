@@ -1,0 +1,65 @@
+/* Favorite videos: the one playing at the top, the others as stills under it. */
+.playing {
+  display: grid;
+  grid-template-columns: 425px 1fr;
+  gap: 14px;
+  padding: 10px 0;
+}
+
+.about {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+}
+
+.about h2 {
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.buttons {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.empty {
+  padding: 12px 10px;
+  color: #666;
+  background: #eff7ff;
+}
+
+.list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+  gap: 12px 10px;
+  padding: 12px 0;
+  border-top: 1px solid #d9e6f7;
+}
+
+.list a {
+  display: grid;
+  justify-items: center;
+  gap: 4px;
+  text-align: center;
+}
+
+.list li[aria-current] a {
+  font-weight: 700;
+}
+
+.list img {
+  border: 1px solid #c6c6c6;
+}
+
+.audience {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 0 2px;
+  border-top: 1px solid #d9e6f7;
+}
+
+.audience label {
+  color: #666;
+}

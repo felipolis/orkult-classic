@@ -4,6 +4,7 @@ import { EventsReader } from './events/events.reader.js';
 import { CounterCheck } from './lifecycle/counter-check.js';
 import { ErasePerson } from './lifecycle/erase-person.js';
 import { LiveNotices } from './live/live-notices.js';
+import { MediaClient } from './media/media.client.js';
 import { PeopleClient } from './people/people.client.js';
 import { ScrapbookService } from './reading/scrapbook.service.js';
 import { ScrapsController } from './scraps.controller.js';
@@ -20,6 +21,7 @@ import { SendService } from './writing/send.service.js';
   controllers: [ScrapsController, TestimonialsController],
   providers: [
     PeopleClient,
+    MediaClient,
     ScrapStore,
     ScrapEvents,
     InARow,

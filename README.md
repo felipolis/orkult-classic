@@ -6,7 +6,7 @@ Sem ligação com o Google nem com o Orkut original.
 
 ## O que já funciona
 
-O Orkult é construído em [15 etapas](docs/plan/roadmap.md). Prontas: **1. Base**, **2. Conta e login**, **3. Perfil e amigos**, **4. Recados** e **5. Perfil completo**.
+O Orkult é construído em [15 etapas](docs/plan/roadmap.md). Prontas: **1. Base**, **2. Conta e login**, **3. Perfil e amigos**, **4. Recados**, **5. Perfil completo** e **6. Fotos e vídeos**.
 
 - **Criar a conta** com e-mail e senha, e confirmar pelo link que chega por e-mail. A conta só nasce depois disso. O link pede a senha, então um estranho que use o seu endereço não ganha nada.
 - **Entrar e sair**, com "Salvar as minhas informações" e limite de tentativas.
@@ -35,6 +35,14 @@ O Orkult é construído em [15 etapas](docs/plan/roadmap.md). Prontas: **1. Base
 - **Cantadas**: mande uma frase pronta ou a sua para quem preencheu a aba pessoal. Ela chega por e-mail, com o seu nome, e só vai uma por dia para a mesma pessoa.
 - **Feeds**: até 5 sites (RSS ou Atom) no seu perfil, lidos mais ou menos uma vez por dia. Você escolhe quem os vê.
 
+- **Álbuns de fotos**, cada um para todos, só para os amigos ou só para amigos escolhidos (um a um ou por grupo). Envie até 20 fotos de uma vez, em JPG, PNG ou GIF de até 10 MB. A foto vai direto do navegador para o armazenamento, e o Orkult tira dela os dados escondidos (local, câmera) antes de mostrar.
+- **Legendas, capa e ordem** das fotos, e **comentários** do dono e dos amigos.
+- **Marcar amigos** numa foto, arrastando um quadro sobre o rosto. Quem foi marcado recebe um e-mail e acha a foto em "fotos comigo".
+- **Compartilhar um álbum por e-mail**, mesmo com quem não tem conta: cada pessoa recebe um link só dela, que para de funcionar quando você a remove.
+- **Vídeos favoritos**: cole o endereço de um vídeo do YouTube. O título vem do próprio YouTube, e você escolhe quem vê os seus vídeos.
+- **No perfil**, os contadores de fotos e vídeos, as 8 fotos e os 4 vídeos mais recentes que você pode ver.
+- **Foto no recado**: "adicionar foto" põe a foto no álbum "Fotos dos recados", que todos veem, como os recados. Ela só aparece quando o recado sai; se você desistir, ela some sozinha em um dia.
+
 Ainda não há busca (é a etapa 9). Para achar gente, há as pessoas de exemplo, os amigos dos amigos e o convite. Os links de páginas futuras abrem "Página não encontrada".
 
 ## Como rodar
@@ -48,7 +56,7 @@ pnpm dev
 
 Abra **<http://localhost:4700>**. Nenhum e-mail sai do seu computador: todos caem numa caixa de correio de mentira, em **<http://localhost:4725>**. É lá que está o link para confirmar a conta.
 
-Para ter gente com quem conversar, rode `pnpm sample-people` com o `pnpm dev` no ar: ele cria 12 pessoas de mentira, com fotos, amizades, recados, depoimentos, abas preenchidas e feeds, pelos mesmos caminhos do site. Entre como `alice@example.com` (ou `ben@`, `chloe@`…), com a senha `orkult-sample`. Rodar de novo não muda nada.
+Para ter gente com quem conversar, rode `pnpm sample-people` com o `pnpm dev` no ar: ele cria 12 pessoas de mentira, com fotos, amizades, recados, depoimentos, abas preenchidas, feeds, álbuns e vídeos favoritos, pelos mesmos caminhos do site. Entre como `alice@example.com` (ou `ben@`, `chloe@`…), com a senha `orkult-sample`. Rodar de novo não muda nada.
 
 O Docker usa cerca de 3,5 GB de memória (só o Cassandra fica com 1,5 GB). Em <http://localhost:4700/api/health>, `{"status":"ok"}` quer dizer que o caminho até o banco responde.
 
@@ -69,6 +77,7 @@ services/accounts/      Contas: e-mail, senha e sessões
 services/profiles/      Perfil: dados, foto, quem vê o quê, status, fãs, carma, visitas, paquera e feeds
 services/friends/       Amigos: pedidos, amizades, grupos e quem você ignora
 services/scraps/        Recados: recados e depoimentos
+services/media/         Mídia: álbuns, fotos, marcações, comentários das fotos e vídeos favoritos
 services/live/          Tempo real: avisa as páginas abertas, por Server-Sent Events
 services/notifications/ Notificações: por enquanto, só os e-mails
 packages/contracts/     o que os serviços dizem uns aos outros (gRPC e eventos)

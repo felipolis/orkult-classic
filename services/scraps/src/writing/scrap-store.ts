@@ -22,8 +22,8 @@ export class ScrapStore {
     if (await this.isGone(row)) return;
     await this.touch(row.ownerId);
     const created = await this.client.execute(
-      `INSERT INTO by_owner (owner_id, scrap_id, author_id, text, rich, root_id, hidden)
-       VALUES (?, ?, ?, ?, ?, ?, ?) IF NOT EXISTS`,
+      `INSERT INTO by_owner (owner_id, scrap_id, author_id, text, rich, root_id, hidden, photo_id)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?) IF NOT EXISTS`,
       [
         person(row.ownerId),
         scrap(row.scrapId),
@@ -32,12 +32,13 @@ export class ScrapStore {
         row.rich,
         scrap(row.rootId),
         row.hidden,
+        photoOf(row),
       ],
     );
     await Promise.all([
       this.client.execute(
-        `INSERT INTO by_thread (root_id, scrap_id, owner_id, author_id, text, rich, hidden)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO by_thread (root_id, scrap_id, owner_id, author_id, text, rich, hidden, photo_id)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
         [
           scrap(row.rootId),
           scrap(row.scrapId),
@@ -46,6 +47,7 @@ export class ScrapStore {
           row.text,
           row.rich,
           row.hidden,
+          photoOf(row),
         ],
       ),
       this.client.execute(
@@ -123,4 +125,9 @@ export class ScrapStore {
     ]);
     return deleted.rowLength > 0 || erased.rowLength > 0;
   }
+}
+
+/** No photo is written as null: Cassandra keeps no value for it. */
+function photoOf(row: ScrapRow): types.Uuid | null {
+  return row.photoId ? types.Uuid.fromString(row.photoId) : null;
 }

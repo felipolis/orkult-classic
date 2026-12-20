@@ -1,0 +1,9 @@
+{
+  "extends": "@orkult/tsconfig/node.json",
+  "compilerOptions": {
+    "rootDir": "..",
+    "noEmit": true,
+    "declaration": false
+  },
+  "include": ["."]
+}

@@ -6,13 +6,17 @@ import type { ReactNode } from 'react';
 import { CrushMenu, crushMenuOf } from '../crushes/crush-menu.tsx';
 import feedIcon from '../feeds/feed.png';
 import { feedLink } from '../feeds/links.ts';
+import { photosLink } from '../photos/links.ts';
 import { scrapsLink } from '../scraps/links.ts';
 import { testimonialsLink, writeTestimonialLink } from '../testimonials/links.ts';
+import { videosLink } from '../videos/links.ts';
 import { ignore, stopIgnoring } from './actions.ts';
 import listIcon from './icons/list.png';
+import photosIcon from './icons/photos.png';
 import profileIcon from './icons/profile.png';
 import scrapsIcon from './icons/scraps.png';
 import testimonialsIcon from './icons/testimonials.png';
+import videosIcon from './icons/videos.png';
 import { InviteBox } from './invite-box.tsx';
 import { fullName, profileLink } from './names.ts';
 import type { FullProfile } from './person.ts';
@@ -57,6 +61,12 @@ export async function PersonColumn({ owner, relation }: PersonColumnProps) {
           </Item>
           <Item icon={scrapsIcon}>
             <a href={scrapsLink(own ? undefined : card.userId)}>{t('scraps')}</a>
+          </Item>
+          <Item icon={photosIcon}>
+            <a href={photosLink(own ? undefined : card.userId)}>{t('photos')}</a>
+          </Item>
+          <Item icon={videosIcon}>
+            <a href={videosLink(own ? undefined : card.userId)}>{t('videos')}</a>
           </Item>
           <Item icon={testimonialsIcon}>
             <a href={testimonialsLink(own ? undefined : card.userId)}>{t('testimonials')}</a>

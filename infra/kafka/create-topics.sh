@@ -17,13 +17,16 @@ create_topic profiles
 create_topic friends
 create_topic scraps
 create_topic testimonials
+create_topic media
 # These carry the links that open an account: gone once the longest-lived link has expired.
 create_topic accounts.emails --config retention.ms=$DAY_MS --config segment.ms=$HOUR_MS
 # Teasers and who likes whom: read once by Notificações, then gone.
 create_topic profiles.crushes --config retention.ms=$DAY_MS --config segment.ms=$HOUR_MS
+# Albums shared by e-mail: each carries the secret that opens the album.
+create_topic media.shares --config retention.ms=$DAY_MS --config segment.ms=$HOUR_MS
 
 # Debezium's sign of life for each database it follows. Without this topic it waits forever,
 # and the events wait with it.
-for service in accounts profiles friends scraps; do
+for service in accounts profiles friends scraps media; do
   create_topic "__debezium-heartbeat.debezium.$service" --config retention.ms=$DAY_MS
 done
