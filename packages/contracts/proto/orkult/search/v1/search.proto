@@ -1,0 +1,102 @@
+syntax = "proto3";
+
+package orkult.search.v1;
+
+// "pesquisa do orkut" (nov/2008): people, communities and topics of forums, in tabs of 12 results
+// with filters at the right. Served by Busca, from indexes in its OpenSearch that the events of
+// Perfil and Comunidades keep up to date.
+service Search {
+  rpc Search(SearchRequest) returns (SearchResponse);
+}
+
+enum Tab {
+  TAB_UNSPECIFIED = 0;
+  // "todos os resultados": the kinds one after another, the likelier one first.
+  TAB_ALL = 1;
+  TAB_PEOPLE = 2;
+  TAB_COMMUNITIES = 3;
+  TAB_TOPICS = 4;
+}
+
+message SearchRequest {
+  string viewer_id = 1;
+  string query = 2;
+  Tab tab = 3;
+  // From 1. Only the first 1,000 results have pages.
+  uint32 page = 4;
+  Filters filters = 5;
+}
+
+// Each one absent when not chosen. A filter of people leaves communities and topics out, and the
+// category leaves people and topics out.
+message Filters {
+  // ISO code: where a person lives, or a community's country.
+  optional string country = 1;
+  // A language tag of profile-fields.ts: one a person speaks, or a community's language.
+  optional string language = 2;
+  optional string gender = 3;
+  optional uint32 min_age = 4;
+  optional uint32 max_age = 5;
+  optional string relationship = 6;
+  optional string children = 7;
+  optional string sexual_orientation = 8;
+  optional string category = 9;
+}
+
+message SearchResponse {
+  repeated Result results = 1;
+  // How many there are, counted up to 1,000.
+  uint32 total = 2;
+  // There are more than total.
+  bool more = 3;
+  // "você quis dizer": the query written another way, when it found little.
+  optional string suggestion = 4;
+  // The countries and languages among the results, for the filters at the right.
+  repeated string countries = 5;
+  repeated string languages = 6;
+}
+
+message Result {
+  oneof result {
+    PersonResult person = 1;
+    CommunityResult community = 2;
+    TopicResult topic = 3;
+  }
+}
+
+// The name and photo come from Perfil.
+message PersonResult {
+  string user_id = 1;
+  // Only what everyone sees.
+  optional string city = 2;
+  optional string state = 3;
+  optional string country = 4;
+  Closeness closeness = 5;
+}
+
+enum Closeness {
+  CLOSENESS_UNSPECIFIED = 0;
+  CLOSENESS_NONE = 1;
+  CLOSENESS_FRIEND_OF_FRIEND = 2;
+  CLOSENESS_FRIEND = 3;
+}
+
+// The name, photo and members come from Comunidades.
+message CommunityResult {
+  string community_id = 1;
+  string category = 2;
+  string country = 3;
+  // The start of the description.
+  string excerpt = 4;
+}
+
+message TopicResult {
+  string topic_id = 1;
+  string community_id = 2;
+  string title = 3;
+  // The start of the first post.
+  string excerpt = 4;
+  uint32 post_count = 5;
+  // Milliseconds since 1970.
+  int64 last_post_at = 6;
+}

@@ -12,10 +12,11 @@ import {
   POSTS_PER_PAGE,
   TOPICS_PER_PAGE,
 } from '@orkult/contracts/community-rules';
-import { render } from '@orkult/formatting';
+import { plainText, render } from '@orkult/formatting';
 import { inTransaction } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
 import { moderates, placeOf, readDenial, writeDenial } from '../communities/place.js';
+import { announceTopics, announceTopicsGone, SEARCH_TEXT_LENGTH } from '../search/searchable.js';
 import { Flood } from './flood.js';
 import { type Cursor, type PostRef, PostStore, writtenAt } from './post-store.js';
 
@@ -111,16 +112,27 @@ export class ForumService {
     const topicId = randomUUIDv7();
     const postId = randomUUIDv7();
     const created = await inTransaction(this.pool, async (transaction) => {
+      // Held, so a change of who may find its topics waits for this one, and tells it again.
+      await transaction.query('SELECT FROM communities WHERE id = $1 FOR SHARE', [communityId]);
       const denial = writeDenial(await placeOf(transaction, communityId, authorId, true), 'forum');
       if (denial) return denial;
       if (await this.flood.tooFast(authorId)) return ContentDenial.CONTENT_DENIAL_TOO_FAST;
       await onItsWay(transaction, postId, topicId, authorId);
       const { rows } = await transaction.query<TopicRow>(
         `INSERT INTO topics (id, community_id, author_id, title, first_post_id, post_count,
-           created_at, last_post_at, last_author_id)
-         VALUES ($1, $2, $3, $4, $5, 1, $6, $6, $3) RETURNING ${TOPIC_COLUMNS}`,
-        [topicId, communityId, authorId, heading, postId, new Date(writtenAt(postId))],
+           created_at, last_post_at, last_author_id, search_text)
+         VALUES ($1, $2, $3, $4, $5, 1, $6, $6, $3, $7) RETURNING ${TOPIC_COLUMNS}`,
+        [
+          topicId,
+          communityId,
+          authorId,
+          heading,
+          postId,
+          new Date(writtenAt(postId)),
+          plainText(body).slice(0, SEARCH_TEXT_LENGTH),
+        ],
       );
+      await announceTopics(transaction, [topicId]);
       return topicOf(rows[0] as TopicRow);
     });
     if (typeof created !== 'object') return created;
@@ -174,6 +186,7 @@ export class ForumService {
          WHERE id = $1`,
         [topicId, new Date(writtenAt(postId)), authorId],
       );
+      await announceTopics(transaction, [topicId]);
       return 'counted';
     });
     if (counted !== 'counted') return counted;
@@ -278,6 +291,7 @@ export class ForumService {
         [topicId, count],
       );
     }
+    await announceTopics(transaction, [...perTopic.keys()]);
     return noted;
   }
 
@@ -328,5 +342,10 @@ export async function dropTopics(transaction: PoolClient, topicIds: string[]): P
     `INSERT INTO cleanups (kind, target) SELECT 'topic', unnest($1::text[]) ON CONFLICT DO NOTHING`,
     [topicIds],
   );
-  await transaction.query('DELETE FROM topics WHERE id = ANY($1::uuid[])', [topicIds]);
+  const { rows } = await transaction.query<{ topicId: string; communityId: string }>(
+    `DELETE FROM topics WHERE id = ANY($1::uuid[])
+     RETURNING id::text AS "topicId", community_id::text AS "communityId"`,
+    [topicIds],
+  );
+  await announceTopicsGone(transaction, rows);
 }

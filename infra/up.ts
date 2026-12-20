@@ -27,6 +27,7 @@ compose(
   'debezium',
   'mailpit',
   'seaweedfs',
+  'opensearch',
 );
 // Envoy only reads its settings when it starts.
 compose('up', '--detach', '--force-recreate', '--no-deps', 'envoy');

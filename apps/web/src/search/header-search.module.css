@@ -1,0 +1,32 @@
+.box {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.words {
+  width: 128px;
+  height: 18px;
+  padding: 1px 4px;
+  border: 1px solid #3c6aa6;
+  border-radius: 0;
+  font: inherit;
+  font-size: 11px;
+}
+
+.words::placeholder {
+  color: #8c8c8c;
+}
+
+/* The browser's own clear button does not belong to the 2008 box. */
+.words::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.go {
+  display: flex;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}

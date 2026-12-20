@@ -16,6 +16,8 @@ import { PhotoStore } from './photos/photo-store.js';
 import { PhotosService } from './photos/photos.service.js';
 import { PollsService } from './polls/polls.service.js';
 import { RolesService } from './roles/roles.service.js';
+import { CountsAnnouncer } from './search/counts.announcer.js';
+import { SearchableService } from './search/searchable.service.js';
 
 @Module({
   imports: [CassandraModule, PostgresModule, RedisModule],
@@ -36,6 +38,8 @@ import { RolesService } from './roles/roles.service.js';
     ErasePerson,
     Cleanup,
     EventsReader,
+    CountsAnnouncer,
+    SearchableService,
   ],
 })
 export class CommunitiesModule {}

@@ -139,3 +139,11 @@ function player(source: string | undefined) {
       : {},
   };
 }
+
+/**
+ * What was typed, without the codes of colors, styles and smileys and with lines joined: the
+ * words someone may search for. Not HTML: whoever shows it escapes it.
+ */
+export function plainText(text: string): string {
+  return text.replace(tagged, '').replace(smileys, ' ').replace(/\s+/g, ' ').trim();
+}

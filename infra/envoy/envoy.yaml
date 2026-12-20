@@ -69,13 +69,15 @@ static_resources:
                         # Community photos, the same way. The large and the small one are two routes:
                         # as one, the pattern passes the size RE2 allows (100).
                         - match:
-                            safe_regex: { regex: "/community-photos/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}[.]jpg" }
+                            safe_regex:
+                              regex: "/community-photos/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}[.]jpg"
                             headers:
                               - name: ":method"
                                 string_match: { safe_regex: { regex: "GET|HEAD" } }
                           route: { cluster: photos, timeout: 10s }
                         - match:
-                            safe_regex: { regex: "/community-photos/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}-small[.]jpg" }
+                            safe_regex:
+                              regex: "/community-photos/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}-small[.]jpg"
                             headers:
                               - name: ":method"
                                 string_match: { safe_regex: { regex: "GET|HEAD" } }

@@ -1,0 +1,69 @@
+import {
+  Injectable,
+  type OnApplicationBootstrap,
+  type OnApplicationShutdown,
+} from '@nestjs/common';
+import { AccountEvent } from '@orkult/contracts/accounts-events';
+import { CommunityEvent } from '@orkult/contracts/communities-events';
+import { ProfileEvent } from '@orkult/contracts/profiles-events';
+import { type Repetition, readEvents } from '@orkult/service-kit';
+import { communityOf, goneOf, personOf, topicOf } from './documents.js';
+import { Indexer } from './indexer.js';
+
+/**
+ * Keeps the indexes up to date: Perfil tells what of each profile everyone sees, Contas who
+ * left, and Comunidades each community and topic, in order, keyed by the community.
+ */
+@Injectable()
+export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdown {
+  private reading?: Repetition;
+
+  constructor(private readonly indexer: Indexer) {}
+
+  onApplicationBootstrap(): void {
+    this.reading = readEvents('search', [
+      {
+        topic: 'profiles',
+        decode: ProfileEvent.decode,
+        handle: async ({ event }: ProfileEvent) => {
+          if (event?.$case === 'searchable') await this.indexer.put(personOf(event.value));
+        },
+      },
+      {
+        topic: 'accounts',
+        decode: AccountEvent.decode,
+        handle: async ({ event }: AccountEvent) => {
+          if (event?.$case === 'deleted') {
+            await this.indexer.put(goneOf('people', event.value.userId));
+          }
+        },
+      },
+      {
+        topic: 'communities',
+        decode: CommunityEvent.decode,
+        handle: ({ event }: CommunityEvent) => this.community(event),
+      },
+    ]);
+  }
+
+  private async community(event: CommunityEvent['event']): Promise<void> {
+    switch (event?.$case) {
+      case 'community':
+        await this.indexer.put(communityOf(event.value));
+        return;
+      case 'communityGone':
+        await this.indexer.put(goneOf('communities', event.value.communityId));
+        return;
+      case 'topic':
+        await this.indexer.put(topicOf(event.value));
+        return;
+      case 'topicGone':
+        await this.indexer.put(goneOf('topics', event.value.topicId));
+        return;
+    }
+  }
+
+  async onApplicationShutdown(): Promise<void> {
+    await this.reading?.stop();
+  }
+}

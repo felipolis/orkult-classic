@@ -18,7 +18,9 @@ import {
 } from '@orkult/contracts/community-rules';
 import { inTransaction, lockPeople } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
+import { dropTopics } from '../forum/forum.service.js';
 import { ProfilesClient } from '../people/profiles.client.js';
+import { announceCommunity, announceCommunityGone } from '../search/searchable.js';
 import { moderates, placeOf, seesContent, standingOf } from './place.js';
 import {
   ACCESS_NAMES,
@@ -176,6 +178,7 @@ export class CommunitiesService {
         `INSERT INTO members (community_id, user_id, role) VALUES ($1, $2, 'owner')`,
         [community.id, ownerId],
       );
+      await announceCommunity(transaction, community.id);
       return communityOf(community, ownerId, []);
     });
   }
@@ -215,6 +218,7 @@ export class CommunitiesService {
       if (community.access !== 'validated' || community.emailDomain !== before[0]?.emailDomain) {
         await transaction.query('DELETE FROM validations WHERE community_id = $1', [communityId]);
       }
+      await announceCommunity(transaction, communityId);
       const { moderatorIds } = await rolesOf(transaction, communityId);
       return communityOf(community, ownerId, moderatorIds);
     });
@@ -234,14 +238,23 @@ export class CommunitiesService {
       );
       const community = rows[0];
       if (!community) return false;
-      await transaction.query(
-        `INSERT INTO cleanups (kind, target)
-         SELECT 'topic', id::text FROM topics WHERE community_id = $1
-         UNION ALL SELECT 'photo', $2::text WHERE $2::text IS NOT NULL
-         ON CONFLICT DO NOTHING`,
-        [communityId, community.photo],
+      // Each topic goes as one deleted on its own would, the search told of each.
+      const { rows: topics } = await transaction.query<{ id: string }>(
+        'SELECT id::text FROM topics WHERE community_id = $1',
+        [communityId],
       );
+      await dropTopics(
+        transaction,
+        topics.map(({ id }) => id),
+      );
+      if (community.photo) {
+        await transaction.query(
+          `INSERT INTO cleanups (kind, target) VALUES ('photo', $1) ON CONFLICT DO NOTHING`,
+          [community.photo],
+        );
+      }
       await transaction.query('DELETE FROM communities WHERE id = $1', [communityId]);
+      await announceCommunityGone(transaction, communityId);
       return true;
     });
   }

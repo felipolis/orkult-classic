@@ -120,6 +120,30 @@ services:
       - 127.0.0.1:4725:8025
       - 127.0.0.1:4726:1025
 
+  # The search: people, communities and topics, each an index Busca fills from the events.
+  # One node, without the security plugin: it only answers on this computer.
+  opensearch:
+    image: opensearchproject/opensearch:3.10.1
+    environment:
+      discovery.type: single-node
+      DISABLE_SECURITY_PLUGIN: "true"
+      DISABLE_INSTALL_DEMO_CONFIG: "true"
+      bootstrap.memory_lock: "false"
+      OPENSEARCH_JAVA_OPTS: -Xms512m -Xmx512m
+      # A small disk is no reason to stop taking writes here.
+      cluster.routing.allocation.disk.threshold_enabled: "false"
+      # A write to an index that is gone fails instead of making a new one without mappings.
+      action.auto_create_index: "false"
+    ports:
+      - 127.0.0.1:4752:9200
+    volumes:
+      - opensearch:/usr/share/opensearch/data
+    healthcheck:
+      test: curl --fail --silent "http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=2s"
+      interval: 3s
+      timeout: 5s
+      retries: 60
+
   # Where photos live, behind the same interface as Amazon S3. Perfil writes the bucket "photos",
   # which anyone may read at /photos, and Comunidades "community-photos", read at
   # /community-photos; Mídia writes "media", read only through its signed addresses at /media.
@@ -154,5 +178,6 @@ services:
 volumes:
   postgres:
   cassandra:
+  opensearch:
   kafka:
   seaweedfs:

@@ -16,7 +16,7 @@ As decisões estão em [`docs/architecture`](../architecture) e a pesquisa em [`
 |                               | 6. Fotos e vídeos           | criar álbuns, marcar amigos e comentar                        | pronta   |
 |                               | 7. Atualizações             | abrir a home e ver o que os amigos fizeram                    | pronta   |
 |                               | 8. Comunidades              | criar, participar, usar o fórum e votar em enquetes           | pronta   |
-| **3 · Encontrar e conversar** | 9. Busca                    | achar pessoas, comunidades e tópicos                          | a fazer  |
+| **3 · Encontrar e conversar** | 9. Busca                    | achar pessoas, comunidades e tópicos                          | pronta   |
 |                               | 10. Mensagens               | mandar mensagem privada para uma pessoa, grupo ou comunidade  | a fazer  |
 |                               | 11. Bate-papo               | conversar ao vivo no canto da tela                            | a fazer  |
 |                               | 12. Eventos                 | marcar um evento com mapa e convidar amigos                   | a fazer  |
@@ -190,6 +190,12 @@ Vem depois de perfil e fotos porque precisa ter o que mostrar.
 - **Serviços:** Busca.
 - **Peças novas:** OpenSearch.
 - **Fluxos:** `search-people`, `search-all-tabs`, `index-profile-change`, `rebuild-index`, `search-down`.
+
+**Decidido ao construir:** a Busca nunca lê o banco de outro serviço. O Perfil manda, a cada mudança, o perfil inteiro com só o que a pessoa mostra para todos, e as Comunidades mandam comunidades e tópicos. Cada cópia leva um número de uma sequência do Postgres, e o OpenSearch recusa a que chega atrasada. O que foi apagado vira uma lápide no índice, que nenhuma cópia velha desfaz. Os índices ficam atrás de apelidos: `pnpm search:rebuild` monta um novo ao lado, lendo dos serviços donos, enquanto os eventos gravam nos dois, e troca o apelido de uma vez; a Busca faz o mesmo sozinha se um apelido sumir. O índice novo herda as lápides do velho, e uma trava no OpenSearch deixa uma reconstrução por vez. Quando uma comunidade fecha ou abre o fórum, as Comunidades reanunciam todos os tópicos dela com versões novas, na mesma transação. As pessoas: as 192 que mais combinam passam pelo Amigos, que põe amigos e amigos de amigos na frente; morar na mesma cidade, estado ou país (o que quem pesquisa mostra para todos) soma pontos. Em "todos os resultados", as pessoas vêm primeiro só se houver um conhecido entre elas; senão comunidades, pessoas e, por fim, tópicos, numa lista só. Comunidades ganham um bônus suave pelo número de membros, recontado a cada 10 minutos, e tópicos pela conversa recente. Tópicos de comunidades em que só membros veem o fórum nunca aparecem. Qualquer filtro deixa os tópicos de fora; um filtro de pessoa deixa as comunidades de fora, e a categoria, as pessoas. O idioma é um filtro à direita, não vem ligado. Nomes e fotos vêm na hora do Perfil e das Comunidades. Com a Busca fora, só a caixa de resultados avisa.
+
+**Ficou para depois:** o link do filtro de segurança (etapa 13) e a pesquisa de apps (etapa 14). A "publicidade" da página de 2008 não entra: o Orkult não tem anúncios.
+
+**Sem fonte da época, deduzido:** os campos de "refinar os resultados" e o layout dele; a ordem da aba "todos os resultados"; as 192 pessoas reordenadas pelos amigos; os pesos de lugar, membros e conversa recente; o limite de 100 letras na pesquisa; as idades de 18 a 99; o "Você quis dizer" só abaixo de 3 resultados; os ícones de "filtrar por tipo"; o texto da busca fora do ar.
 
 ### 10. Mensagens
 

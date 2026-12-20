@@ -6,7 +6,7 @@ import {
   type Profile,
   UpdateGeneralDenial,
 } from '@orkult/contracts/profiles';
-import { ProfileEvent } from '@orkult/contracts/profiles-events';
+import { ProfileEvent, type ProfileSearchable } from '@orkult/contracts/profiles-events';
 import { photoPaths } from '@orkult/public-photos';
 import { announce, inTransaction, lockPeople } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
@@ -15,6 +15,7 @@ import { eraseFeeds } from '../feeds/feeds.service.js';
 import { eraseFields } from '../fields/fields.service.js';
 import { PHOTOS_BUCKET } from '../photos/photo-store.js';
 import { eraseRatings } from '../ratings/ratings.service.js';
+import { announceSearchable, listSearchable } from '../search/searchable.js';
 import { canSee } from '../viewing/audiences.js';
 import {
   ageOf,
@@ -57,6 +58,7 @@ export class ProfilesService {
       );
       if (!rowCount) return CreateProfileDenial.CREATE_PROFILE_DENIAL_ALREADY_EXISTS;
       await announceName(transaction, userId, general, true);
+      await announceSearchable(transaction, userId);
       return 'created';
     });
   }
@@ -82,6 +84,7 @@ export class ProfilesService {
       if (before.firstName !== general.firstName || before.lastName !== general.lastName) {
         await announceName(transaction, userId, general, false);
       }
+      await announceSearchable(transaction, userId);
       return 'updated';
     });
   }
@@ -136,6 +139,11 @@ export class ProfilesService {
         [userId],
       );
     });
+  }
+
+  /** A page of every profile as the search may know it, in order of id. */
+  searchable(afterUserId: string | undefined, limit: number): Promise<ProfileSearchable[]> {
+    return listSearchable(this.pool, afterUserId, limit);
   }
 
   private async read(userId: string): Promise<StoredProfile | undefined> {

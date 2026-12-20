@@ -339,15 +339,16 @@ test('"ocultar atualizações" stops new ones and takes the old ones out', async
 
 test('ten at a time, newest first, and the next page starts after the last', async () => {
   for (let each = 1; each <= 12; each++) await status(bia, `status ${each}`);
+  const texts = (updates: Update[]) =>
+    updates.map(({ what }) => (what?.$case === 'status' ? what.value.html : ''));
+  // Ten may be in before the twelfth: the page is read again until the newest is on top.
   const first = await vi.waitFor(async () => {
     const page = await box(ana);
     expect(page.updates).toHaveLength(10);
+    expect(texts(page.updates)[0]).toBe('status 12');
     expect(page.next).toBe(page.updates.at(-1)?.id);
     return page;
   }, 20_000);
-  const texts = (updates: Update[]) =>
-    updates.map(({ what }) => (what?.$case === 'status' ? what.value.html : ''));
-  expect(texts(first.updates)[0]).toBe('status 12');
 
   const second = await box(ana, first.next);
   expect(texts(second.updates)).toEqual(['status 2', 'status 1']);

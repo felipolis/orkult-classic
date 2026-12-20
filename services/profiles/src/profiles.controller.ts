@@ -25,6 +25,8 @@ import {
   type GetProfileResponse,
   type GetVisitorsRequest,
   type GetVisitorsResponse,
+  type ListSearchableRequest,
+  type ListSearchableResponse,
   type ProfilesServer,
   type RateRequest,
   type RateResponse,
@@ -83,6 +85,10 @@ const getProfileRequest = z.object({
   seenAs: z.enum(Audience).optional(),
 });
 const getCardsRequest = z.object({ userIds: z.array(databaseId).max(MOST_CARDS) });
+const listSearchableRequest = z.object({
+  afterUserId: z.union([z.literal(''), databaseId]),
+  limit: z.number().int().min(1).max(1_000),
+});
 const upcomingBirthdaysRequest = z.object({
   viewerId: databaseId,
   month: z.number().int().min(1).max(12),
@@ -287,6 +293,12 @@ export class ProfilesController implements Calls<ProfilesServer> {
   async removePhoto(request: RemovePhotoRequest): Promise<RemovePhotoResponse> {
     await this.photos.remove(check(databaseId, request.userId));
     return {};
+  }
+
+  @GrpcMethod('Profiles', 'listSearchable')
+  async listSearchable(request: ListSearchableRequest): Promise<ListSearchableResponse> {
+    const { afterUserId, limit } = check(listSearchableRequest, request);
+    return { profiles: await this.profiles.searchable(afterUserId || undefined, limit) };
   }
 
   @GrpcMethod('Profiles', 'getCards')

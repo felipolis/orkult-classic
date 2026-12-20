@@ -15,7 +15,8 @@
     "format": "biome check --write .",
     "infra:up": "node infra/up.ts",
     "infra:down": "docker compose -f infra/compose.yaml down",
-    "sample-people": "pnpm --filter @orkult/sample-people start"
+    "sample-people": "pnpm --filter @orkult/sample-people start",
+    "search:rebuild": "pnpm --filter @orkult/search run rebuild-indexes"
   },
   "devDependencies": {
     "@biomejs/biome": "^2.6.11",

@@ -8,6 +8,7 @@ message ProfileEvent {
     ProfileNamed named = 1;
     StatusSet status_set = 2;
     FieldsUpdated fields_updated = 3;
+    ProfileSearchable searchable = 6;
   }
   // Paqueras and teasers moved to CrushEvent, on a topic of their own.
   reserved 4, 5;
@@ -20,6 +21,31 @@ message CrushEvent {
     CrushMatched matched = 1;
     TeaserSent teaser_sent = 2;
   }
+}
+
+// What the search may know of someone, whole, after each change of it: only what everyone who
+// sees the profile sees. Also the answer of ListSearchable, for building the index again.
+message ProfileSearchable {
+  string user_id = 1;
+  // Larger at each change of the person: a copy arriving late never replaces a newer one.
+  uint64 version = 2;
+  string first_name = 3;
+  string last_name = 4;
+  // "female" or "male", which every profile shows.
+  string gender = 5;
+  // The ids of profiles.proto's Relationship, as stored: "single", "married"... Absent when not
+  // shown to everyone, or not answered.
+  optional string relationship = 6;
+  // Absent when not shown to everyone. With the year alone, the age is known within a year.
+  optional uint32 birth_year = 7;
+  // The place, when shown to everyone; the country as its ISO code.
+  optional string city = 8;
+  optional string state = 9;
+  optional string country = 10;
+  // The ids of profile-fields.ts.
+  repeated string languages = 11;
+  optional string children = 12;
+  optional string sexual_orientation = 13;
 }
 
 // Someone joined Orkult with this name, or changed it.

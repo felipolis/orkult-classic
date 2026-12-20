@@ -24,6 +24,29 @@ export class RelationService {
     return this.cache.get(viewerId, ownerId, () => this.load(viewerId, ownerId));
   }
 
+  /**
+   * Of these people, the viewer's friends and friends of friends, in one query: what the search
+   * asks for every page of names it finds.
+   */
+  async among(
+    viewerId: string,
+    userIds: string[],
+  ): Promise<{ friendIds: string[]; friendOfFriendIds: string[] }> {
+    const { rows } = await this.pool.query<{ userId: string; friend: boolean }>(
+      `SELECT DISTINCT ON (them.id) them.id::text AS "userId", mine.friend_id = them.id AS friend
+       FROM unnest($2::bigint[]) AS them (id)
+       JOIN friendships mine ON mine.user_id = $1
+       LEFT JOIN friendships theirs ON theirs.user_id = mine.friend_id AND theirs.friend_id = them.id
+       WHERE them.id <> $1 AND (mine.friend_id = them.id OR theirs.user_id IS NOT NULL)
+       ORDER BY them.id, (mine.friend_id = them.id) DESC`,
+      [viewerId, userIds],
+    );
+    return {
+      friendIds: rows.filter(({ friend }) => friend).map(({ userId }) => userId),
+      friendOfFriendIds: rows.filter(({ friend }) => !friend).map(({ userId }) => userId),
+    };
+  }
+
   private async load(viewerId: string, ownerId: string): Promise<GetRelationResponse> {
     const { rows } = await this.pool.query<{
       friends: boolean;

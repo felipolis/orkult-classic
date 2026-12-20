@@ -1,0 +1,40 @@
+.column {
+  display: grid;
+  gap: 12px;
+}
+
+.column > section + section {
+  padding-top: 10px;
+  border-top: 1px solid #d4e1ee;
+}
+
+.heading {
+  margin-bottom: 6px;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.kinds {
+  display: grid;
+  gap: 4px;
+}
+
+.kinds > li {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 6px 8px;
+  background: #eff7ff;
+  font-weight: 700;
+}
+
+.kinds > .current a {
+  color: #000;
+}
+
+.choices {
+  display: grid;
+  gap: 2px;
+  padding-left: 6px;
+  font-size: 11px;
+}

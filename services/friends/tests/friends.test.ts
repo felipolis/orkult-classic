@@ -300,6 +300,21 @@ describe('groups', () => {
     expect(friendIds.toSorted()).toEqual([bia, caio].toSorted());
   });
 
+  test('of many people, who are friends and who friends of friends, for the search', async () => {
+    const [ana, bia, caio, davi, eva] = await people(5);
+    await befriend(ana, bia);
+    await befriend(bia, caio);
+    // Davi is both: a friend counts as a friend.
+    await befriend(ana, davi);
+    await befriend(bia, davi);
+    const relations = await amigos.relationsAmong({
+      viewerId: ana,
+      userIds: [ana, bia, caio, davi, eva],
+    });
+    expect(relations.friendIds.toSorted()).toEqual([bia, davi].toSorted());
+    expect(relations.friendOfFriendIds).toEqual([caio]);
+  });
+
   test("all of someone's friends, and nobody else, for the updates", async () => {
     const [ana, bia, caio, davi] = await people(4);
     await befriend(ana, bia);

@@ -8,6 +8,8 @@ type CastroPageProps = {
   menu: PageLink[];
   /** The right end of the blue bar, such as who is signed in. */
   menuEnd?: ReactNode;
+  /** After it, the box "pesquisa do orkut". */
+  search?: ReactNode;
   footer: PageLink[];
   /** What comes after the footer links, such as the language switch. */
   footerEnd: ReactNode;
@@ -22,7 +24,7 @@ type CastroPageProps = {
  * sometimes a column on the right, and the footer.
  */
 export function CastroPage(props: CastroPageProps) {
-  const { menu, menuEnd, footer, footerEnd, side, end, children } = props;
+  const { menu, menuEnd, search, footer, footerEnd, side, end, children } = props;
   return (
     <div className={styles.page}>
       <header className={styles.header}>
@@ -35,6 +37,7 @@ export function CastroPage(props: CastroPageProps) {
           </a>
           <Links links={menu} />
           {menuEnd && <div className={styles.menuEnd}>{menuEnd}</div>}
+          {search && <div className={styles.search}>{search}</div>}
         </nav>
       </header>
       <div className={styles.columns}>

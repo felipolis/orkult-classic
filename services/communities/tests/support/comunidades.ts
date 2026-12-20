@@ -8,7 +8,7 @@ import {
   type Draft,
   SectionMode,
 } from '@orkult/contracts/communities';
-import { ValidationAsked } from '@orkult/contracts/communities-events';
+import { CommunityEvent, ValidationAsked } from '@orkult/contracts/communities-events';
 import { type ProfilesServer, ProfilesService } from '@orkult/contracts/profiles';
 import { CassandraModule, migrateCassandra, PostgresModule, runService } from '@orkult/service-kit';
 import {
@@ -26,6 +26,7 @@ import sharp from 'sharp';
 import { CommunitiesModule } from '../../src/communities.module.js';
 import { Cleanup } from '../../src/lifecycle/cleanup.js';
 import { ErasePerson } from '../../src/lifecycle/erase-person.js';
+import { CountsAnnouncer } from '../../src/search/counts.announcer.js';
 
 const DEADLINE_MS = 20_000;
 const REDIS_PORT = 6379;
@@ -90,6 +91,14 @@ export async function startComunidades() {
   });
   await migrateCassandra('cassandra');
   const outbox = await watchOutbox(postgres.pool);
+  // Read once, each announcement waits here until a look at its own topic takes it.
+  let waiting: Awaited<ReturnType<typeof outbox>> = [];
+  async function announcedTo(topic: string): Promise<Uint8Array[]> {
+    waiting.push(...(await outbox()));
+    const taken = waiting.filter((each) => each.topic === topic).map(({ payload }) => payload);
+    waiting = waiting.filter((each) => each.topic !== topic);
+    return taken;
+  }
   const service = await runService(
     CommunitiesModule,
     [CommunitiesService],
@@ -143,9 +152,21 @@ export async function startComunidades() {
 
     /** The links to validated communities announced since the last time. */
     async validations(): Promise<ValidationAsked[]> {
-      return (await outbox())
-        .filter(({ topic }) => topic === 'communities.validations')
-        .map(({ payload }) => ValidationAsked.decode(payload));
+      return (await announcedTo('communities.validations')).map((payload) =>
+        ValidationAsked.decode(payload),
+      );
+    },
+
+    /** What went to the search since the last time, in order. */
+    async searchable(): Promise<CommunityEvent['event'][]> {
+      return (await announcedTo('communities')).map(
+        (payload) => CommunityEvent.decode(payload).event,
+      );
+    },
+
+    /** The counts of members that changed, told to the search now. */
+    async announceCounts(): Promise<void> {
+      await service.get(CountsAnnouncer).announceAll();
     },
 
     /** As if the minute of writing had passed for everyone. */

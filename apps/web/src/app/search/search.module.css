@@ -1,0 +1,32 @@
+.again {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 10px 5px;
+}
+
+.again input {
+  width: 260px;
+  padding: 2px 4px;
+  border: 1px solid #a5bfdd;
+  font: inherit;
+}
+
+.suggestion {
+  padding: 6px 5px 0;
+  font-size: 13px;
+}
+
+.suggestion a {
+  font-style: italic;
+  font-weight: 700;
+}
+
+.none,
+.down {
+  padding: 12px 5px;
+}
+
+.down {
+  color: #c4420a;
+}

@@ -842,6 +842,164 @@ describe('the forum', () => {
   });
 });
 
+describe('what the search may know', () => {
+  test('a community goes out whole at each change, with a larger version, and when it goes', async () => {
+    const ana = comunidades.newPerson();
+    await comunidades.searchable();
+    const communityId = await comunidades.newCommunity(ana);
+    const [created] = await comunidades.searchable();
+    expect(created).toEqual({
+      $case: 'community',
+      value: {
+        communityId,
+        version: expect.any(Number),
+        name: 'Eu adoro pão de queijo',
+        description: 'Para quem não vive sem.',
+        category: 'food_drink_wine',
+        language: 'pt-BR',
+        country: 'BR',
+        memberCount: 1,
+      },
+    });
+    const topic = await comunidades.newTopic(communityId, ana);
+    const [first] = await comunidades.searchable();
+
+    // Content for members only: the community, and each topic told again, hidden.
+    await comunidades.editCommunity({
+      ownerId: ana,
+      communityId,
+      draft: draft({ content: ContentPrivacy.CONTENT_PRIVACY_MEMBERS }),
+    });
+    const [edited, hidden] = await comunidades.searchable();
+    if (created?.$case !== 'community' || edited?.$case !== 'community') throw new Error('untold');
+    expect(edited.value.version).toBeGreaterThan(created.value.version);
+    if (first?.$case !== 'topic' || hidden?.$case !== 'topic') throw new Error('untold');
+    expect(hidden.value).toMatchObject({ topicId: topic.id, shown: false });
+    expect(hidden.value.version).toBeGreaterThan(first.value.version);
+
+    // Changed again, its topics still hidden: the community alone.
+    await comunidades.editCommunity({
+      ownerId: ana,
+      communityId,
+      draft: draft({ name: 'Pão de queijo', content: ContentPrivacy.CONTENT_PRIVACY_MEMBERS }),
+    });
+    expect((await comunidades.searchable()).map((event) => event?.$case)).toEqual(['community']);
+
+    await comunidades.deleteCommunity({ ownerId: ana, communityId });
+    expect(await comunidades.searchable()).toEqual([
+      { $case: 'topicGone', value: { topicId: topic.id, communityId } },
+      { $case: 'communityGone', value: { communityId } },
+    ]);
+  });
+
+  test('closed while its topics are written: the newest word on each topic hides it', async () => {
+    const ana = comunidades.newPerson();
+    const communityId = await comunidades.newCommunity(ana);
+    const writers = (await comunidades.members(communityId, 4)) as string[];
+    const topic = await comunidades.newTopic(communityId, ana);
+    await comunidades.forgetFlood();
+    await comunidades.searchable();
+
+    await Promise.all([
+      ...writers.map((authorId, index) =>
+        index % 2
+          ? comunidades.reply({ topicId: topic.id, authorId, body: 'Eu também' })
+          : comunidades.newTopic(communityId, authorId, `Tópico ${index}`),
+      ),
+      comunidades.editCommunity({
+        ownerId: ana,
+        communityId,
+        draft: draft({ content: ContentPrivacy.CONTENT_PRIVACY_MEMBERS }),
+      }),
+    ]);
+
+    // What the search keeps of each topic is its copy of the largest version.
+    const newest = new Map<string, { version: number; shown: boolean }>();
+    for (const event of await comunidades.searchable()) {
+      if (event?.$case !== 'topic') continue;
+      const { topicId, version, shown } = event.value;
+      if ((newest.get(topicId)?.version ?? -1) < version) newest.set(topicId, { version, shown });
+    }
+    expect(newest.size).toBe(3);
+    expect([...newest.values()].every(({ shown }) => !shown)).toBe(true);
+  });
+
+  test('the members are told now and then, only when their count changed', async () => {
+    const ana = comunidades.newPerson();
+    const communityId = await comunidades.newCommunity(ana);
+    await comunidades.members(communityId, 2);
+    await comunidades.announceCounts();
+    const told = (await comunidades.searchable()).filter(
+      (event) => event?.$case === 'community' && event.value.communityId === communityId,
+    );
+    expect(told.at(-1)?.$case === 'community' && told.at(-1)?.value).toMatchObject({
+      memberCount: 3,
+    });
+    await comunidades.announceCounts();
+    expect(await comunidades.searchable()).toEqual([]);
+  });
+
+  test('a topic goes out with its first post as plain text, at each post, and when it goes', async () => {
+    const ana = comunidades.newPerson();
+    const communityId = await comunidades.newCommunity(ana);
+    const [bia] = (await comunidades.members(communityId, 1)) as [string];
+    await comunidades.searchable();
+    const { outcome } = await comunidades.createTopic({
+      communityId,
+      authorId: ana,
+      title: 'Receita da vó',
+      body: '[b]Polvilho[/b] azedo [:)]\ne queijo minas',
+    });
+    if (outcome?.$case !== 'created') throw new Error('no topic');
+    const topicId = outcome.value.id;
+    const [created] = await comunidades.searchable();
+    expect(created).toEqual({
+      $case: 'topic',
+      value: {
+        topicId,
+        communityId,
+        version: expect.any(Number),
+        title: 'Receita da vó',
+        text: 'Polvilho azedo e queijo minas',
+        postCount: 1,
+        lastPostAt: expect.any(Number),
+        shown: true,
+      },
+    });
+
+    await comunidades.reply({ topicId, authorId: bia, body: 'Que delícia' });
+    const [replied] = await comunidades.searchable();
+    expect(replied?.$case === 'topic' && replied.value).toMatchObject({ postCount: 2 });
+
+    await comunidades.deleteTopic({ topicId, viewerId: ana });
+    expect(await comunidades.searchable()).toEqual([
+      { $case: 'topicGone', value: { topicId, communityId } },
+    ]);
+  });
+
+  test('every community and topic, in pages in order of id, for building the index again', async () => {
+    const ana = comunidades.newPerson();
+    // Ids are random: the smaller comes first.
+    const [first, second] = [
+      await comunidades.newCommunity(ana),
+      await comunidades.newCommunity(ana),
+    ].toSorted((one, other) => (BigInt(one) < BigInt(other) ? -1 : 1));
+    const { communities } = await comunidades.listSearchableCommunities({
+      afterId: first as string,
+      limit: 1_000,
+    });
+    expect(communities.map(({ communityId }) => communityId)).toContain(second);
+    expect(communities.map(({ communityId }) => communityId)).not.toContain(first);
+
+    const topic = await comunidades.newTopic(second as string, ana);
+    const topics = await comunidades.listSearchableTopics({ afterId: '', limit: 1_000 });
+    expect(topics.topics.map(({ topicId }) => topicId)).toContain(topic.id);
+    expect(
+      await comunidades.listSearchableTopics({ afterId: 'not a uuid', limit: 1 }).catch(String),
+    ).toMatch(/INVALID_ARGUMENT/);
+  });
+});
+
 describe('polls', () => {
   test('one vote per member, however many arrive at once', async () => {
     const ana = comunidades.newPerson();

@@ -62,6 +62,9 @@ import {
   type ListOwnershipOffersResponse,
   type ListPollsRequest,
   type ListPollsResponse,
+  type ListSearchableCommunitiesResponse,
+  type ListSearchableRequest,
+  type ListSearchableTopicsResponse,
   type ListTopicsRequest,
   type ListTopicsResponse,
   type OfferOwnershipRequest,
@@ -91,6 +94,7 @@ import { ValidationsService } from './members/validations.service.js';
 import { PhotosService } from './photos/photos.service.js';
 import { PollsService } from './polls/polls.service.js';
 import { RolesService } from './roles/roles.service.js';
+import { SearchableService } from './search/searchable.service.js';
 
 /** Generous: the length rules are denials the site shows, not malformed calls. */
 const text = z.string().max(20_000);
@@ -208,6 +212,14 @@ function outcomeOf<Made, Case extends string>(made: Made | ContentDenial, as: Ca
     : { $case: 'denial' as const, value: made as ContentDenial };
 }
 
+/** A page of what the search knows, after the last id of the page before ("" for the first). */
+function listSearchableRequest(id: z.ZodType<string>) {
+  return z.object({
+    afterId: z.union([z.literal(''), id]),
+    limit: z.number().int().min(1).max(1_000),
+  });
+}
+
 /** Receives the gRPC calls of Comunidades, refuses the malformed ones and hands the rest over. */
 @Controller()
 export class CommunitiesController implements Calls<CommunitiesServer> {
@@ -220,6 +232,7 @@ export class CommunitiesController implements Calls<CommunitiesServer> {
     private readonly forum: ForumService,
     private readonly polls: PollsService,
     private readonly events: CommunityEventsService,
+    private readonly searchable: SearchableService,
   ) {}
 
   @GrpcMethod('Communities', 'createCommunity')
@@ -278,6 +291,22 @@ export class CommunitiesController implements Calls<CommunitiesServer> {
   async getCards(request: GetCardsRequest): Promise<GetCardsResponse> {
     const { communityIds } = check(cardsRequest, request);
     return { cards: await this.communities.cards(communityIds) };
+  }
+
+  @GrpcMethod('Communities', 'listSearchableCommunities')
+  async listSearchableCommunities(
+    request: ListSearchableRequest,
+  ): Promise<ListSearchableCommunitiesResponse> {
+    const { afterId, limit } = check(listSearchableRequest(databaseId), request);
+    return { communities: await this.searchable.communities(afterId || undefined, limit) };
+  }
+
+  @GrpcMethod('Communities', 'listSearchableTopics')
+  async listSearchableTopics(
+    request: ListSearchableRequest,
+  ): Promise<ListSearchableTopicsResponse> {
+    const { afterId, limit } = check(listSearchableRequest(z.uuid()), request);
+    return { topics: await this.searchable.topics(afterId || undefined, limit) };
   }
 
   @GrpcMethod('Communities', 'join')

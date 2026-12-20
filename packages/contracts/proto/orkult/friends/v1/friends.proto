@@ -19,6 +19,9 @@ service Friends {
   // The owner's friends among these people and in these groups of theirs, each once: whom an
   // album may be shown to.
   rpc FriendsAmong(FriendsAmongRequest) returns (FriendsAmongResponse);
+  // Of these people, up to 200, who are the viewer's friends and who friends of friends: the
+  // search puts them first.
+  rpc RelationsAmong(RelationsAmongRequest) returns (RelationsAmongResponse);
   // Every friend of someone, at most 1.000: whom an update goes to.
   rpc AllFriends(AllFriendsRequest) returns (AllFriendsResponse);
   // The 9 friends of the "my friends" box: the newest first.
@@ -290,4 +293,15 @@ message AllFriendsRequest {
 }
 message AllFriendsResponse {
   repeated string user_ids = 1;
+}
+
+message RelationsAmongRequest {
+  string viewer_id = 1;
+  repeated string user_ids = 2;
+}
+
+message RelationsAmongResponse {
+  repeated string friend_ids = 1;
+  // Not friends, but friends with one of the viewer's friends.
+  repeated string friend_of_friend_ids = 2;
 }

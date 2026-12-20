@@ -52,6 +52,19 @@ export async function startPerfil() {
   ]);
   const database = postgres.pool;
   const outbox = await watchOutbox(database);
+  // Read once, each event waits here until a look of its own kind takes it.
+  let waiting: ProfileEvent['event'][] = [];
+  async function profileEvents(search: boolean): Promise<ProfileEvent['event'][]> {
+    waiting.push(
+      ...(await outbox())
+        .filter(({ topic }) => topic === 'profiles')
+        .map(({ payload }) => ProfileEvent.decode(payload).event),
+    );
+    const isSearch = (event: ProfileEvent['event']) => event?.$case === 'searchable';
+    const taken = waiting.filter((event) => isSearch(event) === search);
+    waiting = waiting.filter((event) => isSearch(event) !== search);
+    return taken;
+  }
   const address = `127.0.0.1:${await freePort()}`;
   Object.assign(process.env, {
     DATABASE_URL: postgres.url,
@@ -119,10 +132,16 @@ export async function startPerfil() {
       await kafka.send('friends', FriendsEvent.encode({ event }).finish());
     },
 
+    /** What reached the topic "profiles" since the last look, but what goes to the search. */
     async announced() {
-      return (await outbox())
-        .filter(({ topic }) => topic === 'profiles')
-        .map(({ payload }) => ProfileEvent.decode(payload).event);
+      return profileEvents(false);
+    },
+
+    /** What went to the search since the last look at the outbox, in order. */
+    async searchable() {
+      return (await profileEvents(true)).flatMap((event) =>
+        event?.$case === 'searchable' ? [event.value] : [],
+      );
     },
 
     /** What reached the topic "profiles.crushes" since the last look at the outbox. */

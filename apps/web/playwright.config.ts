@@ -8,6 +8,7 @@ const SERVICE_PORTS = {
   scraps: 4714,
   media: 4715,
   communities: 4716,
+  search: 4717,
   notifications: 4718,
   live: 4719,
 };
@@ -19,6 +20,7 @@ const ADDRESSES = {
   SCRAPS_ADDRESS: `127.0.0.1:${SERVICE_PORTS.scraps}`,
   MEDIA_ADDRESS: `127.0.0.1:${SERVICE_PORTS.media}`,
   COMMUNITIES_ADDRESS: `127.0.0.1:${SERVICE_PORTS.communities}`,
+  SEARCH_ADDRESS: `127.0.0.1:${SERVICE_PORTS.search}`,
   NOTIFICATIONS_ADDRESS: `127.0.0.1:${SERVICE_PORTS.notifications}`,
 };
 const SITE_URL = 'http://localhost:4700';
@@ -26,6 +28,8 @@ const UNREACHABLE_ADDRESS = '127.0.0.1:4799';
 
 /** A second copy of the site, started with Contas out of reach. */
 export const SITE_WITHOUT_ACCOUNTS = 'http://127.0.0.1:4702';
+/** A third, with Busca out of reach; on localhost, so the session of the first goes along. */
+export const SITE_WITHOUT_SEARCH = 'http://localhost:4703';
 
 // The tests come in through Envoy, as a browser does. The pieces of
 // infra are already up (pnpm test:e2e starts them); a running "pnpm dev" is reused.
@@ -58,6 +62,11 @@ export default defineConfig({
       command: 'pnpm exec next start --hostname 127.0.0.1 --port 4702',
       env: { ...ADDRESSES, ACCOUNTS_ADDRESS: UNREACHABLE_ADDRESS, SITE_URL },
       port: 4702,
+    },
+    {
+      command: 'pnpm exec next start --hostname 127.0.0.1 --port 4703',
+      env: { ...ADDRESSES, SEARCH_ADDRESS: UNREACHABLE_ADDRESS, SITE_URL },
+      port: 4703,
     },
   ],
 });

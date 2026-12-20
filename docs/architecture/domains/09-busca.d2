@@ -31,7 +31,7 @@ engine: "motor e índice" {
   grid-columns: 3
   grid-gap: 48
   store: "✔ OpenSearch\nserviço próprio Busca;\num nó só localmente" {class: [decided; flow]}
-  index: "✔ Alimentar o índice\nKafka com versão; job reconstrói\ne troca o índice de uma vez" {class: [decided; flow]}
+  index: "✔ Alimentar o índice\nKafka com versão e lápides;\nreconstrói ao lado e troca o apelido" {class: [decided; flow]}
   privacy: "✔ O que pode ser achado\nnome sempre; filtros só com campo\npúblico; sem tópicos de privadas" {class: [decided; flow]}
 }
 
@@ -39,9 +39,9 @@ people: "pessoas" {
   class: layer
   grid-columns: 3
   grid-gap: 48
-  rank: "✔ Amigos primeiro\n200 do topo reordenados em\nfaixas pelo Amigos (gRPC)" {class: [decided; flow]}
-  filters: "✔ Filtros de pessoas\ncampos públicos; idade pela data;\nsem contagem por opção" {class: [decided; flow]}
-  place: "✔ Perto de você\ncidade, estado e país somam\npontos dentro de cada faixa" {class: [decided; flow]}
+  rank: "✔ Amigos primeiro\n192 do topo reordenados em\nfaixas pelo Amigos (gRPC)" {class: [decided; flow]}
+  filters: "✔ Filtros de pessoas\ncampos públicos; idade pelo ano;\nsem contagem por opção" {class: [decided; flow]}
+  place: "✔ Perto de você\ncidade, estado e país públicos\nsomam pontos dentro da faixa" {class: [decided; flow]}
 }
 
 content: "comunidades e tópicos" {
@@ -50,14 +50,14 @@ content: "comunidades e tópicos" {
   grid-gap: 48
   communities: "✔ Comunidades\nrelevância + bônus suave por\nmembros; filtro por categoria" {class: [decided; flow]}
   topics: "✔ Tópicos dos fóruns\nsó de comunidades não privadas;\nbônus por atividade recente" {class: [decided; flow]}
-  language: "✔ Idioma e texto\nfiltro do idioma por padrão;\nanalisador português sem acento" {class: [decided; flow]}
+  language: "✔ Idioma e texto\nidioma é filtro à direita, não ligado;\nanalisador português sem acento" {class: [decided; flow]}
 }
 
 results: "página de resultados" {
   class: layer
   grid-columns: 3
   grid-gap: 48
-  tabs: "✔ Abas\numa aba por índice; \"todos\"\nnuma ida só (msearch)" {class: [decided; flow]}
+  tabs: "✔ Abas\numa aba por índice; \"todos\"\nnuma lista só, de 12 em 12" {class: [decided; flow]}
   paging: "✔ Paginação\n12 por página, numerada;\naté o resultado 1.000" {class: [decided; flow]}
   spell: "✔ Você quis dizer\nsugeridor de frases; só com\npoucos resultados" {class: [decided; flow]}
 }
@@ -66,7 +66,7 @@ extras: "extras" {
   class: layer
   grid-columns: 3
   grid-gap: 48
-  intent: "✔ Pessoa ou comunidade\npessoas primeiro se um amigo\ncombina ou pontua mais" {class: [decided; flow]}
-  unsafe: "✔ Filtro de segurança\ncampo inseguro pela moderação;\nopção vem da conta" {class: [decided; flow]}
+  intent: "✔ Pessoa ou comunidade\npessoas primeiro só se um amigo\nou amigo de amigo combina" {class: [decided; flow]}
+  unsafe: "✔ Filtro de segurança\ncampo inseguro pela moderação;\nentra no domínio 13" {class: [decided; flow]}
   apps: "✔ Busca de apps fica\npara o domínio 13" {class: [decided; flow]}
 }

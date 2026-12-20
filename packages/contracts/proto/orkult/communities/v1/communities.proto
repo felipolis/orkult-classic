@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package orkult.communities.v1;
 
+import "orkult/communities/v1/events.proto";
+
 // Communities as of dez/2008: their page, members, owner and moderators, the forum, polls and
 // events. Served by Comunidades: communities, members, topics, polls and events in its Postgres,
 // the posts of the forum in its Cassandra, the photos in its own public bucket.
@@ -77,6 +79,11 @@ service Communities {
   rpc ListEvents(ListEventsRequest) returns (ListEventsResponse);
   rpc CreateEvent(CreateEventRequest) returns (CreateEventResponse);
   rpc DeleteEvent(DeleteEventRequest) returns (DeleteEventResponse);
+
+  // Every community, and every topic of a forum, as the search may know them, in order of id,
+  // for building its indexes again.
+  rpc ListSearchableCommunities(ListSearchableRequest) returns (ListSearchableCommunitiesResponse);
+  rpc ListSearchableTopics(ListSearchableRequest) returns (ListSearchableTopicsResponse);
 }
 
 // "tipo" (blog, 05/06/2008: "validated - email validation required").
@@ -811,4 +818,19 @@ message DeleteEventRequest {
 message DeleteEventResponse {
   bool deleted = 1;
   string community_id = 2;
+}
+
+message ListSearchableRequest {
+  // The last id of the page before; empty for the first page.
+  string after_id = 1;
+  // Up to 1,000.
+  uint32 limit = 2;
+}
+
+message ListSearchableCommunitiesResponse {
+  repeated CommunitySearchable communities = 1;
+}
+
+message ListSearchableTopicsResponse {
+  repeated TopicSearchable topics = 1;
 }

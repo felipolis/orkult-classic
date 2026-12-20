@@ -6,7 +6,7 @@ export default defineFlow({
   domain: 'search',
   teaser: 'Como a pesquisa fica sabendo que você mudou de cidade?',
   summary:
-    'A Ana muda a cidade do perfil de Campinas para São Paulo. O Perfil grava e publica a mudança na fila de eventos com um número de versão, e a Busca atualiza o documento dela no OpenSearch. Quando um evento velho chega atrasado, a versão menor faz o OpenSearch recusá-lo, e o índice não volta para Campinas.',
+    'A Ana muda a cidade do perfil de Campinas para São Paulo. O Perfil grava e publica, na fila de eventos, o que da Ana todos podem ver, com um número de versão, e a Busca troca o documento dela no OpenSearch. Quando um evento velho chega atrasado, a versão menor faz o OpenSearch recusá-lo, e o índice não volta para Campinas.',
   steps: [
     {
       from: 'web',
@@ -16,7 +16,7 @@ export default defineFlow({
       label: 'POST /profile/edit',
       detail: 'A Ana edita o perfil e troca a cidade de Campinas para São Paulo. A cidade está visível para todos.',
       after: [],
-      payload: { city: 'São Paulo', state: 'SP', country: 'Brasil', cityVisibility: 'todos' },
+      payload: { city: 'São Paulo', state: 'SP', country: 'BR', placeAudience: 'everyone' },
     },
     {
       from: 'envoy',
@@ -54,12 +54,12 @@ export default defineFlow({
       from: 'profile',
       to: 'postgres',
       kind: 'write',
-      label: 'cidade nova · versão 57',
-      detail: 'O Perfil grava a cidade nova e sobe a versão do perfil da Ana de 56 para 57. Cada mudança ganha um número maior que o anterior. Na mesma transação, o aviso entra na caixa de saída (outbox).',
+      label: 'cidade nova · versão 88.457',
+      detail: 'O Perfil grava a cidade nova e tira um número novo de uma sequência do Postgres: cada mudança ganha um número maior que todos os anteriores. Na mesma transação, o aviso entra na caixa de saída (outbox).',
       effect: {
         type: 'row',
         table: 'profile.general',
-        row: { user_id: 31402, city: 'São Paulo', state: 'SP', country: 'Brasil', city_visibility: 'todos', version: 57 },
+        row: { user_id: 31402, city: 'São Paulo', state: 'SP', country: 'BR', place_audience: 'everyone', search_version: 88_457 },
       },
     },
     {
@@ -79,9 +79,9 @@ export default defineFlow({
       kind: 'event',
       label: 'profiles · changed',
       detail:
-        'Sai o evento "perfil mudou", com a versão 57 e só os campos que a pesquisa pode usar. A chave é a Ana, então as mudanças dela ficam em ordem na mesma partição.',
+        'Sai o evento com o que a pesquisa pode saber da Ana: só os campos que ela mostra para todos. Se ela esconder a cidade, a próxima cópia vem sem cidade e substitui a velha por inteiro. A chave é a Ana, então as mudanças dela ficam em ordem.',
       effect: { type: 'append', topic: 'profiles', partition: 5, offset: 2_204_518, key: 'uid:31402' },
-      payload: { type: 'ProfileChanged', user: 31402, version: 57, name: 'Ana Paula Ramos', city: 'São Paulo', cityPublic: true },
+      payload: { type: 'ProfileSearchable', userId: 31402, version: 88_457, firstName: 'Ana Paula', lastName: 'Ramos', city: 'São Paulo', state: 'SP', country: 'BR' },
     },
     {
       from: 'profile',
@@ -113,30 +113,30 @@ export default defineFlow({
       from: 'search',
       to: 'opensearch',
       kind: 'write',
-      label: 'documento da Ana · v57',
+      label: 'documento da Ana · v88.457',
       detail:
-        'A Busca grava o documento da Ana dizendo ao OpenSearch: "esta é a versão 57". O OpenSearch só aceita se a versão for maior que a que ele já tem (versão externa).',
-      effect: { type: 'index', index: 'people', doc: 'uid:31402 · v57 · São Paulo, SP' },
-      payload: { index: 'people', id: '31402', version: 57, version_type: 'external' },
+        'A Busca grava o documento da Ana dizendo ao OpenSearch: "esta é a versão 88.457". O OpenSearch só aceita se a versão não for menor que a que ele já tem (versão externa). Durante uma reconstrução, a Busca grava nos dois índices, o velho e o novo.',
+      effect: { type: 'index', index: 'people', doc: 'uid:31402 · v88.457 · São Paulo, SP' },
+      payload: { index: 'people', id: '31402', version: 88_457, version_type: 'external_gte' },
     },
     {
       from: 'kafka',
       to: 'search',
       kind: 'consume',
       chapter: 'Um evento velho chega atrasado',
-      label: 'perfil mudou · v56',
+      label: 'perfil · v88.102',
       detail:
-        'Agora chega de novo um evento antigo, da versão 56, quando ela ainda morava em Campinas. Isso acontece, por exemplo, quando a leitura da fila recomeça um pouco antes do ponto onde parou.',
+        'Agora chega de novo um evento antigo, da versão 88.102, quando ela ainda morava em Campinas. Isso acontece, por exemplo, quando a leitura da fila recomeça um pouco antes do ponto onde parou.',
       after: ['consume', 'index'],
-      payload: { type: 'ProfileChanged', user: 31402, version: 56, city: 'Campinas' },
+      payload: { type: 'ProfileSearchable', userId: 31402, version: 88_102, city: 'Campinas' },
     },
     {
       from: 'search',
       to: 'opensearch',
       kind: 'write',
-      label: 'tenta gravar a v56',
+      label: 'tenta gravar a v88.102',
       detail: 'A Busca tenta gravar o documento como versão 56, do mesmo jeito de sempre.',
-      payload: { index: 'people', id: '31402', version: 56, version_type: 'external' },
+      payload: { index: 'people', id: '31402', version: 88_102, version_type: 'external_gte' },
     },
     {
       from: 'opensearch',
@@ -144,9 +144,9 @@ export default defineFlow({
       kind: 'response',
       label: '409 · versão velha',
       detail:
-        'O OpenSearch recusa: ele já tem a 57. O documento continua com São Paulo. Sem a versão, o evento atrasado teria mandado a Ana de volta para Campinas.',
+        'O OpenSearch recusa: ele já tem a 88.457. A Busca entende o 409 como "já tenho coisa mais nova" e segue. O documento continua com São Paulo; sem a versão, o evento atrasado teria mandado a Ana de volta para Campinas.',
       payload: { status: 409, error: 'version_conflict_engine_exception' },
-      effect: { type: 'checks', checks: ['56 < 57: evento velho', 'documento fica em São Paulo', 'evento marcado como lido'] },
+      effect: { type: 'checks', checks: ['88.102 < 88.457: evento velho', 'documento fica em São Paulo', 'evento marcado como lido'] },
     },
   ],
 });

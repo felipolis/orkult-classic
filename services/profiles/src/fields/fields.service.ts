@@ -20,6 +20,7 @@ import { ProfileEvent } from '@orkult/contracts/profiles-events';
 import { announce, inTransaction, lockPeople, refuse } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
 import { type AudienceName, audiences } from '../general/fields.js';
+import { announceSearchable } from '../search/searchable.js';
 import { canSee } from '../viewing/audiences.js';
 
 /** A key nobody set yet: friends, as every key of a new profile in 2008. */
@@ -81,6 +82,10 @@ export class FieldsService {
           .map(({ name }) => name),
       );
       await announceFields(transaction, userId, checkedTab, fields, keys, changed);
+      // Languages, children and orientation are in these tabs; the search filters by them.
+      if (checkedTab === 'general' || checkedTab === 'social') {
+        await announceSearchable(transaction, userId);
+      }
       return 'updated';
     });
   }

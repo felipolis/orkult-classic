@@ -27,7 +27,9 @@
     "./communities": "./dist/generated/orkult/communities/v1/communities.js",
     "./communities-events": "./dist/generated/orkult/communities/v1/events.js",
     "./community-rules": "./dist/community-rules.js",
-    "./notifications": "./dist/generated/orkult/notifications/v1/notifications.js"
+    "./notifications": "./dist/generated/orkult/notifications/v1/notifications.js",
+    "./search": "./dist/generated/orkult/search/v1/search.js",
+    "./search-rules": "./dist/search-rules.js"
   },
   "scripts": {
     "build": "buf generate && tsc"

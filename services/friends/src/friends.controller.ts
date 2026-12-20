@@ -30,6 +30,8 @@ import type {
   ListIgnoredResponse,
   ListRequestsRequest,
   ListRequestsResponse,
+  RelationsAmongRequest,
+  RelationsAmongResponse,
   RemoveFriendRequest,
   RemoveFriendResponse,
   RenameGroupRequest,
@@ -81,6 +83,10 @@ const friendsAmongRequest = z.object({
   ownerId: databaseId,
   userIds: z.array(databaseId).max(5_000),
   groupIds: z.array(databaseId).max(100),
+});
+const relationsAmongRequest = z.object({
+  viewerId: databaseId,
+  userIds: z.array(databaseId).max(200),
 });
 const allFriendsRequest = z.object({ userId: databaseId });
 const listFriendsRequest = z.object({
@@ -152,6 +158,12 @@ export class FriendsController implements Calls<FriendsServer> {
   async friendsAmong(request: FriendsAmongRequest): Promise<FriendsAmongResponse> {
     const { ownerId, userIds, groupIds } = check(friendsAmongRequest, request);
     return { friendIds: await this.friendships.among(ownerId, userIds, groupIds) };
+  }
+
+  @GrpcMethod('Friends', 'relationsAmong')
+  async relationsAmong(request: RelationsAmongRequest): Promise<RelationsAmongResponse> {
+    const { viewerId, userIds } = check(relationsAmongRequest, request);
+    return this.relations.among(viewerId, userIds);
   }
 
   @GrpcMethod('Friends', 'allFriends')

@@ -11,3 +11,53 @@ message ValidationAsked {
   string address = 4;
   string token = 5;
 }
+
+// Topic "communities", keyed by community, so what happens to one community arrives in order:
+// what the search may know of it and of the topics of its forum, whole, after each change.
+message CommunityEvent {
+  oneof event {
+    CommunitySearchable community = 1;
+    CommunityGone community_gone = 2;
+    TopicSearchable topic = 3;
+    TopicGone topic_gone = 4;
+  }
+}
+
+// Also the answer of ListSearchableCommunities, for building the index again.
+message CommunitySearchable {
+  string community_id = 1;
+  // Larger at each change: a copy arriving late never replaces a newer one.
+  uint64 version = 2;
+  string name = 3;
+  string description = 4;
+  // The ids of community-rules.ts.
+  string category = 5;
+  string language = 6;
+  string country = 7;
+  uint32 member_count = 8;
+}
+
+// Deleted with everything in it.
+message CommunityGone {
+  string community_id = 1;
+}
+
+// Also the answer of ListSearchableTopics.
+message TopicSearchable {
+  string topic_id = 1;
+  string community_id = 2;
+  uint64 version = 3;
+  string title = 4;
+  // The first post, as plain text without styles.
+  string text = 5;
+  uint32 post_count = 6;
+  // Milliseconds since 1970.
+  int64 last_post_at = 7;
+  // As in its community, when this topic changed.
+  bool shown = 8;
+}
+
+message TopicGone {
+  string topic_id = 1;
+  string community_id = 2;
+}

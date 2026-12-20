@@ -30,6 +30,7 @@ afterAll(() => perfil.stop());
 beforeEach(async () => {
   perfil.relationIs(Relation.RELATION_NONE);
   await perfil.announced();
+  await perfil.searchable();
 });
 
 /** Each key different, to see which one opens what. */
@@ -264,6 +265,72 @@ describe('changing a profile', () => {
       $case: 'denial',
       value: UpdateGeneralDenial.UPDATE_GENERAL_DENIAL_TOO_YOUNG,
     });
+  });
+});
+
+describe('what the search may know', () => {
+  test('goes out whole after each change, with a larger version, and only what everyone sees', async () => {
+    const userId = await newProfile({
+      placeAudience: Audience.AUDIENCE_EVERYONE,
+      birthYearAudience: Audience.AUDIENCE_EVERYONE,
+    });
+    const [created] = await perfil.searchable();
+    expect(created).toEqual({
+      userId,
+      version: expect.any(Number),
+      firstName: 'Ana',
+      lastName: 'Souza',
+      gender: 'female',
+      relationship: 'single',
+      birthYear: 1988,
+      city: 'Belo Horizonte',
+      state: 'MG',
+      country: 'BR',
+      languages: [],
+    });
+
+    await perfil.updateGeneral({
+      userId,
+      general: filledIn({ relationshipAudience: Audience.AUDIENCE_FRIENDS }),
+    });
+    const [changed] = await perfil.searchable();
+    expect(changed?.version).toBeGreaterThan(created?.version ?? 0);
+    expect(changed?.relationship).toBeUndefined();
+    expect(changed?.city).toBeUndefined();
+  });
+
+  test('the filters of the social and general tabs, when everyone sees them', async () => {
+    const userId = await newProfile();
+    await perfil.updateFields({
+      userId,
+      tab: 'social',
+      fields: [
+        { name: 'children', values: ['no'] },
+        { name: 'sexualOrientation', values: ['straight'] },
+      ],
+      keys: [{ key: 'sexualOrientation', audience: Audience.AUDIENCE_FRIENDS }],
+    });
+    await perfil.updateFields({
+      userId,
+      tab: 'general',
+      fields: [{ name: 'languages', values: ['pt-BR', 'en-US'] }],
+      keys: [],
+    });
+    const [social, general] = (await perfil.searchable()).slice(-2);
+    expect(social).toMatchObject({ children: 'no' });
+    expect(social?.sexualOrientation).toBeUndefined();
+    expect(general?.languages.toSorted()).toEqual(['en-US', 'pt-BR']);
+
+    // A tab the search has nothing to do with sends nothing.
+    await perfil.updateFields({ userId, tab: 'personal', fields: [], keys: [] });
+    expect(await perfil.searchable()).toEqual([]);
+  });
+
+  test('every profile, in pages in order of id, for building the index again', async () => {
+    const first = await newProfile();
+    const second = await newProfile();
+    const { profiles } = await perfil.listSearchable({ afterUserId: first, limit: 1 });
+    expect(profiles.map(({ userId }) => userId)).toEqual([second]);
   });
 });
 

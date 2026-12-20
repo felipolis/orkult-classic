@@ -8,6 +8,7 @@ import { Pool } from 'pg';
 import { dropTopics, postOfTarget } from '../forum/forum.service.js';
 import { PostStore } from '../forum/post-store.js';
 import { PhotoStore } from '../photos/photo-store.js';
+import { announceTopics } from '../search/searchable.js';
 
 const MINUTE_MS = 60 * 1_000;
 /**
@@ -71,6 +72,7 @@ export class Cleanup implements OnApplicationBootstrap, OnApplicationShutdown {
           [topicId, postId],
         );
         if (topics[0]?.empty) await dropTopics(transaction, [topicId]);
+        else await announceTopics(transaction, [topicId]);
       });
     }
     return rows.length;

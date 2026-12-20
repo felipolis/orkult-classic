@@ -3,6 +3,7 @@ syntax = "proto3";
 package orkult.profiles.v1;
 
 import "google/protobuf/timestamp.proto";
+import "orkult/profiles/v1/events.proto";
 
 // What people show about themselves: name, photo and the general tab, each field with the
 // key that says who may see it. Who is whose friend is asked to the Friends service.
@@ -49,6 +50,9 @@ service Profiles {
   rpc SetFeedsAudience(SetFeedsAudienceRequest) returns (SetFeedsAudienceResponse);
   // The items of one feed, newest first, when the viewer may see them.
   rpc GetFeedItems(GetFeedItemsRequest) returns (GetFeedItemsResponse);
+
+  // Every profile as the search may know it, in order of id, for building its index again.
+  rpc ListSearchable(ListSearchableRequest) returns (ListSearchableResponse);
 }
 
 // Who may see a field.
@@ -520,4 +524,15 @@ message Birthday {
 message UpcomingBirthdaysResponse {
   // The nearest first.
   repeated Birthday birthdays = 1;
+}
+
+message ListSearchableRequest {
+  // The last id of the page before; empty for the first page.
+  string after_user_id = 1;
+  // Up to 1,000.
+  uint32 limit = 2;
+}
+
+message ListSearchableResponse {
+  repeated ProfileSearchable profiles = 1;
 }

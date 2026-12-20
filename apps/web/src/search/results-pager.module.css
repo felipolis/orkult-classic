@@ -1,0 +1,15 @@
+.pager {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 6px 5px;
+}
+
+.numbers {
+  display: flex;
+  gap: 8px;
+}
+
+.numbers b {
+  color: #000;
+}

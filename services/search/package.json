@@ -1,0 +1,30 @@
+{
+  "name": "@orkult/search",
+  "private": true,
+  "description": "Busca: the search of people, communities and topics, kept in OpenSearch from the events of the others",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit && tsc -p tests",
+    "rebuild-indexes": "node --env-file=.env.development dist/rebuild-cli.js",
+    "watch": "tsc --watch --preserveWatchOutput",
+    "dev": "node --env-file=.env.development --watch dist/main.js",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@grpc/grpc-js": "^1.14.7",
+    "@nestjs/common": "^12.7.0",
+    "@nestjs/microservices": "^12.7.0",
+    "@opensearch-project/opensearch": "^3.10.0",
+    "@orkult/contracts": "workspace:*",
+    "@orkult/service-kit": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@orkult/test-kit": "workspace:*",
+    "@orkult/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

@@ -3,6 +3,7 @@ import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { logOut } from '../account/actions.ts';
 import { LanguageSwitch } from '../i18n/language-switch.tsx';
+import { HeaderSearch } from '../search/header-search.tsx';
 import { signUpLink, useAboutLinks } from './links.ts';
 import styles from './page-layout.module.css';
 
@@ -52,6 +53,7 @@ export function PageLayout({ signedInAs, side, end, children }: PageLayoutProps)
     <CastroPage
       menu={menu}
       menuEnd={account}
+      search={signedInAs && <HeaderSearch />}
       footer={aboutLinks}
       footerEnd={<LanguageSwitch />}
       side={side ?? about}

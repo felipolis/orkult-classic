@@ -6,7 +6,7 @@ Sem ligação com o Google nem com o Orkut original.
 
 ## O que já funciona
 
-O Orkult é construído em [15 etapas](docs/plan/roadmap.md). Prontas: **1. Base**, **2. Conta e login**, **3. Perfil e amigos**, **4. Recados**, **5. Perfil completo**, **6. Fotos e vídeos**, **7. Atualizações dos amigos** e **8. Comunidades**.
+O Orkult é construído em [15 etapas](docs/plan/roadmap.md). Prontas: **1. Base**, **2. Conta e login**, **3. Perfil e amigos**, **4. Recados**, **5. Perfil completo**, **6. Fotos e vídeos**, **7. Atualizações dos amigos**, **8. Comunidades** e **9. Busca**.
 
 - **Criar a conta** com e-mail e senha, e confirmar pelo link que chega por e-mail. A conta só nasce depois disso. O link pede a senha, então um estranho que use o seu endereço não ganha nada.
 - **Entrar e sair**, com "Salvar as minhas informações" e limite de tentativas.
@@ -53,7 +53,9 @@ O Orkult é construído em [15 etapas](docs/plan/roadmap.md). Prontas: **1. Base
 - **Dono e moderadores**: o dono escolhe até 10 moderadores, edita a comunidade, desliga ou esconde o fórum, as enquetes e os eventos, e pode transferir a comunidade; quem recebe vê o aviso amarelo na página inicial. Uma comunidade sem dono passa para o primeiro membro que pedir.
 - **Minhas comunidades** na página inicial e no perfil, as comunidades em comum e o link "ver notícias", que abre o Google Notícias.
 
-Ainda não há busca (é a etapa 9). Para achar gente e comunidades, há as pessoas de exemplo, os amigos dos amigos, as comunidades dos amigos e o convite. Os links de páginas futuras abrem "Página não encontrada".
+- **Pesquisa do orkult**, na caixa do topo: pessoas, comunidades e tópicos dos fóruns, sem se importar com acentos, de 12 em 12 até o milésimo resultado. Seus amigos vêm primeiro, depois os amigos deles, e quem mora perto ganha um empurrão. Abas por tipo, filtros de local e idioma à direita, e "refinar os resultados" para sexo, idade, relacionamento, filhos, orientação sexual e categoria. Só conta o que cada pessoa mostra para todos no perfil, e tópicos de comunidades fechadas nunca aparecem. Quando quase nada combina, vem o "Você quis dizer".
+
+Os links de páginas futuras abrem "Página não encontrada".
 
 ## Como rodar
 
@@ -68,18 +70,19 @@ Abra **<http://localhost:4700>**. Nenhum e-mail sai do seu computador: todos cae
 
 Para ter gente com quem conversar, rode `pnpm sample-people` com o `pnpm dev` no ar: ele cria 12 pessoas de mentira, com fotos, amizades, recados, depoimentos, abas preenchidas, feeds, álbuns, vídeos favoritos, seis comunidades e atualizações das últimas 24 horas, pelos mesmos caminhos do site. Entre como `alice@example.com` (ou `ben@`, `chloe@`…), com a senha `orkult-sample`. Rodar de novo não muda nada.
 
-O Docker usa cerca de 3,5 GB de memória (só o Cassandra fica com 1,5 GB). Em <http://localhost:4700/api/health>, `{"status":"ok"}` quer dizer que o caminho até o banco responde.
+O Docker usa cerca de 5 GB de memória (o Cassandra e o OpenSearch ficam com cerca de 1,5 GB cada). Em <http://localhost:4700/api/health>, `{"status":"ok"}` quer dizer que o caminho até o banco responde.
 
 O Envoy aceita 120 formulários por minuto de cada endereço. No seu computador ele só conta e não bloqueia, porque todos os testes saem do mesmo endereço: quem desliga o bloqueio é `infra/envoy/local-runtime/`. Fora dele, o limite vale.
 
-| Comando              | O que faz                                                                                                 |
-| -------------------- | --------------------------------------------------------------------------------------------------------- |
-| `pnpm dev`           | sobe o Docker, o site e os serviços, e recarrega quando o código muda (os contratos gRPC pedem reiniciar) |
-| `pnpm check`         | confere estilo, tipos e testes                                                                            |
-| `pnpm test:e2e`      | abre o site no Edge, passando pelo Envoy, e testa como uma pessoa usaria                                  |
-| `pnpm format`        | arruma o estilo do código                                                                                 |
-| `pnpm sample-people` | cria as pessoas de exemplo (com o `pnpm dev` no ar)                                                       |
-| `pnpm infra:down`    | desliga o Docker, sem apagar os dados                                                                     |
+| Comando               | O que faz                                                                                                                    |
+| --------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`            | sobe o Docker, o site e os serviços, e recarrega quando o código muda (os contratos gRPC pedem reiniciar)                    |
+| `pnpm check`          | confere estilo, tipos e testes                                                                                               |
+| `pnpm test:e2e`       | abre o site no Edge, passando pelo Envoy, e testa como uma pessoa usaria                                                     |
+| `pnpm format`         | arruma o estilo do código                                                                                                    |
+| `pnpm sample-people`  | cria as pessoas de exemplo (com o `pnpm dev` no ar)                                                                          |
+| `pnpm search:rebuild` | refaz os índices da pesquisa a partir dos serviços donos, sem tirá-la do ar (`people`, `communities` ou `topics` para só um) |
+| `pnpm infra:down`     | desliga o Docker, sem apagar os dados                                                                                        |
 
 ## Onde está cada coisa
 
@@ -91,14 +94,15 @@ services/friends/       Amigos: pedidos, amizades, grupos e quem você ignora
 services/scraps/        Recados: recados e depoimentos
 services/media/         Mídia: álbuns, fotos, marcações, comentários das fotos e vídeos favoritos
 services/communities/   Comunidades: membros, moderadores, fórum, enquetes e eventos
+services/search/        Busca: os índices de pessoas, comunidades e tópicos no OpenSearch, e a pesquisa
 services/live/          Tempo real: avisa as páginas abertas, por Server-Sent Events
 services/notifications/ Notificações: atualizações dos amigos, e-mails e as opções de cada um
 packages/contracts/     o que os serviços dizem uns aos outros (gRPC e eventos)
 packages/service-kit/   o que todo serviço repete: início, banco, eventos e saúde
-packages/test-kit/      Postgres, Cassandra e Kafka descartáveis para os testes
+packages/test-kit/      Postgres, Cassandra, Kafka e OpenSearch descartáveis para os testes
 packages/ui/            as peças do castro, o layout de 2007 a 2009, refeitas em CSS
 packages/tsconfig/      regras de TypeScript
-infra/                  Docker: Envoy, Postgres, Cassandra, Redis, Kafka, Debezium, SeaweedFS e Mailpit
+infra/                  Docker: Envoy, Postgres, Cassandra, Redis, Kafka, Debezium, OpenSearch, SeaweedFS e Mailpit
 docs/                   plano, arquitetura, pesquisa e marca
 tools/                  visualizadores da arquitetura e as pessoas de exemplo
 ```
