@@ -39,6 +39,9 @@ export const SCRAP_COLORS = [
 /** [b]bold[/b], [i]italic[/i], [u]underlined[/u]. Only [i] has a source; the others are inferred. */
 export const SCRAP_STYLES = ['b', 'i', 'u'] as const;
 
+/** Where the site keeps the pictures of the smileys. */
+export const SMILEYS_AT = '/img/smileys';
+
 /** The smileys and the name of each picture. The codes are inferred from the ones people typed. */
 export const SCRAP_SMILEYS = [
   { code: '[:)]', name: 'smile' },

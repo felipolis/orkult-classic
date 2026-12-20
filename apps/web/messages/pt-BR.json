@@ -136,7 +136,8 @@
     "tabs": "Abas das configurações",
     "tab": {
       "privacy": "privacidade",
-      "notifications": "notificações"
+      "notifications": "notificações",
+      "chat": "bate-papo"
     },
     "saved": "Suas configurações foram salvas.",
     "save": "salvar",
@@ -158,7 +159,17 @@
       "crush": "eu e alguém estivermos nas paqueras um do outro",
       "teaser": "alguém me mandar uma cantada"
     },
-    "whatFriendsSee": "Mostrar aos meus amigos as atualizações de fotos, vídeos, depoimentos, status e mudanças no perfil. Os recados não são mostrados."
+    "whatFriendsSee": "Mostrar aos meus amigos as atualizações de fotos, vídeos, depoimentos, status e mudanças no perfil. Os recados não são mostrados.",
+    "chatWhoSees": "quem vê quando estou on-line",
+    "chatAudienceList": "só os amigos da minha lista do bate-papo",
+    "chatAudienceAll": "todos os meus amigos",
+    "chatListHint": "O orkult monta a lista uma vez por dia com seus melhores amigos, quem recebe seus recados e quem tem mais amigos em comum com você. Você pode mudar quem fica nela.",
+    "chatOnList": "na lista do bate-papo ({count})",
+    "chatOffList": "fora da lista ({count})",
+    "chatOnEmpty": "Ninguém na lista.",
+    "chatOffEmpty": "Todos os seus amigos estão na lista.",
+    "chatRemove": "tirar da lista",
+    "chatAdd": "pôr na lista"
   },
   "Unsubscribe": {
     "title": "não receber mais este e-mail",
@@ -266,7 +277,8 @@
     "updates": "atualizações",
     "messages": "mensagens",
     "messagesUnread": "mensagens ({count})",
-    "sendMessage": "enviar mensagem"
+    "sendMessage": "enviar mensagem",
+    "chat": "chat"
   },
   "InviteBox": {
     "title": "convidar amigos",
@@ -414,7 +426,8 @@
     "reply": "Responder",
     "confirmDelete": "{count, plural, one {Apagar este recado?} other {Apagar os # recados selecionados?}} Não dá para desfazer.",
     "noneMine": "Você ainda não tem recados.",
-    "noneTheirs": "{name} ainda não tem recados. Que tal deixar o primeiro?"
+    "noneTheirs": "{name} ainda não tem recados. Que tal deixar o primeiro?",
+    "replyWithChat": "Responder com bate-papo"
   },
   "ScrapForm": {
     "label": "Recado",
@@ -1644,5 +1657,45 @@
     },
     "wait": "Você enviou muitas mensagens em pouco tempo. Tente de novo daqui a {minutes, plural, one {1 minuto} other {# minutos}}.",
     "notNow": "Não deu para enviar agora. Tente de novo em instantes."
+  },
+  "Chat": {
+    "title": "bate-papo",
+    "bar": "bate-papo ({count})",
+    "minimize": "minimizar",
+    "restore": "abrir",
+    "taller": "aumentar",
+    "shorter": "diminuir",
+    "close": "fechar",
+    "nobodyOnline": "Nenhum amigo on-line agora.",
+    "editList": "editar lista",
+    "with": "bate-papo com {name}",
+    "me": "eu",
+    "older": "mensagens anteriores",
+    "loading": "carregando…",
+    "retry": "tentar de novo",
+    "offlineNote": "{name} está off-line e recebe as mensagens ao entrar.",
+    "wait": "Muitas mensagens em pouco tempo. Espere {seconds} segundos.",
+    "denied": {
+      "tooLong": "A mensagem passou de 2.000 caracteres.",
+      "notFriends": "Não é possível conversar com esta pessoa.",
+      "unavailable": "A mensagem não foi enviada."
+    },
+    "typeTo": "mensagem para {name}",
+    "options": "opções",
+    "viewProfile": "ver perfil",
+    "writeScrap": "deixar um recado",
+    "writeMessage": "enviar mensagem",
+    "smileys": "carinhas",
+    "presence": {
+      "available": "disponível",
+      "away": "ausente",
+      "busy": "ocupado",
+      "offline": "off-line"
+    },
+    "choice": {
+      "available": "disponível",
+      "busy": "ocupado",
+      "offline": "off-line"
+    }
   }
 }

@@ -1,5 +1,7 @@
 import { SmallButton } from '@orkult/ui';
 import { getTranslations } from 'next-intl/server';
+import { OpenChat } from '../chat/open-chat.tsx';
+import { chatPersonOf } from '../chat/presence.ts';
 import { FormattedHtml } from '../formatting/formatted-html.tsx';
 import { fullName, profileLink } from '../people/names.ts';
 import { PersonPhoto } from '../people/person-photo.tsx';
@@ -16,10 +18,12 @@ type ScrapItemProps = {
   viewerId: string;
   /** One's own page: the scraps can be chosen to delete, and answered. */
   own: boolean;
+  /** The author is on line for the viewer: the answer can be a chat. */
+  chats: boolean;
 };
 
 /** A scrap of the list: the box to choose it, the photo, "Nome:", the text, when, and what to do. */
-export async function ScrapItem({ scrap, viewerId, own }: ScrapItemProps) {
+export async function ScrapItem({ scrap, viewerId, own, chats }: ScrapItemProps) {
   const t = await getTranslations('Scraps');
   const { author } = scrap;
   const name = fullName(author);
@@ -64,6 +68,9 @@ export async function ScrapItem({ scrap, viewerId, own }: ScrapItemProps) {
               authorId={author.userId}
               authorFirstName={author.firstName}
             />
+          )}
+          {answerable && chats && (
+            <OpenChat person={chatPersonOf(author)} label={t('replyWithChat')} />
           )}
           {scrap.inConversation && <ConversationButton rootId={scrap.rootId} viewerId={viewerId} />}
         </div>

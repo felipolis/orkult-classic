@@ -490,6 +490,61 @@ importers:
         specifier: 'catalog:'
         version: 5.1.2(@types/node@26.6.12)(vite@8.4.3(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
 
+  services/chat:
+    dependencies:
+      '@grpc/grpc-js':
+        specifier: ^1.14.7
+        version: 1.14.7
+      '@nestjs/common':
+        specifier: ^12.7.0
+        version: 12.7.0(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@nestjs/microservices':
+        specifier: ^12.7.0
+        version: 12.7.0(@grpc/grpc-js@1.14.7)(@nestjs/common@12.7.0(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.0)(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@orkult/contracts':
+        specifier: workspace:*
+        version: link:../../packages/contracts
+      '@orkult/formatting':
+        specifier: workspace:*
+        version: link:../../packages/formatting
+      '@orkult/service-kit':
+        specifier: workspace:*
+        version: link:../../packages/service-kit
+      cassandra-driver:
+        specifier: ^4.10.0
+        version: 4.10.0
+      pg:
+        specifier: ^8.23.1
+        version: 8.23.1
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@orkult/test-kit':
+        specifier: workspace:*
+        version: link:../../packages/test-kit
+      '@orkult/tsconfig':
+        specifier: workspace:*
+        version: link:../../packages/tsconfig
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      '@types/pg':
+        specifier: ^8.23.1
+        version: 8.23.1
+      node-pg-migrate:
+        specifier: ^9.0.1
+        version: 9.0.1(@types/pg@8.23.1)(pg@8.23.1)
+      redis:
+        specifier: ^6.4.0
+        version: 6.4.0
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@types/node@26.6.12)(vite@8.4.3(@types/node@26.6.12)(jiti@2.7.0)(yaml@2.9.1))
+
   services/communities:
     dependencies:
       '@grpc/grpc-js':

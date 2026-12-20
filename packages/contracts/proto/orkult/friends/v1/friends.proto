@@ -44,6 +44,13 @@ service Friends {
   // to them is not delivered, and the sender never finds out.
   rpc WhoIgnores(WhoIgnoresRequest) returns (WhoIgnoresResponse);
 
+  // For the chat: who among these people, up to 1,000, is a friend of this one, with neither
+  // ignoring the other. Only they may talk.
+  rpc ChatPartners(ChatPartnersRequest) returns (ChatPartnersResponse);
+  // For the chat list: each friend, whether they are among the best friends, and how many
+  // friends the two have in common.
+  rpc ChatCandidates(ChatCandidatesRequest) returns (ChatCandidatesResponse);
+
   // Asks Notificações to invite someone by e-mail. Counted per person, to stop spam.
   rpc Invite(InviteRequest) returns (InviteResponse);
 }
@@ -287,6 +294,27 @@ message WhoIgnoresRequest {
 
 message WhoIgnoresResponse {
   repeated string user_ids = 1;
+}
+
+message ChatPartnersRequest {
+  string user_id = 1;
+  repeated string among = 2;
+}
+message ChatPartnersResponse {
+  repeated string user_ids = 1;
+}
+
+message ChatCandidatesRequest {
+  string user_id = 1;
+}
+message ChatCandidatesResponse {
+  repeated ChatCandidate candidates = 1;
+}
+message ChatCandidate {
+  string friend_id = 1;
+  // In the group "melhores amigos" every account starts with.
+  bool best_friend = 2;
+  uint32 friends_in_common = 3;
 }
 
 message InviteRequest {

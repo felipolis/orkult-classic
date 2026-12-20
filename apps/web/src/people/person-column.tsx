@@ -3,6 +3,9 @@ import { Frame, LinkButton } from '@orkult/ui';
 import Image, { type StaticImageData } from 'next/image';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
+import { OpenChat } from '../chat/open-chat.tsx';
+import { chatPersonOf, chatsWith } from '../chat/presence.ts';
+import { PresenceChoice } from '../chat/presence-choice.tsx';
 import { CrushMenu, crushMenuOf } from '../crushes/crush-menu.tsx';
 import feedIcon from '../feeds/feed.png';
 import { feedLink } from '../feeds/links.ts';
@@ -56,6 +59,7 @@ export async function PersonColumn({ owner, relation }: PersonColumnProps) {
             <PersonPhoto card={card} size="large" />
           </a>
           <a href={profileLink(card.userId)}>{fullName(card)}</a>
+          {own && <PresenceChoice />}
           <p className={styles.about}>
             {who}
             {place && <br />}
@@ -96,7 +100,7 @@ export async function PersonColumn({ owner, relation }: PersonColumnProps) {
               </Item>
             </>
           ) : (
-            <OtherActions uid={card.userId} relation={relation} />
+            <OtherActions owner={owner} relation={relation} />
           )}
           {/* Each feed is a button of its own, as in 2007 and the Help of 2008. */}
           {owner.feeds.map((feed) => (
@@ -118,8 +122,11 @@ export async function PersonColumn({ owner, relation }: PersonColumnProps) {
   );
 }
 
-async function OtherActions({ uid, relation }: { uid: string; relation: GetRelationResponse }) {
+type OtherActionsProps = { owner: FullProfile; relation: GetRelationResponse };
+
+async function OtherActions({ owner, relation }: OtherActionsProps) {
   const t = await getTranslations('PersonColumn');
+  const uid = owner.card.userId;
   const friendship = (() => {
     if (relation.relation === Relation.RELATION_FRIEND) return undefined;
     switch (relation.pending) {
@@ -136,10 +143,15 @@ async function OtherActions({ uid, relation }: { uid: string; relation: GetRelat
 
   // Only a friend writes one; one the owner ignores writes too, and Recados keeps it hidden.
   const writes = relation.relation === Relation.RELATION_FRIEND;
-  const lists = await crushMenuOf(uid);
+  const [lists, chats] = await Promise.all([crushMenuOf(uid), writes ? chatsWith(uid) : false]);
 
   return (
     <>
+      {chats && (
+        <Item>
+          <OpenChat person={chatPersonOf(owner.card)} label={t('chat')} />
+        </Item>
+      )}
       {friendship && <Item>{friendship}</Item>}
       {!relation.viewerIgnoresOwner && (
         <Item>

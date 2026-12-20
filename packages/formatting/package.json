@@ -4,7 +4,8 @@
   "description": "How the text people type becomes safe HTML: colours, styles and smileys, and HTML between friends",
   "type": "module",
   "exports": {
-    ".": "./dist/render.js"
+    ".": "./dist/render.js",
+    "./chat": "./dist/chat.js"
   },
   "scripts": {
     "build": "tsc",

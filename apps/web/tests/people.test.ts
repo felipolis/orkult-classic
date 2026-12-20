@@ -109,7 +109,10 @@ test('a photo sent from the site is seen by others, and a text file is refused',
   await bia.page.goto(`/profile?uid=${ana.uid}`);
   const shown = bia.page.getByRole('img', { name: 'Ana Example' }).first();
   await expect(shown).toHaveAttribute('src', /\/photos\//);
-  expect(await shown.evaluate((image: HTMLImageElement) => image.naturalWidth)).toBeGreaterThan(0);
+  // Drawn, not only named: the picture arrives a moment after the page.
+  await expect
+    .poll(() => shown.evaluate((image: HTMLImageElement) => image.naturalWidth))
+    .toBeGreaterThan(0);
 });
 
 test('a stranger sees only what the owner shows to everyone', async ({ page, browser }) => {

@@ -108,6 +108,35 @@ static_resources:
                             cluster: live
                             timeout: 0s
                             idle_timeout: 0s
+                        # The chat: each open page says it is there once a minute, and every
+                        # line sent or seen, and every look at who is on line, is a request, so
+                        # it has a bucket of its own, larger than the forms', with the same
+                        # switch, for reading and writing alike. Chat itself counts the lines of
+                        # each person.
+                        - match: { prefix: /api/chat/ }
+                          route: { cluster: web, timeout: 15s }
+                          typed_per_filter_config:
+                            envoy.filters.http.local_ratelimit:
+                              "@type": type.googleapis.com/envoy.extensions.filters.http.local_ratelimit.v3.LocalRateLimit
+                              stat_prefix: chat
+                              filter_enabled: { default_value: { numerator: 100 } }
+                              filter_enforced:
+                                default_value: { numerator: 100 }
+                                runtime_key: forms.enforced
+                              enable_retry_after_header: true
+                              token_bucket:
+                                &chat_per_minute {
+                                  max_tokens: 600,
+                                  tokens_per_fill: 600,
+                                  fill_interval: 60s,
+                                }
+                              always_consume_default_token_bucket: false
+                              max_dynamic_descriptors: 10000
+                              rate_limits:
+                                - actions: [{ remote_address: {} }]
+                              descriptors:
+                                - entries: [{ key: remote_address }]
+                                  token_bucket: *chat_per_minute
                         # Forms. Each address may send 120 a minute, which stops whoever creates
                         # accounts or guesses passwords in bulk. On a developer's computer every test
                         # comes from one address, so there the runtime key below turns the blocking

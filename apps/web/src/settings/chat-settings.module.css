@@ -1,0 +1,37 @@
+/* The two lists side by side, each in a box that scrolls past 15 names. */
+.lists {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 12px 12px 4px;
+  padding-top: 10px;
+  border-top: 1px solid #d4e1ee;
+}
+
+.list h2 {
+  margin-bottom: 4px;
+  font-size: 12px;
+}
+
+.list ul {
+  max-height: 300px;
+  overflow-y: auto;
+  border: 1px solid #d9e6f7;
+}
+
+.list li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 3px 6px;
+  font-size: 11px;
+}
+
+.list li:nth-child(even) {
+  background: #eff7ff;
+}
+
+.empty {
+  color: #7b7b7b;
+  font-size: 11px;
+}

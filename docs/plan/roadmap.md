@@ -18,7 +18,7 @@ As decisões estão em [`docs/architecture`](../architecture) e a pesquisa em [`
 |                               | 8. Comunidades              | criar, participar, usar o fórum e votar em enquetes           | pronta   |
 | **3 · Encontrar e conversar** | 9. Busca                    | achar pessoas, comunidades e tópicos                          | pronta   |
 |                               | 10. Mensagens               | mandar mensagem privada para uma pessoa, grupo ou comunidade  | pronta   |
-|                               | 11. Bate-papo               | conversar ao vivo no canto da tela                            | a fazer  |
+|                               | 11. Bate-papo               | conversar ao vivo no canto da tela                            | pronta   |
 |                               | 12. Eventos                 | marcar um evento com mapa e convidar amigos                   | a fazer  |
 | **4 · Fechar o Orkut**        | 13. Moderação e privacidade | denunciar, moderar num painel e excluir a conta               | a fazer  |
 |                               | 14. Apps                    | adicionar e usar os 4 apps de exemplo                         | a fazer  |
@@ -214,6 +214,10 @@ Vem depois de perfil e fotos porque precisa ter o que mostrar.
 
 - **Serviços:** Chat.
 - **Fluxos:** `go-online`, `send-chat-message`, `catch-up-chat`, `chat-list-job`.
+
+**Decidido ao construir:** a barra do bate-papo mora no layout das páginas de quem está logado, não na raiz, então as páginas estáticas continuam estáticas; as janelas sobrevivem à troca de página e ao F5 pelo sessionStorage, até 3 de uma vez. Cada aba tem uma conexão SSE só, dividida entre a página e o bate-papo. A página avisa a cada 60 s que segue aberta, com há quanto tempo a pessoa não mexe em nenhuma aba; o Redis guarda quem está on-line num conjunto que vence em 150 s, e uma varredura a cada 15 s avisa quem saiu sem dizer. Os avisos são só sinais ("presença mudou", "bate-papo com X mudou"); a barra junta os de 300 ms e pergunta de novo. Cada frase sobe por HTTP com um id do navegador, que tenta de novo em 1, 3 e 8 s; o id reservado na Cassandra faz da segunda tentativa a mesma frase. O número da frase vem de uma trava "só se ainda for N" na conversa, e as frases ficam em blocos de 10 mil, por 1 ano. O "lida até" só anda para a frente e nunca passa da última frase. A lista do bate-papo é montada no primeiro aviso do dia, com uma trava por pessoa, sem job que varra todo mundo: melhor amigo vale 100, cada recado que a pessoa escreveu para o amigo em 30 dias 5 (até 10), cada amigo em comum 1; as 50 maiores, mais quem a pessoa pôs e menos quem tirou. Um amigo novo entra na hora numa lista com lugar, e uma amizade desfeita sai das duas. Quem escolhe off-line não aparece para ninguém, mas segue vendo os amigos. Quem sai do Orkult leva as conversas junto. A denúncia fica para a etapa 13.
+
+**Sem fonte da época, deduzido:** as notas da lista; os 150 s para cair; o limite de 20 frases por minuto e 2.000 letras; as 50 frases mostradas; o ano de guarda; as 3 janelas; a hora mostrada só depois de 5 minutos sem frases; as cores exatas da barra e das janelas, tiradas da captura oficial do Google Talk no Orkut.
 
 ### 12. Eventos
 

@@ -35,8 +35,12 @@ test('two friends exchange scraps, and the count changes while the page is open'
   await expect(scrap.getByRole('img').last()).toHaveAttribute('src', '/img/smileys/smile.png');
   await receivedBy(ana.email, 1, 'deixou um recado');
 
+  // Bia, a friend with a page open, can also be answered in the chat.
+  await scrap.getByRole('button', { name: 'Responder com bate-papo' }).click();
+  await expect(page.getByRole('region', { name: 'bate-papo com Bia Example' })).toBeVisible();
+
   // Ana answers from her page: it goes to Bia's, and both see the conversation.
-  await scrap.getByRole('button', { name: 'Responder' }).click();
+  await scrap.getByRole('button', { name: 'Responder', exact: true }).click();
   await scrap.getByRole('textbox').fill('Oi Bia!');
   await scrap.getByRole('button', { name: 'enviar', exact: true }).click();
   await expect(scrap.getByText('Resposta enviada para a página de recados de Bia.')).toBeVisible();

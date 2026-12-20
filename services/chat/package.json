@@ -1,0 +1,35 @@
+{
+  "name": "@orkult/chat",
+  "private": true,
+  "description": "Chat: who is on line, the chat list of each person and the conversations between friends, line by line",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit && tsc -p tests",
+    "migrate": "node --env-file=.env.development node_modules/node-pg-migrate/bin/node-pg-migrate.js up --verbose false && node --env-file=.env.development dist/migrate-cassandra.js",
+    "watch": "tsc --watch --preserveWatchOutput",
+    "dev": "node --env-file=.env.development --watch dist/main.js",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@grpc/grpc-js": "^1.14.7",
+    "@nestjs/common": "^12.7.0",
+    "@nestjs/microservices": "^12.7.0",
+    "@orkult/contracts": "workspace:*",
+    "@orkult/formatting": "workspace:*",
+    "@orkult/service-kit": "workspace:*",
+    "cassandra-driver": "^4.10.0",
+    "pg": "^8.23.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@orkult/test-kit": "workspace:*",
+    "@orkult/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/pg": "^8.23.1",
+    "node-pg-migrate": "^9.0.1",
+    "redis": "^6.4.0",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

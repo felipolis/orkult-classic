@@ -1,4 +1,4 @@
-import { SCRAP_COLORS, SCRAP_SMILEYS } from '@orkult/contracts/scrap-rules';
+import { SCRAP_COLORS, SCRAP_SMILEYS, SMILEYS_AT } from '@orkult/contracts/scrap-rules';
 import type { Metadata } from 'next';
 import Image from 'next/image';
 import { getTranslations } from 'next-intl/server';
@@ -62,7 +62,7 @@ export default async function ScrapTipsPage() {
       <ul className={styles.smileys}>
         {SCRAP_SMILEYS.map(({ code, name }) => (
           <li key={name}>
-            <Image src={`/img/smileys/${name}.png`} width={19} height={19} alt="" />
+            <Image src={`${SMILEYS_AT}/${name}.png`} width={19} height={19} alt="" />
             <code>{code}</code>
           </li>
         ))}

@@ -2,6 +2,7 @@ import { CastroPage, Frame, LinkButton } from '@orkult/ui';
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { logOut } from '../account/actions.ts';
+import { ChatDock } from '../chat/chat-dock.tsx';
 import { LanguageSwitch } from '../i18n/language-switch.tsx';
 import { HeaderSearch } from '../search/header-search.tsx';
 import { signUpLink, useAboutLinks } from './links.ts';
@@ -15,7 +16,10 @@ type PageLayoutProps = {
   children: ReactNode;
 };
 
-/** What every castro page has around its content. Asks nothing to any service, so it never fails. */
+/**
+ * What every castro page has around its content. Asks nothing to any service, so it never fails;
+ * the chat bar of whoever is signed in asks by itself, from the browser.
+ */
 export function PageLayout({ signedInAs, side, end, children }: PageLayoutProps) {
   const t = useTranslations('Links');
   const aboutLinks = useAboutLinks();
@@ -60,6 +64,7 @@ export function PageLayout({ signedInAs, side, end, children }: PageLayoutProps)
       end={end}
     >
       {children}
+      {signedInAs && <ChatDock owner={signedInAs} />}
     </CastroPage>
   );
 }

@@ -111,10 +111,10 @@ export const services = [
     "group": "talk",
     "lines": [
       "banco: Cassandra (uma cópia por destinatário)",
-      "jobs: não lidas, lixeira",
+      "mais: Redis (limite por hora); lixeira vence sozinha",
       "publica: Kafka primeiro (mensagem)",
-      "escuta: Kafka (os próprios, entrega em massa)",
-      "chama: Amigos e Comunidades (gRPC)"
+      "escuta: Kafka (os próprios, para entregar)",
+      "chama: Perfil, Amigos e Comunidades (gRPC)"
     ],
     "kind": "service"
   },

@@ -32,7 +32,9 @@
     "./messages-events": "./dist/generated/orkult/messages/v1/events.js",
     "./message-rules": "./dist/message-rules.js",
     "./search": "./dist/generated/orkult/search/v1/search.js",
-    "./search-rules": "./dist/search-rules.js"
+    "./search-rules": "./dist/search-rules.js",
+    "./chat": "./dist/generated/orkult/chat/v1/chat.js",
+    "./chat-rules": "./dist/chat-rules.js"
   },
   "scripts": {
     "build": "buf generate && tsc"

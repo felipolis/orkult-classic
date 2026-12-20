@@ -186,6 +186,38 @@ describe('ignoring', () => {
   });
 });
 
+describe('for the chat', () => {
+  test('only friends may talk, and neither may ignore the other', async () => {
+    const [ana, bia, caio, duda, edu] = await people(5);
+    for (const friend of [bia, caio, duda]) await befriend(ana, friend);
+    await amigos.ignore({ userId: caio, ignoredId: ana });
+    await amigos.ignore({ userId: ana, ignoredId: duda });
+
+    const { userIds } = await amigos.chatPartners({ userId: ana, among: [bia, caio, duda, edu] });
+    expect(userIds).toEqual([bia]);
+  });
+
+  test('each friend, whether a best friend, and the friends the two have in common', async () => {
+    const [ana, bia, caio, duda] = await people(4);
+    for (const friend of [bia, caio, duda]) await befriend(ana, friend);
+    await befriend(bia, caio);
+    await befriend(bia, duda);
+    const best = (await amigos.listGroups({ ownerId: ana })).groups.find(
+      ({ starter }) => starter === StarterGroup.STARTER_GROUP_BEST_FRIENDS,
+    );
+    await amigos.setFriendGroups({ ownerId: ana, friendId: caio, groupIds: [best?.groupId ?? ''] });
+
+    const { candidates } = await amigos.chatCandidates({ userId: ana });
+    expect(candidates.sort((a, b) => a.friendId.localeCompare(b.friendId))).toEqual(
+      [
+        { friendId: bia, bestFriend: false, friendsInCommon: 2 },
+        { friendId: caio, bestFriend: true, friendsInCommon: 1 },
+        { friendId: duda, bestFriend: false, friendsInCommon: 1 },
+      ].sort((a, b) => a.friendId.localeCompare(b.friendId)),
+    );
+  });
+});
+
 describe('friends and friends of friends', () => {
   test('pages in alphabetical order, with the friends in common', async () => {
     const owner = await amigos.newPerson('Dona', 'Página');

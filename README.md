@@ -6,7 +6,7 @@ Sem ligação com o Google nem com o Orkut original.
 
 ## O que já funciona
 
-O Orkult é construído em [15 etapas](docs/plan/roadmap.md). Prontas: **1. Base**, **2. Conta e login**, **3. Perfil e amigos**, **4. Recados**, **5. Perfil completo**, **6. Fotos e vídeos**, **7. Atualizações dos amigos**, **8. Comunidades**, **9. Busca** e **10. Mensagens**.
+O Orkult é construído em [15 etapas](docs/plan/roadmap.md). Prontas: **1. Base**, **2. Conta e login**, **3. Perfil e amigos**, **4. Recados**, **5. Perfil completo**, **6. Fotos e vídeos**, **7. Atualizações dos amigos**, **8. Comunidades**, **9. Busca**, **10. Mensagens** e **11. Bate-papo**.
 
 - **Criar a conta** com e-mail e senha, e confirmar pelo link que chega por e-mail. A conta só nasce depois disso. O link pede a senha, então um estranho que use o seu endereço não ganha nada.
 - **Entrar e sair**, com "Salvar as minhas informações" e limite de tentativas.
@@ -57,6 +57,7 @@ O Orkult é construído em [15 etapas](docs/plan/roadmap.md). Prontas: **1. Base
 
 - **Mensagens** privadas, com assunto, para qualquer pessoa, amiga ou não, pelo "enviar mensagem" do perfil, ou para um grupo de amigos. Ficam em "caixa de entrada", "enviadas" e "lixeira", e apagar a sua cópia nunca apaga a de quem recebeu. Na lixeira, somem sozinhas em 30 dias. As não lidas aparecem em "mensagens (N)" e no envelope da página inicial, e mudam sem recarregar a página. Quem você ignora não te escreve, e nem fica sabendo.
 - **Mensagem aos membros** de uma comunidade, como em 2008: só o dono e os moderadores, só numa comunidade moderada com menos de 1.000 membros, e só se o dono ligar a opção.
+- **Bate-papo** ao vivo, na barra do pé de toda página: "bate-papo (N)" abre os amigos on-line, com a bolinha verde (disponível), laranja (ausente, depois de 10 minutos parado) ou vermelha (ocupado). As janelas ficam no canto e seguem abertas de uma página para outra, com as carinhas e os links. Embaixo do nome você escolhe disponível, ocupado ou off-line. Só amigos conversam, e quem chega depois recebe o que foi escrito enquanto estava fora. Quem vê você on-line é a sua lista do bate-papo, montada uma vez por dia com os amigos mais próximos, e você muda quem fica nela nas configurações.
 
 Os links de páginas futuras abrem "Página não encontrada".
 
@@ -99,6 +100,7 @@ services/media/         Mídia: álbuns, fotos, marcações, comentários das fo
 services/communities/   Comunidades: membros, moderadores, fórum, enquetes e eventos
 services/search/        Busca: os índices de pessoas, comunidades e tópicos no OpenSearch, e a pesquisa
 services/messages/      Mensagens: as mensagens privadas, uma cópia para cada pessoa
+services/chat/          Chat: o bate-papo, a presença e a lista do bate-papo
 services/live/          Tempo real: avisa as páginas abertas, por Server-Sent Events
 services/notifications/ Notificações: atualizações dos amigos, e-mails e as opções de cada um
 packages/contracts/     o que os serviços dizem uns aos outros (gRPC e eventos)

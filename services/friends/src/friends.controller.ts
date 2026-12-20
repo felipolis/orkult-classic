@@ -7,6 +7,10 @@ import type {
   AllFriendsResponse,
   AnswerRequestRequest,
   AnswerRequestResponse,
+  ChatCandidatesRequest,
+  ChatCandidatesResponse,
+  ChatPartnersRequest,
+  ChatPartnersResponse,
   CreateGroupRequest,
   CreateGroupResponse,
   DeleteGroupRequest,
@@ -248,6 +252,17 @@ export class FriendsController implements Calls<FriendsServer> {
   @GrpcMethod('Friends', 'listIgnored')
   async listIgnored(request: ListIgnoredRequest): Promise<ListIgnoredResponse> {
     return { userIds: await this.ignores.list(check(databaseId, request.userId)) };
+  }
+
+  @GrpcMethod('Friends', 'chatPartners')
+  async chatPartners(request: ChatPartnersRequest): Promise<ChatPartnersResponse> {
+    const { userId, among } = check(whoIgnoresRequest, request);
+    return { userIds: await this.friendships.chatPartners(userId, among) };
+  }
+
+  @GrpcMethod('Friends', 'chatCandidates')
+  async chatCandidates(request: ChatCandidatesRequest): Promise<ChatCandidatesResponse> {
+    return { candidates: await this.friendships.chatCandidates(check(databaseId, request.userId)) };
   }
 
   @GrpcMethod('Friends', 'whoIgnores')

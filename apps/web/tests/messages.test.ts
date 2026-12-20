@@ -22,7 +22,9 @@ test('a message reaches someone who is no friend, the count changes live, and th
   await bia.page.getByRole('link', { name: 'enviar mensagem' }).click();
   await expect(bia.page.getByText('Ana Example', { exact: true })).toBeVisible();
   await bia.page.getByLabel('assunto').fill('Festa junina');
-  await bia.page.getByRole('textbox', { name: 'mensagem' }).fill('Vem [b]sábado[/b]? <i>Leva</i> pamonha [:)]');
+  await bia.page
+    .getByRole('textbox', { name: 'mensagem' })
+    .fill('Vem [b]sábado[/b]? <i>Leva</i> pamonha [:)]');
   const send = bia.page.getByRole('main').getByRole('button', { name: 'enviar' });
   await Promise.all([send.click(), send.click()]);
   await expect(bia.page.getByText('Sua mensagem foi enviada.')).toBeVisible();
@@ -88,7 +90,5 @@ test('to the trash, then for good; one person’s copy never takes the other’s
 
   // Bia still has what she sent.
   await bia.page.goto('/messages?folder=sent');
-  await expect(bia.page.getByRole('row').filter({ hasText: 'Livro' })).toContainText(
-    'Ana Example',
-  );
+  await expect(bia.page.getByRole('row').filter({ hasText: 'Livro' })).toContainText('Ana Example');
 });

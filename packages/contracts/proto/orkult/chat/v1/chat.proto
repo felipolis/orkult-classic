@@ -1,0 +1,201 @@
+syntax = "proto3";
+
+package orkult.chat.v1;
+
+// The chat of November 2008: who is on line, and talking live between friends, in windows that
+// stay open from page to page. Each conversation numbers its lines, so a page that missed some
+// asks for what came after the last one it has.
+service Chat {
+  // Each open page says, now and then, that its person is still here and how long they have been
+  // idle. Without it for a while, they are off line. Answers what the others now see of them.
+  rpc KeepOnline(KeepOnlineRequest) returns (KeepOnlineResponse);
+  // "disponível", "ocupado" or "off-line", chosen by the person; kept until they choose again.
+  rpc ChoosePresence(ChoosePresenceRequest) returns (ChoosePresenceResponse);
+  // The friends of the chat list who are on line, as the person may see them.
+  rpc ListOnline(ListOnlineRequest) returns (ListOnlineResponse);
+  // How these people look to the viewer: for the "chat" of a profile and "Responder com
+  // bate-papo" on scraps.
+  rpc PresenceAmong(PresenceAmongRequest) returns (PresenceAmongResponse);
+
+  // Sending again with the same client id never makes a second line.
+  rpc SendLine(SendLineRequest) returns (SendLineResponse);
+  // The newest lines of a conversation, or those before a number, oldest first.
+  rpc ListLines(ListLinesRequest) returns (ListLinesResponse);
+  // What came after the last line a page has.
+  rpc LinesAfter(LinesAfterRequest) returns (LinesAfterResponse);
+  // The person has seen the conversation up to this line.
+  rpc MarkRead(MarkReadRequest) returns (MarkReadResponse);
+  // The conversations with lines the person has not seen: their windows open when they come back.
+  rpc ListUnread(ListUnreadRequest) returns (ListUnreadResponse);
+
+  // The chat list, as the person edits it in "configurações".
+  rpc ListChatFriends(ListChatFriendsRequest) returns (ListChatFriendsResponse);
+  rpc ChangeChatList(ChangeChatListRequest) returns (ChangeChatListResponse);
+  rpc GetChatSettings(GetChatSettingsRequest) returns (GetChatSettingsResponse);
+  rpc SaveChatSettings(SaveChatSettingsRequest) returns (SaveChatSettingsResponse);
+}
+
+// What someone looks like to another person.
+enum Presence {
+  PRESENCE_UNSPECIFIED = 0;
+  PRESENCE_OFFLINE = 1;
+  PRESENCE_AVAILABLE = 2;
+  // On line, but idle for ten minutes.
+  PRESENCE_AWAY = 3;
+  PRESENCE_BUSY = 4;
+}
+
+// What the person chose under their name.
+enum Choice {
+  CHOICE_UNSPECIFIED = 0;
+  CHOICE_AVAILABLE = 1;
+  CHOICE_BUSY = 2;
+  // Appear off line: nobody sees them on, and they still get what is written to them.
+  CHOICE_OFFLINE = 3;
+}
+
+// Who sees whether the person is on line.
+enum Audience {
+  AUDIENCE_UNSPECIFIED = 0;
+  // Only the friends on their chat list: the setting every account starts with.
+  AUDIENCE_CHAT_LIST = 1;
+  AUDIENCE_ALL_FRIENDS = 2;
+}
+
+message KeepOnlineRequest {
+  string user_id = 1;
+  // Since the person last moved, typed or clicked on the page.
+  uint32 idle_seconds = 2;
+}
+message KeepOnlineResponse {
+  Choice choice = 1;
+  Presence presence = 2;
+}
+
+message ChoosePresenceRequest {
+  string user_id = 1;
+  Choice choice = 2;
+}
+message ChoosePresenceResponse {}
+
+message ListOnlineRequest {
+  string user_id = 1;
+}
+message ListOnlineResponse {
+  Choice choice = 1;
+  // Ordered as the list ranks them, the best friends first.
+  repeated Friend friends = 2;
+}
+message Friend {
+  string user_id = 1;
+  Presence presence = 2;
+}
+
+message PresenceAmongRequest {
+  string viewer_id = 1;
+  repeated string user_ids = 2;
+}
+message PresenceAmongResponse {
+  // Only those the viewer may chat with and sees on line.
+  repeated Friend online = 1;
+}
+
+message SendLineRequest {
+  string sender_id = 1;
+  string to_id = 2;
+  // Made by the page once per line, and sent again with it on every try.
+  string client_id = 3;
+  // As it was typed: shown as text, with smileys and links, never as HTML.
+  string text = 4;
+}
+message SendLineResponse {
+  oneof outcome {
+    Line sent = 1;
+    LineDenial denial = 2;
+    // Too many lines in a minute: how long until the next one may go.
+    uint32 wait_seconds = 3;
+  }
+}
+enum LineDenial {
+  LINE_DENIAL_UNSPECIFIED = 0;
+  LINE_DENIAL_EMPTY = 1;
+  LINE_DENIAL_TOO_LONG = 2;
+  // Only friends chat, and never with someone who ignores the other.
+  LINE_DENIAL_NOT_FRIENDS = 3;
+}
+
+message Line {
+  uint64 number = 1;
+  string author_id = 2;
+  string html = 3;
+  // Milliseconds since 1970.
+  int64 sent_at = 4;
+}
+
+message ListLinesRequest {
+  string user_id = 1;
+  string with_id = 2;
+  // Only lines before this number; the newest ones without it.
+  optional uint64 before = 3;
+}
+message ListLinesResponse {
+  repeated Line lines = 1;
+  bool has_older = 2;
+}
+
+message LinesAfterRequest {
+  string user_id = 1;
+  string with_id = 2;
+  uint64 after = 3;
+}
+message LinesAfterResponse {
+  repeated Line lines = 1;
+  // More came after these: the page asks again from the last one.
+  bool has_newer = 2;
+}
+
+message MarkReadRequest {
+  string user_id = 1;
+  string with_id = 2;
+  uint64 up_to = 3;
+}
+message MarkReadResponse {}
+
+message ListUnreadRequest {
+  string user_id = 1;
+}
+message ListUnreadResponse {
+  // Who wrote, the newest conversation first.
+  repeated string with_ids = 1;
+}
+
+message ListChatFriendsRequest {
+  string user_id = 1;
+}
+message ListChatFriendsResponse {
+  // As the list ranks them.
+  repeated string on_list = 1;
+  // The friends left out, by the list or by the person.
+  repeated string off_list = 2;
+}
+
+message ChangeChatListRequest {
+  string user_id = 1;
+  string friend_id = 2;
+  // Put on the list, or taken off it; either way, the daily ranking keeps the choice.
+  bool on_list = 3;
+}
+message ChangeChatListResponse {}
+
+message GetChatSettingsRequest {
+  string user_id = 1;
+}
+message GetChatSettingsResponse {
+  Audience audience = 1;
+}
+
+message SaveChatSettingsRequest {
+  string user_id = 1;
+  Audience audience = 2;
+}
+message SaveChatSettingsResponse {}

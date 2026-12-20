@@ -58,6 +58,47 @@ export class FriendshipsService {
     return rows.map(({ id }) => id);
   }
 
+  /** Who among these people is a friend of this one, with neither ignoring the other. */
+  async chatPartners(userId: string, among: string[]): Promise<string[]> {
+    const { rows } = await this.pool.query<{ id: string }>(
+      `SELECT f.friend_id::text AS id FROM friendships f
+       WHERE f.user_id = $1 AND f.friend_id = ANY($2::bigint[])
+         AND NOT EXISTS (
+           SELECT 1 FROM ignores i
+           WHERE (i.user_id = $1 AND i.ignored_id = f.friend_id)
+              OR (i.user_id = f.friend_id AND i.ignored_id = $1)
+         )`,
+      [userId, among],
+    );
+    return rows.map(({ id }) => id);
+  }
+
+  /**
+   * Every friend, with what the chat list ranks them by: being among the best friends, and the
+   * friends the two have in common.
+   */
+  async chatCandidates(
+    userId: string,
+  ): Promise<{ friendId: string; bestFriend: boolean; friendsInCommon: number }[]> {
+    const { rows } = await this.pool.query<{ id: string; best: boolean; common: number }>(
+      `SELECT f.friend_id::text AS id,
+         EXISTS (
+           SELECT 1 FROM group_members m JOIN groups g ON g.id = m.group_id
+           WHERE m.owner_id = $1 AND m.friend_id = f.friend_id AND g.starter = 'best_friends'
+         ) AS best,
+         (SELECT count(*)::int FROM friendships mine
+          JOIN friendships theirs ON theirs.user_id = f.friend_id AND theirs.friend_id = mine.friend_id
+          WHERE mine.user_id = $1) AS common
+       FROM friendships f WHERE f.user_id = $1`,
+      [userId],
+    );
+    return rows.map(({ id, best, common }) => ({
+      friendId: id,
+      bestFriend: best,
+      friendsInCommon: common,
+    }));
+  }
+
   async list(
     ownerId: string,
     viewerId: string,

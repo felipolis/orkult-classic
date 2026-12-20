@@ -12,6 +12,7 @@ const SERVICE_PORTS = {
   notifications: 4718,
   live: 4719,
   messages: 4720,
+  chat: 4721,
 };
 /** Where the site finds the services it talks to. */
 const ADDRESSES = {
@@ -24,6 +25,7 @@ const ADDRESSES = {
   SEARCH_ADDRESS: `127.0.0.1:${SERVICE_PORTS.search}`,
   NOTIFICATIONS_ADDRESS: `127.0.0.1:${SERVICE_PORTS.notifications}`,
   MESSAGES_ADDRESS: `127.0.0.1:${SERVICE_PORTS.messages}`,
+  CHAT_ADDRESS: `127.0.0.1:${SERVICE_PORTS.chat}`,
 };
 const SITE_URL = 'http://localhost:4700';
 const UNREACHABLE_ADDRESS = '127.0.0.1:4799';

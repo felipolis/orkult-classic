@@ -136,7 +136,8 @@
     "tabs": "Tabs of the settings",
     "tab": {
       "privacy": "privacy",
-      "notifications": "notifications"
+      "notifications": "notifications",
+      "chat": "chat"
     },
     "saved": "Your settings were saved.",
     "save": "save",
@@ -158,7 +159,17 @@
       "crush": "someone and I have each other in our crushes",
       "teaser": "someone sends me a teaser"
     },
-    "whatFriendsSee": "Show updates for photos, videos, testimonials, status and profile changes to my friends. Scraps will not be shown."
+    "whatFriendsSee": "Show updates for photos, videos, testimonials, status and profile changes to my friends. Scraps will not be shown.",
+    "chatWhoSees": "who sees when I am online",
+    "chatAudienceList": "only the friends on my chat list",
+    "chatAudienceAll": "all my friends",
+    "chatListHint": "orkult builds the list once a day from your best friends, the people you write scraps to and those with the most friends in common with you. You can change who is on it.",
+    "chatOnList": "on the chat list ({count})",
+    "chatOffList": "off the list ({count})",
+    "chatOnEmpty": "Nobody on the list.",
+    "chatOffEmpty": "All your friends are on the list.",
+    "chatRemove": "remove from list",
+    "chatAdd": "add to list"
   },
   "Unsubscribe": {
     "title": "stop this email",
@@ -266,7 +277,8 @@
     "updates": "updates",
     "messages": "messages",
     "messagesUnread": "messages ({count})",
-    "sendMessage": "send message"
+    "sendMessage": "send message",
+    "chat": "chat"
   },
   "InviteBox": {
     "title": "invite friends",
@@ -414,7 +426,8 @@
     "reply": "Reply",
     "confirmDelete": "{count, plural, one {Delete this scrap?} other {Delete the # selected scraps?}} This cannot be undone.",
     "noneMine": "You have no scraps yet.",
-    "noneTheirs": "{name} has no scraps yet. Why not leave the first one?"
+    "noneTheirs": "{name} has no scraps yet. Why not leave the first one?",
+    "replyWithChat": "Reply with chat"
   },
   "ScrapForm": {
     "label": "Scrap",
@@ -1644,5 +1657,45 @@
     },
     "wait": "You sent many messages in a short time. Try again in {minutes, plural, one {1 minute} other {# minutes}}.",
     "notNow": "The message could not be sent now. Try again in a moment."
+  },
+  "Chat": {
+    "title": "chat",
+    "bar": "chat ({count})",
+    "minimize": "minimize",
+    "restore": "open",
+    "taller": "taller",
+    "shorter": "shorter",
+    "close": "close",
+    "nobodyOnline": "No friends online right now.",
+    "editList": "edit list",
+    "with": "chat with {name}",
+    "me": "me",
+    "older": "earlier messages",
+    "loading": "loading…",
+    "retry": "try again",
+    "offlineNote": "{name} is offline and will get your messages when they sign in.",
+    "wait": "Too many messages in a short time. Wait {seconds} seconds.",
+    "denied": {
+      "tooLong": "The message is longer than 2,000 characters.",
+      "notFriends": "You can’t chat with this person.",
+      "unavailable": "The message was not sent."
+    },
+    "typeTo": "message to {name}",
+    "options": "options",
+    "viewProfile": "view profile",
+    "writeScrap": "write a scrap",
+    "writeMessage": "send message",
+    "smileys": "smileys",
+    "presence": {
+      "available": "available",
+      "away": "away",
+      "busy": "busy",
+      "offline": "offline"
+    },
+    "choice": {
+      "available": "available",
+      "busy": "busy",
+      "offline": "offline"
+    }
   }
 }

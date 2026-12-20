@@ -5,6 +5,7 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
+import { onLineAmong } from '../../chat/presence.ts';
 import { PageLayout } from '../../page/page-layout.tsx';
 import { fullName, profileLink } from '../../people/names.ts';
 import { pageOwner } from '../../people/owner.ts';
@@ -60,6 +61,10 @@ export default async function ScrapsPage({ searchParams }: ScrapsPageProps) {
   ]);
   if (!list) notFound();
   const views = await viewsOf(list.scraps, viewerId);
+  // On one's own page, a friend on line can be answered with a chat.
+  const onLine = own
+    ? await onLineAmong([...new Set(views.map(({ author }) => author.userId))])
+    : new Set<string>();
   const title = own ? t('mine') : t('theirs', { name: fullName(owner.card) });
   const link = (to: Record<string, string>) =>
     scrapsLink(own ? undefined : ownerId, { ...(size ? { size: String(size) } : {}), ...to });
@@ -125,7 +130,13 @@ export default async function ScrapsPage({ searchParams }: ScrapsPageProps) {
         ) : (
           <ul className={styles.list}>
             {views.map((scrap) => (
-              <ScrapItem key={scrap.id} scrap={scrap} viewerId={viewerId} own={own} />
+              <ScrapItem
+                key={scrap.id}
+                scrap={scrap}
+                viewerId={viewerId}
+                own={own}
+                chats={onLine.has(scrap.author.userId)}
+              />
             ))}
           </ul>
         )}

@@ -1,8 +1,11 @@
-import { SCRAP_COLORS, SCRAP_SMILEYS, SCRAP_STYLES } from '@orkult/contracts/scrap-rules';
+import {
+  SCRAP_COLORS,
+  SCRAP_SMILEYS,
+  SCRAP_STYLES,
+  SMILEYS_AT,
+} from '@orkult/contracts/scrap-rules';
 import sanitize, { type IOptions } from 'sanitize-html';
 
-/** Where the site keeps the pictures of the smileys. */
-const SMILEYS_AT = '/img/smileys';
 const YOUTUBE_ID = /^[\w-]{11}$/;
 const YOUTUBE_URL =
   /^https?:\/\/(?:www\.)?(?:youtube(?:-nocookie)?\.com\/(?:embed\/|v\/|watch\?v=)|youtu\.be\/)([\w-]{11})/;
@@ -55,7 +58,7 @@ function smileyFor(code: string): string {
   return `<img class="smiley" src="${SMILEYS_AT}/${name}.png" alt="${escapeHtml(code)}">`;
 }
 
-function escapeHtml(text: string): string {
+export function escapeHtml(text: string): string {
   return text
     .replaceAll('&', '&amp;')
     .replaceAll('<', '&lt;')
