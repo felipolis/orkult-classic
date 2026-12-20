@@ -19,6 +19,8 @@ service Profiles {
   rpc RemovePhoto(RemovePhotoRequest) returns (RemovePhotoResponse);
   // Name and photo of many people at once, for grids and lists. Leaves out who has no profile.
   rpc GetCards(GetCardsRequest) returns (GetCardsResponse);
+  // "próximos aniversários": the next birthdays of the viewer's friends who show it to them.
+  rpc UpcomingBirthdays(UpcomingBirthdaysRequest) returns (UpcomingBirthdaysResponse);
   // The line under the name, up to 140 characters with styles and smileys. Empty takes it away.
   rpc SetStatus(SetStatusRequest) returns (SetStatusResponse);
   // Becoming a fan of a friend, or not anymore. Only friends: a fan goes with the friendship.
@@ -502,4 +504,20 @@ message GetCardsRequest {
 message GetCardsResponse {
   // In the order asked.
   repeated Card cards = 1;
+}
+
+message UpcomingBirthdaysRequest {
+  string viewer_id = 1;
+  // Today, where the viewer is.
+  uint32 month = 2;
+  uint32 day = 3;
+}
+message Birthday {
+  string user_id = 1;
+  uint32 month = 2;
+  uint32 day = 3;
+}
+message UpcomingBirthdaysResponse {
+  // The nearest first.
+  repeated Birthday birthdays = 1;
 }

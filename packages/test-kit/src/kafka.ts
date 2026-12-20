@@ -48,10 +48,16 @@ export async function startKafka(...topics: string[]) {
   return {
     address,
     /** Each event goes with the id header that the outbox gives it; null sends it without one. */
-    async send(topic: string, payload: Uint8Array, id: string | null = randomUUID()) {
+    /** Events with the same key keep their order, as a service keys them by person. */
+    async send(
+      topic: string,
+      payload: Uint8Array,
+      id: string | null = randomUUID(),
+      key: string = randomUUID(),
+    ) {
       const headers: Record<string, string> = id === null ? {} : { id };
       await producer.send({
-        messages: [{ topic, key: randomUUID(), value: Buffer.from(payload), headers }],
+        messages: [{ topic, key, value: Buffer.from(payload), headers }],
       });
     },
     /** Starts reading a topic from its beginning; each call returns what arrived since the last one. */

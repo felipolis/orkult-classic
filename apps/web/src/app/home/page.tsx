@@ -1,7 +1,9 @@
 import { Frame } from '@orkult/ui';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
+import { LiveRedraw } from '../../live/use-live-redraw.ts';
 import { PageLayout } from '../../page/page-layout.tsx';
+import { BirthdaysBox } from '../../people/birthdays-box.tsx';
 import { FriendsBox } from '../../people/friends-box.tsx';
 import { friendsBoxOf, requirePerson } from '../../people/person.ts';
 import { PersonColumn } from '../../people/person-column.tsx';
@@ -12,6 +14,7 @@ import { Counters } from '../../profile/counters.tsx';
 import { countScraps } from '../../scraps/count.ts';
 import { friends } from '../../server/friends.ts';
 import { WaitingTestimonials } from '../../testimonials/waiting-testimonials.tsx';
+import { UpdatesBox } from '../../updates/updates-box.tsx';
 import styles from './home.module.css';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -40,6 +43,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
       side={<PersonColumn owner={profile} />}
       end={<FriendsBox ownerId={userId} own cards={box.cards} total={box.total} />}
     >
+      <LiveRedraw />
       <Frame title={t('welcome', { name: profile.card.firstName })} heading="h1" large>
         <div className={styles.welcome}>
           {full !== undefined && (
@@ -54,6 +58,8 @@ export default async function HomePage({ searchParams }: HomePageProps) {
         </div>
       </Frame>
       {requests.length > 0 && <RequestsBox requests={requests} groups={groups} />}
+      <BirthdaysBox userId={userId} />
+      <UpdatesBox userId={userId} />
     </PageLayout>
   );
 }

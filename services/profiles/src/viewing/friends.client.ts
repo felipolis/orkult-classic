@@ -41,6 +41,12 @@ export class FriendsClient implements OnApplicationShutdown {
     return { aIgnoresB: answer.viewerIgnoresOwner, bIgnoresA: answer.ownerIgnoresViewer };
   }
 
+  /** Without an answer, the list waits for the next time the page is opened. */
+  async allOf(userId: string): Promise<string[]> {
+    const { userIds } = await this.friends.calls.allFriends({ userId });
+    return userIds;
+  }
+
   onApplicationShutdown(): void {
     this.friends.close();
   }

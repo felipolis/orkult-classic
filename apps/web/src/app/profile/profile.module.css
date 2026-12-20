@@ -31,38 +31,10 @@
   line-height: 15px;
 }
 
-/* The tabs of "Editar perfil": the open one dark, the others light, as links. */
-.tabs {
-  display: flex;
-  gap: 3px;
-  margin: 4px 0 0 5px;
-  border-bottom: 1px solid #5888c6;
-}
-
-.tab {
-  padding: 3px 14px;
-  color: #fff;
-  font-weight: 700;
-  background: #5888c6;
-  border-radius: 5px 5px 0 0;
-}
-
 /* A line under the tabs that says how a tab works. */
 .tabNote {
   padding: 8px 5px 2px;
   color: #666;
-}
-
-.otherTab {
-  padding: 3px 14px;
-  color: #36c;
-  font-weight: 700;
-  background: #d4e1ee;
-  border-radius: 5px 5px 0 0;
-}
-
-.otherTab:hover {
-  background: #c3d6ea;
 }
 
 .photoBox {

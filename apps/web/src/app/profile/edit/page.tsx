@@ -1,5 +1,5 @@
 import { TABS, type Tab } from '@orkult/contracts/profile-fields';
-import { FormRows, Frame, LinkButton, SmallButton } from '@orkult/ui';
+import { FormRows, Frame, LinkButton, SmallButton, Tabs } from '@orkult/ui';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { PageLayout } from '../../../page/page-layout.tsx';
@@ -36,23 +36,15 @@ export default async function EditProfilePage({ searchParams }: EditProfilePageP
   return (
     <PageLayout signedInAs={account.email} side={<PersonColumn owner={profile} />}>
       <Frame title={t('title')} heading="h1" large trail={trail}>
-        <nav className={styles.tabs} aria-label={t('tabs')}>
-          {TABS.map((each) =>
-            each === tab ? (
-              <span key={each} className={styles.tab} aria-current="page">
-                {t(`tab.${each}`)}
-              </span>
-            ) : (
-              <a
-                key={each}
-                className={styles.otherTab}
-                href={each === 'general' ? '/profile/edit' : `/profile/edit?tab=${each}`}
-              >
-                {t(`tab.${each}`)}
-              </a>
-            ),
-          )}
-        </nav>
+        <Tabs
+          label={t('tabs')}
+          current={tab}
+          tabs={TABS.map((each) => ({
+            key: each,
+            label: t(`tab.${each}`),
+            href: each === 'general' ? '/profile/edit' : `/profile/edit?tab=${each}`,
+          }))}
+        />
         {tab === 'general' ? (
           <GeneralForm
             action={updateGeneral}

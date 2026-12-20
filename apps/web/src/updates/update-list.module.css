@@ -1,0 +1,70 @@
+/* One line an update, as the box of January 2008: the icon, who did what, and when at the right. */
+.list {
+  display: grid;
+  gap: 2px;
+}
+
+.item {
+  display: grid;
+  grid-template-columns: 16px 1fr auto;
+  column-gap: 6px;
+  align-items: start;
+  padding: 4px 6px;
+  background: #eff7ff;
+}
+
+.icon {
+  margin-top: 1px;
+}
+
+.body {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.line {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  line-height: 16px;
+}
+
+.time {
+  flex: none;
+  font-size: 11px;
+  color: #8c8c8c;
+  white-space: nowrap;
+}
+
+/* The fields of a profile update, under it, as the box of 2007. */
+.fields {
+  display: grid;
+  gap: 1px;
+  margin: 0;
+  font-size: 11px;
+}
+
+.fields div {
+  display: flex;
+  gap: 4px;
+}
+
+.fields dt {
+  flex: none;
+  color: #8c8c8c;
+}
+
+.fields dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.status {
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.hide {
+  align-self: center;
+}

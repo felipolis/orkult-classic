@@ -5,9 +5,8 @@ import {
 } from '@nestjs/common';
 import { AccountEvent } from '@orkult/contracts/accounts-events';
 import { ScrapsEvent } from '@orkult/contracts/scraps-events';
-import { type Repetition, readEvents } from '@orkult/service-kit';
+import { LiveNotices, type Repetition, readEvents } from '@orkult/service-kit';
 import { ErasePerson } from '../lifecycle/erase-person.js';
-import { LiveNotices } from '../live/live-notices.js';
 import { TestimonialsService } from '../testimonials/testimonials.service.js';
 import { ScrapStore } from '../writing/scrap-store.js';
 

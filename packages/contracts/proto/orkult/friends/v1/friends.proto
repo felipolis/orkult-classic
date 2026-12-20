@@ -19,6 +19,8 @@ service Friends {
   // The owner's friends among these people and in these groups of theirs, each once: whom an
   // album may be shown to.
   rpc FriendsAmong(FriendsAmongRequest) returns (FriendsAmongResponse);
+  // Every friend of someone, at most 1.000: whom an update goes to.
+  rpc AllFriends(AllFriendsRequest) returns (AllFriendsResponse);
   // The 9 friends of the "my friends" box: the newest first.
   rpc FriendsBox(FriendsBoxRequest) returns (FriendsBoxResponse);
 
@@ -281,4 +283,11 @@ message InviteRequest {
 message InviteResponse {
   // False when this person has already sent all the invitations of the day.
   bool sent = 1;
+}
+
+message AllFriendsRequest {
+  string user_id = 1;
+}
+message AllFriendsResponse {
+  repeated string user_ids = 1;
 }

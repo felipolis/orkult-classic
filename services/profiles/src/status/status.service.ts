@@ -11,7 +11,10 @@ import { Pool } from 'pg';
 export class StatusService {
   constructor(private readonly pool: Pool) {}
 
-  /** Empty text takes the status away. The friends hear of it through the topic. */
+  /**
+   * Empty text takes the status away. The friends hear of it through the topic, only when it
+   * changed: saving the same line again is no news.
+   */
   async set(
     userId: string,
     typed: string,
@@ -26,13 +29,15 @@ export class StatusService {
         userId,
       ]);
       if (!rowCount) return SetStatusDenial.SET_STATUS_DENIAL_NO_PROFILE;
-      await (text
+      const changed = await (text
         ? transaction.query(
             `INSERT INTO status (user_id, text) VALUES ($1, $2)
-             ON CONFLICT (user_id) DO UPDATE SET text = excluded.text, set_at = now()`,
+             ON CONFLICT (user_id) DO UPDATE SET text = excluded.text, set_at = now()
+             WHERE status.text <> excluded.text`,
             [userId, text],
           )
         : transaction.query('DELETE FROM status WHERE user_id = $1', [userId]));
+      if (!changed.rowCount) return { status: text ? statusOf(text) : undefined };
       await announce(transaction, {
         topic: 'profiles',
         key: userId,

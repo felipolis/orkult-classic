@@ -7,6 +7,7 @@ message TestimonialsEvent {
   oneof event {
     TestimonialWritten written = 1;
     TestimonialAccepted accepted = 2;
+    TestimonialRemoved removed = 3;
   }
 }
 
@@ -22,4 +23,10 @@ message TestimonialAccepted {
   string testimonial_id = 1;
   string author_id = 2;
   string owner_id = 3;
+}
+
+// An accepted testimonial was removed by its author or owner: it leaves the updates of friends.
+message TestimonialRemoved {
+  string testimonial_id = 1;
+  string owner_id = 2;
 }

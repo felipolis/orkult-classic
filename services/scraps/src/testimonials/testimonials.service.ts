@@ -4,9 +4,8 @@ import { MAX_TESTIMONIAL_LENGTH } from '@orkult/contracts/scrap-rules';
 import { type Testimonial, WriteTestimonialDenial } from '@orkult/contracts/testimonials';
 import { TestimonialsEvent } from '@orkult/contracts/testimonials-events';
 import { render } from '@orkult/formatting';
-import { announce, inTransaction, lockPeople } from '@orkult/service-kit';
+import { announce, inTransaction, LiveNotices, lockPeople } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
-import { LiveNotices } from '../live/live-notices.js';
 import { PeopleClient } from '../people/people.client.js';
 
 type Row = {
@@ -93,11 +92,19 @@ export class TestimonialsService {
       );
       const authorId = rows[0]?.authorId;
       if (!authorId) return;
-      await transaction.query(
+      // The one accepted before, from the same author, makes way, and leaves the updates too.
+      const { rows: replaced } = await transaction.query<{ id: string }>(
         `DELETE FROM testimonials
-         WHERE author_id = $1 AND owner_id = $2 AND accepted_at IS NOT NULL`,
+         WHERE author_id = $1 AND owner_id = $2 AND accepted_at IS NOT NULL
+         RETURNING id`,
         [authorId, ownerId],
       );
+      for (const { id } of replaced) {
+        await tell(transaction, ownerId, {
+          $case: 'removed',
+          value: { testimonialId: id, ownerId },
+        });
+      }
       await transaction.query('UPDATE testimonials SET accepted_at = now() WHERE id = $1', [
         testimonialId,
       ]);
@@ -110,12 +117,22 @@ export class TestimonialsService {
 
   /** The author or the owner; anyone else changes nothing. */
   async remove(userId: string, testimonialId: string): Promise<void> {
-    const { rows } = await this.pool.query<{ ownerId: string }>(
-      `DELETE FROM testimonials WHERE id = $1 AND (author_id = $2 OR owner_id = $2)
-       RETURNING owner_id::text AS "ownerId"`,
-      [testimonialId, userId],
-    );
-    const ownerId = rows[0]?.ownerId;
+    const ownerId = await inTransaction(this.pool, async (transaction) => {
+      const { rows } = await transaction.query<{ ownerId: string; accepted: boolean }>(
+        `DELETE FROM testimonials WHERE id = $1 AND (author_id = $2 OR owner_id = $2)
+         RETURNING owner_id::text AS "ownerId", accepted_at IS NOT NULL AS accepted`,
+        [testimonialId, userId],
+      );
+      const [removed] = rows;
+      // Only an accepted one was ever an update of the owner's friends.
+      if (removed?.accepted) {
+        await tell(transaction, removed.ownerId, {
+          $case: 'removed',
+          value: { testimonialId, ownerId: removed.ownerId },
+        });
+      }
+      return removed?.ownerId;
+    });
     if (ownerId && ownerId !== userId) await this.live.tell(ownerId, { changed: 'testimonials' });
   }
 

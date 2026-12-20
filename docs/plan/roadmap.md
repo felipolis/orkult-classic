@@ -14,7 +14,7 @@ As decisões estão em [`docs/architecture`](../architecture) e a pesquisa em [`
 |                               | 4. Recados                  | trocar recados e ver o contador mudar na hora                 | pronta   |
 | **2 · A vida social**         | 5. Perfil completo          | virar fã, dar carma, escrever depoimento e ver quem visitou   | pronta   |
 |                               | 6. Fotos e vídeos           | criar álbuns, marcar amigos e comentar                        | pronta   |
-|                               | 7. Atualizações             | abrir a home e ver o que os amigos fizeram                    | a fazer  |
+|                               | 7. Atualizações             | abrir a home e ver o que os amigos fizeram                    | pronta   |
 |                               | 8. Comunidades              | criar, participar, usar o fórum e votar em enquetes           | a fazer  |
 | **3 · Encontrar e conversar** | 9. Busca                    | achar pessoas, comunidades e tópicos                          | a fazer  |
 |                               | 10. Mensagens               | mandar mensagem privada para uma pessoa, grupo ou comunidade  | a fazer  |
@@ -158,7 +158,9 @@ Ainda não há busca. Para achar gente, há as pessoas de exemplo, os amigos dos
 
 Vem depois de perfil e fotos porque precisa ter o que mostrar.
 
-**Pesquisar antes:** não há captura da home de 2008.
+**Decidido ao construir:** viram atualização as fotos novas (as de um álbum dentro de uma hora são uma só), o vídeo favorito, os campos do perfil que mudaram, o status novo e o depoimento aceito. Amizades novas não entram. Cada amigo que pode ver ganha uma cópia, que vale 30 dias. O que foi apagado, oculto ou deixou de ser amigo some na leitura, sem mexer nas cópias. A home mostra as das últimas 24 horas; a página "atualizações", as dos últimos 30 dias. A escolha do grupo e as duas opções de esconder ficam nas Notificações. O limite de um e-mail por hora vale para cada tipo, e o link do rodapé só desliga o tipo depois de um clique no botão, porque programas que conferem links abrem o endereço sozinhos.
+
+**Sem fonte da época, deduzido:** o layout da caixa, da página "atualizações" e de "minhas atualizações"; as 24 horas da home; os 30 dias de duração; os 30 dias à frente dos próximos aniversários e as 4 pessoas mostradas; o texto da página de descadastro.
 
 ### 8. Comunidades
 

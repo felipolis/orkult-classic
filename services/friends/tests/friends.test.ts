@@ -300,6 +300,18 @@ describe('groups', () => {
     expect(friendIds.toSorted()).toEqual([bia, caio].toSorted());
   });
 
+  test("all of someone's friends, and nobody else, for the updates", async () => {
+    const [ana, bia, caio, davi] = await people(4);
+    await befriend(ana, bia);
+    await befriend(caio, ana);
+    await befriend(caio, davi);
+
+    expect((await amigos.allFriends({ userId: ana })).userIds.toSorted()).toEqual(
+      [bia, caio].toSorted(),
+    );
+    expect((await amigos.allFriends({ userId: davi })).userIds).toEqual([caio]);
+  });
+
   test('a name is used once, whatever the case', async () => {
     const [ana] = await people(1);
     const created = await createGroup(ana, 'Escola');

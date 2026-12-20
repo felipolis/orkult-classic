@@ -2,6 +2,7 @@ import { type AccountsServer, AccountsService } from '@orkult/contracts/accounts
 import { connectTo } from '@orkult/contracts/calls';
 import { type FriendsServer, FriendsService } from '@orkult/contracts/friends';
 import { type MediaServer, MediaService } from '@orkult/contracts/media';
+import { type NotificationsServer, NotificationsService } from '@orkult/contracts/notifications';
 import { type ProfilesServer, ProfilesService } from '@orkult/contracts/profiles';
 import { type ScrapsServer, ScrapsService } from '@orkult/contracts/scraps';
 import { type TestimonialsServer, TestimonialsService } from '@orkult/contracts/testimonials';
@@ -22,6 +23,11 @@ const profilesConnection = connectTo<ProfilesServer>(
 const friendsConnection = connectTo<FriendsServer>(FriendsService, '127.0.0.1:4713', DEADLINE_MS);
 const scrapsConnection = connectTo<ScrapsServer>(ScrapsService, '127.0.0.1:4714', DEADLINE_MS);
 const mediaConnection = connectTo<MediaServer>(MediaService, '127.0.0.1:4715', DEADLINE_MS);
+const notificationsConnection = connectTo<NotificationsServer>(
+  NotificationsService,
+  '127.0.0.1:4718',
+  DEADLINE_MS,
+);
 const testimonialsConnection = connectTo<TestimonialsServer>(
   TestimonialsService,
   '127.0.0.1:4714',
@@ -34,6 +40,7 @@ export const friends = friendsConnection.calls;
 export const scraps = scrapsConnection.calls;
 export const testimonials = testimonialsConnection.calls;
 export const media = mediaConnection.calls;
+export const notifications = notificationsConnection.calls;
 
 export function closeAll(): void {
   for (const connection of [
@@ -43,6 +50,7 @@ export function closeAll(): void {
     scrapsConnection,
     testimonialsConnection,
     mediaConnection,
+    notificationsConnection,
   ]) {
     connection.close();
   }

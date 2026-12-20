@@ -99,6 +99,75 @@
     "noFriendsYet": "Você ainda não tem amigos aqui. Convide alguém pela caixa ao lado ou visite o perfil de quem você conhece para adicionar como amigo.",
     "friendsSoFar": "{count, plural, one {Você tem # amigo no orkult.} other {Você tem # amigos no orkult.}}"
   },
+  "Birthdays": {
+    "title": "próximos aniversários"
+  },
+  "Updates": {
+    "title": "atualizações dos meus amigos",
+    "lastDay": "(nas últimas 24 horas)",
+    "seeMore": "ver mais",
+    "seeAll": "ver todas",
+    "mine": "minhas atualizações",
+    "home": "Início",
+    "settings": "configurações",
+    "show": "mostrar:",
+    "allFriends": "todos os amigos",
+    "noneToday": "Seus amigos não tiveram atualizações nas últimas 24 horas.",
+    "none": "Seus amigos não tiveram atualizações nos últimos 30 dias.",
+    "noneMine": "Você não teve atualizações nos últimos 30 dias.",
+    "noMore": "Não há mais atualizações.",
+    "hiddenOnHome": "Você escolheu não mostrar as atualizações dos seus amigos no início. Elas continuam aqui.",
+    "mineExplanation": "Seus amigos veem estas atualizações. Clique em \"ocultar\" para tirar uma delas, ou pare todas em",
+    "youHide": "Você ocultou suas atualizações: seus amigos não veem nada novo. Para mudar, vá a",
+    "hide": "ocultar",
+    "pages": "Páginas de atualizações",
+    "first": "primeira",
+    "next": "próxima",
+    "photos": "<name>{person}</name> adicionou {count, plural, one {# foto} other {# fotos}} ao álbum <album>{title}</album>",
+    "video": "<name>{person}</name> adicionou o vídeo <video>{title}</video> aos favoritos",
+    "profile": "<name>{person}</name> atualizou o perfil:",
+    "status": "<name>{person}</name> mudou o status:",
+    "testimonial": "<name>{person}</name> aceitou um <testimonials>depoimento</testimonials> de <author>{authorName}</author>"
+  },
+  "Settings": {
+    "title": "configurações",
+    "home": "Início",
+    "tabs": "Abas das configurações",
+    "tab": {
+      "privacy": "privacidade",
+      "notifications": "notificações"
+    },
+    "saved": "Suas configurações foram salvas.",
+    "save": "salvar",
+    "myUpdates": "notificações da página inicial",
+    "showMine": "mostrar atualizações",
+    "hideMine": "ocultar atualizações",
+    "hideMineHint": "Ocultando, seus amigos não recebem mais as suas atualizações, e as que já receberam somem.",
+    "seeMine": "ver minhas atualizações",
+    "friendsUpdates": "atualizações dos meus amigos",
+    "hideFriends": "não mostrar atualizações dos meus amigos no início",
+    "emailWhen": "enviar um e-mail quando",
+    "emailHint": "Você recebe no máximo um e-mail de cada tipo por hora.",
+    "email": {
+      "scrap": "alguém deixar um recado para mim",
+      "friendRequest": "alguém me enviar um pedido de amizade",
+      "friendAccepted": "alguém aceitar o meu pedido de amizade",
+      "testimonial": "alguém escrever um depoimento sobre mim",
+      "photoTag": "alguém me marcar em uma foto",
+      "crush": "eu e alguém estivermos nas paqueras um do outro",
+      "teaser": "alguém me mandar uma cantada"
+    },
+    "whatFriendsSee": "Mostrar aos meus amigos as atualizações de fotos, vídeos, depoimentos, status e mudanças no perfil. Os recados não são mostrados."
+  },
+  "Unsubscribe": {
+    "title": "não receber mais este e-mail",
+    "explanation": "Clique no botão para não receber mais este tipo de e-mail do orkult.",
+    "submit": "não receber mais",
+    "turnedOff": "Pronto: você não vai mais receber um e-mail quando {kind}.",
+    "change": "Para mudar, vá às <settings>configurações</settings>.",
+    "blocked": "Pronto: este endereço não vai mais receber e-mails do orkult enviados por outras pessoas.",
+    "invalid": "Este link não é válido. Confira se ele foi copiado inteiro do e-mail."
+  },
   "Error": {
     "explanation": "O orkult não conseguiu responder agora. Tente de novo daqui a pouco.",
     "back": "Voltar para o início"
@@ -191,7 +260,9 @@
     "writeTestimonial": "criar depoimento",
     "editFeeds": "editar feeds",
     "photos": "fotos",
-    "videos": "vídeos"
+    "videos": "vídeos",
+    "settings": "configurações",
+    "updates": "atualizações"
   },
   "InviteBox": {
     "title": "convidar amigos",

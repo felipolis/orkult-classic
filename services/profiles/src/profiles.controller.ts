@@ -46,6 +46,8 @@ import {
   type SetPhotoResponse,
   type SetStatusRequest,
   type SetStatusResponse,
+  type UpcomingBirthdaysRequest,
+  type UpcomingBirthdaysResponse,
   type UpdateFieldsRequest,
   type UpdateFieldsResponse,
   type UpdateGeneralRequest,
@@ -53,6 +55,7 @@ import {
 } from '@orkult/contracts/profiles';
 import { check, databaseId, refuse } from '@orkult/service-kit';
 import { z } from 'zod';
+import { BirthdaysService } from './birthdays/birthdays.service.js';
 import { CrushesService } from './crushes/crushes.service.js';
 import { type FeedsAudience, FeedsService } from './feeds/feeds.service.js';
 import { FieldsService } from './fields/fields.service.js';
@@ -80,6 +83,11 @@ const getProfileRequest = z.object({
   seenAs: z.enum(Audience).optional(),
 });
 const getCardsRequest = z.object({ userIds: z.array(databaseId).max(MOST_CARDS) });
+const upcomingBirthdaysRequest = z.object({
+  viewerId: databaseId,
+  month: z.number().int().min(1).max(12),
+  day: z.number().int().min(1).max(31),
+});
 /** Generous: the length rule itself is a denial the site shows, not a malformed call. */
 const score = z.number().int().min(0).max(MAX_KARMA);
 const setFanRequest = z.object({ fanId: databaseId, idolId: databaseId, fan: z.boolean() });
@@ -161,6 +169,7 @@ export class ProfilesController implements Calls<ProfilesServer> {
     private readonly visits: VisitsService,
     private readonly crushes: CrushesService,
     private readonly feeds: FeedsService,
+    private readonly birthdays: BirthdaysService,
   ) {}
 
   @GrpcMethod('Profiles', 'createProfile')
@@ -284,6 +293,12 @@ export class ProfilesController implements Calls<ProfilesServer> {
   async getCards(request: GetCardsRequest): Promise<GetCardsResponse> {
     const { userIds } = check(getCardsRequest, request);
     return { cards: await this.profiles.cards(userIds) };
+  }
+
+  @GrpcMethod('Profiles', 'upcomingBirthdays')
+  async upcomingBirthdays(request: UpcomingBirthdaysRequest): Promise<UpcomingBirthdaysResponse> {
+    const { viewerId, month, day } = check(upcomingBirthdaysRequest, request);
+    return { birthdays: await this.birthdays.upcoming(viewerId, month, day) };
   }
 
   @GrpcMethod('Profiles', 'setOnList')

@@ -50,7 +50,8 @@ describe('saving a tab', () => {
     const { profile } = await perfil.getProfile({ ownerId: userId, viewerId: userId });
     expect(profile?.fields).toEqual([
       { name: 'children', values: ['no'] },
-      { name: 'humor', values: ['friendly', 'clever'] },
+      // In the order of the list, as the form shows them.
+      { name: 'humor', values: ['clever', 'friendly'] },
       { name: 'movies', values: ['Cidade de Deus\nTropa de Elite'] },
     ]);
   });
@@ -191,9 +192,68 @@ describe('keys', () => {
                 audience: Audience.AUDIENCE_EVERYONE,
               },
             ],
+            changed: ['otherEmails'],
           },
         },
       ]),
+    );
+  });
+
+  test('the topic says which fields a save filled or changed: the news for friends', async () => {
+    const userId = await newPerson();
+    await perfil.announced();
+    const keys = { mobilePhone: Audience.AUDIENCE_FRIENDS, otherEmails: Audience.AUDIENCE_FRIENDS };
+    await save(userId, 'contact', [{ name: 'otherEmails', values: ['a@example.org'] }], keys);
+    await untilRead(async () =>
+      expect((await perfil.announced()).map((event) => event?.$case)).toEqual(['fieldsUpdated']),
+    );
+
+    await save(
+      userId,
+      'contact',
+      [
+        { name: 'otherEmails', values: ['a@example.org'] },
+        { name: 'mobilePhone', values: ['(11) 9999-0000'] },
+      ],
+      keys,
+    );
+    await save(
+      userId,
+      'contact',
+      [
+        { name: 'otherEmails', values: ['a@example.org'] },
+        { name: 'mobilePhone', values: ['(11) 9999-0000'] },
+      ],
+      keys,
+    );
+    await untilRead(async () =>
+      expect(
+        (await perfil.announced()).map((event) =>
+          event?.$case === 'fieldsUpdated' ? event.value.changed : undefined,
+        ),
+      ).toEqual([['mobilePhone'], []]),
+    );
+  });
+
+  test('options picked in another order are the same answer, kept in the order of the list', async () => {
+    const userId = await newPerson();
+    await perfil.announced();
+    const keys = { humor: Audience.AUDIENCE_FRIENDS, style: Audience.AUDIENCE_FRIENDS };
+    await save(userId, 'social', [{ name: 'humor', values: ['friendly', 'clever'] }], keys);
+    const { profile } = await perfil.getProfile({ ownerId: userId, viewerId: userId });
+    expect(profile?.fields.find(({ name }) => name === 'humor')?.values).toEqual([
+      'clever',
+      'friendly',
+    ]);
+    await untilRead(async () => expect(await perfil.announced()).toHaveLength(1));
+
+    await save(userId, 'social', [{ name: 'humor', values: ['clever', 'friendly'] }], keys);
+    await untilRead(async () =>
+      expect(
+        (await perfil.announced()).map((event) =>
+          event?.$case === 'fieldsUpdated' ? event.value.changed : undefined,
+        ),
+      ).toEqual([[]]),
     );
   });
 });

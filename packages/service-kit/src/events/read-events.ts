@@ -20,8 +20,11 @@ const LONGEST_RETRY_MS = 30_000;
 export type EventReader<Event> = {
   topic: string;
   decode(payload: Uint8Array): Event;
-  /** May run twice for the same event, always with the same id. */
-  handle(event: Event, id: string): Promise<void>;
+  /**
+   * May run twice for the same event, always with the same id and time: when the event was
+   * written to its topic.
+   */
+  handle(event: Event, id: string, at: Date): Promise<void>;
 };
 
 /**
@@ -84,7 +87,7 @@ export function readEvents(service: string, readers: EventReader<unknown>[]): Re
     let delay = FIRST_RETRY_MS;
     while (!stopping.signal.aborted) {
       try {
-        return await reader.handle(event, id);
+        return await reader.handle(event, id, new Date(Number(message.timestamp)));
       } catch (error) {
         if (isRefusedByPostgres(error)) {
           logger.error(`Skipped an event that does not fit the database at ${place}: ${error}`);

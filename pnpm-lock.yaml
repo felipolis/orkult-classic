@@ -608,15 +608,27 @@ importers:
 
   services/notifications:
     dependencies:
+      '@grpc/grpc-js':
+        specifier: ^1.14.7
+        version: 1.14.7
       '@nestjs/common':
         specifier: ^12.7.0
         version: 12.7.0(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@nestjs/microservices':
+        specifier: ^12.7.0
+        version: 12.7.0(@grpc/grpc-js@1.14.7)(@nestjs/common@12.7.0(reflect-metadata@0.2.2)(rxjs@7.8.2))(@nestjs/core@12.7.0)(reflect-metadata@0.2.2)(rxjs@7.8.2)
       '@orkult/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@orkult/formatting':
+        specifier: workspace:*
+        version: link:../../packages/formatting
       '@orkult/service-kit':
         specifier: workspace:*
         version: link:../../packages/service-kit
+      cassandra-driver:
+        specifier: ^4.10.0
+        version: 4.10.0
       nodemailer:
         specifier: ^10.6.7
         version: 10.6.7
@@ -642,6 +654,9 @@ importers:
       node-pg-migrate:
         specifier: ^9.0.1
         version: 9.0.1(@types/pg@8.23.1)(pg@8.23.1)
+      redis:
+        specifier: ^6.4.0
+        version: 6.4.0
       typescript:
         specifier: 'catalog:'
         version: 7.0.2

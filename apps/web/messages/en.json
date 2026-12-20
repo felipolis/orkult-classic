@@ -99,6 +99,75 @@
     "noFriendsYet": "You don't have any friends here yet. Invite someone with the box on the left, or visit the profile of someone you know to add them as a friend.",
     "friendsSoFar": "{count, plural, one {You have # friend on orkult.} other {You have # friends on orkult.}}"
   },
+  "Birthdays": {
+    "title": "upcoming birthdays"
+  },
+  "Updates": {
+    "title": "updates from my friends",
+    "lastDay": "(in the last 24 hours)",
+    "seeMore": "see more",
+    "seeAll": "view all",
+    "mine": "my updates",
+    "home": "Home",
+    "settings": "settings",
+    "show": "show:",
+    "allFriends": "all friends",
+    "noneToday": "Your friends had no updates in the last 24 hours.",
+    "none": "Your friends had no updates in the last 30 days.",
+    "noneMine": "You had no updates in the last 30 days.",
+    "noMore": "There are no more updates.",
+    "hiddenOnHome": "You chose not to show the updates of your friends on your home page. They are still here.",
+    "mineExplanation": "Your friends see these updates. Click \"hide\" to take one out, or stop them all in",
+    "youHide": "You hid your updates: your friends see nothing new. To change it, go to",
+    "hide": "hide",
+    "pages": "Pages of updates",
+    "first": "first",
+    "next": "next",
+    "photos": "<name>{person}</name> added {count, plural, one {# photo} other {# photos}} to the album <album>{title}</album>",
+    "video": "<name>{person}</name> added the video <video>{title}</video> to favorite videos",
+    "profile": "<name>{person}</name> updated profile:",
+    "status": "<name>{person}</name> changed status:",
+    "testimonial": "<name>{person}</name> accepted a <testimonials>testimonial</testimonials> from <author>{authorName}</author>"
+  },
+  "Settings": {
+    "title": "settings",
+    "home": "Home",
+    "tabs": "Tabs of the settings",
+    "tab": {
+      "privacy": "privacy",
+      "notifications": "notifications"
+    },
+    "saved": "Your settings were saved.",
+    "save": "save",
+    "myUpdates": "homepage notifications",
+    "showMine": "show updates",
+    "hideMine": "hide updates",
+    "hideMineHint": "Hiding them, your friends get none of your updates any more, and those they got go away.",
+    "seeMine": "see my updates",
+    "friendsUpdates": "updates from my friends",
+    "hideFriends": "do not show updates from my friends on my home page",
+    "emailWhen": "send me an email when",
+    "emailHint": "You get at most one email of each kind an hour.",
+    "email": {
+      "scrap": "someone leaves me a scrap",
+      "friendRequest": "someone sends me a friend request",
+      "friendAccepted": "someone accepts my friend request",
+      "testimonial": "someone writes a testimonial about me",
+      "photoTag": "someone tags me in a photo",
+      "crush": "someone and I have each other in our crushes",
+      "teaser": "someone sends me a teaser"
+    },
+    "whatFriendsSee": "Show updates for photos, videos, testimonials, status and profile changes to my friends. Scraps will not be shown."
+  },
+  "Unsubscribe": {
+    "title": "stop this email",
+    "explanation": "Click the button to stop getting this kind of email from orkult.",
+    "submit": "stop these emails",
+    "turnedOff": "Done: you will not get an email any more when {kind}.",
+    "change": "To change it, go to <settings>settings</settings>.",
+    "blocked": "Done: this address will not get emails from orkult sent by other people any more.",
+    "invalid": "This link is not valid. Check that it was copied whole from the email."
+  },
   "Error": {
     "explanation": "orkult could not answer right now. Try again in a little while.",
     "back": "Back to the start"
@@ -191,7 +260,9 @@
     "writeTestimonial": "write testimonial",
     "editFeeds": "edit feeds",
     "photos": "photos",
-    "videos": "videos"
+    "videos": "videos",
+    "settings": "settings",
+    "updates": "updates"
   },
   "InviteBox": {
     "title": "invite friends",

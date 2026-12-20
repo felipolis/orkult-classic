@@ -1,9 +1,8 @@
 import { Module } from '@nestjs/common';
-import { CassandraModule, PostgresModule, RedisModule } from '@orkult/service-kit';
+import { CassandraModule, LiveNotices, PostgresModule, RedisModule } from '@orkult/service-kit';
 import { EventsReader } from './events/events.reader.js';
 import { CounterCheck } from './lifecycle/counter-check.js';
 import { ErasePerson } from './lifecycle/erase-person.js';
-import { LiveNotices } from './live/live-notices.js';
 import { MediaClient } from './media/media.client.js';
 import { PeopleClient } from './people/people.client.js';
 import { ScrapbookService } from './reading/scrapbook.service.js';

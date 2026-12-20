@@ -39,8 +39,8 @@ updates: "atualizações dos amigos" {
   grid-columns: 3
   grid-gap: 48
   types: "✔ Tipos de atualização\nlista fechada, resumo pronto;\nremoção some de todas as caixas" {class: [decided; flow]}
-  groups: "✔ Filtrar por grupo\naplicado na leitura,\ngrupos do Amigos com cache" {class: [decided; flow]}
-  hide: "✔ Esconder atualizações\nminhas: não entrega; dos amigos:\nsó esconde a caixa da home" {class: [decided; flow]}
+  groups: "✔ Filtrar por grupo\naplicado na leitura;\no Amigos responde na hora" {class: [decided; flow]}
+  hide: "✔ Esconder atualizações\nminhas: tira de todas as caixas;\ndos amigos: some a caixa da home" {class: [decided; flow]}
 }
 
 home: "home e avisos do site" {
@@ -49,14 +49,14 @@ home: "home e avisos do site" {
   grid-gap: 48
   page: "✔ Caixa e página de atualizações\ncursor na Cassandra, 30 dias;\nnovos itens chegam pelo SSE" {class: [decided; flow]}
   notices: "✔ Avisos dentro do site\npendências no Postgres, abertas\ne fechadas por eventos" {class: [decided; flow]}
-  birthdays: "✔ Próximos aniversários\nAmigos + Perfil (gRPC);\ncache até a meia-noite" {class: [decided; flow]}
+  birthdays: "✔ Próximos aniversários\nPerfil pergunta ao Amigos;\nfuso de quem vê, até 30 dias" {class: [decided; flow]}
 }
 
 email: "e-mails" {
   class: layer
   grid-columns: 3
   grid-gap: 48
-  kinds: "✔ Notificações por e-mail\n9 tipos com opção; obrigatórios\nsempre saem" {class: [decided; flow]}
+  kinds: "✔ Notificações por e-mail\n7 tipos com opção; obrigatórios\nsempre saem" {class: [decided; flow]}
   send: "✔ Enviar os e-mails\nworker, modelos pt-BR, SMTP;\nsaída no Postgres evita repetir" {class: [decided; flow]}
   abuse: "✔ Excesso e descadastro\num e-mail por hora e tipo;\nlink assinado; lista de bloqueio" {class: [decided; flow]}
 }

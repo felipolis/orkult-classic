@@ -4,6 +4,7 @@ import type { AccountEmailRequested } from '@orkult/contracts/accounts-events';
 export type EmailKind =
   | NonNullable<AccountEmailRequested['email']>['$case']
   | 'friendRequest'
+  | 'friendAccepted'
   | 'invitation'
   | 'scrap'
   | 'testimonial'
@@ -85,6 +86,16 @@ export const texts: Record<Language, Record<EmailKind, EmailText>> = {
         'Para ver o perfil, [clique aqui](/profile?uid={uid}).',
       ],
       footnote: 'Se não conhece essa pessoa, recuse o pedido. Ela não fica sabendo.',
+    },
+    // "amizade aprovada" of 2008 has no text left: this one follows the friend request.
+    friendAccepted: {
+      subject: '{name} aceitou o seu pedido de amizade',
+      body: [
+        'Olá,',
+        'Você e {name} agora são amigos no orkult.',
+        'Para ver o perfil, [clique aqui](/profile?uid={uid}).',
+      ],
+      footnote: 'Você recebeu este e-mail porque pediu {name} em amizade no orkult.',
     },
     scrap: {
       subject: '{name} deixou um recado para você',
@@ -221,6 +232,15 @@ export const texts: Record<Language, Record<EmailKind, EmailText>> = {
       ],
       footnote: 'If you do not know this person, decline the request. They will not be told.',
     },
+    friendAccepted: {
+      subject: '{name} has accepted your friend request',
+      body: [
+        'Hello,',
+        'You and {name} are now friends on orkult.',
+        'To see the profile, [click here](/profile?uid={uid}).',
+      ],
+      footnote: 'You received this e-mail because you asked {name} to be your friend on orkult.',
+    },
     scrap: {
       subject: '{name} has left you a scrap',
       body: [
@@ -291,5 +311,22 @@ export const texts: Record<Language, Record<EmailKind, EmailText>> = {
       ],
       footnote: 'If you do not know this person, ignore this email. Nothing will happen.',
     },
+  },
+};
+
+/**
+ * The last line of an e-mail one may turn off [inferred: the wording of 2008 is not known]:
+ * for a member, that kind of e-mail; for someone outside Orkult, every e-mail to the address.
+ */
+export const stopLines: Record<Language, { kind: string; address: string }> = {
+  'pt-BR': {
+    kind: '[Clique aqui](/unsubscribe?t={unsubscribe}) para não receber mais este tipo de e-mail.',
+    address:
+      '[Clique aqui](/unsubscribe?t={unsubscribe}) para não receber mais e-mails do orkult neste endereço.',
+  },
+  en: {
+    kind: '[Click here](/unsubscribe?t={unsubscribe}) to stop getting this kind of e-mail.',
+    address:
+      '[Click here](/unsubscribe?t={unsubscribe}) to stop getting e-mails from orkult at this address.',
   },
 };

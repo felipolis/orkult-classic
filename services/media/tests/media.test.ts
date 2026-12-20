@@ -103,6 +103,30 @@ describe('albums', () => {
     expect(byGroup.outcome).toMatchObject({ $case: 'created', value: { chosenIds: [bia] } });
   });
 
+  test('of the friends Notificações names, only those who see the album hear of its photos', async () => {
+    const [ana, bia, caio] = people(3);
+    midia.befriend(ana, bia);
+    midia.befriend(ana, caio);
+    const friends = await midia.newAlbum(ana, FRIENDS);
+    const chosen = await midia.newAlbum(ana, CHOSEN, [bia]);
+    await midia.scrapPhoto(ana);
+    const { albums } = await midia.listAlbums({ ownerId: ana, viewerId: ana });
+    const scrapsAlbum = albums.find(({ kind }) => kind === AlbumKind.ALBUM_KIND_SCRAPS)?.id ?? '';
+
+    const seenBy = (albumId: string) => midia.albumSeenBy({ albumId, userIds: [bia, caio] });
+    expect(await seenBy(friends)).toEqual({ userIds: [bia, caio], title: 'Praia' });
+    expect(await seenBy(chosen)).toEqual({ userIds: [bia], title: 'Praia' });
+    expect(await seenBy(scrapsAlbum)).toEqual({ userIds: [], title: '' });
+
+    await midia.deleteAlbum({ ownerId: ana, albumId: friends });
+    expect(await seenBy(friends)).toEqual({ userIds: [], title: '' });
+    const { media } = await midia.announced();
+    expect(media.map(({ event }) => event)).toContainEqual({
+      $case: 'albumDeleted',
+      value: { albumId: friends, ownerId: ana },
+    });
+  });
+
   test('a title is needed and kept short; someone without a profile has no albums', async () => {
     const [ana] = people(1);
     const draft = { description: '', audience: EVERYONE, chosenIds: [], chosenGroupIds: [] };
@@ -310,6 +334,14 @@ describe('sending photos', () => {
 });
 
 describe('photos added to scraps', () => {
+  test('a photo of a scrap is no update for friends', async () => {
+    const [ana] = people(1);
+    await midia.announced();
+    await midia.scrapPhoto(ana);
+    const { media } = await midia.announced();
+    expect(media.map(({ event }) => event?.$case)).not.toContain('photosAdded');
+  });
+
   test('one album of scraps, made the first time, even by many sends at once', async () => {
     const [ana] = people(1);
     const photoIds = await Promise.all(Array.from({ length: 5 }, () => midia.scrapPhoto(ana)));
@@ -612,6 +644,22 @@ describe('favorite videos', () => {
       $case: 'denial',
       value: VideoDenial.VIDEO_DENIAL_INVALID_URL,
     });
+  });
+
+  test('adding and removing a video are told, with its title, for the updates of friends', async () => {
+    const [ana] = people(1);
+    await midia.announced();
+    const { outcome } = await midia.addVideo({ ownerId: ana, url: 'https://youtu.be/dQw4w9WgXcQ' });
+    if (outcome?.$case !== 'added') throw new Error('not added');
+    const videoId = outcome.value.id;
+    await midia.removeVideo({ ownerId: ana, videoId });
+    await midia.removeVideo({ ownerId: ana, videoId });
+
+    const { media } = await midia.announced();
+    expect(media.map(({ event }) => event)).toEqual([
+      { $case: 'videoAdded', value: { videoId, ownerId: ana, title: KNOWN_VIDEOS.dQw4w9WgXcQ } },
+      { $case: 'videoRemoved', value: { videoId, ownerId: ana } },
+    ]);
   });
 
   test('one key says who sees them; friends by default', async () => {

@@ -14,6 +14,7 @@ import {
 } from '@orkult/contracts/media-rules';
 import { inTransaction, lockPeople, refuse } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
+import { tell } from '../events/media-events.js';
 import { FileStore } from '../files/file-store.js';
 import { anyErased } from '../lifecycle/erased.js';
 import { PeopleClient } from '../people/people.client.js';
@@ -100,10 +101,13 @@ export class AlbumsService {
         transaction,
         rows.map(({ id }) => id),
       );
-      await transaction.query('DELETE FROM albums WHERE id = $1 AND owner_id = $2', [
-        albumId,
-        ownerId,
-      ]);
+      const { rowCount } = await transaction.query(
+        'DELETE FROM albums WHERE id = $1 AND owner_id = $2',
+        [albumId, ownerId],
+      );
+      if (rowCount === 1) {
+        await tell(transaction, ownerId, { $case: 'albumDeleted', value: { albumId, ownerId } });
+      }
     });
   }
 

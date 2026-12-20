@@ -5,6 +5,8 @@ import {
   type AddVideoRequest,
   type AddVideoResponse,
   AlbumAudience,
+  type AlbumSeenByRequest,
+  type AlbumSeenByResponse,
   type ClaimScrapPhotoRequest,
   type ClaimScrapPhotoResponse,
   type CommentPhotoRequest,
@@ -60,8 +62,10 @@ import {
   type UpdateAlbumResponse,
   VideosAudience,
 } from '@orkult/contracts/media';
+import { MAX_FRIENDS } from '@orkult/contracts/people-rules';
 import { check, databaseId } from '@orkult/service-kit';
 import { z } from 'zod';
+import { AlbumAccess } from './albums/album-access.js';
 import { AlbumsService } from './albums/albums.service.js';
 import { PeopleClient } from './people/people.client.js';
 import { PhotosService } from './photos/photos.service.js';
@@ -162,6 +166,10 @@ const setVideosAudienceRequest = z.object({
   audience: z.enum(VideosAudience).refine((value) => value !== 0),
 });
 const summaryRequest = z.object({ ownerId: databaseId, viewerId: databaseId.optional() });
+const albumSeenByRequest = z.object({
+  albumId: z.uuid(),
+  userIds: z.array(databaseId).max(MAX_FRIENDS),
+});
 
 /** Receives the gRPC calls of Mídia, refuses the malformed ones and hands the rest over. */
 @Controller()
@@ -173,6 +181,7 @@ export class MediaController implements Calls<MediaServer> {
     private readonly shares: SharesService,
     private readonly videos: VideosService,
     private readonly summary: SummaryService,
+    private readonly access: AlbumAccess,
     private readonly people: PeopleClient,
   ) {}
 
@@ -387,5 +396,11 @@ export class MediaController implements Calls<MediaServer> {
   async getSummary(request: GetSummaryRequest): Promise<GetSummaryResponse> {
     const { ownerId, viewerId } = check(summaryRequest, request);
     return this.summary.of(ownerId, { viewerId });
+  }
+
+  @GrpcMethod('Media', 'albumSeenBy')
+  async albumSeenBy(request: AlbumSeenByRequest): Promise<AlbumSeenByResponse> {
+    const { albumId, userIds } = check(albumSeenByRequest, request);
+    return this.access.seenBy(albumId, userIds);
   }
 }

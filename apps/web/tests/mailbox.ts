@@ -22,10 +22,13 @@ export async function receivedBy(address: string, count: number, subject = ''): 
   return ids;
 }
 
-/** Waits for an e-mail with these words in the subject and gives its link back. */
+/**
+ * Waits for an e-mail with these words in the subject and gives its link back. A token may have
+ * dots inside, never at its end, where a sentence ends.
+ */
 export async function linkReceivedBy(address: string, subject: string): Promise<string> {
   const [id] = await receivedBy(address, 1, subject);
   const { Text } = await (await fetch(`${MAILPIT}/message/${id}`)).json();
-  const [link = ''] = Text.match(/http:\S+\?t=[\w-]+/) ?? [];
+  const [link = ''] = Text.match(/http:\S+\?t=[\w.-]*[\w-]/) ?? [];
   return link;
 }

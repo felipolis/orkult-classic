@@ -64,6 +64,10 @@ service Media {
   // For the profile: the counters and the 8 photos and 4 videos most recent, as this viewer
   // may see them.
   rpc GetSummary(GetSummaryRequest) returns (GetSummaryResponse);
+
+  // Of these friends of the owner, those who see an album, and its title: Notificações delivers
+  // the update of new photos only to them.
+  rpc AlbumSeenBy(AlbumSeenByRequest) returns (AlbumSeenByResponse);
 }
 
 // Who sees an album. Friends of friends never: the Help of 2008 offers it for testimonials,
@@ -524,4 +528,14 @@ message GetSummaryResponse {
   uint32 photos_of_count = 3;
   repeated Photo recent_photos = 4;
   repeated Video recent_videos = 5;
+}
+
+message AlbumSeenByRequest {
+  string album_id = 1;
+  repeated string user_ids = 2;
+}
+message AlbumSeenByResponse {
+  // None when the album is gone.
+  repeated string user_ids = 1;
+  string title = 2;
 }

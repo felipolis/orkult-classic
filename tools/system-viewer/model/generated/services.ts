@@ -98,7 +98,8 @@ export const services = [
       "job: confere o contador de recados",
       "publica: Kafka (recado, depoimento, spam)",
       "escuta: Kafka (os próprios, para completar)",
-      "chama: Amigos (gRPC, relação e ignorados)"
+      "chama: Amigos (relação e ignorados),",
+      "Mídia (foto do recado)"
     ],
     "kind": "service"
   },

@@ -3,91 +3,47 @@ import { randomUUID } from 'node:crypto';
 import { once } from 'node:events';
 import { createServer } from 'node:net';
 import { setTimeout as wait } from 'node:timers/promises';
-import type { INestMicroservice } from '@nestjs/common';
 import { languages } from '@orkult/contracts/account-rules';
-import { type AccountsServer, AccountsService } from '@orkult/contracts/accounts';
 import { AccountEmailRequested, AccountEvent } from '@orkult/contracts/accounts-events';
 import { FriendsEvent } from '@orkult/contracts/friends-events';
 import { AlbumShared, MediaEvent } from '@orkult/contracts/media-events';
-import { type ProfilesServer, ProfilesService } from '@orkult/contracts/profiles';
+import { EmailKind } from '@orkult/contracts/notifications';
 import { CrushEvent } from '@orkult/contracts/profiles-events';
 import { ScrapsEvent } from '@orkult/contracts/scraps-events';
 import { TestimonialsEvent } from '@orkult/contracts/testimonials-events';
-import { runService } from '@orkult/service-kit';
-import { freePort, startFakeService, startKafka, startPostgres } from '@orkult/test-kit';
+import { freePort, type startKafka, type startPostgres } from '@orkult/test-kit';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { texts } from '../src/emails/texts.js';
 import { writeEmail } from '../src/emails/write-email.js';
-import { NotificationsModule } from '../src/notifications.module.js';
-import { startMailServer } from './support/mail-server.js';
+import type { startMailServer } from './support/mail-server.js';
+import { type Person, startNotificacoes } from './support/notificacoes.js';
 
+let notificacoes: Awaited<ReturnType<typeof startNotificacoes>>;
 let postgres: Awaited<ReturnType<typeof startPostgres>>;
 let kafka: Awaited<ReturnType<typeof startKafka>>;
 let mail: Awaited<ReturnType<typeof startMailServer>>;
-let service: INestMicroservice;
-let contas: Awaited<ReturnType<typeof startFakeService>>;
-let perfil: Awaited<ReturnType<typeof startFakeService>>;
 
 /**
  * Who exists, as Contas and Perfil would say: Bia, Edu and Gus speak English, Caio has no profile.
  * Dani and Gus are for paqueras and teasers only.
  */
-const people: Record<string, { email: string; language: string; name?: [string, string] }> = {
+const people: Record<string, Person> = {
   '501': { email: 'ana@example.com', language: 'pt-BR', name: ['Ana', 'Souza <b>'] },
   '502': { email: 'bia@example.com', language: 'en', name: ['Bia', 'Lima'] },
   '503': { email: 'caio@example.com', language: 'pt-BR' },
   '504': { email: 'edu@example.com', language: 'en', name: ['Edu', 'Reis'] },
   '505': { email: 'dani@example.com', language: 'pt-BR', name: ['Dani', 'Moura'] },
   '506': { email: 'gus@example.com', language: 'en', name: ['Gus', 'Hart'] },
+  '507': { email: 'hal@example.com', language: 'en', name: ['Hal', 'Diaz'] },
 };
 
 beforeAll(async () => {
-  [postgres, kafka, mail] = await Promise.all([
-    startPostgres(),
-    startKafka(
-      'accounts',
-      'accounts.emails',
-      'friends',
-      'media',
-      'media.shares',
-      'profiles.crushes',
-      'scraps',
-      'testimonials',
-    ),
-    startMailServer(),
-  ]);
-  [contas, perfil] = await Promise.all([
-    startFakeService<AccountsServer>(AccountsService, {
-      getAccount: async ({ userId }) => {
-        const person = people[userId];
-        return { account: person && { userId, email: person.email, language: person.language } };
-      },
-    }),
-    startFakeService<ProfilesServer>(ProfilesService, {
-      getCards: async ({ userIds }) => ({
-        cards: userIds.flatMap((userId) => {
-          const name = people[userId]?.name;
-          return name ? [{ userId, firstName: name[0], lastName: name[1] }] : [];
-        }),
-      }),
-    }),
-  ]);
-  Object.assign(process.env, {
-    DATABASE_URL: postgres.url,
-    KAFKA_BROKERS: kafka.address,
-    SMTP_URL: mail.url,
-    MAIL_FROM: 'orkult <noreply@orkult.local>',
-    SITE_URL: 'http://orkult.test',
-    GRPC_ADDRESS: `127.0.0.1:${await freePort()}`,
-    ACCOUNTS_ADDRESS: contas.address,
-    PROFILES_ADDRESS: perfil.address,
-  });
-  service = await runService(NotificationsModule);
-}, 120_000);
+  notificacoes = await startNotificacoes(people);
+  ({ postgres, kafka, mail } = notificacoes);
+}, 180_000);
 
 afterAll(async () => {
-  await service.close();
-  await Promise.all([postgres.stop(), kafka.stop(), mail.stop(), contas.stop(), perfil.stop()]);
+  await notificacoes.stop();
 });
 
 test('an event becomes an e-mail with its link, and the secret is erased after it goes', async () => {
@@ -246,11 +202,11 @@ test('stopping does not wait for the whole line of e-mails', async () => {
   await received(to, 1);
 
   const started = Date.now();
-  await service.close();
+  await notificacoes.stopService();
   expect(Date.now() - started).toBeLessThan(4_000);
 
   mail.slowDown(0);
-  service = await runService(NotificationsModule);
+  await notificacoes.restart();
   await received(to, 60);
 });
 
@@ -561,4 +517,129 @@ async function everythingSent(): Promise<void> {
 async function rowOf(id: string) {
   const { rows } = await postgres.pool.query('SELECT * FROM emails WHERE event_id = $1', [id]);
   return rows[0];
+}
+
+/** The token of the link "não quero mais", as the e-mail carries it. */
+function stopTokenOf(text: string): string {
+  const found = /\/unsubscribe\?t=([^\s)]+)/.exec(text)?.[1];
+  if (!found) throw new Error('no link to turn the e-mail off');
+  return decodeURIComponent(found);
+}
+
+test('a new account gets every e-mail but "amizade aprovada", until it chooses', async () => {
+  const { settings } = await notificacoes.getSettings({ userId: '507' });
+  expect(settings?.emails.map(({ wanted }) => wanted)).toEqual([
+    true,
+    true,
+    false,
+    true,
+    true,
+    true,
+    true,
+  ]);
+  await announceFriends({ $case: 'created', value: { requesterId: '507', accepterId: '501' } });
+  await settleEmails();
+  expect(await mail.receivedBy('hal@example.com')).toEqual([]);
+
+  await notificacoes.saveEmailSettings({
+    userId: '507',
+    emails: [{ kind: EmailKind.EMAIL_KIND_FRIEND_ACCEPTED, wanted: true }],
+  });
+  await announceFriends({ $case: 'created', value: { requesterId: '507', accepterId: '501' } });
+  const [email] = await received('hal@example.com', 1);
+  expect(email?.Subject).toBe('orkult - Ana Souza <b> has accepted your friend request');
+  expect(email?.Text).toContain('to stop getting this kind of e-mail');
+});
+
+test('one e-mail an hour of each kind, however many arrive at once', async () => {
+  const scrapsTo = async (ownerId: string, count: number) =>
+    Promise.all(
+      Array.from({ length: count }, () =>
+        announceScrap({ scrapId: randomUUID(), ownerId, authorId: '501' }),
+      ),
+    );
+  const scrapEmails = async () =>
+    (await mail.receivedBy('dani@example.com')).filter(({ Subject }) => Subject.includes('recado'));
+  await scrapsTo('505', 5);
+  await settleEmails();
+  expect(await scrapEmails()).toHaveLength(1);
+
+  // An hour later.
+  await postgres.pool.query("UPDATE email_limits SET last_at = now() - interval '61 minutes'");
+  await scrapsTo('505', 2);
+  await settleEmails();
+  expect(await scrapEmails()).toHaveLength(2);
+});
+
+test('the link of an e-mail turns its kind off, and a changed link turns nothing off', async () => {
+  const photoId = randomUUID();
+  await kafka.send(
+    'media',
+    MediaEvent.encode({
+      event: {
+        $case: 'tagged',
+        value: { photoId, ownerId: '501', personId: '506', taggerId: '501' },
+      },
+    }).finish(),
+  );
+  const [email] = await vi.waitFor(async () => {
+    const found = (await mail.receivedBy('gus@example.com')).filter(({ Subject }) =>
+      Subject.includes('tagged'),
+    );
+    expect(found).not.toEqual([]);
+    return found;
+  }, 20_000);
+  const token = stopTokenOf(email?.Text ?? '');
+
+  const changed = token.replace('photoTag', 'scrap');
+  expect(await notificacoes.unsubscribe({ token: changed })).toEqual({
+    result: { $case: 'invalid', value: true },
+  });
+  expect(await notificacoes.unsubscribe({ token })).toEqual({
+    result: { $case: 'turnedOff', value: EmailKind.EMAIL_KIND_PHOTO_TAG },
+  });
+  const { settings } = await notificacoes.getSettings({ userId: '506' });
+  expect(settings?.emails.find(({ kind }) => kind === EmailKind.EMAIL_KIND_PHOTO_TAG)?.wanted).toBe(
+    false,
+  );
+
+  // A link outlives its account: once Contas no longer knows the person, it turns nothing off.
+  const person = people['506'];
+  notificacoes.forget('506');
+  try {
+    expect(await notificacoes.unsubscribe({ token })).toEqual({
+      result: { $case: 'invalid', value: true },
+    });
+  } finally {
+    if (person) people['506'] = person;
+  }
+});
+
+test('someone outside Orkult stops every invitation to the address with its link', async () => {
+  const address = newAddress();
+  const invite = () =>
+    announceFriends({
+      $case: 'invited',
+      value: { fromUserId: '502', email: address, language: 'en' },
+    });
+  await invite();
+  const [email] = await received(address, 1);
+
+  expect(await notificacoes.unsubscribe({ token: stopTokenOf(email?.Text ?? '') })).toEqual({
+    result: { $case: 'addressBlocked', value: true },
+  });
+  await invite();
+  await settleEmails();
+  expect(await mail.receivedBy(address)).toHaveLength(1);
+});
+
+/**
+ * Every e-mail asked for so far went out. Events of other topics have no order with the marker,
+ * so they get a moment more, as the other tests give them.
+ */
+async function settleEmails(): Promise<void> {
+  const marker = await ask({});
+  await received(marker, 1);
+  await wait(1_500);
+  await everythingSent();
 }

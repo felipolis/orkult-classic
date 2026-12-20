@@ -8,6 +8,7 @@ import {
 } from '@orkult/contracts/media-rules';
 import { inTransaction, lockPeople } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
+import type { KindName } from '../albums/album-access.js';
 import { tell } from '../events/media-events.js';
 import { FileStore } from '../files/file-store.js';
 import { anyErased } from '../lifecycle/erased.js';
@@ -121,23 +122,27 @@ export class UploadService {
     }
     await this.files.putSizes(photoId, sized.files);
     await inTransaction(this.pool, async (transaction) => {
-      const { rows: ready } = await transaction.query<{ albumId: string }>(
-        `UPDATE photos SET state = 'ready', width = $2, height = $3
-         WHERE id = $1 AND state = 'received'
-         RETURNING album_id AS "albumId"`,
+      const { rows: ready } = await transaction.query<{ albumId: string; kind: KindName }>(
+        `UPDATE photos p SET state = 'ready', width = $2, height = $3
+         FROM albums a
+         WHERE p.id = $1 AND p.state = 'received' AND a.id = p.album_id
+         RETURNING p.album_id AS "albumId", a.kind`,
         [photoId, sized.width, sized.height],
       );
-      const albumId = ready[0]?.albumId;
+      const [{ albumId, kind } = {}] = ready;
       if (!albumId) return;
       // "a 1ª foto vira capa" (Help 86128, 2008), until the owner picks another.
       await transaction.query(
         `UPDATE albums SET updated_at = now(), cover_id = coalesce(cover_id, $2) WHERE id = $1`,
         [albumId, photoId],
       );
-      await tell(transaction, photo.ownerId, {
-        $case: 'photosAdded',
-        value: { ownerId: photo.ownerId, albumId, photoIds: [photoId] },
-      });
+      // A photo of a scrap is no news to friends: the scrap itself is.
+      if (kind === 'own') {
+        await tell(transaction, photo.ownerId, {
+          $case: 'photosAdded',
+          value: { ownerId: photo.ownerId, albumId, photoIds: [photoId] },
+        });
+      }
       // Later, not now: the signed address may still bring the file again for a while.
       await transaction.query(
         `INSERT INTO cleanups (kind, target) VALUES ('original', $1) ON CONFLICT DO NOTHING`,

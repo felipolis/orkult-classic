@@ -5,7 +5,7 @@ import {
   type LiveNotice,
   liveChannel,
 } from '@orkult/contracts/live';
-import { Redis } from '@orkult/service-kit';
+import { Redis } from '../redis/redis.module.js';
 
 /**
  * Keeps the notice in the person's stream and tells the pages open right now, in one step:
@@ -17,6 +17,9 @@ local id = redis.call('XADD', KEYS[1], 'MAXLEN', '~', ARGV[2], '*', 'notice', AR
 redis.call('EXPIRE', KEYS[1], ARGV[3])
 redis.call('PUBLISH', KEYS[1], id .. ' ' .. ARGV[1])
 return id`;
+
+/** Notices sent at once, so a thousand of them do not wait for each other one by one. */
+const AT_ONCE = 50;
 
 /** What changed for someone, on its way to the pages they have open. */
 @Injectable()
@@ -34,6 +37,12 @@ export class LiveNotices {
       });
     } catch (error) {
       this.logger.warn(`A live notice to ${userId} was lost: ${error}`);
+    }
+  }
+
+  async tellAll(userIds: string[], notice: LiveNotice): Promise<void> {
+    for (let from = 0; from < userIds.length; from += AT_ONCE) {
+      await Promise.all(userIds.slice(from, from + AT_ONCE).map((id) => this.tell(id, notice)));
     }
   }
 }

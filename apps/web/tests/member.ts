@@ -5,6 +5,9 @@ export const PASSWORD = 'pão de queijo';
 
 export type Member = { email: string; uid: string; firstName: string };
 
+/** The day and month of a birthday; any member not given one was born on the 9th of March. */
+export type Birthday = { day: number; month: number };
+
 export async function signUp(page: Page, email: string, password = PASSWORD): Promise<void> {
   await page.goto('/join');
   await page.getByLabel('E-mail:').fill(email);
@@ -15,7 +18,11 @@ export async function signUp(page: Page, email: string, password = PASSWORD): Pr
 }
 
 /** Leaves the page signed in as someone new, who already made a profile. */
-export async function newMember(page: Page, firstName = 'Ana'): Promise<Member> {
+export async function newMember(
+  page: Page,
+  firstName = 'Ana',
+  born: Birthday = { day: 9, month: 3 },
+): Promise<Member> {
   const email = newAddress();
   await signUp(page, email);
   await page.goto(await linkReceivedBy(email, 'confirme'));
@@ -27,8 +34,8 @@ export async function newMember(page: Page, firstName = 'Ana'): Promise<Member> 
   await page.getByLabel('nome:', { exact: true }).fill(firstName);
   await page.getByLabel('sobrenome:', { exact: true }).fill('Example');
   await page.getByLabel('sexo:', { exact: true }).selectOption({ label: 'feminino' });
-  await page.getByLabel('data de nascimento:', { exact: true }).selectOption('9');
-  await page.getByLabel('mês', { exact: true }).selectOption('3');
+  await page.getByLabel('data de nascimento:', { exact: true }).selectOption(String(born.day));
+  await page.getByLabel('mês', { exact: true }).selectOption(String(born.month));
   await page.getByLabel('ano de nascimento:', { exact: true }).fill('1988');
   await page.getByLabel('país:', { exact: true }).selectOption({ label: 'Brasil' });
   await page.getByLabel('Li e aceito').check();
@@ -52,9 +59,10 @@ export async function logIn(page: Page, email: string, password = PASSWORD): Pro
 export async function secondPerson(
   browser: Browser,
   firstName: string,
+  born?: Birthday,
 ): Promise<Member & { page: Page }> {
   const page = await (await browser.newContext({ locale: 'pt-BR' })).newPage();
-  return { ...(await newMember(page, firstName)), page };
+  return { ...(await newMember(page, firstName, born)), page };
 }
 
 /** The first asks, from their page, and the second says yes on the home page. */

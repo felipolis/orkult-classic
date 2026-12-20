@@ -1,0 +1,25 @@
+.toolbar {
+  display: flex;
+  gap: 16px;
+  margin-bottom: 8px;
+  padding: 0 5px;
+  font-size: 11px;
+}
+
+/* The yellow note of 2008. */
+.note {
+  margin: 0 5px 8px;
+  padding: 4px 6px;
+  background: #ffffe0;
+}
+
+.empty {
+  padding: 4px 6px;
+  color: #8c8c8c;
+}
+
+.explanation {
+  margin-bottom: 8px;
+  padding: 0 5px;
+  color: #666;
+}

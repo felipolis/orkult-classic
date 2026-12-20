@@ -1,0 +1,46 @@
+.saved {
+  margin: 8px 5px 0;
+  padding: 4px 6px;
+  background: #ffffe0;
+}
+
+.form {
+  padding-top: 8px;
+}
+
+/* A block of choices, its title above it, in the light blue of castro forms. */
+.group {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0 12px;
+  border: 0;
+}
+
+.group + .group {
+  padding-top: 8px;
+  border-top: 1px solid #d4e1ee;
+}
+
+.group legend {
+  float: left;
+  width: 100%;
+  margin-bottom: 2px;
+  padding: 0;
+  font-weight: 700;
+}
+
+.group label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.group input {
+  margin: 0;
+}
+
+.hint {
+  font-size: 11px;
+  color: #666;
+}

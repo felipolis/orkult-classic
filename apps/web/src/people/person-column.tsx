@@ -9,6 +9,7 @@ import { feedLink } from '../feeds/links.ts';
 import { photosLink } from '../photos/links.ts';
 import { scrapsLink } from '../scraps/links.ts';
 import { testimonialsLink, writeTestimonialLink } from '../testimonials/links.ts';
+import { settingsLink, updatesLink } from '../updates/links.ts';
 import { videosLink } from '../videos/links.ts';
 import { ignore, stopIgnoring } from './actions.ts';
 import listIcon from './icons/list.png';
@@ -16,7 +17,9 @@ import photosIcon from './icons/photos.png';
 import profileIcon from './icons/profile.png';
 import scrapsIcon from './icons/scraps.png';
 import testimonialsIcon from './icons/testimonials.png';
+import updatesIcon from './icons/updates.png';
 import videosIcon from './icons/videos.png';
+import wrenchIcon from './icons/wrench.png';
 import { InviteBox } from './invite-box.tsx';
 import { fullName, profileLink } from './names.ts';
 import type { FullProfile } from './person.ts';
@@ -72,9 +75,17 @@ export async function PersonColumn({ owner, relation }: PersonColumnProps) {
             <a href={testimonialsLink(own ? undefined : card.userId)}>{t('testimonials')}</a>
           </Item>
           {own ? (
-            <Item icon={listIcon}>
-              <a href="/lists">{t('lists')}</a>
-            </Item>
+            <>
+              <Item icon={updatesIcon}>
+                <a href={updatesLink()}>{t('updates')}</a>
+              </Item>
+              <Item icon={wrenchIcon}>
+                <a href={settingsLink()}>{t('settings')}</a>
+              </Item>
+              <Item icon={listIcon}>
+                <a href="/lists">{t('lists')}</a>
+              </Item>
+            </>
           ) : (
             <OtherActions uid={card.userId} relation={relation} />
           )}

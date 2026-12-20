@@ -36,6 +36,8 @@ message FieldsUpdated {
   string user_id = 1;
   string tab = 2;
   repeated SharedField fields = 3;
+  // Of these fields, the ones filled or changed by this save: what friends see as an update.
+  repeated string changed = 4;
 }
 
 message SharedField {

@@ -1,6 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { Cassandra } from '@orkult/service-kit';
-import { LiveNotices } from '../live/live-notices.js';
+import { Cassandra, LiveNotices } from '@orkult/service-kit';
 import { person, scrap } from '../scraps/ids.js';
 import { scrapRow } from '../scraps/scrap-row.js';
 import { ScrapStore } from './scrap-store.js';

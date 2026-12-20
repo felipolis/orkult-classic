@@ -332,6 +332,23 @@ Nas páginas da Central de Ajuda, a data entre colchetes é a do snapshot da Way
 - **Nov/2008:** compartilhar um álbum com alguém gera atualização na home dessa pessoa ([oficial] blog 26/11/2008).
 - **Status no perfil:** desde 08/05/2008 ([oficial]).
 
+### 5.1 Capturas achadas em 2026-12-20 (vistas, não baixadas)
+
+1. **Set/2007, a caixa em inglês** ([reportado] googlesystem.blogspot.com, 04/09/2007, imagem `orkut-mini-feed.png`):
+   - título **"updates from your friends"** com o "?" azul da ajuda;
+   - **um bloco por amigo**: faixa azul-clara com o nome em link (negrito) à esquerda e a hora à direita, em cinza ("5:39 am (1½ hours ago)", "Sep 8 (13 hours ago)");
+   - embaixo, em fundo azul mais claro: "Updated profile:" e as linhas "campo: valor" recuadas; "see more profile updates" em link; "Added new videos:" com o título do vídeo em link;
+   - pé: links **"view all"** e **"my updates (3)"**, e uma nota amarela: os amigos veem as suas atualizações; para esconder, ir a "my updates" ou mudar as configurações.
+2. **Jan/2008, o formato novo** ([reportado] orkutchamp.blogspot.com, post "New Feature in Updates From Your Friends", imagem `one.JPG`):
+   - título **"updates from your friends (in the last 24h)"** com o "?";
+   - **uma linha por atualização, com ícone à esquerda** (duas pessoas, para amizade): "[nome] is now friends with [nome em link]".
+3. **Out/2007, home e configurações lado a lado** ([reportado] life.saini.co.in, "Funny Orkut Bug", imagem `funny-orkut-bug.jpg`):
+   - home: boas-vindas (visualizações, visitantes, "Today's fortune") → **"new friend requests (2)"** → **"upcoming birthdays"** (grade de células com foto, nome em link e data "October 2", bolinha verde de quem está on-line) → a caixa de atualizações;
+   - menu da esquerda com "updates" (casa com pessoa) entre "testimonials" e "settings";
+   - **My settings** com abas "general · privacy · notifications · Google Talk"; em privacy, **"homepage notifications:"** "show updates for photos, videos, testimonials, and profile changes to my friends. scraps will not be shown", com rádio **show updates / hide updates**; depois "profile visitors" e "allow scraps to be written by".
+
+**Para dez/2008 o Orkult usa o formato de jan/2008** (uma linha com ícone, últimas 24 h), que é o da Ajuda 60966 de out/2008 (até 10, "ver mais", filtro por grupo). O texto em pt-BR de cada linha não tem fonte: é deduzido das linhas em inglês e marcado assim no código.
+
 ---
 
 ## 6. Aniversários, lembretes e notificações

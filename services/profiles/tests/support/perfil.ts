@@ -30,6 +30,8 @@ export async function startPerfil() {
   let amigosDown = false;
   /** "ignorer>ignored" pairs. */
   const ignoring = new Set<string>();
+  /** Each person's friends, for the birthdays. */
+  const friendsOf = new Map<string, string[]>();
   const [postgres, cassandra, kafka, photos, amigos] = await Promise.all([
     startPostgres(),
     startCassandra(),
@@ -45,6 +47,7 @@ export async function startPerfil() {
           pending: 0,
         };
       },
+      allFriends: async ({ userId }) => ({ userIds: friendsOf.get(userId) ?? [] }),
     }),
   ]);
   const database = postgres.pool;
@@ -83,6 +86,11 @@ export async function startPerfil() {
     /** What Amigos answers from now on, whoever asks. */
     relationIs(next: Relation) {
       relation = next;
+    },
+
+    /** From now on Amigos says these are all the person's friends. */
+    friendsAre(userId: string, friendIds: string[]) {
+      friendsOf.set(userId, friendIds);
     },
 
     /** From now on Amigos says the first ignores the second. */

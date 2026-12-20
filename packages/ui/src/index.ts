@@ -7,3 +7,4 @@ export { ErrorText } from './form/error-text.tsx';
 export { FieldRow, FormRow, FormRows } from './form/form-rows.tsx';
 export { Frame } from './frame/frame.tsx';
 export { CastroPage, type PageLink } from './page/castro-page.tsx';
+export { type TabLink, Tabs } from './tabs/tabs.tsx';

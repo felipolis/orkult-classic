@@ -98,6 +98,30 @@ export class AlbumAccess {
     );
   }
 
+  /**
+   * Of these friends of the owner, those who see the album: all of them, or only the chosen.
+   * An album of scraps is seen with its scraps, not as an album.
+   */
+  async seenBy(
+    albumId: string,
+    friendIds: string[],
+  ): Promise<{ userIds: string[]; title: string }> {
+    const { rows } = await this.pool.query<{
+      title: string;
+      audience: AudienceName;
+      kind: KindName;
+    }>('SELECT title, audience, kind FROM albums WHERE id = $1', [albumId]);
+    const [album] = rows;
+    if (album?.kind !== 'own') return { userIds: [], title: '' };
+    if (album.audience !== 'chosen') return { userIds: friendIds, title: album.title };
+    const { rows: chosen } = await this.pool.query<{ id: string }>(
+      `SELECT user_id::text AS id FROM album_viewers
+       WHERE album_id = $1 AND user_id = ANY($2::bigint[])`,
+      [albumId, friendIds],
+    );
+    return { userIds: chosen.map(({ id }) => id), title: album.title };
+  }
+
   /** The album a shared link opens, while it is not revoked. */
   async sharedBy(key: string): Promise<string | undefined> {
     const { rows } = await this.pool.query<{ albumId: string }>(

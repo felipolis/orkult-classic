@@ -357,7 +357,7 @@ Novo orkut (out/2009, GWT/AJAX), recados privados, fim das mensagens, videochat,
 4. **Comunidade:** layout completo, fórum, tópico, enquetes, paginação, banir, comunidades relacionadas, lista das 28 categorias.
 5. **Mensagens:** pastas e limite de caracteres.
 6. **Login em pt-BR** (as três linhas "Connect / Discover / Share").
-7. **Home de 2008:** se manteve "Sorte de hoje" e os contadores.
+7. **Home de 2008:** se manteve "Sorte de hoje" e os contadores. A caixa de atualizações de jan/2008 e a home de out/2007 têm captura (ver detalhes/02-social.md §5.1).
 8. **Limites:** 1.000 amigos (só terceiros), 1.000 comunidades (nenhuma fonte), escala do karma, regra do crush mútuo.
 9. **Tela de permissão dos apps** e ranking dos apps de 2008.
 10. **Mapa sprite ↔ classe CSS** (`sprite001.gif` × `base037.css`).

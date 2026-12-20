@@ -1,0 +1,175 @@
+syntax = "proto3";
+
+package orkult.notifications.v1;
+
+// What Orkult tells people: the updates of their friends, and the choices about it and about
+// e-mail. Served by Notificações: the updates in its Cassandra, the choices in its Postgres.
+service Notifications {
+  // The updates of one's friends, newest first: only friends of now, only the group chosen,
+  // nothing hidden or removed since. The home asks for the last 24 hours, the page
+  // "atualizações" for all the 30 days that are kept.
+  rpc ListUpdates(ListUpdatesRequest) returns (ListUpdatesResponse);
+  // One's own updates, as friends got them, to hide any of them.
+  rpc ListMyUpdates(ListMyUpdatesRequest) returns (ListMyUpdatesResponse);
+  // Takes one of one's own updates out of every friend's updates.
+  rpc HideUpdate(HideUpdateRequest) returns (HideUpdateResponse);
+  rpc GetSettings(GetSettingsRequest) returns (GetSettingsResponse);
+  // "ocultar atualizações" and "não mostrar atualizações dos meus amigos", from "configurações".
+  rpc SaveUpdateSettings(SaveUpdateSettingsRequest) returns (SaveUpdateSettingsResponse);
+  // The group of the box of updates on the home, apart: neither page undoes the other.
+  rpc ChooseUpdatesGroup(ChooseUpdatesGroupRequest) returns (ChooseUpdatesGroupResponse);
+  rpc SaveEmailSettings(SaveEmailSettingsRequest) returns (SaveEmailSettingsResponse);
+  // The link at the end of an e-mail: it turns that kind of e-mail off without signing in.
+  rpc Unsubscribe(UnsubscribeRequest) returns (UnsubscribeResponse);
+}
+
+message Update {
+  // A time uuid: the updates sort by it, and the next page starts after it.
+  string id = 1;
+  string actor_id = 2;
+  // Milliseconds since 1970.
+  int64 at = 3;
+  oneof what {
+    PhotosAdded photos = 4;
+    VideoAdded video = 5;
+    ProfileChanged profile = 6;
+    StatusChanged status = 7;
+    TestimonialAccepted testimonial = 8;
+  }
+}
+
+message PhotosAdded {
+  string album_id = 1;
+  string album_title = 2;
+  uint32 count = 3;
+}
+
+message VideoAdded {
+  string video_id = 1;
+  string title = 2;
+}
+
+message ProfileChanged {
+  // The tab of the profile, as profile-fields names it.
+  string tab = 1;
+  repeated ChangedField fields = 2;
+}
+
+message ChangedField {
+  string name = 1;
+  repeated string values = 2;
+}
+
+message StatusChanged {
+  // Drawn already, with its styles and smileys, as Perfil draws it.
+  string html = 1;
+}
+
+message TestimonialAccepted {
+  string author_id = 1;
+}
+
+message ListUpdatesRequest {
+  string viewer_id = 1;
+  // Milliseconds since 1970: nothing older. Absent, all that is kept.
+  optional int64 since = 2;
+  // The id of the last update of the page before.
+  optional string after = 3;
+}
+
+message ListUpdatesResponse {
+  repeated Update updates = 1;
+  // Where the next page starts, as its "after"; absent on the last page. Not always the last
+  // update shown: rows left out past it were already read.
+  optional string next = 2;
+}
+
+message ListMyUpdatesRequest {
+  string owner_id = 1;
+  optional string after = 2;
+}
+
+message ListMyUpdatesResponse {
+  repeated Update updates = 1;
+  optional string next = 2;
+}
+
+message HideUpdateRequest {
+  string owner_id = 1;
+  string update_id = 2;
+}
+
+message HideUpdateResponse {}
+
+enum EmailKind {
+  EMAIL_KIND_UNSPECIFIED = 0;
+  EMAIL_KIND_SCRAP = 1;
+  EMAIL_KIND_FRIEND_REQUEST = 2;
+  EMAIL_KIND_FRIEND_ACCEPTED = 3;
+  EMAIL_KIND_TESTIMONIAL = 4;
+  EMAIL_KIND_PHOTO_TAG = 5;
+  EMAIL_KIND_CRUSH = 6;
+  EMAIL_KIND_TEASER = 7;
+}
+
+message EmailChoice {
+  EmailKind kind = 1;
+  bool wanted = 2;
+}
+
+message Settings {
+  // "ocultar atualizações": friends get none of one's updates.
+  bool hide_my_updates = 1;
+  // "não mostrar atualizações dos meus amigos": the home has no box of updates.
+  bool hide_friends_updates = 2;
+  // Only the updates of friends in this group of one's own.
+  optional string updates_group_id = 3;
+  // Every kind of e-mail one may turn off, in the order of the page.
+  repeated EmailChoice emails = 4;
+}
+
+message GetSettingsRequest {
+  string user_id = 1;
+}
+
+message GetSettingsResponse {
+  Settings settings = 1;
+}
+
+message SaveUpdateSettingsRequest {
+  string user_id = 1;
+  bool hide_my_updates = 2;
+  bool hide_friends_updates = 3;
+}
+
+message SaveUpdateSettingsResponse {}
+
+message ChooseUpdatesGroupRequest {
+  string user_id = 1;
+  // Absent: all friends.
+  optional string group_id = 2;
+}
+
+message ChooseUpdatesGroupResponse {}
+
+message SaveEmailSettingsRequest {
+  string user_id = 1;
+  repeated EmailChoice emails = 2;
+}
+
+message SaveEmailSettingsResponse {}
+
+message UnsubscribeRequest {
+  string token = 1;
+}
+
+message UnsubscribeResponse {
+  oneof result {
+    // That kind of e-mail is off for that person.
+    EmailKind turned_off = 1;
+    // That address gets no more invitations.
+    bool address_blocked = 2;
+    // A link that was changed or made up.
+    bool invalid = 3;
+  }
+}

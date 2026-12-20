@@ -165,8 +165,10 @@ describe('answering', () => {
       { id: second.id, accepted: true },
     ]);
     expect(seen.waiting).toEqual([]);
-    expect((await recados.announcedTestimonials()).map(({ event }) => event?.$case)).toEqual([
-      'accepted',
+    // The older one leaves the updates of friends with its place.
+    expect((await recados.announcedTestimonials()).map(({ event }) => event)).toEqual([
+      { $case: 'removed', value: { testimonialId: first.id, ownerId: bia } },
+      { $case: 'accepted', value: { testimonialId: second.id, authorId: ana, ownerId: bia } },
     ]);
   });
 
@@ -214,12 +216,18 @@ describe('removing', () => {
     );
     expect((await recados.testimonials.listWritten({ authorId: ana })).written).toHaveLength(1);
 
+    await recados.announcedTestimonials();
     await recados.testimonials.removeTestimonial({ userId: ana, testimonialId: byAna.id });
     expect((await recados.testimonials.listTestimonials({ ownerId: bia })).accepted).toEqual([]);
 
     const again = await written(ana, bia, 'de novo');
     await recados.testimonials.removeTestimonial({ userId: bia, testimonialId: again.id });
     expect((await recados.testimonials.listWritten({ authorId: ana })).written).toEqual([]);
+    // Only the accepted one was ever an update.
+    expect((await recados.announcedTestimonials()).map(({ event }) => event)).toEqual([
+      { $case: 'removed', value: { testimonialId: byAna.id, ownerId: bia } },
+      { $case: 'written', value: { testimonialId: again.id, authorId: ana, ownerId: bia } },
+    ]);
   });
 });
 

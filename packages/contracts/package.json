@@ -23,7 +23,8 @@
     "./live": "./dist/live.js",
     "./media": "./dist/generated/orkult/media/v1/media.js",
     "./media-events": "./dist/generated/orkult/media/v1/events.js",
-    "./media-rules": "./dist/media-rules.js"
+    "./media-rules": "./dist/media-rules.js",
+    "./notifications": "./dist/generated/orkult/notifications/v1/notifications.js"
   },
   "scripts": {
     "build": "buf generate && tsc"

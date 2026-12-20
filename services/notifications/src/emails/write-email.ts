@@ -1,6 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import type { WaitingEmail } from './emails.repository.js';
-import { texts } from './texts.js';
+import { stopLines, texts } from './texts.js';
 
 const LOGO = fileURLToPath(new URL('../../assets/logo.png', import.meta.url));
 const LINK = /\[([^\]]+)\]\(([^)]+)\)/g;
@@ -17,13 +17,18 @@ type Fill = Pick<
   'kind' | 'language' | 'token' | 'senderId' | 'senderName' | 'message'
 >;
 
+/** The link that turns the e-mail off: that kind for a member, the address for anyone else. */
+export type StopLink = { token: string; turnsOff: 'kind' | 'address' };
+
 /** An e-mail with the look of 2008: the logo, and the text inside a light blue box. */
 export function writeEmail(
   { kind, language, token, senderId, senderName, message }: Fill,
   siteUrl: string,
+  stop?: StopLink,
 ) {
   const { subject, body: lines, footnote } = texts[language][kind];
   const body = message ? lines : lines.filter((line) => !/^"?\{message\}"?$/.test(line));
+  const end = ['* * *', footnote, ...(stop ? [stopLines[language][stop.turnsOff]] : [])];
   // What someone else typed goes in after the links are found, so it never becomes one.
   const typed = (text: string, written: (value: string) => string) =>
     text
@@ -33,7 +38,8 @@ export function writeEmail(
     new URL(
       page
         .replace('{token}', encodeURIComponent(token ?? ''))
-        .replace('{uid}', encodeURIComponent(senderId ?? '')),
+        .replace('{uid}', encodeURIComponent(senderId ?? ''))
+        .replace('{unsubscribe}', encodeURIComponent(stop?.token ?? '')),
       siteUrl,
     ).href;
   const asText = (line: string) =>
@@ -52,14 +58,14 @@ export function writeEmail(
 
   return {
     subject: `orkult - ${typed(subject, (value) => value)}`,
-    text: [...body, '* * *', footnote].map(asText).join('\n\n'),
+    text: [...body, ...end].map(asText).join('\n\n'),
     html: `<!doctype html>
 <html lang="${language}">
 <body style="margin:0;padding:10px;background:#fff">
 <table role="presentation" width="500" cellpadding="0" cellspacing="0" style="font:13px Arial,sans-serif;color:#000">
 <tr><td style="padding:0 0 8px"><img src="cid:logo" alt="orkult" width="141" height="50"></td></tr>
 <tr><td style="padding:15px 18px 0;background:#d9e6f7;border-radius:10px">
-${[...body, '* * *', footnote].map(asHtml).join('\n')}
+${[...body, ...end].map(asHtml).join('\n')}
 </td></tr>
 </table>
 </body>

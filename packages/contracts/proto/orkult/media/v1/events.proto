@@ -9,6 +9,8 @@ message MediaEvent {
     PhotosAdded photos_added = 2;
     PhotoTagged tagged = 3;
     VideoAdded video_added = 4;
+    AlbumDeleted album_deleted = 5;
+    VideoRemoved video_removed = 6;
   }
 }
 
@@ -18,7 +20,8 @@ message PhotoUploaded {
   string owner_id = 2;
 }
 
-// Photos became ready in an album: the updates of friends read it (stage 7).
+// Photos became ready in an album of the owner's own, not the album of scraps: it becomes an
+// update of the owner's friends.
 message PhotosAdded {
   string owner_id = 1;
   string album_id = 2;
@@ -33,10 +36,11 @@ message PhotoTagged {
   string tagger_id = 4;
 }
 
-// A favorite video was added: the updates of friends read it (stage 7).
+// A favorite video was added: it becomes an update of the owner's friends.
 message VideoAdded {
   string video_id = 1;
   string owner_id = 2;
+  string title = 3;
 }
 
 // Topic "media.shares", keyed by the album's owner: an album shared by e-mail. Kept for one day,
@@ -55,4 +59,16 @@ message SharedWith {
   // The album's address with its secret, for this address alone.
   string link_key = 2;
   string share_id = 3;
+}
+
+// An album and its photos are gone: so are its updates.
+message AlbumDeleted {
+  string album_id = 1;
+  string owner_id = 2;
+}
+
+// A favorite video was taken off the list: so is its update.
+message VideoRemoved {
+  string video_id = 1;
+  string owner_id = 2;
 }

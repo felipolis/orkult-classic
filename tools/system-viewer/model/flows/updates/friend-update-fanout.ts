@@ -1,6 +1,6 @@
 import { defineFlow } from '../../nodes.ts';
 
-const ALBUM = 'alb:20871:14';
+const ALBUM = 'alb:3f9c…';
 
 export default defineFlow({
   id: 'friend-update-fanout',
@@ -16,7 +16,7 @@ export default defineFlow({
       to: 'postgres',
       kind: 'write',
       chapter: 'A Mídia avisa',
-      label: 'álbum atualizado',
+      label: 'fotos prontas',
       detail:
         'A Bia enviou 8 fotos para o álbum "praia 2026". A Mídia marca as fotos como prontas. Na mesma transação, o aviso entra na caixa de saída (outbox).',
       effect: { type: 'row', table: 'media.albums', row: { id: ALBUM, owner_id: 20871, photos: 8, audience: 'friends' } },
@@ -38,10 +38,9 @@ export default defineFlow({
       to: 'kafka',
       kind: 'event',
       label: 'media · photos-added',
-      detail:
-        'Fotos no mesmo álbum dentro de uma hora viram um evento só, que leva junto a privacidade do álbum: "todos os meus amigos".',
+      detail: 'Sai o evento "fotos adicionadas", com o álbum e as 8 fotos. Fotos de recados nunca geram esse evento.',
       effect: { type: 'append', topic: 'media', partition: 2, offset: 1_204_377, key: 'uid:20871' },
-      payload: { type: 'PhotosAdded', owner: 20871, album: ALBUM, count: 8, audience: 'friends' },
+      payload: { type: 'PhotosAdded', owner: 20871, album: ALBUM, photos: 8 },
     },
     {
       id: 'consume',
@@ -49,7 +48,8 @@ export default defineFlow({
       to: 'notifications',
       kind: 'consume',
       label: 'fotos novas',
-      detail: 'As Notificações leem o evento. Elas escutam os eventos que viram atualização: perfil, status, depoimento aceito, álbuns, vídeos e outros.',
+      detail:
+        'As Notificações leem o evento. Elas escutam os eventos que viram atualização: fotos, vídeo favorito, perfil, status e depoimento aceito.',
     },
     {
       id: 'hide',
@@ -63,11 +63,21 @@ export default defineFlow({
       effect: { type: 'row', table: 'notifications.settings', row: { user_id: 20871, hide_my_updates: false } },
     },
     {
+      id: 'batch',
+      from: 'notifications',
+      to: 'postgres',
+      kind: 'write',
+      label: 'um lote por hora',
+      detail:
+        'Fotos no mesmo álbum dentro de uma hora viram uma atualização só, que diz "adicionou 8 fotos". Se a Bia mandar mais 3 daqui a 10 minutos, o mesmo item passa a dizer 11. Ler o evento duas vezes não conta as fotos duas vezes.',
+      effect: { type: 'row', table: 'notifications.photo_batches', row: { update_id: 'upd:9c41…', album_id: ALBUM, photos: 8 } },
+    },
+    {
       id: 'friends',
       from: 'notifications',
       to: 'friends',
       kind: 'request',
-      label: 'gRPC ListFriends',
+      label: 'gRPC AllFriends',
       detail: 'As Notificações pedem ao Amigos a lista de amigos da Bia. Como o Orkut limitava a 1.000 amigos, nunca são mais de 1.000 cópias.',
       payload: { user: 'uid:20871' },
     },
@@ -77,10 +87,27 @@ export default defineFlow({
       to: 'notifications',
       kind: 'response',
       label: '214 amigos',
-      detail:
-        'São 214 amigos. A privacidade é aplicada agora, na entrega: só recebe a cópia quem pode ver o álbum. Num álbum de amigos selecionados, só eles. Assim ninguém sabe de fotos que não pode abrir.',
+      detail: 'São 214 amigos.',
       payload: { friends: 214 },
-      effect: { type: 'checks', checks: ['álbum: todos os meus amigos', '214 de 214 podem ver', 'campo "só eu" nunca vira atualização'] },
+    },
+    {
+      id: 'audience',
+      from: 'notifications',
+      to: 'media',
+      kind: 'request',
+      label: 'gRPC AlbumSeenBy',
+      detail:
+        'A privacidade é aplicada agora, na entrega: as Notificações perguntam à Mídia quais desses 214 podem ver o álbum. Num álbum de amigos selecionados, só eles. Assim ninguém sabe de fotos que não pode abrir.',
+      payload: { album: ALBUM, friends: 214 },
+    },
+    {
+      id: 'seen',
+      from: 'media',
+      to: 'notifications',
+      kind: 'response',
+      label: '214 podem ver',
+      detail: 'Os 214 podem ver, e o título vai no resumo. Se a Bia depois fechar o álbum para poucos, cada leitura da caixa pergunta de novo à Mídia, e quem perdeu o acesso deixa de ver o item.',
+      effect: { type: 'checks', checks: ['álbum: todos os meus amigos', '214 de 214 podem ver', 'título: praia 2026'] },
     },
     {
       id: 'copies',
@@ -90,22 +117,22 @@ export default defineFlow({
       chapter: 'Uma cópia por caixa',
       label: '214 cópias',
       detail:
-        'É a "montagem na escrita": cada amigo ganha uma cópia na própria caixa, já com o resumo pronto (texto, miniatura e link). Abrir a home depois vira uma leitura simples. Cada item vale 30 dias.',
+        'É a "montagem na escrita": cada amigo ganha uma cópia na própria caixa, já com o resumo pronto. Abrir a home depois vira uma leitura simples. Cada cópia vale 30 dias e some sozinha.',
       effect: {
         type: 'row',
         table: 'notifications.updates_by_user',
-        row: { user_id: 31402, item_id: 'upd:9c41…', kind: 'photos', actor_id: 20871, summary: 'Bia adicionou 8 fotos a praia 2026', ttl: '30 dias' },
+        row: { user_id: 31402, update_id: 'upd:9c41…', actor_id: 20871, content: `album:${ALBUM}`, what: 'fotos · praia 2026 · 8', ttl: '30 dias' },
       },
     },
     {
-      id: 'index',
+      id: 'own',
       from: 'notifications',
       to: 'cassandra',
       kind: 'write',
-      label: 'conteúdo → itens',
+      label: 'minhas atualizações',
       detail:
-        'Uma tabela à parte anota onde estão as 214 cópias deste álbum. Se a Bia apagar o álbum, o evento de remoção usa essa tabela para tirar o item de todas as caixas.',
-      effect: { type: 'row', table: 'notifications.items_by_content', row: { content: ALBUM, copies: 214 } },
+        'Uma cópia vai para "minhas atualizações" da Bia, onde ela pode ocultar o item. Se ela apagar o álbum, "album:…" entra na lista do que foi retirado: o item some de todas as caixas na leitura, sem apagar 214 cópias.',
+      effect: { type: 'row', table: 'notifications.updates_by_actor', row: { actor_id: 20871, update_id: 'upd:9c41…', content: `album:${ALBUM}` } },
     },
     {
       id: 'signal',
@@ -114,9 +141,9 @@ export default defineFlow({
       kind: 'write',
       chapter: 'Chegar ao vivo',
       label: 'canal da Ana',
-      detail: 'Para cada amigo, um sinal no canal dele no Redis: "chegou atualização". Quem não está on-line simplesmente não tem ninguém escutando.',
+      detail: 'Para cada amigo, um sinal no canal dele no Redis: "mudaram as atualizações". Quem não está on-line simplesmente não tem ninguém escutando.',
       after: ['copies'],
-      effect: { type: 'cache', key: 'live:31402', op: 'push', value: 'updates.new' },
+      effect: { type: 'cache', key: 'live:31402', op: 'push', value: 'updates' },
     },
     {
       id: 'listen',
@@ -131,17 +158,17 @@ export default defineFlow({
       from: 'realtime',
       to: 'web',
       kind: 'stream',
-      label: 'SSE · atualização nova',
+      label: 'SSE · atualizações',
       detail: 'O sinal desce pela conexão SSE da Ana.',
-      payload: { id: '1797150088530-0', event: 'updates' },
+      payload: { event: 'updates' },
     },
     {
       id: 'fetch',
       from: 'web',
       to: 'api',
       kind: 'request',
-      label: 'atualizações novas',
-      detail: 'A home da Ana pede os itens mais novos que o primeiro que ela já mostra.',
+      label: 'redesenhar a home',
+      detail: 'A página da Ana se redesenha sozinha: pede de novo a caixa "atualizações dos meus amigos".',
     },
     {
       id: 'ask',
@@ -149,8 +176,8 @@ export default defineFlow({
       to: 'notifications',
       kind: 'request',
       label: 'gRPC ListUpdates',
-      detail: 'A API repassa o pedido às Notificações, com a sessão da Ana já conferida.',
-      payload: { user: 'uid:31402', newerThan: 'upd:8f02…' },
+      detail: 'A API pede as atualizações das últimas 24 horas, com a sessão da Ana já conferida.',
+      payload: { viewer: 'uid:31402', since: '24 h' },
     },
     {
       id: 'read',
@@ -158,15 +185,15 @@ export default defineFlow({
       to: 'cassandra',
       kind: 'read',
       label: 'caixa da Ana',
-      detail: 'Uma leitura do topo da caixa da Ana devolve o item das fotos.',
-      effect: { type: 'row', table: 'notifications.updates_by_user', row: { user_id: 31402, item_id: 'upd:9c41…', summary: 'Bia adicionou 8 fotos a praia 2026' } },
+      detail: 'Uma leitura do topo da caixa da Ana traz o item das fotos.',
+      effect: { type: 'row', table: 'notifications.updates_by_user', row: { user_id: 31402, update_id: 'upd:9c41…', what: 'fotos · praia 2026 · 8' } },
     },
     {
       id: 'item',
       from: 'notifications',
       to: 'api',
       kind: 'response',
-      label: '1 item novo',
+      label: 'item novo',
       detail: 'O resumo já vem pronto: as Notificações não precisam perguntar nada à Mídia.',
     },
     {
@@ -175,7 +202,7 @@ export default defineFlow({
       to: 'web',
       kind: 'response',
       label: 'item no topo da caixa',
-      detail: 'O item aparece no topo de "atualizações dos meus amigos", com as miniaturas, sem a Ana recarregar a página.',
+      detail: 'O item aparece no topo de "atualizações dos meus amigos", sem a Ana recarregar a página.',
     },
   ],
 });

@@ -205,6 +205,40 @@ describe('seeing a profile', () => {
   });
 });
 
+describe('upcoming birthdays', () => {
+  test('of friends, the nearest first, from today for 30 days, past the end of the year', async () => {
+    const born = (
+      birthMonth: number,
+      birthDay: number,
+      birthdayAudience = Audience.AUDIENCE_FRIENDS,
+    ) => newProfile({ birthMonth, birthDay, birthdayAudience });
+    const [inJanuary, today, onlyMe, tomorrow, tooFar, lastDay] = [
+      await born(1, 5),
+      await born(12, 20),
+      await born(12, 21, Audience.AUDIENCE_ONLY_ME),
+      await born(12, 21),
+      await born(2, 1),
+      await born(12, 31),
+    ];
+    const stranger = await born(12, 22);
+    const viewer = '91';
+    perfil.friendsAre(viewer, [inJanuary, today, onlyMe, tomorrow, tooFar, lastDay]);
+
+    const { birthdays } = await perfil.upcomingBirthdays({ viewerId: viewer, month: 12, day: 20 });
+
+    expect(birthdays).toEqual([
+      { userId: today, month: 12, day: 20 },
+      { userId: tomorrow, month: 12, day: 21 },
+      { userId: lastDay, month: 12, day: 31 },
+      { userId: inJanuary, month: 1, day: 5 },
+    ]);
+    expect(birthdays.map(({ userId }) => userId)).not.toContain(stranger);
+    expect(
+      (await perfil.upcomingBirthdays({ viewerId: '92', month: 12, day: 20 })).birthdays,
+    ).toEqual([]);
+  });
+});
+
 describe('changing a profile', () => {
   test('a new name is announced; the same name is not', async () => {
     const userId = await newProfile();
@@ -256,6 +290,7 @@ describe('status', () => {
 
   test('a new one takes the place of the old, and an empty one takes it away', async () => {
     const userId = await newProfile();
+    await perfil.announced();
     await perfil.setStatus({ userId, text: 'primeiro' });
     await perfil.setStatus({ userId, text: 'segundo' });
     expect((await perfil.getProfile({ ownerId: userId })).profile?.status?.text).toBe('segundo');
@@ -265,6 +300,26 @@ describe('status', () => {
       value: {},
     });
     expect((await perfil.getProfile({ ownerId: userId })).profile?.status).toBeUndefined();
+    expect((await perfil.announced()).map((event) => event?.$case)).toEqual([
+      'statusSet',
+      'statusSet',
+      'statusSet',
+    ]);
+  });
+
+  test('the same line saved again, or no status taken away, is no news for friends', async () => {
+    const userId = await newProfile();
+    await perfil.announced();
+    await perfil.setStatus({ userId, text: '   ' });
+    await perfil.setStatus({ userId, text: 'na praia' });
+    await perfil.setStatus({ userId, text: ' na praia ' });
+    expect((await perfil.setStatus({ userId, text: 'na praia' })).outcome).toMatchObject({
+      $case: 'kept',
+      value: { status: { text: 'na praia' } },
+    });
+    expect(await perfil.announced()).toEqual([
+      { $case: 'statusSet', value: { userId, text: 'na praia' } },
+    ]);
   });
 
   test(`up to ${MAX_STATUS_LENGTH} characters, and only with a profile`, async () => {

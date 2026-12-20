@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { CassandraModule, PostgresModule } from '@orkult/service-kit';
+import { BirthdaysService } from './birthdays/birthdays.service.js';
 import { CrushesService } from './crushes/crushes.service.js';
 import { EventsReader } from './events/events.reader.js';
 import { FeedFetcher } from './feeds/feed-fetcher.js';
@@ -21,6 +22,7 @@ import { VisitsService } from './visits/visits.service.js';
   controllers: [ProfilesController],
   providers: [
     ProfilesService,
+    BirthdaysService,
     PhotoStore,
     PhotosService,
     LeftoversCleaner,

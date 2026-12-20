@@ -49,6 +49,15 @@ export class FriendshipsService {
     return rows.map(({ id }) => id);
   }
 
+  /** Never more than MAX_FRIENDS: a friendship is refused past it. */
+  async all(userId: string): Promise<string[]> {
+    const { rows } = await this.pool.query<{ id: string }>(
+      'SELECT friend_id::text AS id FROM friendships WHERE user_id = $1',
+      [userId],
+    );
+    return rows.map(({ id }) => id);
+  }
+
   async list(
     ownerId: string,
     viewerId: string,

@@ -35,6 +35,10 @@ export const FEED_TRIES_PER_DAY = 20;
 export const MAX_PHOTO_BYTES = 500 * 1024;
 
 export const MAX_FRIENDS = 1_000;
+/** "próximos aniversários": how far ahead, today included [inferred: 2008 does not say]. */
+export const UPCOMING_BIRTHDAY_DAYS = 30;
+/** …and how many, the nearest first [inferred: the captures show a row of a few]. */
+export const UPCOMING_BIRTHDAYS_SHOWN = 4;
 export const FRIENDS_PER_PAGE = 20;
 export const FRIENDS_BOX_SIZE = 9;
 export const MAX_GROUPS = 30;

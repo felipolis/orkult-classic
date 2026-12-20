@@ -55,10 +55,10 @@ export class FieldsService {
       ]);
       if (!rowCount) return UpdateGeneralDenial.UPDATE_GENERAL_DENIAL_NO_PROFILE;
 
-      await transaction.query('DELETE FROM fields WHERE user_id = $1 AND name = ANY($2)', [
-        userId,
-        fieldsOf(checkedTab).map(({ name }) => name),
-      ]);
+      const { rows: before } = await transaction.query<Field>(
+        'DELETE FROM fields WHERE user_id = $1 AND name = ANY($2) RETURNING name, "values"',
+        [userId, fieldsOf(checkedTab).map(({ name }) => name)],
+      );
       if (fields.length > 0) {
         await transaction.query(
           `INSERT INTO fields (user_id, name, "values")
@@ -74,7 +74,13 @@ export class FieldsService {
           [userId, key, audience],
         );
       }
-      await announceFields(transaction, userId, checkedTab, fields, keys);
+      const valuesBefore = new Map(before.map((field) => [field.name, sameness(field)]));
+      const changed = new Set(
+        fields
+          .filter((field) => valuesBefore.get(field.name) !== sameness(field))
+          .map(({ name }) => name),
+      );
+      await announceFields(transaction, userId, checkedTab, fields, keys, changed);
       return 'updated';
     });
   }
@@ -130,6 +136,12 @@ export async function eraseFields(transaction: PoolClient, userId: string): Prom
  * The fields as they are kept: trimmed, the empty and "não há resposta" left out, line ends as
  * one character, as the browser counted them. Anything the form could not have sent is refused.
  */
+/** What two saves of a field must share to be the same: the options picked are a set. */
+function sameness({ name, values }: Field): string {
+  const several = FIELD_BY_NAME.get(name)?.kind === 'choices';
+  return (several ? values.toSorted() : values).join('\n');
+}
+
 function cleaned(tab: Tab, sent: Field[]): Field[] {
   const names = new Set<string>();
   const kept = sent.flatMap(({ name, values }) => {
@@ -143,7 +155,12 @@ function cleaned(tab: Tab, sent: Field[]): Field[] {
     if (filled.length === 0) return [];
     const problem = problemOf(name, filled);
     if (problem) refuse(`${name}: ${problem}`);
-    return [{ name, values: filled }];
+    // The options picked are kept in the order of the list, however the form sent them.
+    const options = field?.kind === 'choices' ? field.options : undefined;
+    const ordered = options
+      ? filled.toSorted((a, b) => options.indexOf(a) - options.indexOf(b))
+      : filled;
+    return [{ name, values: ordered }];
   });
   // Whom one dates is asked only with "namoro".
   const dating = kept.some(({ name, values }) => name === 'hereFor' && values.includes('dating'));
@@ -169,6 +186,7 @@ async function announceFields(
   tab: Tab,
   fields: Field[],
   keys: Map<string, AudienceName>,
+  changed: Set<string>,
 ): Promise<void> {
   const shared = fields.flatMap(({ name, values }) => {
     const key = FIELD_BY_NAME.get(name)?.key;
@@ -179,7 +197,15 @@ async function announceFields(
     topic: 'profiles',
     key: userId,
     payload: ProfileEvent.encode({
-      event: { $case: 'fieldsUpdated', value: { userId, tab, fields: shared } },
+      event: {
+        $case: 'fieldsUpdated',
+        value: {
+          userId,
+          tab,
+          fields: shared,
+          changed: shared.map(({ name }) => name).filter((name) => changed.has(name)),
+        },
+      },
     }).finish(),
   });
 }

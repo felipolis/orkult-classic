@@ -9,6 +9,7 @@ export {
   sendEvents,
 } from './events/send-events.js';
 export { check, databaseId, refuse } from './grpc/check.js';
+export { LiveNotices } from './live/live-notices.js';
 export { PostgresModule } from './postgres/postgres.module.js';
 export { inTransaction, lockPeople } from './postgres/transaction.js';
 export { Redis, RedisModule } from './redis/redis.module.js';

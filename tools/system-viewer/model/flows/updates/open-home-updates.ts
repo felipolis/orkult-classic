@@ -6,7 +6,7 @@ export default defineFlow({
   domain: 'updates',
   teaser: 'Como a home mostra só as novidades dos "melhores amigos" da Ana?',
   summary:
-    'A Ana abre a home com o filtro no grupo "melhores amigos". As Notificações leem a caixa dela na Cassandra e filtram na hora da leitura: só amigos atuais e só quem está no grupo. Saem 10 itens, e "ver mais" continua do ponto exato com um cursor.',
+    'A Ana abre a home com o filtro no grupo "melhores amigos". As Notificações leem a caixa dela na Cassandra e filtram na hora da leitura: só amigos atuais, só quem está no grupo e nada retirado. Saem até 10 itens das últimas 24 horas, e "ver mais" continua na página de atualizações, com um cursor.',
   steps: [
     {
       id: 'open',
@@ -51,8 +51,8 @@ export default defineFlow({
       to: 'notifications',
       kind: 'request',
       label: 'gRPC ListUpdates',
-      detail: 'Para a caixa da home, a API pede às Notificações as 10 atualizações mais novas da Ana.',
-      payload: { user: 'uid:31402', limit: 10 },
+      detail: 'Para a caixa da home, a API pede às Notificações as atualizações das últimas 24 horas.',
+      payload: { viewer: 'uid:31402', since: '24 h' },
     },
     {
       id: 'settings',
@@ -62,18 +62,8 @@ export default defineFlow({
       chapter: 'Filtrar na leitura',
       label: 'filtro da Ana',
       detail:
-        'A escolha de grupo fica guardada nas Notificações. A Ana deixou "melhores amigos" e não ligou "não mostrar atualizações dos meus amigos".',
-      effect: { type: 'row', table: 'notifications.settings', row: { user_id: 31402, updates_group: 1, hide_friends_updates: false } },
-    },
-    {
-      id: 'cache',
-      from: 'notifications',
-      to: 'redis',
-      kind: 'read',
-      label: 'grupo e amigos atuais',
-      detail:
-        'Quem está no grupo e quem ainda é amigo são respostas do Amigos, guardadas num cache curto no Redis. Aqui o cache tinha as duas listas, então nem foi preciso chamar o Amigos.',
-      effect: { type: 'cache', key: 'friends:31402:group:1', op: 'get', value: '7 pessoas' },
+        'A escolha de grupo fica guardada nas Notificações. A Ana deixou "melhores amigos".',
+      effect: { type: 'row', table: 'notifications.settings', row: { user_id: 31402, updates_group_id: 1 } },
     },
     {
       id: 'box',
@@ -81,18 +71,38 @@ export default defineFlow({
       to: 'cassandra',
       kind: 'read',
       label: 'caixa da Ana',
-      detail: 'A caixa da Ana é uma partição só, do item mais novo para o mais antigo. A leitura começa pelo topo.',
-      effect: { type: 'row', table: 'notifications.updates_by_user', row: { user_id: 31402, item_id: 'upd:9c41…', actor_id: 20871, kind: 'photos' } },
+      detail: 'A caixa da Ana é uma partição só, do item mais novo para o mais antigo. A leitura começa pelo topo e pega 30 itens de cada vez.',
+      effect: { type: 'row', table: 'notifications.updates_by_user', row: { user_id: 31402, update_id: 'upd:9c41…', actor_id: 20871, content: 'album:3f9c…' } },
+    },
+    {
+      id: 'among',
+      from: 'notifications',
+      to: 'friends',
+      kind: 'request',
+      label: 'gRPC FriendsAmong',
+      detail:
+        'Quem desses autores ainda é amigo da Ana, e quem está no grupo "melhores amigos"? O Amigos responde na hora: um amigo desfeito há um segundo já fica de fora, e um grupo apagado deixa de filtrar.',
+      payload: { owner: 'uid:31402', people: 12, group: 1 },
+    },
+    {
+      id: 'gone',
+      from: 'notifications',
+      to: 'postgres',
+      kind: 'read',
+      label: 'o que saiu de cena',
+      detail:
+        'Também ficam de fora quem passou a ocultar as atualizações, quem saiu do Orkult e o que foi retirado: um álbum apagado, um vídeo removido, um item que o autor ocultou.',
+      effect: { type: 'row', table: 'notifications.withdrawn', row: { content: 'update:77ab…', withdrawn_at: '2026-12-19T22:10Z' } },
     },
     {
       id: 'filter',
-      from: 'cassandra',
+      from: 'postgres',
       to: 'notifications',
       kind: 'response',
       label: 'itens filtrados',
       detail:
-        'Itens de quem deixou de ser amigo da Ana somem na leitura, mesmo já gravados. E fica só quem está no grupo. A leitura continua até juntar 10.',
-      effect: { type: 'checks', checks: ['só amigos atuais', 'só "melhores amigos"', '10 itens, até 30 dias'] },
+        'Itens já gravados que não passam no filtro somem na leitura. Se sobram menos de 11, a leitura continua mais abaixo, até 10 rodadas.',
+      effect: { type: 'checks', checks: ['só amigos atuais', 'só "melhores amigos"', 'nada retirado ou oculto', 'até 24 horas'] },
     },
     {
       id: 'ten',
@@ -100,8 +110,8 @@ export default defineFlow({
       to: 'api',
       kind: 'response',
       label: '10 itens + cursor',
-      detail: 'Voltam 10 resumos prontos e um cursor: a posição exata do último item mostrado.',
-      payload: { items: 10, cursor: 'upd:6a10…' },
+      detail: 'Voltam 10 resumos prontos e um cursor: a posição exata do último item mostrado. Havendo cursor, há mais.',
+      payload: { items: 10, next: 'upd:6a10…' },
     },
     {
       id: 'home',
@@ -118,8 +128,8 @@ export default defineFlow({
       kind: 'request',
       chapter: 'Ver mais',
       label: 'GET /updates',
-      detail: 'A Ana clica em "ver mais". A página de atualizações manda o cursor de volta.',
-      payload: { cursor: 'upd:6a10…' },
+      detail: 'A Ana clica em "ver mais" e abre a página de atualizações, que mostra os últimos 30 dias. Lá, "próxima >" leva o cursor da página.',
+      payload: { after: 'upd:6a10…' },
     },
     {
       id: 'next',
@@ -127,8 +137,8 @@ export default defineFlow({
       to: 'notifications',
       kind: 'request',
       label: 'gRPC ListUpdates',
-      detail: 'A API pede a próxima leva a partir do cursor, com o mesmo filtro.',
-      payload: { user: 'uid:31402', after: 'upd:6a10…', limit: 10 },
+      detail: 'A API pede a página a partir do cursor, com o mesmo filtro.',
+      payload: { viewer: 'uid:31402', after: 'upd:6a10…' },
     },
     {
       id: 'continue',
@@ -138,7 +148,7 @@ export default defineFlow({
       label: 'continua do cursor',
       detail:
         'A leitura começa logo depois do último item mostrado, sem contar de novo os anteriores. Se chegar um item novo nesse meio tempo, nada se repete nem pula.',
-      effect: { type: 'row', table: 'notifications.updates_by_user', row: { user_id: 31402, after: 'upd:6a10…', read: 10 } },
+      effect: { type: 'row', table: 'notifications.updates_by_user', row: { user_id: 31402, after: 'upd:6a10…', read: 30 } },
     },
     {
       id: 'page',

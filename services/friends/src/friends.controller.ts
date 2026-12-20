@@ -3,6 +3,8 @@ import { GrpcMethod } from '@nestjs/microservices';
 import { languages } from '@orkult/contracts/account-rules';
 import type { Calls } from '@orkult/contracts/calls';
 import type {
+  AllFriendsRequest,
+  AllFriendsResponse,
   AnswerRequestRequest,
   AnswerRequestResponse,
   CreateGroupRequest,
@@ -80,6 +82,7 @@ const friendsAmongRequest = z.object({
   userIds: z.array(databaseId).max(5_000),
   groupIds: z.array(databaseId).max(100),
 });
+const allFriendsRequest = z.object({ userId: databaseId });
 const listFriendsRequest = z.object({
   ownerId: databaseId,
   viewerId: databaseId,
@@ -149,6 +152,12 @@ export class FriendsController implements Calls<FriendsServer> {
   async friendsAmong(request: FriendsAmongRequest): Promise<FriendsAmongResponse> {
     const { ownerId, userIds, groupIds } = check(friendsAmongRequest, request);
     return { friendIds: await this.friendships.among(ownerId, userIds, groupIds) };
+  }
+
+  @GrpcMethod('Friends', 'allFriends')
+  async allFriends(request: AllFriendsRequest): Promise<AllFriendsResponse> {
+    const { userId } = check(allFriendsRequest, request);
+    return { userIds: await this.friendships.all(userId) };
   }
 
   @GrpcMethod('Friends', 'listFriends')

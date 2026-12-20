@@ -1,0 +1,14 @@
+.filter {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 6px;
+  font-size: 11px;
+  color: #666;
+}
+
+.filter select {
+  height: 18px;
+  font-size: 11px;
+  border: 1px solid #97adc4;
+  background: #fff;
+}

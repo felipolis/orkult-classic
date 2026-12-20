@@ -99,7 +99,7 @@ export class VideosService {
       const row = rows[0] as VideoRow;
       await tell(transaction, ownerId, {
         $case: 'videoAdded',
-        value: { videoId: row.id, ownerId },
+        value: { videoId: row.id, ownerId, title: row.title },
       });
       return present(row);
     });
@@ -125,7 +125,15 @@ export class VideosService {
   }
 
   async remove(ownerId: string, videoId: string): Promise<void> {
-    await this.pool.query('DELETE FROM videos WHERE id = $1 AND owner_id = $2', [videoId, ownerId]);
+    await inTransaction(this.pool, async (transaction) => {
+      const { rowCount } = await transaction.query(
+        'DELETE FROM videos WHERE id = $1 AND owner_id = $2',
+        [videoId, ownerId],
+      );
+      if (rowCount === 1) {
+        await tell(transaction, ownerId, { $case: 'videoRemoved', value: { videoId, ownerId } });
+      }
+    });
   }
 
   async setAudience(ownerId: string, audience: VideosAudienceName): Promise<void> {

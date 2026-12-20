@@ -6,7 +6,7 @@ Sem ligação com o Google nem com o Orkut original.
 
 ## O que já funciona
 
-O Orkult é construído em [15 etapas](docs/plan/roadmap.md). Prontas: **1. Base**, **2. Conta e login**, **3. Perfil e amigos**, **4. Recados**, **5. Perfil completo** e **6. Fotos e vídeos**.
+O Orkult é construído em [15 etapas](docs/plan/roadmap.md). Prontas: **1. Base**, **2. Conta e login**, **3. Perfil e amigos**, **4. Recados**, **5. Perfil completo**, **6. Fotos e vídeos** e **7. Atualizações dos amigos**.
 
 - **Criar a conta** com e-mail e senha, e confirmar pelo link que chega por e-mail. A conta só nasce depois disso. O link pede a senha, então um estranho que use o seu endereço não ganha nada.
 - **Entrar e sair**, com "Salvar as minhas informações" e limite de tentativas.
@@ -43,6 +43,11 @@ O Orkult é construído em [15 etapas](docs/plan/roadmap.md). Prontas: **1. Base
 - **No perfil**, os contadores de fotos e vídeos, as 8 fotos e os 4 vídeos mais recentes que você pode ver.
 - **Foto no recado**: "adicionar foto" põe a foto no álbum "Fotos dos recados", que todos veem, como os recados. Ela só aparece quando o recado sai; se você desistir, ela some sozinha em um dia.
 
+- **Atualizações dos amigos** na página inicial: fotos novas, vídeos favoritos, mudanças no perfil, status e depoimentos aceitos das últimas 24 horas. Chegam sem recarregar a página, e dá para ver só as de um grupo, como "melhores amigos". Em "atualizações", as dos últimos 30 dias.
+- **Minhas atualizações**: o que os seus amigos veem de você. Oculte uma delas, ou todas, em "configurações".
+- **Próximos aniversários** dos amigos, na página inicial.
+- **Configurações**: em "privacidade", esconder as suas atualizações ou as dos amigos; em "notificações", que e-mails receber. Sai no máximo um e-mail de cada tipo por hora, e o link no fim de cada e-mail desliga aquele tipo, mesmo sem entrar no site.
+
 Ainda não há busca (é a etapa 9). Para achar gente, há as pessoas de exemplo, os amigos dos amigos e o convite. Os links de páginas futuras abrem "Página não encontrada".
 
 ## Como rodar
@@ -56,7 +61,7 @@ pnpm dev
 
 Abra **<http://localhost:4700>**. Nenhum e-mail sai do seu computador: todos caem numa caixa de correio de mentira, em **<http://localhost:4725>**. É lá que está o link para confirmar a conta.
 
-Para ter gente com quem conversar, rode `pnpm sample-people` com o `pnpm dev` no ar: ele cria 12 pessoas de mentira, com fotos, amizades, recados, depoimentos, abas preenchidas, feeds, álbuns e vídeos favoritos, pelos mesmos caminhos do site. Entre como `alice@example.com` (ou `ben@`, `chloe@`…), com a senha `orkult-sample`. Rodar de novo não muda nada.
+Para ter gente com quem conversar, rode `pnpm sample-people` com o `pnpm dev` no ar: ele cria 12 pessoas de mentira, com fotos, amizades, recados, depoimentos, abas preenchidas, feeds, álbuns, vídeos favoritos e atualizações das últimas 24 horas, pelos mesmos caminhos do site. Entre como `alice@example.com` (ou `ben@`, `chloe@`…), com a senha `orkult-sample`. Rodar de novo não muda nada.
 
 O Docker usa cerca de 3,5 GB de memória (só o Cassandra fica com 1,5 GB). Em <http://localhost:4700/api/health>, `{"status":"ok"}` quer dizer que o caminho até o banco responde.
 
@@ -79,7 +84,7 @@ services/friends/       Amigos: pedidos, amizades, grupos e quem você ignora
 services/scraps/        Recados: recados e depoimentos
 services/media/         Mídia: álbuns, fotos, marcações, comentários das fotos e vídeos favoritos
 services/live/          Tempo real: avisa as páginas abertas, por Server-Sent Events
-services/notifications/ Notificações: por enquanto, só os e-mails
+services/notifications/ Notificações: atualizações dos amigos, e-mails e as opções de cada um
 packages/contracts/     o que os serviços dizem uns aos outros (gRPC e eventos)
 packages/service-kit/   o que todo serviço repete: início, banco, eventos e saúde
 packages/test-kit/      Postgres, Cassandra e Kafka descartáveis para os testes

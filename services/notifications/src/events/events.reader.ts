@@ -7,23 +7,33 @@ import { languages } from '@orkult/contracts/account-rules';
 import { AccountEmailRequested, AccountEvent } from '@orkult/contracts/accounts-events';
 import {
   FriendsEvent,
+  type FriendshipCreated,
   type InvitationSent,
   type RequestSent,
 } from '@orkult/contracts/friends-events';
 import { AlbumShared, MediaEvent, type PhotoTagged } from '@orkult/contracts/media-events';
-import { CrushEvent, type CrushMatched, type TeaserSent } from '@orkult/contracts/profiles-events';
+import {
+  CrushEvent,
+  type CrushMatched,
+  ProfileEvent,
+  type TeaserSent,
+} from '@orkult/contracts/profiles-events';
 import { type ScrapSent, ScrapsEvent } from '@orkult/contracts/scraps-events';
 import { TestimonialsEvent, type TestimonialWritten } from '@orkult/contracts/testimonials-events';
 import { type Repetition, readEvents } from '@orkult/service-kit';
 import { EmailsRepository, type NewEmail } from '../emails/emails.repository.js';
 import { onceFor } from '../emails/once.js';
+import { SettingsService } from '../settings/settings.service.js';
+import { FanOut } from '../updates/fan-out.js';
+import { UpdateStore } from '../updates/update-store.js';
+import { UpdatesRepository } from '../updates/updates.repository.js';
 import { PeopleClient } from './people.client.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * Listens to what Contas, Amigos, Perfil (paqueras and teasers), Recados (scraps and
- * testimonials) and Mídia (tags and shared albums) announce, and turns it into e-mails.
+ * Listens to what Contas, Amigos, Perfil, Recados (scraps and testimonials) and Mídia announce,
+ * and turns it into e-mails and into the updates of friends.
  */
 @Injectable()
 export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdown {
@@ -32,6 +42,10 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
   constructor(
     private readonly emails: EmailsRepository,
     private readonly people: PeopleClient,
+    private readonly fanOut: FanOut,
+    private readonly updates: UpdatesRepository,
+    private readonly store: UpdateStore,
+    private readonly settings: SettingsService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -45,7 +59,10 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
         topic: 'accounts',
         decode: AccountEvent.decode,
         handle: async ({ event }: AccountEvent) => {
-          if (event?.$case === 'deleted') await this.emails.eraseOf(event.value.userId);
+          if (event?.$case !== 'deleted') return;
+          const { userId } = event.value;
+          await this.emails.eraseOf(userId);
+          await Promise.all([this.store.erase(userId), this.settings.erase(userId)]);
         },
       },
       {
@@ -54,6 +71,7 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
         handle: async ({ event }: FriendsEvent, id) => {
           if (event?.$case === 'requestSent') await this.friendRequest(event.value, id);
           if (event?.$case === 'invited') await this.invitation(event.value, id);
+          if (event?.$case === 'created') await this.friendAccepted(event.value, id);
         },
       },
       {
@@ -61,6 +79,14 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
         decode: ScrapsEvent.decode,
         handle: async ({ event }: ScrapsEvent, id) => {
           if (event?.$case === 'sent') await this.scrap(event.value, id);
+        },
+      },
+      {
+        topic: 'profiles',
+        decode: ProfileEvent.decode,
+        handle: async ({ event }: ProfileEvent, id, at) => {
+          if (event?.$case === 'fieldsUpdated') await this.fanOut.profile(event.value, id, at);
+          if (event?.$case === 'statusSet') await this.fanOut.status(event.value, id, at);
         },
       },
       {
@@ -74,8 +100,19 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
       {
         topic: 'media',
         decode: MediaEvent.decode,
-        handle: async ({ event }: MediaEvent) => {
-          if (event?.$case === 'tagged') await this.photoTag(event.value);
+        handle: async ({ event }: MediaEvent, id, at) => {
+          switch (event?.$case) {
+            case 'tagged':
+              return this.photoTag(event.value);
+            case 'photosAdded':
+              return this.fanOut.photos(event.value, id, at);
+            case 'videoAdded':
+              return this.fanOut.video(event.value, id, at);
+            case 'albumDeleted':
+              return this.updates.withdraw(`album:${event.value.albumId}`);
+            case 'videoRemoved':
+              return this.updates.withdraw(`video:${event.value.videoId}`);
+          }
         },
       },
       {
@@ -86,8 +123,12 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
       {
         topic: 'testimonials',
         decode: TestimonialsEvent.decode,
-        handle: async ({ event }: TestimonialsEvent, id) => {
+        handle: async ({ event }: TestimonialsEvent, id, at) => {
           if (event?.$case === 'written') await this.testimonial(event.value, id);
+          if (event?.$case === 'accepted') await this.fanOut.testimonial(event.value, id, at);
+          if (event?.$case === 'removed') {
+            await this.updates.withdraw(`testimonial:${event.value.testimonialId}`);
+          }
         },
       },
     ]);
@@ -107,6 +148,22 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
     await this.emails.add(id, {
       ...mailbox,
       kind: 'friendRequest',
+      token: undefined,
+      sender,
+      expiresAt: new Date(Date.now() + DAY_MS),
+    });
+  }
+
+  /** "amizade aprovada": the one who asked hears that the other said yes. */
+  private async friendAccepted({ requesterId, accepterId }: FriendshipCreated, id: string) {
+    const [mailbox, sender] = await Promise.all([
+      this.people.mailbox(requesterId),
+      this.people.sender(accepterId),
+    ]);
+    if (!mailbox || !sender) return;
+    await this.emails.add(id, {
+      ...mailbox,
+      kind: 'friendAccepted',
       token: undefined,
       sender,
       expiresAt: new Date(Date.now() + DAY_MS),

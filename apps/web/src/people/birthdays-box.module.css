@@ -1,0 +1,44 @@
+/* Cells side by side, each the photo and, beside it, the name and the day. */
+.row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.cell {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px;
+  background: #eff7ff;
+}
+
+.photo {
+  flex: none;
+  display: flex;
+  width: 50px;
+  height: 50px;
+  align-items: center;
+  justify-content: center;
+}
+
+.photo img {
+  max-width: 50px;
+  max-height: 50px;
+}
+
+.text {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.text a {
+  overflow-wrap: anywhere;
+}
+
+.day {
+  color: #8c8c8c;
+}

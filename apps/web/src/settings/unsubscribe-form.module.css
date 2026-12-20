@@ -1,0 +1,14 @@
+.form {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+}
+
+.done {
+  padding: 4px 6px;
+  background: #ffffe0;
+}
+
+.error {
+  color: #936;
+}

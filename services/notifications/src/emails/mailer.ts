@@ -7,8 +7,15 @@ import {
 import { type Repetition, readSettings, repeat } from '@orkult/service-kit';
 import { createTransport } from 'nodemailer';
 import { z } from 'zod';
-import { EmailsRepository, type Outcome, type WaitingEmail } from './emails.repository.js';
-import { writeEmail } from './write-email.js';
+import { choiceOf } from '../settings/email-choices.js';
+import {
+  EmailsRepository,
+  type Outcome,
+  TO_ANYONE,
+  type WaitingEmail,
+} from './emails.repository.js';
+import { addressHashOf, UnsubscribeLinks } from './unsubscribe.js';
+import { type StopLink, writeEmail } from './write-email.js';
 
 const SECOND_MS = 1_000;
 const REST_MS = SECOND_MS;
@@ -34,7 +41,10 @@ export class Mailer implements OnApplicationBootstrap, OnApplicationShutdown {
   });
   private workers: Repetition[] = [];
 
-  constructor(private readonly emails: EmailsRepository) {}
+  constructor(
+    private readonly emails: EmailsRepository,
+    private readonly links: UnsubscribeLinks,
+  ) {}
 
   onApplicationBootstrap(): void {
     this.workers = Array.from({ length: WORKERS }, () =>
@@ -64,7 +74,7 @@ export class Mailer implements OnApplicationBootstrap, OnApplicationShutdown {
         // If the service falls between sending and writing it down, the e-mail goes twice;
         // with the same id, most mailboxes show it once.
         messageId: `<${eventId}@${new URL(this.settings.SITE_URL).hostname}>`,
-        ...writeEmail(email, this.settings.SITE_URL),
+        ...writeEmail(email, this.settings.SITE_URL, this.stopLinkOf(email)),
       });
       return { status: 'sent' };
     } catch (error) {
@@ -89,5 +99,18 @@ export class Mailer implements OnApplicationBootstrap, OnApplicationShutdown {
       );
       return { retryInMs };
     }
+  }
+
+  /** E-mails one may turn off carry the link; those about the account do not. */
+  private stopLinkOf({ kind, userId, recipient }: WaitingEmail): StopLink | undefined {
+    const chosen = choiceOf(kind);
+    if (chosen && userId) {
+      return { token: this.links.tokenOf({ userId, kind: chosen.kind }), turnsOff: 'kind' };
+    }
+    if (TO_ANYONE.has(kind)) {
+      const addressHash = addressHashOf(recipient);
+      return { token: this.links.tokenOf({ addressHash }), turnsOff: 'address' };
+    }
+    return undefined;
   }
 }
