@@ -29,6 +29,18 @@ export class FriendsClient implements OnApplicationShutdown {
     }
   }
 
+  /** For a change only friends may make: without an answer, the change waits for another try. */
+  async areFriends(a: string, b: string): Promise<boolean> {
+    const { relation } = await this.friends.calls.getRelation({ viewerId: a, ownerId: b });
+    return relation === Relation.RELATION_FRIEND;
+  }
+
+  /** Whether either of the two ignores the other: without an answer, the change waits. */
+  async eitherIgnores(a: string, b: string): Promise<{ aIgnoresB: boolean; bIgnoresA: boolean }> {
+    const answer = await this.friends.calls.getRelation({ viewerId: a, ownerId: b });
+    return { aIgnoresB: answer.viewerIgnoresOwner, bIgnoresA: answer.ownerIgnoresViewer };
+  }
+
   onApplicationShutdown(): void {
     this.friends.close();
   }

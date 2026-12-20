@@ -1,0 +1,41 @@
+.form {
+  display: grid;
+  gap: 6px;
+  padding: 6px 8px 10px;
+}
+
+.form fieldset {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.form legend {
+  padding: 0 0 4px;
+  font-weight: 700;
+}
+
+.form label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.form textarea {
+  width: 100%;
+  max-width: 520px;
+  margin-left: 19px;
+  font: inherit;
+}
+
+.note {
+  color: #7b7b7b;
+  font-size: 11px;
+}
+
+.buttons {
+  display: flex;
+  gap: 6px;
+}

@@ -1,5 +1,10 @@
 import { ScrapsService } from '@orkult/contracts/scraps';
-import { CassandraModule, runService } from '@orkult/service-kit';
+import { TestimonialsService } from '@orkult/contracts/testimonials';
+import { CassandraModule, PostgresModule, runService } from '@orkult/service-kit';
 import { ScrapsModule } from './scraps.module.js';
 
-await runService(ScrapsModule, [ScrapsService], CassandraModule);
+await runService(
+  ScrapsModule,
+  [ScrapsService, TestimonialsService],
+  [CassandraModule, PostgresModule],
+);

@@ -1,4 +1,7 @@
-/** Rules about scraps that the site and Recados check alike. */
+/** Rules about scraps and testimonials that the site and Recados check alike. */
+
+/** "Write the testimonial (up to 1024 characters)" (Orkut help 11800, Dec/2007). */
+export const MAX_TESTIMONIAL_LENGTH = 1_024;
 
 /** "Atualmente, existe um limite de 1024 caracteres em recados" (Orkut help in pt-BR, 11/10/2007). */
 export const MAX_SCRAP_LENGTH = 1_024;

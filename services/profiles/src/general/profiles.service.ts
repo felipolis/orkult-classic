@@ -7,9 +7,13 @@ import {
   UpdateGeneralDenial,
 } from '@orkult/contracts/profiles';
 import { ProfileEvent } from '@orkult/contracts/profiles-events';
-import { announce, inTransaction } from '@orkult/service-kit';
+import { announce, inTransaction, lockPeople } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
+import { eraseCrushes } from '../crushes/crushes.service.js';
+import { eraseFeeds } from '../feeds/feeds.service.js';
+import { eraseFields } from '../fields/fields.service.js';
 import { photoPaths } from '../photos/photo-store.js';
+import { eraseRatings } from '../ratings/ratings.service.js';
 import { canSee } from '../viewing/audiences.js';
 import {
   ageOf,
@@ -27,6 +31,12 @@ type StoredProfile = GeneralRow & { userId: string; photo: string | null };
 
 const PLACEHOLDERS = COLUMNS.map((_, index) => `$${index + 2}`).join(', ');
 
+/** What the general table gives a profile; the rest comes from the other tables. */
+export type GeneralView = Omit<
+  Profile,
+  'status' | 'fans' | 'karma' | 'fields' | 'ownKeys' | 'feeds' | 'ownFeedsAudience'
+>;
+
 @Injectable()
 export class ProfilesService {
   constructor(private readonly pool: Pool) {}
@@ -36,7 +46,7 @@ export class ProfilesService {
 
     return inTransaction(this.pool, async (transaction) => {
       // Someone who left cannot come back through a request that was already on its way.
-      await lockPerson(transaction, userId);
+      await lockPeople(transaction, userId);
       const { rowCount } = await transaction.query(
         `INSERT INTO general (user_id, ${COLUMNS.join(', ')}, terms_accepted_at)
          SELECT $1, ${PLACEHOLDERS}, now()
@@ -75,8 +85,8 @@ export class ProfilesService {
     });
   }
 
-  /** The profile as someone with this relation to the owner sees it. */
-  async view(ownerId: string, relation: Relation): Promise<Profile | undefined> {
+  /** The general tab as someone with this relation to the owner sees it. */
+  async view(ownerId: string, relation: Relation): Promise<GeneralView | undefined> {
     const stored = await this.read(ownerId);
     if (!stored) return undefined;
 
@@ -109,10 +119,16 @@ export class ProfilesService {
   /** Everything this person showed, photo included, and the name the others keep a copy of. */
   async erase(userId: string): Promise<void> {
     await inTransaction(this.pool, async (transaction) => {
-      await lockPerson(transaction, userId);
+      await lockPeople(transaction, userId);
+      await eraseRatings(transaction, userId);
+      await eraseFields(transaction, userId);
+      await eraseCrushes(transaction, userId);
+      await eraseFeeds(transaction, userId);
       await transaction.query(
         `WITH erased AS (
          INSERT INTO erased_users (user_id) VALUES ($1) ON CONFLICT DO NOTHING
+       ), status AS (
+         DELETE FROM status WHERE user_id = $1
        ), gone AS (DELETE FROM general WHERE user_id = $1 RETURNING photo)
        INSERT INTO old_photos (photo) SELECT photo FROM gone WHERE photo IS NOT NULL
        ON CONFLICT DO NOTHING`,
@@ -128,11 +144,6 @@ export class ProfilesService {
     );
     return rows[0];
   }
-}
-
-/** Making and erasing a profile wait for each other, even before the row exists. */
-async function lockPerson(transaction: PoolClient, userId: string): Promise<void> {
-  await transaction.query('SELECT pg_advisory_xact_lock($1::bigint)', [userId]);
 }
 
 export function cardOf({

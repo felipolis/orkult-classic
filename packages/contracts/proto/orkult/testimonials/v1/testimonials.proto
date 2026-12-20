@@ -1,0 +1,98 @@
+syntax = "proto3";
+
+package orkult.testimonials.v1;
+
+// What friends write about each other. Served by Recados, kept in its Postgres.
+// Only friends write; the owner accepts or declines before it shows; nobody edits it after;
+// the author and the owner may each remove it.
+service Testimonials {
+  rpc WriteTestimonial(WriteTestimonialRequest) returns (WriteTestimonialResponse);
+  // The owner accepts, and it shows on the profile, in place of an older one by the same author;
+  // or declines, and it is gone.
+  rpc AnswerTestimonial(AnswerTestimonialRequest) returns (AnswerTestimonialResponse);
+  // By the author or by the owner, waiting or accepted.
+  rpc RemoveTestimonial(RemoveTestimonialRequest) returns (RemoveTestimonialResponse);
+  // The accepted ones on someone's profile, newest first; their owner also gets the waiting ones.
+  rpc ListTestimonials(ListTestimonialsRequest) returns (ListTestimonialsResponse);
+  // What someone wrote about others, waiting or accepted, newest first.
+  rpc ListWritten(ListWrittenRequest) returns (ListWrittenResponse);
+  // For the home page: how many wait for this person's answer.
+  rpc CountWaiting(CountWaitingRequest) returns (CountWaitingResponse);
+}
+
+message Testimonial {
+  string id = 1;
+  string author_id = 2;
+  string owner_id = 3;
+  // Safe to show as it is: styles and smileys, never HTML.
+  string html = 4;
+  bool accepted = 5;
+  // Unix milliseconds: written, or accepted once it is.
+  int64 written_at = 6;
+}
+
+message WriteTestimonialRequest {
+  string author_id = 1;
+  string owner_id = 2;
+  string text = 3;
+}
+
+message WriteTestimonialResponse {
+  oneof outcome {
+    Testimonial written = 1;
+    WriteTestimonialDenial denial = 2;
+  }
+}
+
+enum WriteTestimonialDenial {
+  WRITE_TESTIMONIAL_DENIAL_UNSPECIFIED = 0;
+  // Only friends, and never about oneself; nor to someone who ignores the author.
+  WRITE_TESTIMONIAL_DENIAL_NOT_FRIENDS = 1;
+  WRITE_TESTIMONIAL_DENIAL_TOO_LONG = 2;
+  WRITE_TESTIMONIAL_DENIAL_EMPTY = 3;
+  // One waits at a time for each friend: remove it to write another.
+  WRITE_TESTIMONIAL_DENIAL_ALREADY_WAITING = 4;
+}
+
+message AnswerTestimonialRequest {
+  string owner_id = 1;
+  string testimonial_id = 2;
+  bool accept = 3;
+}
+
+message AnswerTestimonialResponse {}
+
+message RemoveTestimonialRequest {
+  string user_id = 1;
+  string testimonial_id = 2;
+}
+
+message RemoveTestimonialResponse {}
+
+message ListTestimonialsRequest {
+  string owner_id = 1;
+  // Absent for a visitor who is not signed in.
+  optional string viewer_id = 2;
+}
+
+message ListTestimonialsResponse {
+  repeated Testimonial accepted = 1;
+  // Only for the owner.
+  repeated Testimonial waiting = 2;
+}
+
+message ListWrittenRequest {
+  string author_id = 1;
+}
+
+message ListWrittenResponse {
+  repeated Testimonial written = 1;
+}
+
+message CountWaitingRequest {
+  string owner_id = 1;
+}
+
+message CountWaitingResponse {
+  uint32 total = 1;
+}

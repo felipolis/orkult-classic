@@ -1,0 +1,23 @@
+{
+  "name": "@orkult/formatting",
+  "private": true,
+  "description": "How the text people type becomes safe HTML: colours, styles and smileys, and HTML between friends",
+  "type": "module",
+  "exports": {
+    ".": "./dist/render.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@orkult/contracts": "workspace:*",
+    "sanitize-html": "^2.19.0"
+  },
+  "devDependencies": {
+    "@orkult/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/sanitize-html": "^2.16.0",
+    "typescript": "catalog:"
+  }
+}

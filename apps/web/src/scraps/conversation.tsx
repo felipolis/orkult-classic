@@ -4,9 +4,9 @@ import { LinkButton, SmallButton } from '@orkult/ui';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
+import { FormattedHtml } from '../formatting/formatted-html.tsx';
 import { deleteScraps, readConversation } from './actions.ts';
 import styles from './conversation.module.css';
-import { ScrapHtml } from './scrap-html.tsx';
 import { ScrapTime } from './scrap-time.tsx';
 import type { ScrapView } from './scrap-view.ts';
 
@@ -61,7 +61,7 @@ export function ConversationButton({ rootId, viewerId }: ConversationProps) {
                   {scrap.author.firstName} {scrap.author.lastName}
                 </a>
                 :
-                <ScrapHtml html={scrap.html} />
+                <FormattedHtml html={scrap.html} />
               </div>
               <div className={styles.side}>
                 <ScrapTime sentAt={scrap.sentAt} />

@@ -9,7 +9,7 @@ import { Audience, Gender, type General, Relationship } from '@orkult/contracts/
 import { z } from 'zod';
 
 /** How the database writes each answer. The contract's numbers are only for the wire. */
-const audiences = {
+export const audiences = {
   'only me': Audience.AUDIENCE_ONLY_ME,
   friends: Audience.AUDIENCE_FRIENDS,
   'friends of friends': Audience.AUDIENCE_FRIENDS_OF_FRIENDS,

@@ -9,7 +9,9 @@ import { type AccountsServer, AccountsService } from '@orkult/contracts/accounts
 import { AccountEmailRequested, AccountEvent } from '@orkult/contracts/accounts-events';
 import { FriendsEvent } from '@orkult/contracts/friends-events';
 import { type ProfilesServer, ProfilesService } from '@orkult/contracts/profiles';
+import { CrushEvent } from '@orkult/contracts/profiles-events';
 import { ScrapsEvent } from '@orkult/contracts/scraps-events';
+import { TestimonialsEvent } from '@orkult/contracts/testimonials-events';
 import { runService } from '@orkult/service-kit';
 import { freePort, startFakeService, startKafka, startPostgres } from '@orkult/test-kit';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
@@ -25,18 +27,30 @@ let service: INestMicroservice;
 let contas: Awaited<ReturnType<typeof startFakeService>>;
 let perfil: Awaited<ReturnType<typeof startFakeService>>;
 
-/** Who exists, as Contas and Perfil would say: Bia and Edu speak English, Caio has no profile. */
+/**
+ * Who exists, as Contas and Perfil would say: Bia, Edu and Gus speak English, Caio has no profile.
+ * Dani and Gus are for paqueras and teasers only.
+ */
 const people: Record<string, { email: string; language: string; name?: [string, string] }> = {
   '501': { email: 'ana@example.com', language: 'pt-BR', name: ['Ana', 'Souza <b>'] },
   '502': { email: 'bia@example.com', language: 'en', name: ['Bia', 'Lima'] },
   '503': { email: 'caio@example.com', language: 'pt-BR' },
   '504': { email: 'edu@example.com', language: 'en', name: ['Edu', 'Reis'] },
+  '505': { email: 'dani@example.com', language: 'pt-BR', name: ['Dani', 'Moura'] },
+  '506': { email: 'gus@example.com', language: 'en', name: ['Gus', 'Hart'] },
 };
 
 beforeAll(async () => {
   [postgres, kafka, mail] = await Promise.all([
     startPostgres(),
-    startKafka('accounts', 'accounts.emails', 'friends', 'scraps'),
+    startKafka(
+      'accounts',
+      'accounts.emails',
+      'friends',
+      'profiles.crushes',
+      'scraps',
+      'testimonials',
+    ),
     startMailServer(),
   ]);
   [contas, perfil] = await Promise.all([
@@ -282,6 +296,88 @@ test('a scrap reaches the owner by e-mail, once', async () => {
   expect(await scrapEmails()).toHaveLength(1);
 });
 
+test('a testimonial waiting for an answer reaches the owner by e-mail, once', async () => {
+  const id = randomUUID();
+  const written = TestimonialsEvent.encode({
+    event: { $case: 'written', value: { testimonialId: id, authorId: '501', ownerId: '502' } },
+  }).finish();
+  await kafka.send('testimonials', written, id);
+  await kafka.send('testimonials', written, id);
+
+  const testimonialEmails = async () =>
+    (await mail.receivedBy('bia@example.com')).filter(({ Subject }) =>
+      Subject.includes('testimonial'),
+    );
+  const [email] = await vi.waitFor(async () => {
+    const found = await testimonialEmails();
+    expect(found).not.toEqual([]);
+    return found;
+  }, 20_000);
+  expect(email?.Subject).toBe('orkult - Ana Souza <b> has written a testimonial about you');
+  expect(email?.Text).toContain('http://orkult.test/testimonials');
+  await everythingSent();
+  expect(await testimonialEmails()).toHaveLength(1);
+});
+
+test('a match reaches each of the two once, in their own language', async () => {
+  for (const [userId, matchId] of [
+    ['505', '506'],
+    ['506', '505'],
+  ] as const) {
+    const id = randomUUID();
+    const matched = CrushEvent.encode({
+      event: { $case: 'matched', value: { userId, matchId } },
+    }).finish();
+    await kafka.send('profiles.crushes', matched, id);
+    await kafka.send('profiles.crushes', matched, id);
+  }
+
+  const crushEmails = async (address: string) =>
+    (await mail.receivedBy(address)).filter(
+      ({ Subject }) => Subject.includes('paqueras') || Subject.includes('crush lists'),
+    );
+  const [ana] = await vi.waitFor(async () => {
+    const found = await crushEmails('dani@example.com');
+    expect(found).not.toEqual([]);
+    return found;
+  }, 20_000);
+  expect(ana?.Subject).toBe('orkult - você e Gus Hart estão nas paqueras um do outro');
+  expect(ana?.Text).toContain('http://orkult.test/profile?uid=506');
+  await everythingSent();
+  expect(await crushEmails('dani@example.com')).toHaveLength(1);
+  expect((await crushEmails('gus@example.com')).map(({ Subject }) => Subject)).toEqual([
+    'orkult - you and Dani Moura have each other on your crush lists',
+  ]);
+});
+
+test('a teaser carries its words as text, never as HTML or a link, and they are erased once sent', async () => {
+  const id = randomUUID();
+  const text = 'You + me = <3 [click](http://evil.test)';
+  await kafka.send(
+    'profiles.crushes',
+    CrushEvent.encode({
+      event: { $case: 'teaserSent', value: { fromId: '501', toId: '506', text } },
+    }).finish(),
+    id,
+  );
+
+  const [email] = await vi.waitFor(async () => {
+    const found = (await mail.receivedBy('gus@example.com')).filter(({ Subject }) =>
+      Subject.includes('teaser'),
+    );
+    expect(found).not.toEqual([]);
+    return found;
+  }, 20_000);
+  expect(email?.Subject).toBe('orkult - Ana Souza <b> has sent you a teaser');
+  expect(email?.Text).toContain(`"${text}"`);
+  expect(email?.HTML).toContain('"You + me = &lt;3 [click](http://evil.test)"');
+  expect(email?.HTML).not.toContain('href="http://evil.test"');
+  expect(email?.HTML).toContain('Ana Souza &lt;b&gt;');
+  await vi.waitFor(async () =>
+    expect(await rowOf(id)).toMatchObject({ status: 'sent', message: null, sender_name: null }),
+  );
+});
+
 test('no e-mail for a scrap from someone ignored, nor for one on your own page', async () => {
   await announceScrap({ scrapId: randomUUID(), ownerId: '504', authorId: '501', hidden: true });
   await announceScrap({ scrapId: randomUUID(), ownerId: '504', authorId: '504' });
@@ -311,7 +407,7 @@ test('nothing goes about someone without a profile, nor to someone who left', as
 test.each(languages)('every e-mail in %s has only complete links', (language) => {
   for (const kind of Object.keys(texts[language]) as (keyof (typeof texts)['en'])[]) {
     const { text, html } = writeEmail(
-      { kind, language, token: 'a-secret', senderId: '501', senderName: 'Ana' },
+      { kind, language, token: 'a-secret', senderId: '501', senderName: 'Ana', message: 'Hi' },
       'http://orkult.test',
     );
     expect(text).not.toMatch(/[[\]{}]/);

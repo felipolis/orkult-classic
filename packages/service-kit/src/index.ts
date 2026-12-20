@@ -10,7 +10,7 @@ export {
 } from './events/send-events.js';
 export { check, databaseId, refuse } from './grpc/check.js';
 export { PostgresModule } from './postgres/postgres.module.js';
-export { inTransaction } from './postgres/transaction.js';
+export { inTransaction, lockPeople } from './postgres/transaction.js';
 export { Redis, RedisModule } from './redis/redis.module.js';
 export { runService } from './run-service.js';
 export { readSettings } from './settings.js';

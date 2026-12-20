@@ -4,7 +4,7 @@ import { MAX_FRIENDS, REQUEST_LIFETIME_DAYS } from '@orkult/contracts/people-rul
 import { inTransaction } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
 import { announceFriends, pairKey } from '../events/announce.js';
-import { befriend, friendCount, lockPeople } from '../people/people.js';
+import { befriend, friendCount, lockPeopleStillHere } from '../people/people.js';
 import { RelationCache } from '../relation/relation-cache.js';
 
 /**
@@ -30,7 +30,7 @@ export class RequestsService {
   async request(fromId: string, toId: string, message: string): Promise<RequestOutcome> {
     const outcome = await inTransaction(this.pool, async (transaction) => {
       // Someone who just left: there is nobody to ask any more.
-      if (!(await lockPeople(transaction, fromId, toId)))
+      if (!(await lockPeopleStillHere(transaction, fromId, toId)))
         return RequestOutcome.REQUEST_OUTCOME_SENT;
       const { rows } = await transaction.query<{
         friends: boolean;
@@ -90,7 +90,7 @@ export class RequestsService {
     groupIds: string[],
   ): Promise<AnswerOutcome> {
     const outcome = await inTransaction(this.pool, async (transaction) => {
-      if (!(await lockPeople(transaction, userId, fromId))) {
+      if (!(await lockPeopleStillHere(transaction, userId, fromId))) {
         return AnswerOutcome.ANSWER_OUTCOME_NO_REQUEST;
       }
       const { rowCount } = await transaction.query(

@@ -1,0 +1,214 @@
+import { status } from '@grpc/grpc-js';
+import { Relation } from '@orkult/contracts/friends';
+import { keysOf, MAX_FIELD_LENGTH, type Tab } from '@orkult/contracts/profile-fields';
+import { Audience, type Field, UpdateGeneralDenial } from '@orkult/contracts/profiles';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import { newPerson as makePerson } from './support/people.js';
+import { type Perfil, startPerfil, untilRead } from './support/perfil.js';
+
+let perfil: Perfil;
+
+beforeAll(async () => {
+  perfil = await startPerfil();
+}, 180_000);
+
+afterAll(() => perfil.stop());
+
+beforeEach(() => {
+  perfil.relationIs(Relation.RELATION_FRIEND);
+});
+
+const newPerson = () => makePerson(perfil);
+
+/** Every key of the tab at friends, unless said otherwise. */
+function keys(tab: Tab, given: Record<string, Audience> = {}) {
+  return keysOf(tab).map((key) => ({ key, audience: given[key] ?? Audience.AUDIENCE_FRIENDS }));
+}
+
+async function save(userId: string, tab: Tab, fields: Field[], given?: Record<string, Audience>) {
+  return perfil.updateFields({ userId, tab, fields, keys: keys(tab, given) });
+}
+
+async function seenBy(ownerId: string, relation: Relation) {
+  perfil.relationIs(relation);
+  const { profile } = await perfil.getProfile({ ownerId, viewerId: '1' });
+  return profile?.fields ?? [];
+}
+
+describe('saving a tab', () => {
+  test('keeps what is filled in, in the order of 2008, and drops the empty and "não há resposta"', async () => {
+    const userId = await newPerson();
+    const result = await save(userId, 'social', [
+      { name: 'movies', values: ['  Cidade de Deus\r\nTropa de Elite  '] },
+      { name: 'humor', values: ['friendly', 'clever'] },
+      { name: 'children', values: ['no'] },
+      { name: 'religion', values: ['no-answer'] },
+      { name: 'books', values: ['   '] },
+    ]);
+    expect(result.outcome?.$case).toBe('updated');
+
+    const { profile } = await perfil.getProfile({ ownerId: userId, viewerId: userId });
+    expect(profile?.fields).toEqual([
+      { name: 'children', values: ['no'] },
+      { name: 'humor', values: ['friendly', 'clever'] },
+      { name: 'movies', values: ['Cidade de Deus\nTropa de Elite'] },
+    ]);
+  });
+
+  test('a tab saved again replaces only its own fields', async () => {
+    const userId = await newPerson();
+    await save(userId, 'social', [{ name: 'music', values: ['samba'] }]);
+    await save(userId, 'personal', [{ name: 'height', values: ['173'] }]);
+    await save(userId, 'social', [{ name: 'sports', values: ['futebol'] }]);
+
+    const { profile } = await perfil.getProfile({ ownerId: userId, viewerId: userId });
+    expect(profile?.fields.map(({ name }) => name)).toEqual(['sports', 'height']);
+  });
+
+  test('whom one dates is kept only with "namoro"', async () => {
+    const userId = await newPerson();
+    await save(userId, 'general', [
+      { name: 'hereFor', values: ['friends'] },
+      { name: 'datingWith', values: ['women'] },
+    ]);
+    const { profile } = await perfil.getProfile({ ownerId: userId, viewerId: userId });
+    expect(profile?.fields).toEqual([{ name: 'hereFor', values: ['friends'] }]);
+  });
+
+  test('anything the form could not send is refused, and nothing changes', async () => {
+    const userId = await newPerson();
+    await save(userId, 'social', [{ name: 'music', values: ['samba'] }]);
+    const refused = [
+      save(userId, 'social', [{ name: 'height', values: ['173'] }]),
+      save(userId, 'social', [{ name: 'religion', values: ['jedi'] }]),
+      save(userId, 'social', [{ name: 'music', values: ['a'.repeat(MAX_FIELD_LENGTH + 1)] }]),
+      save(userId, 'social', [{ name: 'humor', values: ['friendly', 'friendly'] }]),
+      save(userId, 'personal', [{ name: 'height', values: ['3 metros'] }]),
+      save(userId, 'nope' as Tab, []),
+      perfil.updateFields({ userId, tab: 'contact', fields: [], keys: [] }),
+    ];
+    for (const call of refused) {
+      await expect(call).rejects.toMatchObject({ code: status.INVALID_ARGUMENT });
+    }
+    const { profile } = await perfil.getProfile({ ownerId: userId, viewerId: userId });
+    expect(profile?.fields).toEqual([{ name: 'music', values: ['samba'] }]);
+  });
+
+  test('without a profile, nothing is saved', async () => {
+    const result = await save('99999', 'social', [{ name: 'music', values: ['samba'] }]);
+    expect(result.outcome).toEqual({
+      $case: 'denial',
+      value: UpdateGeneralDenial.UPDATE_GENERAL_DENIAL_NO_PROFILE,
+    });
+  });
+
+  test('saves of the same tab at once leave one of them whole, never a mix', async () => {
+    const userId = await newPerson();
+    const versions = Array.from({ length: 8 }, (_, index) => [
+      { name: 'music', values: [`music ${index}`] },
+      { name: 'movies', values: [`movies ${index}`] },
+    ]);
+    await Promise.all(versions.map((fields) => save(userId, 'social', fields)));
+
+    const { profile } = await perfil.getProfile({ ownerId: userId, viewerId: userId });
+    const [music, movies] = profile?.fields ?? [];
+    expect(movies?.values[0]?.replace('movies ', '')).toBe(music?.values[0]?.replace('music ', ''));
+  });
+});
+
+describe('keys', () => {
+  test('each key opens its fields to whom it says; fields without a key go with the profile', async () => {
+    const userId = await newPerson();
+    await save(
+      userId,
+      'contact',
+      [
+        { name: 'homePhone', values: ['(11) 5555-0100'] },
+        { name: 'address1', values: ['Rua Augusta, 100'] },
+        { name: 'addressCity', values: ['São Paulo'] },
+      ],
+      { homePhone: Audience.AUDIENCE_ONLY_ME, address: Audience.AUDIENCE_FRIENDS_OF_FRIENDS },
+    );
+    await save(userId, 'personal', [{ name: 'headline', values: ['Sempre sorrindo'] }]);
+
+    const names = async (relation: Relation) =>
+      (await seenBy(userId, relation)).map(({ name }) => name);
+    expect(await names(Relation.RELATION_NONE)).toEqual(['headline']);
+    expect(await names(Relation.RELATION_FRIEND_OF_FRIEND)).toEqual([
+      'address1',
+      'addressCity',
+      'headline',
+    ]);
+    expect(await names(Relation.RELATION_FRIEND)).toEqual(['address1', 'addressCity', 'headline']);
+
+    const { profile } = await perfil.getProfile({ ownerId: userId, viewerId: userId });
+    expect(profile?.fields.map(({ name }) => name)).toContain('homePhone');
+    expect(profile?.ownKeys).toContainEqual({
+      key: 'homePhone',
+      audience: Audience.AUDIENCE_ONLY_ME,
+    });
+    expect(profile?.ownKeys).toContainEqual({
+      key: 'college',
+      audience: Audience.AUDIENCE_FRIENDS,
+    });
+  });
+
+  test('the owner looks through the eyes of a stranger', async () => {
+    const userId = await newPerson();
+    await save(userId, 'social', [{ name: 'sexualOrientation', values: ['straight'] }]);
+    const { profile } = await perfil.getProfile({
+      ownerId: userId,
+      viewerId: userId,
+      seenAs: Audience.AUDIENCE_EVERYONE,
+    });
+    expect(profile?.fields).toEqual([]);
+    expect(profile?.ownKeys).toEqual([]);
+  });
+
+  test('what only the owner sees never reaches the topic', async () => {
+    const userId = await newPerson();
+    await perfil.announced();
+    await save(
+      userId,
+      'contact',
+      [
+        { name: 'mobilePhone', values: ['(11) 9999-0000'] },
+        { name: 'otherEmails', values: ['ben@example.org'] },
+      ],
+      { mobilePhone: Audience.AUDIENCE_ONLY_ME, otherEmails: Audience.AUDIENCE_EVERYONE },
+    );
+    await untilRead(async () =>
+      expect(await perfil.announced()).toEqual([
+        {
+          $case: 'fieldsUpdated',
+          value: {
+            userId,
+            tab: 'contact',
+            fields: [
+              {
+                name: 'otherEmails',
+                values: ['ben@example.org'],
+                audience: Audience.AUDIENCE_EVERYONE,
+              },
+            ],
+          },
+        },
+      ]),
+    );
+  });
+});
+
+test('leaving Orkult takes every field and key', async () => {
+  const userId = await newPerson();
+  await save(userId, 'social', [{ name: 'music', values: ['samba'] }], {
+    sexualOrientation: Audience.AUDIENCE_ONLY_ME,
+  });
+  await perfil.deleteAccount(userId);
+  await untilRead(async () => {
+    const { rows } = await perfil.database.query(
+      'SELECT FROM fields WHERE user_id = $1 UNION ALL SELECT FROM field_keys WHERE user_id = $1',
+      [userId],
+    );
+    expect(rows).toEqual([]);
+  });
+});

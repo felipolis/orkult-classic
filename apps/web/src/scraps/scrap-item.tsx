@@ -1,10 +1,10 @@
 import { SmallButton } from '@orkult/ui';
 import { getTranslations } from 'next-intl/server';
+import { FormattedHtml } from '../formatting/formatted-html.tsx';
 import { fullName, profileLink } from '../people/names.ts';
 import { PersonPhoto } from '../people/person-photo.tsx';
 import { ConversationButton } from './conversation.tsx';
 import { ReplyBox } from './reply-box.tsx';
-import { ScrapHtml } from './scrap-html.tsx';
 import styles from './scrap-item.module.css';
 import { ScrapTime } from './scrap-time.tsx';
 import type { ScrapView } from './scrap-view.ts';
@@ -44,7 +44,7 @@ export async function ScrapItem({ scrap, viewerId, own }: ScrapItemProps) {
           {name}
         </a>
         :
-        <ScrapHtml html={scrap.html} />
+        <FormattedHtml html={scrap.html} />
       </div>
       <div className={styles.side}>
         <ScrapTime sentAt={scrap.sentAt} />

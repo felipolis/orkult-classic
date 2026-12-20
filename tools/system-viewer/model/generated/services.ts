@@ -49,8 +49,8 @@ export const services = [
     "group": "people",
     "lines": [
       "banco: Postgres, Cassandra (visitas), S3",
-      "jobs: visitantes do dia, feeds, contadores",
-      "publica: Kafka (status, cantada)",
+      "jobs: ler os feeds, contadores",
+      "publica: Kafka (nome, status, abas, paquera)",
       "escuta: Kafka (amizade, contadores)",
       "chama: Amigos e Mídia (gRPC)"
     ],

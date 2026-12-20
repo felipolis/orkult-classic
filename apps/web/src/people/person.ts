@@ -31,10 +31,17 @@ export async function requirePerson(): Promise<Person> {
   return { account, profile };
 }
 
+/** Perfil gives at most this many cards a call. */
+const CARDS_PER_CALL = 100;
+
 /** The cards of these people, in this order, leaving out whoever has no profile any more. */
 export async function cardsOf(userIds: string[]): Promise<Card[]> {
-  if (userIds.length === 0) return [];
-  return (await profiles().getCards({ userIds })).cards;
+  const calls = [];
+  for (let start = 0; start < userIds.length; start += CARDS_PER_CALL) {
+    const some = userIds.slice(start, start + CARDS_PER_CALL);
+    calls.push(profiles().getCards({ userIds: some }));
+  }
+  return (await Promise.all(calls)).flatMap(({ cards }) => cards);
 }
 
 /** The profile of someone as the person signed in sees it, or nothing when there is none. */

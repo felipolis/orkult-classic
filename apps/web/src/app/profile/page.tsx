@@ -1,4 +1,4 @@
-import type { Profile } from '@orkult/contracts/profiles';
+import { Audience, type Profile } from '@orkult/contracts/profiles';
 import { Frame, SmallButtonLink } from '@orkult/ui';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
@@ -11,10 +11,18 @@ import { friendsBoxOf, relationBetween } from '../../people/person.ts';
 import { PersonColumn } from '../../people/person-column.tsx';
 import { placeOf, relationshipLabel } from '../../people/summary.ts';
 import { getChoices } from '../../profile/choices.ts';
+import { Counters } from '../../profile/counters.tsx';
+import { FieldTable, FullProfile, generalRows } from '../../profile/field-sections.tsx';
+import { StatusLine } from '../../profile/status-line.tsx';
+import { countScraps } from '../../scraps/count.ts';
+import { profiles } from '../../server/profiles.ts';
+import { ProfileTestimonials } from '../../testimonials/profile-testimonials.tsx';
 import styles from './profile.module.css';
 import { SeenAs } from './seen-as.tsx';
 
-type ProfilePageProps = { searchParams: Promise<{ uid?: string; seenAs?: string }> };
+type ProfilePageProps = {
+  searchParams: Promise<{ uid?: string; seenAs?: string; status?: string; full?: string }>;
+};
 
 export async function generateMetadata({ searchParams }: ProfilePageProps): Promise<Metadata> {
   const { uid, seenAs } = await searchParams;
@@ -25,16 +33,24 @@ export async function generateMetadata({ searchParams }: ProfilePageProps): Prom
 }
 
 export default async function ProfilePage({ searchParams }: ProfilePageProps) {
-  const { uid, seenAs: asked } = await searchParams;
+  const { uid, seenAs: asked, status, full } = await searchParams;
   const page = await pageOwner(uid, asked);
   if (!page) notFound();
   const { person, owner: profile, own, seenAs } = page;
   const t = await getTranslations('Profile');
   const ownerId = profile.card.userId;
-  const [relation, box, choices] = await Promise.all([
-    own ? undefined : relationBetween(person.account.userId, ownerId),
+  const viewerId = person.account.userId;
+  const [relation, box, choices, scrapCount] = await Promise.all([
+    own ? undefined : relationBetween(viewerId, ownerId),
     friendsBoxOf(ownerId),
     getChoices(),
+    countScraps(ownerId, viewerId),
+    // A visit counts once the page is drawn for somebody else; a failure only loses the visit.
+    own
+      ? undefined
+      : profiles()
+          .recordVisit({ ownerId, visitorId: viewerId })
+          .catch(() => undefined),
   ]);
   const trail = (
     <>
@@ -49,14 +65,33 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
       end={<FriendsBox ownerId={ownerId} own={own} cards={box.cards} total={box.total} />}
     >
       <Frame title={fullName(profile.card)} heading="h1" large trail={trail}>
+        <StatusLine
+          status={profile.status}
+          own={own && seenAs === Audience.AUDIENCE_ONLY_ME}
+          editing={status === 'edit'}
+        />
         {own && (
           <div className={styles.ownBar}>
             <SeenAs current={seenAs} audiences={choices.audiences} />
             <SmallButtonLink href="/profile/edit">{t('edit')}</SmallButtonLink>
           </div>
         )}
+        <Counters
+          ownerId={ownerId}
+          scraps={scrapCount}
+          fans={profile.fans}
+          karma={{ shown: profile.karma }}
+        />
         <Fields profile={profile} />
+        {full === undefined ? (
+          <p className={styles.more}>
+            <a href={fullLink(uid, asked)}>{t('seeAll')}</a>
+          </p>
+        ) : (
+          <FullProfile fields={profile.fields} />
+        )}
       </Frame>
+      <ProfileTestimonials owner={profile.card} viewerId={viewerId} own={own} />
     </PageLayout>
   );
 }
@@ -77,17 +112,19 @@ async function Fields({ profile }: { profile: Profile }) {
     { label: t('birthday'), value: birthday },
     { label: t('place'), value: (await placeOf(profile)) || undefined },
     { label: t('relationship'), value: relationshipLabel(choices, profile.relationship) },
-  ].filter((row) => row.value);
+  ].flatMap(({ label, value }) => (value ? [{ label, value }] : []));
+  rows.push(...(await generalRows(profile.fields)));
 
   if (rows.length === 0) return <p className={styles.nothing}>{t('nothingShown')}</p>;
-  return (
-    <dl className={styles.fields}>
-      {rows.map(({ label, value }) => (
-        <div key={label}>
-          <dt>{label}:</dt>
-          <dd>{value}</dd>
-        </div>
-      ))}
-    </dl>
-  );
+  return <FieldTable rows={rows} />;
+}
+
+/** The same profile, seen the same way, whole. */
+function fullLink(uid: string | undefined, seenAs: string | undefined): string {
+  const query = new URLSearchParams({
+    ...(uid ? { uid } : {}),
+    ...(seenAs ? { seenAs } : {}),
+    full: '1',
+  });
+  return `/profile?${query}`;
 }

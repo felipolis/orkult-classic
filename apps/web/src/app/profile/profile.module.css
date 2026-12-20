@@ -16,39 +16,14 @@
   height: 20px;
 }
 
-/* Measured on the profile of 2008: labels on the right of a column, rows dark and light. */
-.fields {
-  margin: 0;
-  border-bottom: 1px solid #d4e1ee;
-}
-
-.fields > div {
-  display: grid;
-  grid-template-columns: 140px 1fr;
-  gap: 8px;
-  padding: 2px 0;
-}
-
-.fields > div:nth-child(odd) {
-  background: #def;
-}
-
-.fields > div:nth-child(even) {
-  background: #eff7ff;
-}
-
-.fields dt {
-  color: #666;
-  text-align: right;
-}
-
-.fields dd {
-  margin: 0;
-}
-
 .nothing {
   padding: 0 5px 8px;
   color: #8c8c8c;
+}
+
+.more {
+  padding: 6px 5px 0;
+  font-weight: 700;
 }
 
 .intro {
@@ -56,7 +31,7 @@
   line-height: 15px;
 }
 
-/* The tabs of "Editar perfil"; only "geral" exists so far. */
+/* The tabs of "Editar perfil": the open one dark, the others light, as links. */
 .tabs {
   display: flex;
   gap: 3px;
@@ -70,6 +45,24 @@
   font-weight: 700;
   background: #5888c6;
   border-radius: 5px 5px 0 0;
+}
+
+/* A line under the tabs that says how a tab works. */
+.tabNote {
+  padding: 8px 5px 2px;
+  color: #666;
+}
+
+.otherTab {
+  padding: 3px 14px;
+  color: #36c;
+  font-weight: 700;
+  background: #d4e1ee;
+  border-radius: 5px 5px 0 0;
+}
+
+.otherTab:hover {
+  background: #c3d6ea;
 }
 
 .photoBox {

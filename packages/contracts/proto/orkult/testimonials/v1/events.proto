@@ -1,0 +1,25 @@
+syntax = "proto3";
+
+package orkult.testimonials.v1;
+
+// Topic "testimonials", one entry per fact, keyed by the owner of the profile.
+message TestimonialsEvent {
+  oneof event {
+    TestimonialWritten written = 1;
+    TestimonialAccepted accepted = 2;
+  }
+}
+
+// Waits for the owner's answer: Notificações tells them by e-mail.
+message TestimonialWritten {
+  string testimonial_id = 1;
+  string author_id = 2;
+  string owner_id = 3;
+}
+
+// Now on the profile: the friends' updates will show it.
+message TestimonialAccepted {
+  string testimonial_id = 1;
+  string author_id = 2;
+  string owner_id = 3;
+}

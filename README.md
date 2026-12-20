@@ -6,7 +6,7 @@ Sem ligação com o Google nem com o Orkut original.
 
 ## O que já funciona
 
-O Orkult é construído em [15 etapas](docs/plan/roadmap.md). Prontas: **1. Base**, **2. Conta e login**, **3. Perfil e amigos** e **4. Recados**.
+O Orkult é construído em [15 etapas](docs/plan/roadmap.md). Prontas: **1. Base**, **2. Conta e login**, **3. Perfil e amigos**, **4. Recados** e **5. Perfil completo**.
 
 - **Criar a conta** com e-mail e senha, e confirmar pelo link que chega por e-mail. A conta só nasce depois disso. O link pede a senha, então um estranho que use o seu endereço não ganha nada.
 - **Entrar e sair**, com "Salvar as minhas informações" e limite de tentativas.
@@ -26,6 +26,15 @@ O Orkult é construído em [15 etapas](docs/plan/roadmap.md). Prontas: **1. Base
 - **O contador muda sozinho**: com a sua página de recados aberta, um recado novo aparece sem recarregar. Quem recebe também ganha um e-mail.
 - Mandar muitos recados seguidos para a mesma pessoa pede uma pausa de alguns minutos, e o recado de quem você ignora fica escondido de você, sem que a pessoa saiba.
 
+- **As cinco abas do perfil** (geral, social, contato, profissional e pessoal), cada campo com a sua chave de "quem vê". "ver perfil inteiro" mostra tudo o que você pode ver de alguém.
+- **Status** embaixo do nome, com negrito e carinhas.
+- **Fãs e carma**: na sua lista de amigos, clique na estrelinha para virar fã e nos ícones para dar confiável, legal e sexy. Ninguém sabe quem deu o quê, e o carma só aparece depois de 3 votos.
+- **Visitantes**: na página inicial, quantas vezes seu perfil foi visto e quem passou por lá por último.
+- **Depoimentos**: só amigos escrevem, e o depoimento só aparece no perfil depois que o dono aceita. Quem escreveu não fica sabendo se foi recusado.
+- **Paquera**: no "mais »" do perfil de quem preencheu a aba pessoal, ponha a pessoa nas suas "paqueras" ou em "gatos e gatas". As listas são secretas. Se duas pessoas se põem nas paqueras uma da outra, as duas recebem um e-mail.
+- **Cantadas**: mande uma frase pronta ou a sua para quem preencheu a aba pessoal. Ela chega por e-mail, com o seu nome, e só vai uma por dia para a mesma pessoa.
+- **Feeds**: até 5 sites (RSS ou Atom) no seu perfil, lidos mais ou menos uma vez por dia. Você escolhe quem os vê.
+
 Ainda não há busca (é a etapa 9). Para achar gente, há as pessoas de exemplo, os amigos dos amigos e o convite. Os links de páginas futuras abrem "Página não encontrada".
 
 ## Como rodar
@@ -39,7 +48,7 @@ pnpm dev
 
 Abra **<http://localhost:4700>**. Nenhum e-mail sai do seu computador: todos caem numa caixa de correio de mentira, em **<http://localhost:4725>**. É lá que está o link para confirmar a conta.
 
-Para ter gente com quem conversar, rode `pnpm sample-people` com o `pnpm dev` no ar: ele cria 12 pessoas de mentira, com fotos, amizades e recados, pelos mesmos caminhos do site. Entre como `alice@example.com` (ou `ben@`, `chloe@`…), com a senha `orkult-sample`. Rodar de novo não muda nada.
+Para ter gente com quem conversar, rode `pnpm sample-people` com o `pnpm dev` no ar: ele cria 12 pessoas de mentira, com fotos, amizades, recados, depoimentos, abas preenchidas e feeds, pelos mesmos caminhos do site. Entre como `alice@example.com` (ou `ben@`, `chloe@`…), com a senha `orkult-sample`. Rodar de novo não muda nada.
 
 O Docker usa cerca de 3,5 GB de memória (só o Cassandra fica com 1,5 GB). Em <http://localhost:4700/api/health>, `{"status":"ok"}` quer dizer que o caminho até o banco responde.
 
@@ -57,9 +66,9 @@ O Docker usa cerca de 3,5 GB de memória (só o Cassandra fica com 1,5 GB). Em <
 ```text
 apps/web/               o site (Next.js), única parte que fala com o navegador
 services/accounts/      Contas: e-mail, senha e sessões
-services/profiles/      Perfil: dados, foto e quem vê o quê
+services/profiles/      Perfil: dados, foto, quem vê o quê, status, fãs, carma, visitas, paquera e feeds
 services/friends/       Amigos: pedidos, amizades, grupos e quem você ignora
-services/scraps/        Recados: escrever, responder, apagar e contar
+services/scraps/        Recados: recados e depoimentos
 services/live/          Tempo real: avisa as páginas abertas, por Server-Sent Events
 services/notifications/ Notificações: por enquanto, só os e-mails
 packages/contracts/     o que os serviços dizem uns aos outros (gRPC e eventos)

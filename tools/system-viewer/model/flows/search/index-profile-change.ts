@@ -46,7 +46,7 @@ export default defineFlow({
       from: 'api',
       to: 'profile',
       kind: 'request',
-      label: 'gRPC UpdateProfile',
+      label: 'gRPC UpdateGeneral',
       detail: 'A API repassa a mudança ao Perfil, o dono dos dados do perfil.',
     },
     {
@@ -77,10 +77,10 @@ export default defineFlow({
       from: 'debezium',
       to: 'kafka',
       kind: 'event',
-      label: 'profile · changed',
+      label: 'profiles · changed',
       detail:
         'Sai o evento "perfil mudou", com a versão 57 e só os campos que a pesquisa pode usar. A chave é a Ana, então as mudanças dela ficam em ordem na mesma partição.',
-      effect: { type: 'append', topic: 'profile', partition: 5, offset: 2_204_518, key: 'uid:31402' },
+      effect: { type: 'append', topic: 'profiles', partition: 5, offset: 2_204_518, key: 'uid:31402' },
       payload: { type: 'ProfileChanged', user: 31402, version: 57, name: 'Ana Paula Ramos', city: 'São Paulo', cityPublic: true },
     },
     {

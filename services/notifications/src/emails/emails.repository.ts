@@ -12,6 +12,8 @@ export type NewEmail = {
   token: string | undefined;
   /** Who the e-mail is about, such as whoever asked to be a friend. */
   sender: Sender | undefined;
+  /** Words the sender wrote, such as a teaser. */
+  message?: string;
   expiresAt: Date;
 };
 
@@ -25,6 +27,7 @@ export type WaitingEmail = {
   token: string | null;
   senderId: string | null;
   senderName: string | null;
+  message: string | null;
   attempts: number;
   expired: boolean;
 };
@@ -38,15 +41,27 @@ export class EmailsRepository {
 
   /** Puts an e-mail in line, unless its person has left. The same event twice makes one e-mail. */
   async add(eventId: string, email: NewEmail): Promise<void> {
-    const { kind, language, recipient, userId, token, sender, expiresAt } = email;
+    const { kind, language, recipient, userId, token, sender, message, expiresAt } = email;
     await this.pool.query(
       `INSERT INTO emails (
-         event_id, kind, language, recipient, user_id, token, sender_id, sender_name, expires_at
+         event_id, kind, language, recipient, user_id, token, sender_id, sender_name, message,
+         expires_at
        )
-       SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9
+       SELECT $1, $2, $3, $4, $5, $6, $7, $8, $9, $10
        WHERE NOT EXISTS (SELECT FROM erased_users WHERE user_id IN ($5, $7))
        ON CONFLICT DO NOTHING`,
-      [eventId, kind, language, recipient, userId, token, sender?.userId, sender?.name, expiresAt],
+      [
+        eventId,
+        kind,
+        language,
+        recipient,
+        userId,
+        token,
+        sender?.userId,
+        sender?.name,
+        message,
+        expiresAt,
+      ],
     );
   }
 
@@ -58,7 +73,7 @@ export class EmailsRepository {
     return inTransaction(this.pool, async (transaction) => {
       const { rows } = await transaction.query<WaitingEmail>(
         `SELECT event_id AS "eventId", kind, language, recipient, token, attempts,
-                sender_id::text AS "senderId", sender_name AS "senderName",
+                sender_id::text AS "senderId", sender_name AS "senderName", message,
                 expires_at <= now() AS expired
          FROM emails
          WHERE status = 'waiting' AND next_attempt_at <= now()
@@ -74,7 +89,8 @@ export class EmailsRepository {
         await transaction.query(
           `UPDATE emails
            SET status = $2, attempts = attempts + 1, finished_at = now(),
-               recipient = NULL, user_id = NULL, token = NULL, sender_id = NULL, sender_name = NULL
+               recipient = NULL, user_id = NULL, token = NULL, sender_id = NULL, sender_name = NULL,
+               message = NULL
            WHERE event_id = $1`,
           [email.eventId, outcome.status],
         );

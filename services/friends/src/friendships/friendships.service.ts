@@ -4,7 +4,7 @@ import { FRIENDS_BOX_SIZE, FRIENDS_PER_PAGE } from '@orkult/contracts/people-rul
 import { inTransaction } from '@orkult/service-kit';
 import { Pool } from 'pg';
 import { announceFriends, pairKey } from '../events/announce.js';
-import { lockPeople } from '../people/people.js';
+import { lockPeopleStillHere } from '../people/people.js';
 import { RelationCache } from '../relation/relation-cache.js';
 
 /** People without a name yet, whose profile is still on its way, go to the end. */
@@ -20,7 +20,7 @@ export class FriendshipsService {
   /** Both rows go together, and with them the places in each other's groups. */
   async remove(userId: string, friendId: string): Promise<void> {
     await inTransaction(this.pool, async (transaction) => {
-      await lockPeople(transaction, userId, friendId);
+      await lockPeopleStillHere(transaction, userId, friendId);
       const { rowCount } = await transaction.query(
         `DELETE FROM friendships
          WHERE (user_id = $1 AND friend_id = $2) OR (user_id = $2 AND friend_id = $1)`,

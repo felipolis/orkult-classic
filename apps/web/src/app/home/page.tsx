@@ -6,7 +6,11 @@ import { FriendsBox } from '../../people/friends-box.tsx';
 import { friendsBoxOf, requirePerson } from '../../people/person.ts';
 import { PersonColumn } from '../../people/person-column.tsx';
 import { RequestsBox } from '../../people/requests-box.tsx';
+import { Visitors } from '../../people/visitors.tsx';
+import { Counters } from '../../profile/counters.tsx';
+import { countScraps } from '../../scraps/count.ts';
 import { friends } from '../../server/friends.ts';
+import { WaitingTestimonials } from '../../testimonials/waiting-testimonials.tsx';
 import styles from './home.module.css';
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -20,11 +24,12 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   const { account, profile } = await requirePerson();
   const { userId } = account;
   const t = await getTranslations('Home');
-  const [box, { requests }, { groups }, { full }] = await Promise.all([
+  const [box, { requests }, { groups }, { full }, scrapCount] = await Promise.all([
     friendsBoxOf(userId),
     friends().listRequests({ userId }),
     friends().listGroups({ ownerId: userId }),
     searchParams,
+    countScraps(userId, userId),
   ]);
 
   return (
@@ -40,6 +45,9 @@ export default async function HomePage({ searchParams }: HomePageProps) {
               {t('full')}
             </p>
           )}
+          <Counters ownerId={userId} scraps={scrapCount} fans={profile.fans} />
+          <Visitors ownerId={userId} />
+          <WaitingTestimonials ownerId={userId} />
           <p>{t(box.total === 0 ? 'noFriendsYet' : 'friendsSoFar', { count: box.total })}</p>
         </div>
       </Frame>

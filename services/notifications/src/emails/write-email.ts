@@ -12,13 +12,22 @@ const HTML_SPECIAL: Record<string, string> = {
   "'": '&#39;',
 };
 
-type Fill = Pick<WaitingEmail, 'kind' | 'language' | 'token' | 'senderId' | 'senderName'>;
+type Fill = Pick<
+  WaitingEmail,
+  'kind' | 'language' | 'token' | 'senderId' | 'senderName' | 'message'
+>;
 
 /** An e-mail with the look of 2008: the logo, and the text inside a light blue box. */
-export function writeEmail({ kind, language, token, senderId, senderName }: Fill, siteUrl: string) {
+export function writeEmail(
+  { kind, language, token, senderId, senderName, message }: Fill,
+  siteUrl: string,
+) {
   const { subject, body, footnote } = texts[language][kind];
-  const withName = (line: string, written: (name: string) => string) =>
-    line.replaceAll('{name}', written(senderName ?? ''));
+  // What someone else typed goes in after the links are found, so it never becomes one.
+  const typed = (text: string, written: (value: string) => string) =>
+    text
+      .replaceAll('{name}', written(senderName ?? ''))
+      .replaceAll('{message}', written(message ?? ''));
   const addressOf = (page: string) =>
     new URL(
       page
@@ -27,19 +36,21 @@ export function writeEmail({ kind, language, token, senderId, senderName }: Fill
       siteUrl,
     ).href;
   const asText = (line: string) =>
-    withName(line, (name) => name).replace(
-      LINK,
-      (_, label, page) => `${label}: ${addressOf(page)}`,
+    eachPart(
+      line,
+      (text) => typed(text, (value) => value),
+      (label, page) => `${label}: ${addressOf(page)}`,
     );
-  // A name is the only thing someone else typed: it is escaped, and links are URL encoded.
+  // In HTML what someone typed is escaped, and the values in links are URL encoded.
   const asHtml = (line: string) =>
-    `<p style="margin:0 0 15px">${withName(line, escapeHtml).replace(
-      LINK,
-      (_, label, page) => `<a href="${addressOf(page)}" style="color:#0000cc">${label}</a>`,
+    `<p style="margin:0 0 15px">${eachPart(
+      line,
+      (text) => typed(text, escapeHtml),
+      (label, page) => `<a href="${addressOf(page)}" style="color:#0000cc">${label}</a>`,
     )}</p>`;
 
   return {
-    subject: `orkult - ${withName(subject, (name) => name)}`,
+    subject: `orkult - ${typed(subject, (value) => value)}`,
     text: [...body, '* * *', footnote].map(asText).join('\n\n'),
     html: `<!doctype html>
 <html lang="${language}">
@@ -54,6 +65,22 @@ ${[...body, '* * *', footnote].map(asHtml).join('\n')}
 </html>`,
     attachments: [{ filename: 'orkult.png', path: LOGO, cid: 'logo' }],
   };
+}
+
+/** Writes a line of texts.ts: its links one way, the text around and inside them another. */
+function eachPart(
+  line: string,
+  text: (part: string) => string,
+  link: (label: string, page: string) => string,
+): string {
+  let written = '';
+  let from = 0;
+  for (const found of line.matchAll(LINK)) {
+    const [whole, label = '', page = ''] = found;
+    written += text(line.slice(from, found.index)) + link(text(label), page);
+    from = found.index + whole.length;
+  }
+  return written + text(line.slice(from));
 }
 
 function escapeHtml(text: string): string {

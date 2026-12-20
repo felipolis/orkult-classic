@@ -10,13 +10,23 @@ import { liveChannel } from '@orkult/contracts/live';
 import { type ProfilesServer, ProfilesService } from '@orkult/contracts/profiles';
 import { type ScrapsServer, ScrapsService } from '@orkult/contracts/scraps';
 import { ScrapsEvent } from '@orkult/contracts/scraps-events';
-import { Cassandra, CassandraModule, migrateCassandra, runService } from '@orkult/service-kit';
+import { type TestimonialsServer, TestimonialsService } from '@orkult/contracts/testimonials';
+import { TestimonialsEvent } from '@orkult/contracts/testimonials-events';
+import {
+  Cassandra,
+  CassandraModule,
+  migrateCassandra,
+  PostgresModule,
+  runService,
+} from '@orkult/service-kit';
 import {
   freePort,
   startCassandra,
   startContainer,
   startFakeService,
   startKafka,
+  startPostgres,
+  watchOutbox,
 } from '@orkult/test-kit';
 import { types } from 'cassandra-driver';
 import { createClient } from 'redis';
@@ -35,8 +45,9 @@ export async function startRecados() {
   const ignores = new Set<string>();
   const pair = (a: string, b: string) => [a, b].sort().join(':');
 
-  const [cassandra, redis, kafka, perfil, amigos] = await Promise.all([
+  const [cassandra, postgres, redis, kafka, perfil, amigos] = await Promise.all([
     startCassandra(),
+    startPostgres(),
     startContainer('redis:8.12.2-alpine', [REDIS_PORT]),
     startKafka('accounts', 'scraps'),
     startFakeService<ProfilesServer>(ProfilesService, {
@@ -66,17 +77,25 @@ export async function startRecados() {
     CASSANDRA_DATACENTER: cassandra.datacenter,
     CASSANDRA_KEYSPACE: 'scraps',
     CASSANDRA_COPIES: '1',
+    DATABASE_URL: postgres.url,
     REDIS_URL: `redis://127.0.0.1:${redis.getMappedPort(REDIS_PORT)}`,
     KAFKA_BROKERS: kafka.address,
     FRIENDS_ADDRESS: amigos.address,
     PROFILES_ADDRESS: perfil.address,
     GRPC_ADDRESS: address,
   });
-  await migrateCassandra('migrations');
+  await migrateCassandra('cassandra');
   const announced = await kafka.watch('scraps');
 
-  const service = await runService(ScrapsModule, [ScrapsService], CassandraModule);
+  const outbox = await watchOutbox(postgres.pool);
+
+  const service = await runService(
+    ScrapsModule,
+    [ScrapsService, TestimonialsService],
+    [CassandraModule, PostgresModule],
+  );
   const scraps = connectTo<ScrapsServer>(ScrapsService, address, DEADLINE_MS);
+  const testimonials = connectTo<TestimonialsServer>(TestimonialsService, address, DEADLINE_MS);
   let lastId = 2_000;
   const live = createClient({ url: process.env.REDIS_URL });
   await live.connect();
@@ -86,6 +105,8 @@ export async function startRecados() {
     kafka,
     redis,
     ...scraps.calls,
+    testimonials: testimonials.calls,
+    database: postgres.pool,
 
     /** How many live notices the person's open pages were sent. */
     async liveNotices(userId: string): Promise<number> {
@@ -136,12 +157,21 @@ export async function startRecados() {
       }));
     },
 
+    /** What Recados announced about testimonials since the last time. */
+    async announcedTestimonials() {
+      return (await outbox())
+        .filter(({ topic }) => topic === 'testimonials')
+        .map(({ key, payload }) => ({ key, event: TestimonialsEvent.decode(payload).event }));
+    },
+
     async stop() {
       scraps.close();
+      testimonials.close();
       live.destroy();
       await service.close();
       await Promise.all([
         cassandra.stop(),
+        postgres.stop(),
         redis.stop(),
         kafka.stop(),
         perfil.stop(),

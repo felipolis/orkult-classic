@@ -1,35 +1,50 @@
 import { AccountEvent } from '@orkult/contracts/accounts-events';
 import { connectTo } from '@orkult/contracts/calls';
 import { type FriendsServer, FriendsService, Relation } from '@orkult/contracts/friends';
+import { FriendsEvent } from '@orkult/contracts/friends-events';
 import { type ProfilesServer, ProfilesService } from '@orkult/contracts/profiles';
-import { ProfileEvent } from '@orkult/contracts/profiles-events';
-import { runService } from '@orkult/service-kit';
+import { CrushEvent, ProfileEvent } from '@orkult/contracts/profiles-events';
+import { CassandraModule, migrateCassandra, PostgresModule, runService } from '@orkult/service-kit';
 import {
   freePort,
+  startCassandra,
   startFakeService,
   startKafka,
   startPostgres,
   startSeaweedfs,
   watchOutbox,
 } from '@orkult/test-kit';
+import { vi } from 'vitest';
 import { ProfilesModule } from '../../src/profiles.module.js';
 
 const DEADLINE_MS = 20_000;
+/** The only port of this machine Perfil reads feeds from in the tests. */
+export const FEEDS_TEST_PORT = 4796;
 
-/** The real service, with a Postgres, a Kafka and a SeaweedFS of its own, and Amigos played by the test. */
+/**
+ * The real service, with a Postgres, a Cassandra, a Kafka and a SeaweedFS of its own, and Amigos
+ * played by the test.
+ */
 export async function startPerfil() {
   let relation = Relation.RELATION_NONE;
-  const [postgres, kafka, photos, amigos] = await Promise.all([
+  let amigosDown = false;
+  /** "ignorer>ignored" pairs. */
+  const ignoring = new Set<string>();
+  const [postgres, cassandra, kafka, photos, amigos] = await Promise.all([
     startPostgres(),
-    startKafka('accounts'),
+    startCassandra(),
+    startKafka('accounts', 'friends'),
     startSeaweedfs('photos'),
     startFakeService<FriendsServer>(FriendsService, {
-      getRelation: async () => ({
-        relation,
-        ownerIgnoresViewer: false,
-        viewerIgnoresOwner: false,
-        pending: 0,
-      }),
+      getRelation: async ({ viewerId, ownerId }) => {
+        if (amigosDown) throw new Error('Amigos is down');
+        return {
+          relation,
+          ownerIgnoresViewer: ignoring.has(`${ownerId}>${viewerId}`),
+          viewerIgnoresOwner: ignoring.has(`${viewerId}>${ownerId}`),
+          pending: 0,
+        };
+      },
     }),
   ]);
   const database = postgres.pool;
@@ -37,15 +52,26 @@ export async function startPerfil() {
   const address = `127.0.0.1:${await freePort()}`;
   Object.assign(process.env, {
     DATABASE_URL: postgres.url,
+    CASSANDRA_CONTACT_POINTS: cassandra.contactPoint,
+    CASSANDRA_DATACENTER: cassandra.datacenter,
+    CASSANDRA_KEYSPACE: 'profiles',
+    CASSANDRA_COPIES: '1',
     KAFKA_BROKERS: kafka.address,
     S3_URL: photos.url,
     S3_ACCESS_KEY: photos.accessKey,
     S3_SECRET_KEY: photos.secretKey,
     FRIENDS_ADDRESS: amigos.address,
     GRPC_ADDRESS: address,
+    // The tests serve their feeds from this machine, on this port alone.
+    FEEDS_INSIDE_ADDRESSES: `127.0.0.1:${FEEDS_TEST_PORT}`,
   });
 
-  const service = await runService(ProfilesModule, [ProfilesService]);
+  await migrateCassandra('cassandra');
+  const service = await runService(
+    ProfilesModule,
+    [ProfilesService],
+    [PostgresModule, CassandraModule],
+  );
   const profiles = connectTo<ProfilesServer>(ProfilesService, address, DEADLINE_MS);
 
   return {
@@ -57,6 +83,16 @@ export async function startPerfil() {
     /** What Amigos answers from now on, whoever asks. */
     relationIs(next: Relation) {
       relation = next;
+    },
+
+    /** From now on Amigos says the first ignores the second. */
+    ignores(ignorer: string, ignored: string) {
+      ignoring.add(`${ignorer}>${ignored}`);
+    },
+
+    /** While down, Amigos answers every call with an error. */
+    amigosDown(down: boolean) {
+      amigosDown = down;
     },
 
     /** Reads a photo as a visitor does: without keys. */
@@ -71,18 +107,40 @@ export async function startPerfil() {
       );
     },
 
+    async friendsSay(event: NonNullable<FriendsEvent['event']>): Promise<void> {
+      await kafka.send('friends', FriendsEvent.encode({ event }).finish());
+    },
+
     async announced() {
       return (await outbox())
         .filter(({ topic }) => topic === 'profiles')
         .map(({ payload }) => ProfileEvent.decode(payload).event);
     },
 
+    /** What reached the topic "profiles.crushes" since the last look at the outbox. */
+    async announcedCrushes() {
+      return (await outbox())
+        .filter(({ topic }) => topic === 'profiles.crushes')
+        .map(({ payload }) => CrushEvent.decode(payload).event);
+    },
+
     async stop() {
       profiles.close();
       await service.close();
-      await Promise.all([postgres.stop(), kafka.stop(), photos.stop(), amigos.stop()]);
+      await Promise.all([
+        postgres.stop(),
+        cassandra.stop(),
+        kafka.stop(),
+        photos.stop(),
+        amigos.stop(),
+      ]);
     },
   };
 }
 
 export type Perfil = Awaited<ReturnType<typeof startPerfil>>;
+
+/** Waits for Perfil to read what Kafka delivered: slow on a busy machine, so generous. */
+export function untilRead(check: () => Promise<void>): Promise<void> {
+  return vi.waitFor(check, { timeout: 20_000, interval: 200 });
+}

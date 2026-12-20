@@ -40,6 +40,10 @@
     "@orkult/scraps#migrate": {
       "dependsOn": ["^build", "build"],
       "cache": false
+    },
+    "@orkult/profiles#migrate": {
+      "dependsOn": ["^build", "build"],
+      "cache": false
     }
   }
 }

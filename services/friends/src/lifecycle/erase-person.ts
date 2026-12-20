@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { inTransaction } from '@orkult/service-kit';
 import { Pool } from 'pg';
-import { lockPeople } from '../people/people.js';
+import { lockPeopleStillHere } from '../people/people.js';
 import { RelationCache } from '../relation/relation-cache.js';
 
 /** Someone left Orkult: their friendships, requests, groups and lists go with them. */
@@ -15,7 +15,7 @@ export class ErasePerson {
   async erase(userId: string): Promise<void> {
     const friends = await inTransaction(this.pool, async (transaction) => {
       // A request or an answer about this person in the middle of its work ends first.
-      await lockPeople(transaction, userId);
+      await lockPeopleStillHere(transaction, userId);
       await transaction.query(
         'INSERT INTO erased_users (user_id) VALUES ($1) ON CONFLICT DO NOTHING',
         [userId],

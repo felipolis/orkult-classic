@@ -1,0 +1,44 @@
+/* The list opens below "mais »", over whatever is under it. */
+.menu {
+  position: relative;
+}
+
+.more {
+  padding: 0;
+  color: #36c;
+  font: inherit;
+  background: none;
+  border: 0;
+  cursor: default;
+}
+
+.items {
+  position: absolute;
+  top: 100%;
+  left: -26px;
+  z-index: 10;
+  display: none;
+  min-width: 160px;
+  padding: 3px 0;
+  background: #fff;
+  border: 1px solid #a6bfdc;
+  box-shadow: 2px 2px 3px rgb(0 0 0 / 15%);
+}
+
+.menu:hover .items,
+.menu:focus-within .items {
+  display: block;
+}
+
+.items li {
+  padding: 2px 8px;
+  white-space: nowrap;
+}
+
+.items li:hover {
+  background: #eff7ff;
+}
+
+.done {
+  color: #8c8c8c;
+}

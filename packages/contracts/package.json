@@ -14,9 +14,12 @@
     "./friends": "./dist/generated/orkult/friends/v1/friends.js",
     "./friends-events": "./dist/generated/orkult/friends/v1/events.js",
     "./people-rules": "./dist/people-rules.js",
+    "./profile-fields": "./dist/profile-fields.js",
     "./scraps": "./dist/generated/orkult/scraps/v1/scraps.js",
     "./scraps-events": "./dist/generated/orkult/scraps/v1/events.js",
     "./scrap-rules": "./dist/scrap-rules.js",
+    "./testimonials": "./dist/generated/orkult/testimonials/v1/testimonials.js",
+    "./testimonials-events": "./dist/generated/orkult/testimonials/v1/events.js",
     "./live": "./dist/live.js"
   },
   "scripts": {

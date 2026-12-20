@@ -1,10 +1,22 @@
-import { type DynamicModule, Module, type Type } from '@nestjs/common';
+import { type DynamicModule, Module } from '@nestjs/common';
+import { type DatabaseModule, type DatabaseProbe, DatabaseProbes } from './database-probe.js';
 import { HealthController } from './health.controller.js';
 
 @Module({})
 class HealthModule {}
 
-/** The health check, looking at the database the given module provides a DatabaseProbe for. */
-export function healthWatching(database: Type): DynamicModule {
-  return { module: HealthModule, imports: [database], controllers: [HealthController] };
+/** The health check, looking at every database the service keeps its data in. */
+export function healthWatching(databases: DatabaseModule[]): DynamicModule {
+  return {
+    module: HealthModule,
+    imports: databases,
+    providers: [
+      {
+        provide: DatabaseProbes,
+        useFactory: (...probes: DatabaseProbe[]) => new DatabaseProbes(probes),
+        inject: databases.map((database) => database.probe),
+      },
+    ],
+    controllers: [HealthController],
+  };
 }

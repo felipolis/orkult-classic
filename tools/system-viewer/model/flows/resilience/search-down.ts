@@ -118,8 +118,8 @@ export default defineFlow({
       label: 'confirma e segue',
       detail:
         'Só agora a Busca confirma o evento e segue para os que se acumularam. Como cada documento tem versão, reler um evento repetido não estraga nada.',
-      effect: { type: 'append', topic: '__consumer_offsets', partition: 31, offset: 9_311_870, key: 'search · profile-5' },
-      payload: { group: 'search', topic: 'profile', partition: 5, offset: 2_204_772 },
+      effect: { type: 'append', topic: '__consumer_offsets', partition: 31, offset: 9_311_870, key: 'search · profiles-5' },
+      payload: { group: 'search', topic: 'profiles', partition: 5, offset: 2_204_772 },
     },
   ],
 });

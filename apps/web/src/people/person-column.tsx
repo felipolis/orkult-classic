@@ -3,11 +3,16 @@ import { Frame, LinkButton } from '@orkult/ui';
 import Image, { type StaticImageData } from 'next/image';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
+import { CrushMenu, crushMenuOf } from '../crushes/crush-menu.tsx';
+import feedIcon from '../feeds/feed.png';
+import { feedLink } from '../feeds/links.ts';
 import { scrapsLink } from '../scraps/links.ts';
+import { testimonialsLink, writeTestimonialLink } from '../testimonials/links.ts';
 import { ignore, stopIgnoring } from './actions.ts';
 import listIcon from './icons/list.png';
 import profileIcon from './icons/profile.png';
 import scrapsIcon from './icons/scraps.png';
+import testimonialsIcon from './icons/testimonials.png';
 import { InviteBox } from './invite-box.tsx';
 import { fullName, profileLink } from './names.ts';
 import type { FullProfile } from './person.ts';
@@ -53,12 +58,28 @@ export async function PersonColumn({ owner, relation }: PersonColumnProps) {
           <Item icon={scrapsIcon}>
             <a href={scrapsLink(own ? undefined : card.userId)}>{t('scraps')}</a>
           </Item>
+          <Item icon={testimonialsIcon}>
+            <a href={testimonialsLink(own ? undefined : card.userId)}>{t('testimonials')}</a>
+          </Item>
           {own ? (
             <Item icon={listIcon}>
               <a href="/lists">{t('lists')}</a>
             </Item>
           ) : (
             <OtherActions uid={card.userId} relation={relation} />
+          )}
+          {/* Each feed is a button of its own, as in 2007 and the Help of 2008. */}
+          {owner.feeds.map((feed) => (
+            <Item key={feed.id} icon={feedIcon}>
+              <a className={styles.feed} href={feedLink(card.userId, feed.id)} title={feed.title}>
+                {feed.title}
+              </a>
+            </Item>
+          ))}
+          {own && (
+            <Item icon={owner.feeds.length === 0 ? feedIcon : undefined}>
+              <a href="/feeds">{t('editFeeds')}</a>
+            </Item>
           )}
         </ul>
       </Frame>
@@ -83,9 +104,23 @@ async function OtherActions({ uid, relation }: { uid: string; relation: GetRelat
     }
   })();
 
+  // Only a friend writes one; one the owner ignores writes too, and Recados keeps it hidden.
+  const writes = relation.relation === Relation.RELATION_FRIEND;
+  const lists = await crushMenuOf(uid);
+
   return (
     <>
       {friendship && <Item>{friendship}</Item>}
+      {writes && (
+        <Item>
+          <a href={writeTestimonialLink(uid)}>{t('writeTestimonial')}</a>
+        </Item>
+      )}
+      {lists && (
+        <Item>
+          <CrushMenu uid={uid} {...lists} />
+        </Item>
+      )}
       <Item>
         <form action={relation.viewerIgnoresOwner ? stopIgnoring : ignore}>
           <input type="hidden" name="uid" value={uid} />

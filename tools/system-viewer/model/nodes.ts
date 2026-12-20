@@ -48,6 +48,7 @@ const otherNodes = [
   { id: 'osmtiles', label: 'Mapa', tech: 'tiles do OSM', kind: 'external', group: 'outside', lines: ['quadradinhos do mapa', '© OpenStreetMap'] },
   { id: 'gnews', label: 'Google Notícias', tech: 'link aberto pela pessoa', kind: 'external', group: 'outside', lines: ['o servidor nunca busca'] },
   { id: 'appserver', label: 'Servidor do app', tech: 'Xis ou Bola', kind: 'external', group: 'outside', lines: ['app nosso, tratado como de fora', 'chama a API REST com token'] },
+  { id: 'feedsite', label: 'Site do feed', tech: 'RSS ou Atom', kind: 'external', group: 'outside', lines: ['endereço digitado pela pessoa', 'lido só pelo Perfil'] },
 ] as const satisfies readonly SystemNode[];
 
 export const groups: readonly NodeGroup[] = [...otherGroups, ...serviceGroups];

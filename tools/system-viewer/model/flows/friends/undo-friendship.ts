@@ -117,7 +117,7 @@ export default defineFlow({
       kind: 'consume',
       chapter: 'Fã e carma vão junto',
       label: 'amizade desfeita',
-      detail: 'O Perfil lê o evento. Fã só existe entre amigos, então a estrela precisa ir embora junto com a amizade.',
+      detail: 'O Perfil lê o evento. Fã e carma só existem entre amigos, então vão embora junto com a amizade. O Perfil anota o fim da amizade, para um voto que estava a caminho não entrar depois.',
       after: ['publish'],
     },
     {
@@ -126,8 +126,8 @@ export default defineFlow({
       to: 'postgres',
       kind: 'write',
       label: 'tira os fãs',
-      detail: 'O Caio era fã da Bia. A linha sai e o total de fãs dela desce 1 na mesma transação. Apagar de novo não dá erro, então um evento repetido não desconta duas vezes.',
-      effect: { type: 'delete', table: 'profile.fans', key: 'user_id = 20871 · fan_id = 44190 (fãs 141 → 140)' },
+      detail: 'O Caio era fã da Bia. A linha sai e o total de fãs dela desce 1 na mesma transação. O total só desce se uma linha saiu, então um evento repetido não desconta duas vezes.',
+      effect: { type: 'delete', table: 'profile.fans', key: 'idol_id = 20871 · fan_id = 44190 (fãs 141 → 140)' },
     },
     {
       id: 'karma',
@@ -135,8 +135,8 @@ export default defineFlow({
       to: 'postgres',
       kind: 'write',
       label: 'tira o carma',
-      detail: 'Os votos de confiável, legal e sexy que um deu ao outro também saem, e os totais dos dois são refeitos na mesma transação.',
-      effect: { type: 'delete', table: 'profile.karma_votes', key: '(44190 → 20871) e (20871 → 44190)' },
+      detail: 'As notas de confiável, legal e sexy que um deu ao outro também saem, e as somas dos dois perdem exatamente essas notas, na mesma transação.',
+      effect: { type: 'delete', table: 'profile.ratings', key: '(rater 44190 → rated 20871) e (20871 → 44190)' },
     },
     {
       id: 'n-in',

@@ -3,7 +3,7 @@ import { type Group, GroupDenial, StarterGroup } from '@orkult/contracts/friends
 import { MAX_GROUPS } from '@orkult/contracts/people-rules';
 import { inTransaction } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
-import { lockPeople } from '../people/people.js';
+import { lockPeopleStillHere } from '../people/people.js';
 
 /** Groups are private: nobody is told they were put in one. */
 @Injectable()
@@ -34,7 +34,7 @@ export class GroupsService {
    */
   async create(ownerId: string, name: string): Promise<Group | GroupDenial> {
     return inTransaction(this.pool, async (transaction) => {
-      await lockPeople(transaction, ownerId);
+      await lockPeopleStillHere(transaction, ownerId);
       await this.makeStarterGroups(transaction, ownerId);
       const { rows } = await transaction.query<{ count: number }>(
         'SELECT count(*)::int AS count FROM groups WHERE owner_id = $1',
@@ -61,7 +61,7 @@ export class GroupsService {
 
   async rename(ownerId: string, groupId: string, name: string): Promise<GroupDenial | undefined> {
     return inTransaction(this.pool, async (transaction) => {
-      await lockPeople(transaction, ownerId);
+      await lockPeopleStillHere(transaction, ownerId);
       const { rows } = await transaction.query<{ exists: boolean; taken: boolean }>(
         `SELECT
            EXISTS (SELECT FROM groups WHERE id = $2 AND owner_id = $1) AS exists,

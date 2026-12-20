@@ -1,6 +1,7 @@
 'use server';
 
 import { MAX_PHOTO_BYTES } from '@orkult/contracts/people-rules';
+import { fieldsOf, keysOf, TABS, type Tab } from '@orkult/contracts/profile-fields';
 import {
   type Audience,
   CreateProfileDenial,
@@ -8,11 +9,12 @@ import {
   type General,
   type Relationship,
   SetPhotoDenial,
+  SetStatusDenial,
   UpdateGeneralDenial,
 } from '@orkult/contracts/profiles';
 import { redirect } from 'next/navigation';
 import { getAccount } from '../account/session.ts';
-import { read } from '../forms/read.ts';
+import { read, readAll } from '../forms/read.ts';
 import { requirePerson } from '../people/person.ts';
 import { unlessInvalid } from '../server/connect.ts';
 import { profiles } from '../server/profiles.ts';
@@ -26,6 +28,8 @@ export type GeneralFormState = {
 type GeneralFormError = 'tooYoung' | 'invalid' | 'terms';
 
 export type PhotoFormState = { error?: 'tooBig' | 'notAPhoto' };
+
+export type StatusFormState = { error?: 'tooLong'; typed?: string };
 
 export async function createProfile(
   _: GeneralFormState,
@@ -64,10 +68,23 @@ export async function updateGeneral(
     if (outcome?.value === UpdateGeneralDenial.UPDATE_GENERAL_DENIAL_TOO_YOUNG) {
       return { error: 'tooYoung' as const, typed };
     }
+    // The rest of the tab: languages, "interessado em" and "quem sou eu". Saved second, because
+    // every refusal a person can meet is above; these are refused only when the form was forged.
+    await saveFields(account.userId, 'general', form);
     return undefined;
   });
   if (result) return result;
   redirect('/profile');
+}
+
+/** "atualizar" on the tabs social, contato, profissional and pessoal. */
+export async function updateFields(form: FormData): Promise<void> {
+  const { account } = await requirePerson();
+  const tab = TABS.find((each) => each !== 'general' && each === read(form, 'tab'));
+  if (!tab) return;
+  // Something this form could not have sent: nothing is saved.
+  await unlessInvalid(saveFields(account.userId, tab, form), undefined);
+  redirect('/profile?full=1');
 }
 
 export async function setPhoto(_: PhotoFormState, form: FormData): Promise<PhotoFormState> {
@@ -87,6 +104,16 @@ export async function setPhoto(_: PhotoFormState, form: FormData): Promise<Photo
   }
 }
 
+export async function setStatus(_: StatusFormState, form: FormData): Promise<StatusFormState> {
+  const { account } = await requirePerson();
+  const typed = read(form, 'text');
+  const { outcome } = await profiles().setStatus({ userId: account.userId, text: typed });
+  if (outcome?.$case === 'denial' && outcome.value === SetStatusDenial.SET_STATUS_DENIAL_TOO_LONG) {
+    return { error: 'tooLong', typed };
+  }
+  redirect('/profile');
+}
+
 export async function removePhoto(): Promise<void> {
   const { account } = await requirePerson();
   await profiles().removePhoto({ userId: account.userId });
@@ -94,6 +121,19 @@ export async function removePhoto(): Promise<void> {
 }
 
 /** The general tab as typed. Perfil checks every value; numbers that are not are refused there. */
+/** Every field of the tab as the form sent it, and every key. */
+async function saveFields(userId: string, tab: Tab, form: FormData): Promise<void> {
+  const fields = fieldsOf(tab).map(({ name, kind }) => ({
+    name,
+    values: kind === 'choices' ? readAll(form, name) : [read(form, name)],
+  }));
+  const keys = keysOf(tab).map((key) => ({
+    key,
+    audience: Number(read(form, `key:${key}`)) as Audience,
+  }));
+  await profiles().updateFields({ userId, tab, fields, keys });
+}
+
 function generalOf(form: FormData): General {
   const number = (field: string) => Number(read(form, field));
   return {

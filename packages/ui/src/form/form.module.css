@@ -34,7 +34,8 @@
   gap: 6px;
 }
 
-.row .controls > :is(input, select) {
+/* Small controls side by side keep their own width; a field with its key beside it does not. */
+.row .controls > :is(input, select):not([data-size="wide"]) {
   width: auto;
 }
 

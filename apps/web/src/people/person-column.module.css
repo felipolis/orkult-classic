@@ -57,3 +57,11 @@
 .waiting {
   color: #8c8c8c;
 }
+
+/* A long feed title ends in an ellipsis; the whole title shows on hover. */
+.feed {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

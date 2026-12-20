@@ -12,7 +12,7 @@ As decisões estão em [`docs/architecture`](../architecture) e a pesquisa em [`
 |                               | 2. Conta e login            | criar a conta, confirmar o e-mail, entrar e recuperar a senha | pronta   |
 |                               | 3. Perfil e amigos          | montar um perfil simples, visitar outros e fazer amigos       | pronta   |
 |                               | 4. Recados                  | trocar recados e ver o contador mudar na hora                 | pronta   |
-| **2 · A vida social**         | 5. Perfil completo          | virar fã, dar carma, escrever depoimento e ver quem visitou   | a fazer  |
+| **2 · A vida social**         | 5. Perfil completo          | virar fã, dar carma, escrever depoimento e ver quem visitou   | pronta   |
 |                               | 6. Fotos e vídeos           | criar álbuns, marcar amigos e comentar                        | a fazer  |
 |                               | 7. Atualizações             | abrir a home e ver o que os amigos fizeram                    | a fazer  |
 |                               | 8. Comunidades              | criar, participar, usar o fórum e votar em enquetes           | a fazer  |
@@ -131,6 +131,10 @@ Ainda não há busca. Para achar gente, há as pessoas de exemplo, os amigos dos
 - **Fluxos:** `edit-profile`, `set-status`, `rate-friend`, `daily-visitors`, `write-testimonial`.
 
 **Pesquisar antes:** as abas do "editar perfil" quase não têm captura.
+
+**Ficou para depois:** o status e o resto entram nas atualizações dos amigos na etapa 7. Os contadores de fotos e vídeos vêm com a etapa 6. "Ocultar minhas visitas" vai para as configurações, na etapa 13. "ignorar" continua numa linha própria da coluna, como desde a etapa 3, e não dentro do "mais »".
+
+**Sem fonte da época, deduzido:** os rótulos em português das abas e da paquera, as frases prontas de cantada (só uma é oficial), o limite de 200 caracteres e de uma cantada por dia, o par de paquera avisado uma vez só, o layout das páginas de feeds, quantos itens de cada feed aparecem (10) e ficam guardados (50), e as 20 tentativas de adicionar feed por dia.
 
 ### 6. Fotos e vídeos
 

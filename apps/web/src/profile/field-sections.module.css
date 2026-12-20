@@ -1,0 +1,52 @@
+/* Measured on the profile of 2008: labels on the right of a column, rows dark and light. */
+.fields {
+  margin: 0;
+  border-bottom: 1px solid #d4e1ee;
+}
+
+.fields > div {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 8px;
+  padding: 2px 0;
+}
+
+.fields > div:nth-child(odd) {
+  background: #def;
+}
+
+.fields > div:nth-child(even) {
+  background: #eff7ff;
+}
+
+.fields dt {
+  color: #666;
+  text-align: right;
+}
+
+.fields dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.part {
+  margin-top: 12px;
+}
+
+.part h2 {
+  padding: 0 5px 3px;
+  color: #36c;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.headline {
+  padding: 0 5px 4px;
+  font-style: italic;
+}
+
+.nothing {
+  padding: 8px 5px;
+  color: #8c8c8c;
+}

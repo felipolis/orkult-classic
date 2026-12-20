@@ -9,7 +9,7 @@ import { inTransaction, type Repetition, readEvents } from '@orkult/service-kit'
 import { Pool } from 'pg';
 import { GroupsService } from '../groups/groups.service.js';
 import { ErasePerson } from '../lifecycle/erase-person.js';
-import { lockPeople } from '../people/people.js';
+import { lockPeopleStillHere } from '../people/people.js';
 
 /** Listens to Contas, for who leaves, and to Perfil, for who joins and their names. */
 @Injectable()
@@ -48,7 +48,7 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
   /** Keeps the name for alphabetical lists. Whoever has left is not brought back. */
   private async named({ userId, firstName, lastName, created }: ProfileNamed): Promise<void> {
     await inTransaction(this.pool, async (transaction) => {
-      if (!(await lockPeople(transaction, userId))) return;
+      if (!(await lockPeopleStillHere(transaction, userId))) return;
       await transaction.query('UPDATE people SET sort_name = $2 WHERE user_id = $1', [
         userId,
         `${firstName} ${lastName}`,

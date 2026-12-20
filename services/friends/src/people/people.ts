@@ -5,7 +5,10 @@ import type { PoolClient } from 'pg';
  * so two transactions about the same two people wait in line instead of in a circle. False when
  * one of them left Orkult, even while this waited: then nothing about them may be written.
  */
-export async function lockPeople(transaction: PoolClient, ...userIds: string[]): Promise<boolean> {
+export async function lockPeopleStillHere(
+  transaction: PoolClient,
+  ...userIds: string[]
+): Promise<boolean> {
   const ids = [...new Set(userIds)].sort((a, b) => (BigInt(a) < BigInt(b) ? -1 : 1));
   await transaction.query(
     'INSERT INTO people (user_id) SELECT unnest($1::bigint[]) ON CONFLICT DO NOTHING',

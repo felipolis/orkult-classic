@@ -1,0 +1,40 @@
+/* The star and the three rows of three icons, in a line to the right of each friend's name. */
+.rating {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding-top: 4px;
+}
+
+.category {
+  display: flex;
+  gap: 1px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.rating button {
+  display: block;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+/* Grey until given, as the Help of 2008 says of the star. */
+.off img {
+  opacity: 0.45;
+  filter: grayscale(1);
+}
+
+.off:hover img {
+  opacity: 0.8;
+}
+
+.failed {
+  flex-basis: 100%;
+  color: #c00;
+  font-size: 11px;
+}

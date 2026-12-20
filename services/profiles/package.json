@@ -1,12 +1,12 @@
 {
   "name": "@orkult/profiles",
   "private": true,
-  "description": "Perfil: what people show about themselves. Name, photo and the general tab, each field with its key",
+  "description": "Perfil: what people show about themselves. Name, photo, tabs with their keys, status, fans, karma and visits",
   "type": "module",
   "scripts": {
     "build": "tsc",
     "typecheck": "tsc --noEmit && tsc -p tests",
-    "migrate": "node --env-file=.env.development node_modules/node-pg-migrate/bin/node-pg-migrate.js up --verbose false",
+    "migrate": "node --env-file=.env.development node_modules/node-pg-migrate/bin/node-pg-migrate.js up --verbose false && node --env-file=.env.development dist/migrate-cassandra.js",
     "watch": "tsc --watch --preserveWatchOutput",
     "dev": "node --env-file=.env.development --watch dist/main.js",
     "test": "vitest run"
@@ -17,9 +17,13 @@
     "@nestjs/common": "^12.7.0",
     "@nestjs/microservices": "^12.7.0",
     "@orkult/contracts": "workspace:*",
+    "@orkult/formatting": "workspace:*",
     "@orkult/service-kit": "workspace:*",
+    "cassandra-driver": "^4.10.0",
+    "fast-xml-parser": "^5.12.1",
     "pg": "^8.23.1",
     "sharp": "^0.35.6",
+    "undici": "^8.14.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {

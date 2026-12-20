@@ -1,5 +1,5 @@
 import type { Scrap } from '@orkult/contracts/scraps';
-import { render } from '../render/render.js';
+import { render } from '@orkult/formatting';
 import { sentAt } from './ids.js';
 import type { ScrapRow } from './scrap-row.js';
 

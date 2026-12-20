@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { inTransaction } from '@orkult/service-kit';
 import { Pool } from 'pg';
-import { lockPeople } from '../people/people.js';
+import { lockPeopleStillHere } from '../people/people.js';
 import { RelationCache } from '../relation/relation-cache.js';
 
 /** The list is private, and nothing is announced: the ignored person never finds out. */
@@ -19,7 +19,7 @@ export class IgnoresService {
   async ignore(userId: string, ignoredId: string): Promise<void> {
     await inTransaction(this.pool, async (transaction) => {
       // Someone who just left leaves no row behind.
-      if (!(await lockPeople(transaction, userId, ignoredId))) return;
+      if (!(await lockPeopleStillHere(transaction, userId, ignoredId))) return;
       await transaction.query(
         'INSERT INTO ignores (user_id, ignored_id) VALUES ($1, $2) ON CONFLICT DO NOTHING',
         [userId, ignoredId],

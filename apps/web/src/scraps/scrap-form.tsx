@@ -5,9 +5,9 @@ import { SmallButton } from '@orkult/ui';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useId, useRef, useState } from 'react';
+import { FormattedHtml } from '../formatting/formatted-html.tsx';
 import { type Denial, previewScrap, sendScrap } from './actions.ts';
 import styles from './scrap-form.module.css';
-import { ScrapHtml } from './scrap-html.tsx';
 
 /** While Kafka or a service is away, the same scrap is sent again after these waits, then given up. */
 const RETRY_AFTER_S = [1, 2, 4, 8, 15, 30];
@@ -137,7 +137,7 @@ export function ScrapForm({ ownerId, ownerFirstName, replyTo, onCancel }: ScrapF
       {preview !== undefined && (
         <div className={styles.preview}>
           <b>{t('previewTitle')}</b>
-          <ScrapHtml html={preview} />
+          <FormattedHtml html={preview} />
         </div>
       )}
     </form>

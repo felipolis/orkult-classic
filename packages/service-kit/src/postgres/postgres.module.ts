@@ -4,12 +4,15 @@ import { z } from 'zod';
 import { DatabaseProbe } from '../health/database-probe.js';
 import { readSettings } from '../settings.js';
 
-/** The service's own database. */
+/** How the health check reaches the Postgres database. */
+export abstract class PostgresProbe extends DatabaseProbe {}
+
+/** The service's own Postgres database. */
 @Module({
   providers: [
     { provide: Pool, useFactory: createPool },
     {
-      provide: DatabaseProbe,
+      provide: PostgresProbe,
       useFactory: (pool: Pool): DatabaseProbe => ({
         name: 'Postgres',
         ping: async () => {
@@ -19,9 +22,11 @@ import { readSettings } from '../settings.js';
       inject: [Pool],
     },
   ],
-  exports: [Pool, DatabaseProbe],
+  exports: [Pool, PostgresProbe],
 })
 export class PostgresModule implements OnApplicationShutdown {
+  static readonly probe = PostgresProbe;
+
   constructor(private readonly pool: Pool) {}
 
   async onApplicationShutdown(): Promise<void> {

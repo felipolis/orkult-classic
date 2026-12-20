@@ -6,6 +6,30 @@ export const OLDEST_BIRTH_YEAR = 1900;
 
 export const MAX_NAME_LENGTH = 40;
 export const MAX_PLACE_LENGTH = 60;
+/** The status line, as the Help of June 2008 says. */
+export const MAX_STATUS_LENGTH = 140;
+
+/** Karma: each category from 0 to 3, shown as three icons. */
+export const MAX_KARMA = 3;
+/** Karma shows only once this many people rated, so nobody can tell who gave what. */
+export const KARMA_SHOWN_FROM = 3;
+
+/** "Seus visitantes recentes": ten since November 2007, each once. */
+export const RECENT_VISITORS = 10;
+/** Visits are kept this long to find the recent visitors. */
+export const VISITS_KEPT_DAYS = 30;
+
+/** A teaser, in the sender's words or a ready one [inferred: the limit of 2008 is not known]. */
+export const MAX_TEASER_LENGTH = 200;
+/** Teasers from one person to the same person, at most one in this many hours [inferred]. */
+export const TEASER_EVERY_HOURS = 24;
+
+/** "até 5 sites", as the blog of July 2007 says. */
+export const MAX_FEEDS = 5;
+/** Feed items shown on its page [inferred: the number of 2008 is not known]. */
+export const FEED_ITEMS_SHOWN = 10;
+/** Tries to add a feed in a day; each one makes Perfil fetch an address [inferred]. */
+export const FEED_TRIES_PER_DAY = 20;
 
 /** The photo as sent, before it is stored again. */
 export const MAX_PHOTO_BYTES = 500 * 1024;

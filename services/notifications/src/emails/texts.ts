@@ -2,13 +2,19 @@ import type { Language } from '@orkult/contracts/account-rules';
 import type { AccountEmailRequested } from '@orkult/contracts/accounts-events';
 
 export type EmailKind =
-  NonNullable<AccountEmailRequested['email']>['$case'] | 'friendRequest' | 'invitation' | 'scrap';
+  | NonNullable<AccountEmailRequested['email']>['$case']
+  | 'friendRequest'
+  | 'invitation'
+  | 'scrap'
+  | 'testimonial'
+  | 'crushMatch'
+  | 'teaser';
 
 export type EmailText = {
   subject: string;
   /**
    * One per paragraph. A link is written [like this](/page). {token} is the secret a link carries,
-   * {name} the name of whoever the e-mail is about and {uid} their id.
+   * {name} the name of whoever the e-mail is about, {uid} their id and {message} what they wrote.
    */
   body: string[];
   /** After the "* * *", as in the e-mails of 2008. */
@@ -85,6 +91,39 @@ export const texts: Record<Language, Record<EmailKind, EmailText>> = {
         'Para ler e responder, [clique aqui](/scraps).',
       ],
       footnote: 'Você recebeu este e-mail porque alguém deixou um recado para você no orkult.',
+    },
+    // The testimonial e-mail of 2008 has no source; it follows the scrap e-mail of Sep/2008.
+    testimonial: {
+      subject: '{name} escreveu um depoimento sobre você',
+      body: [
+        'Olá,',
+        '{name} escreveu um depoimento sobre você.',
+        'Ele só aparece no seu perfil depois que você aceitar. Para ler, aceitar ou recusar, visite a sua [página de depoimentos](/testimonials).',
+      ],
+      footnote:
+        'Você recebeu este e-mail porque um amigo escreveu um depoimento sobre você no orkult.',
+    },
+    // "paqueras e alertas de cantadas" existed in Sep/2008; their words have no source.
+    crushMatch: {
+      subject: 'você e {name} estão nas paqueras um do outro',
+      body: [
+        'Olá,',
+        '{name} colocou você nas paqueras, e você também colocou {name} nas suas.',
+        'O resto é com vocês! Para ver o perfil, [clique aqui](/profile?uid={uid}).',
+      ],
+      footnote:
+        'Você recebeu este e-mail porque você e outra pessoa se colocaram nas paqueras no orkult. Ninguém mais fica sabendo.',
+    },
+    teaser: {
+      subject: '{name} mandou uma cantada para você',
+      body: [
+        'Olá,',
+        '{name} mandou uma cantada para você:',
+        '"{message}"',
+        'Para ver o perfil, [clique aqui](/profile?uid={uid}).',
+      ],
+      footnote:
+        'Você recebeu este e-mail porque alguém mandou uma cantada para você no orkult. Para não receber mais nada dessa pessoa, visite o perfil dela e clique em "ignorar".',
     },
     invitation: {
       // The name is typed by whoever sends: it stays out of the subject, where it would look like ours.
@@ -166,6 +205,37 @@ export const texts: Record<Language, Record<EmailKind, EmailText>> = {
         'To read it and reply, [click here](/scraps).',
       ],
       footnote: 'You received this e-mail because someone left you a scrap on orkult.',
+    },
+    testimonial: {
+      subject: '{name} has written a testimonial about you',
+      body: [
+        'Hello,',
+        '{name} has written a testimonial about you.',
+        'It shows on your profile only once you accept it. To read, accept or decline it, visit your [testimonials page](/testimonials).',
+      ],
+      footnote:
+        'You received this e-mail because a friend wrote a testimonial about you on orkult.',
+    },
+    crushMatch: {
+      subject: 'you and {name} have each other on your crush lists',
+      body: [
+        'Hello,',
+        '{name} added you to their crush list, and you added {name} to yours.',
+        'The rest is up to you! To see the profile, [click here](/profile?uid={uid}).',
+      ],
+      footnote:
+        'You received this e-mail because you and someone else added each other to your crush lists on orkult. Nobody else will know.',
+    },
+    teaser: {
+      subject: '{name} has sent you a teaser',
+      body: [
+        'Hello,',
+        '{name} has sent you a teaser:',
+        '"{message}"',
+        'To see the profile, [click here](/profile?uid={uid}).',
+      ],
+      footnote:
+        'You received this e-mail because someone sent you a teaser on orkult. To get nothing else from this person, visit their profile and click "ignore".',
     },
     invitation: {
       subject: 'You were invited to orkult',

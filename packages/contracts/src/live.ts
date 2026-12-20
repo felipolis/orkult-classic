@@ -13,12 +13,15 @@ export const LIVE_KEEP_COUNT = 200;
 /** …for this long after the last one, so a page that lost its connection gets what it missed. */
 export const LIVE_KEEP_SECONDS = 10 * 60;
 
-export type LiveNotice = { changed: 'scraps' };
+const CHANGES = ['scraps', 'testimonials'] as const;
+
+export type LiveNotice = { changed: (typeof CHANGES)[number] };
 
 export function readLiveNotice(text: string): LiveNotice | undefined {
   try {
     const notice = JSON.parse(text) as Partial<LiveNotice>;
-    return notice.changed === 'scraps' ? { changed: notice.changed } : undefined;
+    const changed = CHANGES.find((each) => each === notice.changed);
+    return changed ? { changed } : undefined;
   } catch {
     return undefined;
   }

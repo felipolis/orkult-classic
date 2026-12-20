@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package orkult.profiles.v1;
 
+import "google/protobuf/timestamp.proto";
+
 // What people show about themselves: name, photo and the general tab, each field with the
 // key that says who may see it. Who is whose friend is asked to the Friends service.
 service Profiles {
@@ -10,11 +12,41 @@ service Profiles {
   // The profile as one person sees it. Fields the key hides do not leave the service.
   rpc GetProfile(GetProfileRequest) returns (GetProfileResponse);
   rpc UpdateGeneral(UpdateGeneralRequest) returns (UpdateGeneralResponse);
+  // Every other field of a tab at once, as its form sends them; see profile-fields.ts.
+  rpc UpdateFields(UpdateFieldsRequest) returns (UpdateFieldsResponse);
   // A JPEG, PNG or GIF of up to 500 KB. Stored again as JPEG, in two sizes.
   rpc SetPhoto(SetPhotoRequest) returns (SetPhotoResponse);
   rpc RemovePhoto(RemovePhotoRequest) returns (RemovePhotoResponse);
   // Name and photo of many people at once, for grids and lists. Leaves out who has no profile.
   rpc GetCards(GetCardsRequest) returns (GetCardsResponse);
+  // The line under the name, up to 140 characters with styles and smileys. Empty takes it away.
+  rpc SetStatus(SetStatusRequest) returns (SetStatusResponse);
+  // Becoming a fan of a friend, or not anymore. Only friends: a fan goes with the friendship.
+  rpc SetFan(SetFanRequest) returns (SetFanResponse);
+  // Karma: 0 to 3 for each of trusty, cool and sexy, given to a friend. Nobody learns who gave it.
+  rpc Rate(RateRequest) returns (RateResponse);
+  // What the rater gave each of these people, to draw the stars and icons of a friends list.
+  rpc GetGiven(GetGivenRequest) returns (GetGivenResponse);
+  // Someone opened a profile page. Their own visits are not counted.
+  rpc RecordVisit(RecordVisitRequest) returns (RecordVisitResponse);
+  // For the owner's home page: the views and the ten most recent visitors, as of yesterday.
+  rpc GetVisitors(GetVisitorsRequest) returns (GetVisitorsResponse);
+  // Puts someone on "paqueras" or "gatos e gatas", or takes them off. Nobody else ever sees the
+  // lists; two people on each other's paqueras are both told, once.
+  rpc SetOnList(SetOnListRequest) returns (SetOnListResponse);
+  // Both lists of their owner, for the "listas" page.
+  rpc GetLists(GetListsRequest) returns (GetListsResponse);
+  // What the "mais" menu of a profile offers whoever looks at it.
+  rpc GetCrushMenu(GetCrushMenuRequest) returns (GetCrushMenuResponse);
+  // A teaser goes by e-mail, at most one a day from the same person to the same person.
+  rpc SendTeaser(SendTeaserRequest) returns (SendTeaserResponse);
+  // Feeds: up to five RSS or Atom addresses, read when added and about once a day after.
+  rpc AddFeed(AddFeedRequest) returns (AddFeedResponse);
+  rpc RemoveFeed(RemoveFeedRequest) returns (RemoveFeedResponse);
+  // Who sees the feeds: friends, friends of friends or everyone, as in April 2008.
+  rpc SetFeedsAudience(SetFeedsAudienceRequest) returns (SetFeedsAudienceResponse);
+  // The items of one feed, newest first, when the viewer may see them.
+  rpc GetFeedItems(GetFeedItemsRequest) returns (GetFeedItemsResponse);
 }
 
 // Who may see a field.
@@ -111,6 +143,74 @@ message Profile {
   optional string country = 9;
   // Only for the owner: the fields as filled in, keys included.
   optional General own = 10;
+  optional Status status = 11;
+  uint32 fans = 12;
+  // Only once three people or more have rated: fewer would give the raters away.
+  optional Karma karma = 13;
+  // The other fields filled in that this viewer may see, in the order of profile-fields.ts.
+  repeated Field fields = 14;
+  // Only for the owner: who sees each key of those fields.
+  repeated FieldKey own_keys = 15;
+  // The feeds, in the order added, when this viewer may see them.
+  repeated Feed feeds = 16;
+  // Only for the owner: who sees the feeds.
+  optional Audience own_feeds_audience = 17;
+}
+
+message Feed {
+  string id = 1;
+  string title = 2;
+  // The site the feed belongs to, for "ver site"; empty when the feed names none.
+  string site = 3;
+}
+
+message FeedItem {
+  string title = 1;
+  // Empty when the item has no address of its own.
+  string link = 2;
+  optional google.protobuf.Timestamp published_at = 3;
+}
+
+// A field of profile-fields.ts: one value, or the options chosen.
+message Field {
+  string name = 1;
+  repeated string values = 2;
+}
+
+message FieldKey {
+  string key = 1;
+  Audience audience = 2;
+}
+
+message UpdateFieldsRequest {
+  string user_id = 1;
+  // "general", "social", "contact", "professional" or "personal".
+  string tab = 2;
+  // Every field of the tab that is filled in; the ones left out are emptied.
+  repeated Field fields = 3;
+  // Every key of the tab.
+  repeated FieldKey keys = 4;
+}
+
+message UpdateFieldsResponse {
+  oneof outcome {
+    ProfileUpdated updated = 1;
+    UpdateGeneralDenial denial = 2;
+  }
+}
+
+// The average of each category, from 0 to 100.
+message Karma {
+  uint32 trusty = 1;
+  uint32 cool = 2;
+  uint32 sexy = 3;
+}
+
+message Status {
+  // As typed, for editing it again.
+  string text = 1;
+  // Safe to show as it is.
+  string html = 2;
 }
 
 message Card {
@@ -160,6 +260,233 @@ enum SetPhotoDenial {
   // Not a JPEG, PNG or GIF, or a broken one.
   SET_PHOTO_DENIAL_NOT_A_PHOTO = 2;
   SET_PHOTO_DENIAL_NO_PROFILE = 3;
+}
+
+message SetStatusRequest {
+  string user_id = 1;
+  string text = 2;
+}
+
+message SetStatusResponse {
+  oneof outcome {
+    // Absent when the status was taken away.
+    StatusKept kept = 1;
+    SetStatusDenial denial = 2;
+  }
+}
+
+message StatusKept {
+  optional Status status = 1;
+}
+
+enum SetStatusDenial {
+  SET_STATUS_DENIAL_UNSPECIFIED = 0;
+  SET_STATUS_DENIAL_TOO_LONG = 1;
+  SET_STATUS_DENIAL_NO_PROFILE = 2;
+}
+
+message SetFanRequest {
+  string fan_id = 1;
+  string idol_id = 2;
+  bool fan = 3;
+}
+
+message SetFanResponse {
+  oneof outcome {
+    FanSet set = 1;
+    RatingDenial denial = 2;
+  }
+}
+
+message FanSet {}
+
+message RateRequest {
+  string rater_id = 1;
+  string rated_id = 2;
+  // Each from 0 to 3.
+  uint32 trusty = 3;
+  uint32 cool = 4;
+  uint32 sexy = 5;
+}
+
+message RateResponse {
+  oneof outcome {
+    Rated rated = 1;
+    RatingDenial denial = 2;
+  }
+}
+
+message Rated {}
+
+enum RatingDenial {
+  RATING_DENIAL_UNSPECIFIED = 0;
+  // Only a friend can be a fan or rate, and nobody of themselves.
+  RATING_DENIAL_NOT_FRIENDS = 1;
+}
+
+message GetGivenRequest {
+  string rater_id = 1;
+  repeated string user_ids = 2;
+}
+
+message GetGivenResponse {
+  // One per person asked, in the same order.
+  repeated Given given = 1;
+}
+
+message Given {
+  string user_id = 1;
+  bool fan = 2;
+  uint32 trusty = 3;
+  uint32 cool = 4;
+  uint32 sexy = 5;
+}
+
+message RecordVisitRequest {
+  string owner_id = 1;
+  string visitor_id = 2;
+}
+
+message RecordVisitResponse {}
+
+message GetVisitorsRequest {
+  string owner_id = 1;
+}
+
+message GetVisitorsResponse {
+  uint64 views = 1;
+  // Most recent first, each once, at most ten.
+  repeated string visitor_ids = 2;
+}
+
+enum CrushList {
+  CRUSH_LIST_UNSPECIFIED = 0;
+  // "paqueras": a match is told when both put each other here.
+  CRUSH_LIST_CRUSHES = 1;
+  // "gatos e gatas": only a list.
+  CRUSH_LIST_HOT = 2;
+}
+
+message SetOnListRequest {
+  string owner_id = 1;
+  string person_id = 2;
+  CrushList list = 3;
+  bool on = 4;
+}
+
+message SetOnListResponse {
+  oneof outcome {
+    ListSet set = 1;
+    CrushDenial denial = 2;
+  }
+}
+
+message ListSet {}
+
+enum CrushDenial {
+  CRUSH_DENIAL_UNSPECIFIED = 0;
+  // Only someone else who filled in the personal tab can be put on a list or get a teaser.
+  CRUSH_DENIAL_NOT_OPEN = 1;
+}
+
+message GetListsRequest {
+  string owner_id = 1;
+}
+
+message GetListsResponse {
+  // Most recently added first.
+  repeated string crush_ids = 1;
+  repeated string hot_ids = 2;
+}
+
+message GetCrushMenuRequest {
+  string viewer_id = 1;
+  string owner_id = 2;
+}
+
+message GetCrushMenuResponse {
+  // The owner filled in the personal tab, and is not the viewer.
+  bool open = 1;
+  bool on_crushes = 2;
+  bool on_hot = 3;
+}
+
+message SendTeaserRequest {
+  string from_id = 1;
+  string to_id = 2;
+  string text = 3;
+}
+
+message SendTeaserResponse {
+  oneof outcome {
+    TeaserQueued queued = 1;
+    TeaserDenial denial = 2;
+  }
+}
+
+message TeaserQueued {}
+
+enum TeaserDenial {
+  TEASER_DENIAL_UNSPECIFIED = 0;
+  TEASER_DENIAL_NOT_OPEN = 1;
+  TEASER_DENIAL_EMPTY = 2;
+  TEASER_DENIAL_TOO_LONG = 3;
+  // One a day to the same person.
+  TEASER_DENIAL_TOO_SOON = 4;
+}
+
+message AddFeedRequest {
+  string user_id = 1;
+  string url = 2;
+}
+
+message AddFeedResponse {
+  oneof outcome {
+    Feed added = 1;
+    FeedDenial denial = 2;
+  }
+}
+
+// The errors of the Help of June 2008, and the limits.
+enum FeedDenial {
+  FEED_DENIAL_UNSPECIFIED = 0;
+  // "Please enter a valid feed URL": not an http address, or not one anyone outside may reach.
+  FEED_DENIAL_INVALID_URL = 1;
+  // "No feed content is available": the address answered, but not with a feed.
+  FEED_DENIAL_NO_CONTENT = 2;
+  // "We are unable to fetch content for this feed": no answer, or an error.
+  FEED_DENIAL_UNREACHABLE = 3;
+  FEED_DENIAL_TOO_MANY = 4;
+  FEED_DENIAL_ALREADY_ADDED = 5;
+  // Too many tries today: each one makes Perfil fetch an address.
+  FEED_DENIAL_TOO_MANY_TRIES = 6;
+}
+
+message RemoveFeedRequest {
+  string user_id = 1;
+  string feed_id = 2;
+}
+
+message RemoveFeedResponse {}
+
+message SetFeedsAudienceRequest {
+  string user_id = 1;
+  // Friends, friends of friends or everyone.
+  Audience audience = 2;
+}
+
+message SetFeedsAudienceResponse {}
+
+message GetFeedItemsRequest {
+  string owner_id = 1;
+  string viewer_id = 2;
+  string feed_id = 3;
+}
+
+message GetFeedItemsResponse {
+  // Absent when there is no such feed, or the viewer may not see it.
+  optional Feed feed = 1;
+  repeated FeedItem items = 2;
 }
 
 message RemovePhotoRequest {

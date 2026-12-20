@@ -22,3 +22,14 @@ export async function inTransaction<Result>(
     client.release(broken);
   }
 }
+
+/**
+ * Makes the transactions about the same people wait for each other until they end, even before
+ * any row of theirs exists. Always lowest id first, so two of them never wait in a ring.
+ */
+export async function lockPeople(transaction: PoolClient, ...userIds: string[]): Promise<void> {
+  const ordered = [...new Set(userIds)].sort((a, b) => (BigInt(a) < BigInt(b) ? -1 : 1));
+  for (const userId of ordered) {
+    await transaction.query('SELECT pg_advisory_xact_lock($1::bigint)', [userId]);
+  }
+}

@@ -1,3 +1,7 @@
+.section + .section {
+  margin-top: 14px;
+}
+
 .heading {
   padding: 0 5px 4px;
   font-family: Tahoma, Verdana, Arial, sans-serif;

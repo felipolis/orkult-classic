@@ -1,6 +1,6 @@
 import { status } from '@grpc/grpc-js';
 import { Relation } from '@orkult/contracts/friends';
-import { MAX_PHOTO_BYTES, MIN_AGE } from '@orkult/contracts/people-rules';
+import { MAX_PHOTO_BYTES, MAX_STATUS_LENGTH, MIN_AGE } from '@orkult/contracts/people-rules';
 import {
   Audience,
   CreateProfileDenial,
@@ -8,12 +8,13 @@ import {
   type General,
   Relationship,
   SetPhotoDenial,
+  SetStatusDenial,
   UpdateGeneralDenial,
 } from '@orkult/contracts/profiles';
 import sharp from 'sharp';
-import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
+import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { LeftoversCleaner } from '../src/lifecycle/leftovers.cleaner.js';
-import { type Perfil, startPerfil } from './support/perfil.js';
+import { type Perfil, startPerfil, untilRead } from './support/perfil.js';
 
 const THIS_YEAR = new Date().getUTCFullYear();
 
@@ -82,13 +83,13 @@ describe('making a profile', () => {
   test('whoever left cannot make one with a request that was still on its way', async () => {
     const userId = '9998';
     await perfil.deleteAccount(userId);
-    await vi.waitFor(async () => {
+    await untilRead(async () => {
       const { rowCount } = await perfil.database.query(
         'SELECT FROM erased_users WHERE user_id = $1',
         [userId],
       );
       expect(rowCount).toBe(1);
-    }, 20_000);
+    });
 
     const { outcome } = await perfil.createProfile({
       userId,
@@ -232,6 +233,72 @@ describe('changing a profile', () => {
   });
 });
 
+describe('status', () => {
+  test('everyone who sees the profile sees it, drawn with its styles and smileys', async () => {
+    const userId = await newProfile();
+    await perfil.announced();
+
+    const { outcome } = await perfil.setStatus({
+      userId,
+      text: '  [b]aprovada[/b] <i>!</i> [:D] ',
+    });
+    const expected = {
+      text: '[b]aprovada[/b] <i>!</i> [:D]',
+      html: '<b>aprovada</b> &lt;i&gt;!&lt;/i&gt; <img class="smiley" src="/img/smileys/grin.png" alt="[:D]" />',
+    };
+    expect(outcome).toEqual({ $case: 'kept', value: { status: expected } });
+    const { profile } = await perfil.getProfile({ ownerId: userId, viewerId: '9990' });
+    expect(profile?.status).toEqual(expected);
+    expect(await perfil.announced()).toEqual([
+      { $case: 'statusSet', value: { userId, text: expected.text } },
+    ]);
+  });
+
+  test('a new one takes the place of the old, and an empty one takes it away', async () => {
+    const userId = await newProfile();
+    await perfil.setStatus({ userId, text: 'primeiro' });
+    await perfil.setStatus({ userId, text: 'segundo' });
+    expect((await perfil.getProfile({ ownerId: userId })).profile?.status?.text).toBe('segundo');
+
+    expect((await perfil.setStatus({ userId, text: '   ' })).outcome).toEqual({
+      $case: 'kept',
+      value: {},
+    });
+    expect((await perfil.getProfile({ ownerId: userId })).profile?.status).toBeUndefined();
+  });
+
+  test(`up to ${MAX_STATUS_LENGTH} characters, and only with a profile`, async () => {
+    const userId = await newProfile();
+    const fits = 'a'.repeat(MAX_STATUS_LENGTH);
+    expect((await perfil.setStatus({ userId, text: fits })).outcome?.$case).toBe('kept');
+    expect((await perfil.setStatus({ userId, text: `${fits}a` })).outcome).toEqual({
+      $case: 'denial',
+      value: SetStatusDenial.SET_STATUS_DENIAL_TOO_LONG,
+    });
+    expect((await perfil.setStatus({ userId: '9996', text: 'oi' })).outcome).toEqual({
+      $case: 'denial',
+      value: SetStatusDenial.SET_STATUS_DENIAL_NO_PROFILE,
+    });
+  });
+
+  test('a status set while the profile is erased does not outlive it', async () => {
+    const userId = await newProfile();
+    await Promise.all([
+      perfil.deleteAccount(userId),
+      ...Array.from({ length: 10 }, (_, index) =>
+        perfil.setStatus({ userId, text: `status ${index}` }),
+      ),
+    ]);
+    await untilRead(async () => {
+      expect((await perfil.getProfile({ ownerId: userId })).profile).toBeUndefined();
+      const { rows } = await perfil.database.query('SELECT FROM status WHERE user_id = $1', [
+        userId,
+      ]);
+      expect(rows).toEqual([]);
+    });
+  });
+});
+
 describe('photos', () => {
   test('a photo is kept in two sizes, as JPEG without what the camera wrote', async () => {
     const userId = await newProfile();
@@ -271,9 +338,9 @@ describe('photos', () => {
 
     await perfil.removePhoto({ userId: stays });
     await perfil.deleteAccount(leaves);
-    await vi.waitFor(async () => {
+    await untilRead(async () => {
       expect((await perfil.getProfile({ ownerId: leaves })).profile).toBeUndefined();
-    }, 20_000);
+    });
     await perfil.service.get(LeftoversCleaner).clean();
 
     expect((await perfil.getCards({ userIds: [stays] })).cards[0]?.photo).toBeUndefined();

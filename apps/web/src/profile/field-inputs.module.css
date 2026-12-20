@@ -1,0 +1,26 @@
+.long {
+  width: 360px;
+  height: 46px;
+  padding: 2px 3px;
+  font: inherit;
+  background: #fff;
+  border: 1px solid #97adc4;
+}
+
+.number {
+  width: 60px;
+}
+
+/* A multiple choice: the boxes in two columns, as the long lists of 2008. */
+.boxes {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 230px));
+  gap: 2px 12px;
+  padding-top: 3px;
+}
+
+.boxes li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}

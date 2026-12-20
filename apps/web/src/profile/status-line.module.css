@@ -1,0 +1,36 @@
+/* Measured on the profile of 2008: a grey line under the name, its button on the right. */
+.line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 24px;
+  margin: 0 0 6px;
+  padding: 2px 5px 2px 8px;
+  background: #f5f5f5;
+  overflow-wrap: anywhere;
+}
+
+.empty {
+  color: #8c8c8c;
+}
+
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin: 0 0 6px;
+  padding: 2px 5px 2px 8px;
+  background: #f5f5f5;
+}
+
+.form input {
+  flex: 1;
+  min-width: 0;
+  height: 20px;
+}
+
+.form > :last-child:not(button, a) {
+  flex-basis: 100%;
+}

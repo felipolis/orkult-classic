@@ -6,6 +6,7 @@ import { type MicroserviceOptions, Transport } from '@nestjs/microservices';
 import { HealthService } from '@orkult/contracts/health';
 import { z } from 'zod';
 import { packageDefinitionOf, packagesOf } from './grpc/contracts.js';
+import type { DatabaseModule } from './health/database-probe.js';
 import { healthWatching } from './health/health.module.js';
 import { PostgresModule } from './postgres/postgres.module.js';
 import { readSettings } from './settings.js';
@@ -16,18 +17,18 @@ class ServiceRoot {}
 
 /**
  * Starts a service: its own contracts over gRPC, plus the health check every service answers,
- * which looks at the database the service keeps its data in.
+ * which looks at every database the service keeps its data in.
  */
 export async function runService(
   module: Type,
   contracts: ServiceDefinition[] = [],
-  database: Type = PostgresModule,
+  databases: DatabaseModule[] = [PostgresModule],
 ): Promise<INestMicroservice> {
   const { GRPC_ADDRESS } = readSettings({ GRPC_ADDRESS: z.string().min(1) });
   const served = [...contracts, HealthService];
 
   const service = await NestFactory.createMicroservice<MicroserviceOptions>(
-    { module: ServiceRoot, imports: [module, healthWatching(database)] },
+    { module: ServiceRoot, imports: [module, healthWatching(databases)] },
     {
       transport: Transport.GRPC,
       options: {

@@ -1,15 +1,23 @@
 import { Module } from '@nestjs/common';
-import { PostgresModule } from '@orkult/service-kit';
-import { AccountsReader } from './events/accounts.reader.js';
+import { CassandraModule, PostgresModule } from '@orkult/service-kit';
+import { CrushesService } from './crushes/crushes.service.js';
+import { EventsReader } from './events/events.reader.js';
+import { FeedFetcher } from './feeds/feed-fetcher.js';
+import { FeedsReader } from './feeds/feeds.reader.js';
+import { FeedsService } from './feeds/feeds.service.js';
+import { FieldsService } from './fields/fields.service.js';
 import { ProfilesService } from './general/profiles.service.js';
 import { LeftoversCleaner } from './lifecycle/leftovers.cleaner.js';
 import { PhotoStore } from './photos/photo-store.js';
 import { PhotosService } from './photos/photos.service.js';
 import { ProfilesController } from './profiles.controller.js';
+import { RatingsService } from './ratings/ratings.service.js';
+import { StatusService } from './status/status.service.js';
 import { FriendsClient } from './viewing/friends.client.js';
+import { VisitsService } from './visits/visits.service.js';
 
 @Module({
-  imports: [PostgresModule],
+  imports: [PostgresModule, CassandraModule],
   controllers: [ProfilesController],
   providers: [
     ProfilesService,
@@ -17,7 +25,15 @@ import { FriendsClient } from './viewing/friends.client.js';
     PhotosService,
     LeftoversCleaner,
     FriendsClient,
-    AccountsReader,
+    EventsReader,
+    StatusService,
+    FieldsService,
+    RatingsService,
+    VisitsService,
+    CrushesService,
+    FeedFetcher,
+    FeedsService,
+    FeedsReader,
   ],
 })
 export class ProfilesModule {}

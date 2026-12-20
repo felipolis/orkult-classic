@@ -1,5 +1,5 @@
 import { FRIENDS_PER_PAGE } from '@orkult/contracts/people-rules';
-import type { Card } from '@orkult/contracts/profiles';
+import type { Card, Given } from '@orkult/contracts/profiles';
 import { Frame, LinkButton, SmallButton } from '@orkult/ui';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
@@ -13,8 +13,10 @@ import { pageOwner } from '../../people/owner.ts';
 import { cardsOf, relationBetween } from '../../people/person.ts';
 import { PersonColumn } from '../../people/person-column.tsx';
 import { PersonPhoto } from '../../people/person-photo.tsx';
+import { Rating } from '../../profile/rating.tsx';
 import { unlessInvalid } from '../../server/connect.ts';
 import { friends } from '../../server/friends.ts';
+import { profiles } from '../../server/profiles.ts';
 import styles from './friends.module.css';
 
 type FriendsPageProps = {
@@ -48,7 +50,14 @@ export default async function FriendsPage({ searchParams }: FriendsPageProps) {
     own ? friends().listGroups({ ownerId }) : { groups: [] },
   ]);
   if (!list) notFound();
-  const cards = await cardsOf(list.userIds);
+  // Fans and karma are given on one's own list only, as in 2008.
+  const [cards, given] = await Promise.all([
+    cardsOf(list.userIds),
+    own && list.userIds.length > 0
+      ? profiles().getGiven({ raterId: viewerId, userIds: list.userIds })
+      : { given: [] },
+  ]);
+  const givenTo = new Map(given.given.map((each) => [each.userId, each]));
   const mutual = new Set(list.mutualIds);
   const tGroups = await getTranslations('Groups');
   const group = groups.find((each) => each.groupId === groupId);
@@ -107,6 +116,7 @@ export default async function FriendsPage({ searchParams }: FriendsPageProps) {
                 key={card.userId}
                 card={card}
                 mutual={mutual.has(card.userId)}
+                given={givenTo.get(card.userId)}
                 editing={own && params.edit === card.userId}
                 ownerId={own ? ownerId : undefined}
                 page={number}
@@ -122,13 +132,15 @@ export default async function FriendsPage({ searchParams }: FriendsPageProps) {
 type FriendProps = {
   card: Card;
   mutual: boolean;
+  /** What the viewer gave this friend: only on their own list. */
+  given: Given | undefined;
   editing: boolean;
   /** Only on one's own list: the friend can be edited. */
   ownerId: string | undefined;
   page: number;
 };
 
-async function Friend({ card, mutual, editing, ownerId, page }: FriendProps) {
+async function Friend({ card, mutual, given, editing, ownerId, page }: FriendProps) {
   const t = await getTranslations('Friends');
   return (
     <li id={card.userId} className={styles.friend}>
@@ -138,6 +150,7 @@ async function Friend({ card, mutual, editing, ownerId, page }: FriendProps) {
       <div className={styles.name}>
         <a href={profileLink(card.userId)}>{fullName(card)}</a>
         {mutual && <span className={styles.mutual}>{t('mutual')}</span>}
+        {given && <Rating given={given} name={card.firstName} />}
       </div>
       {ownerId && !editing && (
         <a

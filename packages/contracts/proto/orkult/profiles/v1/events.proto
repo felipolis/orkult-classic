@@ -6,6 +6,19 @@ package orkult.profiles.v1;
 message ProfileEvent {
   oneof event {
     ProfileNamed named = 1;
+    StatusSet status_set = 2;
+    FieldsUpdated fields_updated = 3;
+  }
+  // Paqueras and teasers moved to CrushEvent, on a topic of their own.
+  reserved 4, 5;
+}
+
+// Topic "profiles.crushes", keyed by the one to be told: what only Notificações reads, kept
+// for one day, because a teaser carries words the person typed and a match says who likes whom.
+message CrushEvent {
+  oneof event {
+    CrushMatched matched = 1;
+    TeaserSent teaser_sent = 2;
   }
 }
 
@@ -16,4 +29,38 @@ message ProfileNamed {
   string last_name = 3;
   // True only the first time, when the profile is created.
   bool created = 4;
+}
+
+// A tab was saved. Fields only their owner sees are left out.
+message FieldsUpdated {
+  string user_id = 1;
+  string tab = 2;
+  repeated SharedField fields = 3;
+}
+
+message SharedField {
+  string name = 1;
+  repeated string values = 2;
+  // 2 friends, 3 friends of friends, 4 everyone, as Audience in profiles.proto.
+  uint32 audience = 3;
+}
+
+// Two people put each other on their paqueras. Announced once for each of them, keyed by
+// the one to be told, and only the first time the two match.
+message CrushMatched {
+  string user_id = 1;
+  string match_id = 2;
+}
+
+// A teaser for to_id, keyed by them. Not announced when they ignore its sender.
+message TeaserSent {
+  string from_id = 1;
+  string to_id = 2;
+  string text = 3;
+}
+
+// The status line changed. Empty text: it was taken away.
+message StatusSet {
+  string user_id = 1;
+  string text = 2;
 }

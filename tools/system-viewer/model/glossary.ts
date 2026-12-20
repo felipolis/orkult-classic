@@ -247,6 +247,11 @@ export const glossary: readonly Term[] = [
     plain: 'Um pedido simples a um site de vídeos que devolve o título e a miniatura de um link.',
   },
   {
+    term: 'RSS',
+    match: ['rss', 'atom'],
+    plain: 'Um arquivo que blogs e sites publicam com a lista das suas novidades, para outros programas lerem.',
+  },
+  {
     term: 'Nominatim',
     match: ['nominatim'],
     plain: 'O serviço do OpenStreetMap que transforma um endereço escrito num ponto no mapa.',

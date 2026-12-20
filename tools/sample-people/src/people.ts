@@ -1,4 +1,5 @@
 import { StarterGroup } from '@orkult/contracts/friends';
+import type { FieldName, Tab } from '@orkult/contracts/profile-fields';
 import { Audience, Gender, type General, Relationship } from '@orkult/contracts/profiles';
 
 /** Every sample person signs in with it. Only for the local machine. */
@@ -307,4 +308,177 @@ export const scraps: { key: string; from: string; to: string; text: string; answ
   { key: 'b3', from: 'ben', to: 'alice', text: 'Photos are up! [orange]Finally[/orange] [:)]' },
   { key: 'l1', from: 'lily', to: 'chloe', text: 'Hi Chloe, nice to meet you [:)]' },
   { key: 'n1', from: 'noah', to: 'ben', text: 'E aí Ben, tudo certo pro jogo de sábado?' },
+];
+
+/** Between friends; the accepted ones show on the owner's profile, the others wait for an answer. */
+export const testimonials: { from: string; to: string; text: string; accepted: boolean }[] = [
+  {
+    from: 'ben',
+    to: 'alice',
+    text: 'A [b]Alice[/b] é aquela amiga que aparece com bolo no seu aniversário e ainda lembra o nome do seu cachorro. Te adoro! [:)]',
+    accepted: true,
+  },
+  {
+    from: 'chloe',
+    to: 'alice',
+    text: 'Companheira de trilha, de show e de [i]todas[/i] as conversas até as 3 da manhã. [pink]Amiga pra vida toda![/pink]',
+    accepted: true,
+  },
+  {
+    from: 'grace',
+    to: 'alice',
+    text: 'Alice, você ainda me deve aquele café! Mas é a pessoa mais gentil que eu conheço [:D]',
+    accepted: false,
+  },
+  {
+    from: 'noah',
+    to: 'ben',
+    text: 'O Ben é o melhor goleiro do time de sábado. E o pior pra chegar no horário [;)]',
+    accepted: true,
+  },
+];
+
+/** The line under the name; formatting codes as people typed them. */
+export const statuses: { key: string; text: string }[] = [
+  { key: 'alice', text: '[b]Weekend[/b] at the beach [:D]' },
+  { key: 'ben', text: 'Studying for finals... [:(]' },
+  { key: 'chloe', text: '[pink]New haircut![/pink]' },
+];
+
+/**
+ * The five tabs of "editar perfil", as option ids and text. A key left out keeps its default,
+ * friends; the phone Alice shows to everyone and the one only she sees test the keys.
+ */
+export const profileTabs: {
+  key: string;
+  tab: Tab;
+  fields: Partial<Record<FieldName, string[]>>;
+  keys?: Record<string, Audience>;
+}[] = [
+  {
+    key: 'alice',
+    tab: 'general',
+    fields: {
+      languages: ['pt-BR', 'en-US'],
+      hereFor: ['friends', 'dating'],
+      datingWith: ['men-and-women'],
+      aboutMe: ['Photographer on weekends.\nBeach, strong coffee and long walks.'],
+    },
+  },
+  {
+    key: 'alice',
+    tab: 'social',
+    fields: {
+      children: ['no'],
+      humor: ['friendly', 'clever'],
+      hometown: ['Campinas'],
+      music: ['MPB, indie rock\nThe Beatles'],
+      books: ['One Hundred Years of Solitude'],
+    },
+  },
+  {
+    key: 'alice',
+    tab: 'contact',
+    fields: { homePhone: ['(11) 3456-7890'], mobilePhone: ['(11) 98765-4321'] },
+    keys: { homePhone: Audience.AUDIENCE_EVERYONE, mobilePhone: Audience.AUDIENCE_ONLY_ME },
+  },
+  {
+    key: 'alice',
+    tab: 'professional',
+    fields: {
+      education: ['bachelor'],
+      college: ['University of São Paulo'],
+      major: ['Design'],
+      occupation: ['Graphic designer'],
+      industry: ['arts'],
+    },
+  },
+  {
+    key: 'alice',
+    tab: 'personal',
+    fields: { headline: ['Always with a camera'], eyes: ['brown'], height: ['168'] },
+  },
+  {
+    key: 'ben',
+    tab: 'general',
+    fields: { languages: ['en-US', 'es'], hereFor: ['friends', 'activity-partners'] },
+  },
+  {
+    key: 'ben',
+    tab: 'social',
+    fields: { sports: ['Football on Sundays'], smoking: ['no'], hometown: ['Curitiba'] },
+  },
+];
+
+/**
+ * Private lists; only of someone who filled in the personal tab, here Alice. None is mutual, so
+ * running the tool sends no e-mail.
+ */
+export const crushLists: { owner: string; person: string; list: 'crushes' | 'hot' }[] = [
+  { owner: 'ben', person: 'alice', list: 'crushes' },
+  { owner: 'grace', person: 'alice', list: 'hot' },
+];
+
+/** Who is a fan of whom; only between friends. */
+export const fans: { fan: string; idol: string }[] = [
+  { fan: 'ben', idol: 'alice' },
+  { fan: 'chloe', idol: 'alice' },
+  { fan: 'grace', idol: 'alice' },
+  { fan: 'alice', idol: 'ben' },
+];
+
+/** Karma, 0 to 3 in each category. Alice has enough raters to show it; Ben does not yet. */
+export const ratings: {
+  rater: string;
+  rated: string;
+  trusty: number;
+  cool: number;
+  sexy: number;
+}[] = [
+  { rater: 'ben', rated: 'alice', trusty: 3, cool: 3, sexy: 2 },
+  { rater: 'chloe', rated: 'alice', trusty: 3, cool: 2, sexy: 1 },
+  { rater: 'daniel', rated: 'alice', trusty: 2, cool: 3, sexy: 1 },
+  { rater: 'emma', rated: 'alice', trusty: 3, cool: 2, sexy: 0 },
+  { rater: 'alice', rated: 'ben', trusty: 3, cool: 2, sexy: 1 },
+];
+
+/** Feeds on profiles, served by this tool from this computer while it runs (feeds.ts). */
+export const sampleFeeds: {
+  owner: string;
+  path: string;
+  title: string;
+  site: string;
+  items: { title: string; date: string }[];
+}[] = [
+  {
+    owner: 'alice',
+    path: '/alice/photo-walks.xml',
+    title: "Alice's photo walks",
+    site: 'https://alice-photos.example.com/',
+    items: [
+      { title: 'Ipanema at sunrise', date: '2008-12-14T07:10:00Z' },
+      { title: 'Trying the new 50mm lens', date: '2008-12-06T15:30:00Z' },
+      { title: 'Rainy afternoon in Santa Teresa', date: '2008-11-22T17:45:00Z' },
+    ],
+  },
+  {
+    owner: 'alice',
+    path: '/alice/coffee.xml',
+    title: 'Coffee notes',
+    site: 'https://coffee-notes.example.com/',
+    items: [
+      { title: 'A small café near the beach', date: '2008-12-10T10:00:00Z' },
+      { title: 'French press or espresso?', date: '2008-11-30T09:20:00Z' },
+    ],
+  },
+  {
+    owner: 'ben',
+    path: '/ben/saturday-league.xml',
+    title: 'Saturday league results',
+    site: 'https://saturday-league.example.com/',
+    items: [
+      { title: 'Round 12: a draw in the rain', date: '2008-12-13T19:00:00Z' },
+      { title: 'Round 11: three goals in the second half', date: '2008-12-06T19:00:00Z' },
+    ],
+  },
 ];

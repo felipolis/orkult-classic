@@ -1,0 +1,9 @@
+/* Paragraphs with a bold label, as on the home page of 2007–2008. */
+.visitors {
+  display: grid;
+  gap: 4px;
+}
+
+.visitors p {
+  margin: 0;
+}

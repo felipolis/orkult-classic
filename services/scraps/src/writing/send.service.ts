@@ -8,9 +8,9 @@ import {
   type SendScrapResponse,
 } from '@orkult/contracts/scraps';
 import { ScrapsEvent } from '@orkult/contracts/scraps-events';
+import { hasHtml } from '@orkult/formatting';
 import { Cassandra, EventNotSafe } from '@orkult/service-kit';
 import { PeopleClient } from '../people/people.client.js';
-import { hasHtml } from '../render/render.js';
 import { newScrapId, person, scrap, sentAt } from '../scraps/ids.js';
 import { present } from '../scraps/present.js';
 import { type ScrapRow, scrapRow } from '../scraps/scrap-row.js';

@@ -22,11 +22,11 @@ import {
   type SendScrapRequest,
   type SendScrapResponse,
 } from '@orkult/contracts/scraps';
+import { hasHtml, render } from '@orkult/formatting';
 import { check, databaseId } from '@orkult/service-kit';
 import { z } from 'zod';
 import { PeopleClient } from './people/people.client.js';
 import { ScrapbookService } from './reading/scrapbook.service.js';
-import { hasHtml, render } from './render/render.js';
 import { DeleteService } from './writing/delete.service.js';
 import { SendService } from './writing/send.service.js';
 

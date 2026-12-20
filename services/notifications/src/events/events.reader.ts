@@ -10,14 +10,19 @@ import {
   type InvitationSent,
   type RequestSent,
 } from '@orkult/contracts/friends-events';
+import { CrushEvent, type CrushMatched, type TeaserSent } from '@orkult/contracts/profiles-events';
 import { type ScrapSent, ScrapsEvent } from '@orkult/contracts/scraps-events';
+import { TestimonialsEvent, type TestimonialWritten } from '@orkult/contracts/testimonials-events';
 import { type Repetition, readEvents } from '@orkult/service-kit';
 import { EmailsRepository, type NewEmail } from '../emails/emails.repository.js';
 import { PeopleClient } from './people.client.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
-/** Listens to what Contas, Amigos and Recados announce, and turns it into e-mails. */
+/**
+ * Listens to what Contas, Amigos, Perfil (paqueras and teasers) and Recados (scraps and
+ * testimonials) announce, and turns it into e-mails.
+ */
 @Injectable()
 export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdown {
   private reading?: Repetition;
@@ -56,6 +61,21 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
           if (event?.$case === 'sent') await this.scrap(event.value, id);
         },
       },
+      {
+        topic: 'profiles.crushes',
+        decode: CrushEvent.decode,
+        handle: async ({ event }: CrushEvent, id) => {
+          if (event?.$case === 'matched') await this.crushMatch(event.value, id);
+          if (event?.$case === 'teaserSent') await this.teaser(event.value, id);
+        },
+      },
+      {
+        topic: 'testimonials',
+        decode: TestimonialsEvent.decode,
+        handle: async ({ event }: TestimonialsEvent, id) => {
+          if (event?.$case === 'written') await this.testimonial(event.value, id);
+        },
+      },
     ]);
   }
 
@@ -92,6 +112,53 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
       kind: 'scrap',
       token: undefined,
       sender,
+      expiresAt: new Date(Date.now() + DAY_MS),
+    });
+  }
+
+  private async testimonial({ ownerId, authorId }: TestimonialWritten, id: string): Promise<void> {
+    const [mailbox, sender] = await Promise.all([
+      this.people.mailbox(ownerId),
+      this.people.sender(authorId),
+    ]);
+    if (!mailbox || !sender) return;
+    await this.emails.add(id, {
+      ...mailbox,
+      kind: 'testimonial',
+      token: undefined,
+      sender,
+      expiresAt: new Date(Date.now() + DAY_MS),
+    });
+  }
+
+  /** Each of the two has an event of their own, so each gets one e-mail. */
+  private async crushMatch({ userId, matchId }: CrushMatched, id: string): Promise<void> {
+    const [mailbox, sender] = await Promise.all([
+      this.people.mailbox(userId),
+      this.people.sender(matchId),
+    ]);
+    if (!mailbox || !sender) return;
+    await this.emails.add(id, {
+      ...mailbox,
+      kind: 'crushMatch',
+      token: undefined,
+      sender,
+      expiresAt: new Date(Date.now() + DAY_MS),
+    });
+  }
+
+  private async teaser({ fromId, toId, text }: TeaserSent, id: string): Promise<void> {
+    const [mailbox, sender] = await Promise.all([
+      this.people.mailbox(toId),
+      this.people.sender(fromId),
+    ]);
+    if (!mailbox || !sender) return;
+    await this.emails.add(id, {
+      ...mailbox,
+      kind: 'teaser',
+      token: undefined,
+      sender,
+      message: text,
       expiresAt: new Date(Date.now() + DAY_MS),
     });
   }

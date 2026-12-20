@@ -4,6 +4,9 @@ import { z } from 'zod';
 import { DatabaseProbe } from '../health/database-probe.js';
 import { readSettings } from '../settings.js';
 
+/** How the health check reaches the Cassandra keyspace. */
+export abstract class CassandraProbe extends DatabaseProbe {}
+
 /** The service's own keyspace. */
 export abstract class Cassandra {
   abstract readonly client: Client;
@@ -13,7 +16,7 @@ export abstract class Cassandra {
   providers: [
     { provide: Cassandra, useFactory: () => ({ client: connectToCassandra() }) },
     {
-      provide: DatabaseProbe,
+      provide: CassandraProbe,
       useFactory: ({ client }: Cassandra): DatabaseProbe => ({
         name: 'Cassandra',
         ping: async () => {
@@ -23,9 +26,11 @@ export abstract class Cassandra {
       inject: [Cassandra],
     },
   ],
-  exports: [Cassandra, DatabaseProbe],
+  exports: [Cassandra, CassandraProbe],
 })
 export class CassandraModule implements OnApplicationShutdown {
+  static readonly probe = CassandraProbe;
+
   constructor(private readonly cassandra: Cassandra) {}
 
   async onApplicationShutdown(): Promise<void> {

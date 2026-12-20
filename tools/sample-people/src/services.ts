@@ -3,6 +3,7 @@ import { connectTo } from '@orkult/contracts/calls';
 import { type FriendsServer, FriendsService } from '@orkult/contracts/friends';
 import { type ProfilesServer, ProfilesService } from '@orkult/contracts/profiles';
 import { type ScrapsServer, ScrapsService } from '@orkult/contracts/scraps';
+import { type TestimonialsServer, TestimonialsService } from '@orkult/contracts/testimonials';
 
 const DEADLINE_MS = 10_000;
 
@@ -19,11 +20,17 @@ const profilesConnection = connectTo<ProfilesServer>(
 );
 const friendsConnection = connectTo<FriendsServer>(FriendsService, '127.0.0.1:4713', DEADLINE_MS);
 const scrapsConnection = connectTo<ScrapsServer>(ScrapsService, '127.0.0.1:4714', DEADLINE_MS);
+const testimonialsConnection = connectTo<TestimonialsServer>(
+  TestimonialsService,
+  '127.0.0.1:4714',
+  DEADLINE_MS,
+);
 
 export const accounts = accountsConnection.calls;
 export const profiles = profilesConnection.calls;
 export const friends = friendsConnection.calls;
 export const scraps = scrapsConnection.calls;
+export const testimonials = testimonialsConnection.calls;
 
 export function closeAll(): void {
   for (const connection of [
@@ -31,6 +38,7 @@ export function closeAll(): void {
     profilesConnection,
     friendsConnection,
     scrapsConnection,
+    testimonialsConnection,
   ]) {
     connection.close();
   }

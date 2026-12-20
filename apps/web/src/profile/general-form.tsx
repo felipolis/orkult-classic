@@ -8,7 +8,7 @@ import {
 import type { General } from '@orkult/contracts/profiles';
 import { ErrorText, FieldRow, FormRow, FormRows, SmallButton } from '@orkult/ui';
 import { useTranslations } from 'next-intl';
-import { useActionState } from 'react';
+import { type ReactNode, useActionState } from 'react';
 import { SendOnce } from '../forms/send-once.tsx';
 import type { GeneralFormState } from './actions.ts';
 import type { Choices } from './choices.ts';
@@ -20,10 +20,18 @@ type GeneralFormProps = {
   current: Partial<General>;
   /** A new profile also asks to accept the terms. */
   creating?: boolean;
+  /** The rest of the tab, saved with it: languages, "interessado em" and "quem sou eu". */
+  children?: ReactNode;
 };
 
 /** The general tab: name, who the person is, and a key on what others may see. */
-export function GeneralForm({ action, choices, current, creating = false }: GeneralFormProps) {
+export function GeneralForm({
+  action,
+  choices,
+  current,
+  creating = false,
+  children,
+}: GeneralFormProps) {
   const t = useTranslations('GeneralForm');
   const [state, send, sending] = useActionState(action, {});
   const shown: Partial<General> = state.typed ?? current;
@@ -155,6 +163,7 @@ export function GeneralForm({ action, choices, current, creating = false }: Gene
           </select>
           {audience('placeAudience', t('place'))}
         </FieldRow>
+        {children}
         {creating && (
           <FieldRow label="" htmlFor="terms">
             <input

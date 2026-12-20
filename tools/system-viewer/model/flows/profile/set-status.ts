@@ -6,7 +6,7 @@ export default defineFlow({
   domain: 'profile',
   teaser: 'Você escreve uma frase no status. Como ela chega à página dos seus amigos?',
   summary:
-    'O Caio clica em "Defina seu status aqui" e escreve uma frase de até 140 caracteres. O Perfil grava o status e publica o evento no Kafka. As Notificações copiam o item para a caixa de atualizações de cada amigo, e quem está com a página aberta vê a novidade chegar pelo SSE.',
+    'O Caio clica em "Defina seu status aqui" e escreve uma frase de até 140 caracteres. O Perfil grava o status e, na mesma transação, o aviso para o Kafka. Hoje o status aparece no perfil; a partir da etapa 7, as Notificações copiam o aviso para as atualizações de cada amigo, e quem está com a página aberta vê a novidade chegar pelo SSE.',
   steps: [
     {
       id: 'write',
@@ -14,18 +14,19 @@ export default defineFlow({
       to: 'envoy',
       kind: 'request',
       chapter: 'Escrever o status',
-      label: 'POST /status',
-      detail: 'No próprio perfil, o Caio clica em "Defina seu status aqui", escreve a frase e salva. Status existe desde maio de 2008.',
+      label: 'POST /profile',
+      detail:
+        'No próprio perfil, o Caio clica em "Defina seu status aqui", escreve a frase e salva. Status existe desde maio de 2008. Deixar o campo vazio e salvar tira o status.',
       after: [],
-      payload: { text: 'aprovado no vestibular!!! [b]UNICAMP[/b] aí vou eu' },
+      payload: { text: 'aprovado no vestibular!!! [b]UNICAMP[/b] aí vou eu [:D]' },
     },
     {
       id: 'route',
       from: 'envoy',
       to: 'api',
       kind: 'request',
-      label: 'rota /status',
-      detail: 'O Gateway (Envoy) confere o cadeado (TLS) e o limite por endereço de rede e entrega à API.',
+      label: 'rota /profile',
+      detail: 'O Gateway (Envoy) confere o cadeado (TLS) e o limite por endereço de rede e entrega ao servidor do site.',
       effect: { type: 'checks', checks: ['conexão cifrada (TLS)', 'limite por IP ok', 'rota → API do site'] },
     },
     {
@@ -43,7 +44,7 @@ export default defineFlow({
       to: 'api',
       kind: 'response',
       label: 'é o Caio',
-      detail: 'Sessão válida: é o Caio.',
+      detail: 'Sessão válida: é o Caio. O status é sempre de quem está logado.',
       payload: { user: 'uid:44190', status: 'active' },
     },
     {
@@ -51,10 +52,12 @@ export default defineFlow({
       from: 'api',
       to: 'profile',
       kind: 'request',
+      chapter: 'Guardar a frase',
       label: 'gRPC SetStatus',
-      detail: 'O Perfil confere o tamanho: até 140 caracteres, como em 2008. Negrito e smileys são guardados como o Caio digitou e só viram imagem na hora de mostrar.',
-      payload: { user: 'uid:44190', text: 'aprovado no vestibular!!! …', length: 50 },
-      effect: { type: 'checks', checks: ['50 de 140 caracteres', 'texto cru; vira HTML só na exibição'] },
+      detail:
+        'O Perfil tira os espaços das pontas e confere o tamanho: até 140 caracteres, como na Ajuda de junho de 2008. Passou disso, volta "muito longo" e o Caio vê o que digitou para corrigir.',
+      payload: { userId: 'uid:44190', text: 'aprovado no vestibular!!! [b]UNICAMP[/b] aí vou eu [:D]' },
+      effect: { type: 'checks', checks: ['55 de 140 caracteres', 'o Caio tem perfil', 'guardado como digitado'] },
     },
     {
       id: 'row',
@@ -62,8 +65,9 @@ export default defineFlow({
       to: 'postgres',
       kind: 'write',
       label: 'status novo',
-      detail: 'O status do Caio é trocado no Postgres. Só existe um status por pessoa: o novo substitui o antigo. Na mesma transação, o aviso entra na caixa de saída (outbox).',
-      effect: { type: 'row', table: 'profile.status', row: { user_id: 44190, text: 'aprovado no vestibular!!! …', updated_at: '2026-12-13T18:05Z' } },
+      detail:
+        'Numa transação, com o Caio travado para o status nunca sobreviver a um perfil apagado, a frase troca a anterior: só existe um status por pessoa. Status vazio apaga a linha.',
+      effect: { type: 'row', table: 'profile.status', row: { user_id: 44190, text: 'aprovado no vestibular!!! [b]UNICAMP[/b] …', set_at: '2026-12-13T18:05Z' } },
     },
     {
       id: 'wal',
@@ -72,7 +76,7 @@ export default defineFlow({
       kind: 'read',
       label: 'aviso na caixa de saída',
       detail:
-        'O Debezium acompanha o diário de gravações do Postgres e acha o aviso na caixa de saída. Gravar e avisar nunca se separam: ou os dois acontecem, ou nenhum.',
+        'Na mesma transação, o aviso entrou na caixa de saída (outbox). O Debezium o acha no diário de gravações do Postgres. Gravar e avisar nunca se separam: ou os dois acontecem, ou nenhum.',
       after: ['row'],
     },
     {
@@ -80,36 +84,39 @@ export default defineFlow({
       from: 'debezium',
       to: 'kafka',
       kind: 'event',
-      label: 'profile · status',
-      detail: 'Sai o evento "status mudou" na fila (Kafka), com a chave do Caio: tudo o que ele faz fica em ordem.',
-      effect: { type: 'append', topic: 'profile', partition: 1, offset: 1_094_016, key: 'uid:44190' },
-      payload: { type: 'StatusChanged', user: 44190, text: 'aprovado no vestibular!!! …' },
+      label: 'profiles · statusSet',
+      detail: 'Sai o evento "status mudou" no tópico profiles, com a chave do Caio: tudo o que ele faz fica em ordem. Texto vazio quer dizer que ele tirou o status.',
+      effect: { type: 'append', topic: 'profiles', partition: 1, offset: 1_094_016, key: 'uid:44190' },
+      payload: { statusSet: { userId: '44190', text: 'aprovado no vestibular!!! [b]UNICAMP[/b] aí vou eu [:D]' } },
     },
     {
       id: 'ok',
       from: 'profile',
       to: 'api',
       kind: 'response',
-      label: 'status salvo',
-      detail: 'O Perfil responde na hora. A entrega aos amigos acontece depois, pela fila.',
+      label: 'status guardado',
+      detail:
+        'O Perfil responde na hora, com o texto e o HTML pronto: negrito e smileys de uma lista fechada, montados no servidor. Nada que o Caio digitou vira código na página.',
       after: ['row'],
+      payload: { kept: { status: { text: 'aprovado no vestibular!!! …', html: 'aprovado no vestibular!!! <b>UNICAMP</b> aí vou eu <img class="smiley" src="/img/smileys/grin.png" …>' } } },
     },
     {
       id: 'page',
       from: 'api',
       to: 'web',
       kind: 'response',
-      label: '200 · status no perfil',
-      detail: 'A frase aparece embaixo do nome do Caio, com o negrito já desenhado.',
+      label: '303 · /profile',
+      detail: 'A frase aparece embaixo do nome do Caio, com o negrito e o smiley já desenhados. Quem abrir o perfil dele vê o mesmo.',
     },
     {
       id: 'consume',
       from: 'kafka',
       to: 'notifications',
       kind: 'consume',
-      chapter: 'Levar aos amigos',
+      chapter: 'Levar aos amigos (etapa 7)',
       label: 'status mudou',
-      detail: 'As Notificações leem o evento no seu ritmo. Status é um dos tipos da lista fechada de atualizações, desde junho de 2008.',
+      detail:
+        'Hoje ninguém lê o statusSet: as Notificações ainda não escutam o tópico profiles. Na etapa 7 elas passam a ler este também. Status é um dos tipos de atualização desde junho de 2008.',
       after: ['publish'],
     },
     {
@@ -118,7 +125,7 @@ export default defineFlow({
       to: 'postgres',
       kind: 'read',
       label: 'o Caio esconde as suas?',
-      detail: 'Quem liga "ocultar atualizações" nas configurações de privacidade não tem nada entregue. O Caio deixou desligado.',
+      detail: 'Na etapa 7: quem liga "ocultar atualizações" nas configurações de privacidade não tem nada entregue. O Caio deixou desligado.',
       effect: { type: 'row', table: 'notifications.update_settings', row: { user_id: 44190, hide_mine: false } },
     },
     {
@@ -162,11 +169,11 @@ export default defineFlow({
       from: 'notifications',
       to: 'redis',
       kind: 'write',
-      chapter: 'Ao vivo na página da Ana',
+      chapter: 'Ao vivo na página da Ana (etapa 7)',
       label: 'canal da Ana',
-      detail: 'Sai um sinal no canal de cada amigo no Redis (pub/sub). Vai só o aviso de que há item novo, nunca o conteúdo.',
+      detail: 'Sai um aviso no canal de cada amigo no Redis (pub/sub). Vai só o aviso de que há item novo, nunca o conteúdo.',
       after: ['fanout'],
-      effect: { type: 'cache', key: 'live:31402', op: 'push', value: 'updates.new' },
+      effect: { type: 'cache', key: 'live:31402', op: 'push', value: '{"changed":"updates"}' },
     },
     {
       id: 'listen',
@@ -174,7 +181,7 @@ export default defineFlow({
       to: 'realtime',
       kind: 'read',
       label: 'quem escuta a Ana',
-      detail: 'A instância do Tempo real que segura a aba aberta da Ana recebe o sinal.',
+      detail: 'A instância do Tempo real que segura a aba aberta da Ana recebe o aviso.',
     },
     {
       id: 'sse',
@@ -182,8 +189,8 @@ export default defineFlow({
       to: 'web',
       kind: 'stream',
       label: 'SSE · atualização nova',
-      detail: 'O sinal desce pela conexão SSE da Ana, com número de sequência para não se perder se a aba cair.',
-      payload: { id: '1797150088930-0', event: 'updates' },
+      detail: 'O aviso desce pela conexão SSE da Ana, com número de sequência para não se perder se a aba cair.',
+      payload: { id: '1797150088930-0', event: 'notice', data: { changed: 'updates' } },
     },
     {
       id: 'fetch',
@@ -191,7 +198,7 @@ export default defineFlow({
       to: 'api',
       kind: 'request',
       label: 'itens novos?',
-      detail: 'A página da Ana pede os itens novos da caixa dela.',
+      detail: 'A página da Ana se pede de novo ao servidor, sem recarregar.',
     },
     {
       id: 'box',

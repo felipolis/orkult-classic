@@ -35,6 +35,7 @@ export const roles: Record<NodeId, string> = {
   osmtiles: 'Fornece os quadradinhos do mapa',
   gnews: 'Mostra as notícias quando a pessoa clica',
   appserver: 'Guarda as partidas do jogo da velha',
+  feedsite: 'Publica as novidades de um blog ou site',
 
   // ── people and search ──
   accounts: 'Cuida do cadastro, do login e das sessões',

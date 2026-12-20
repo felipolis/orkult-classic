@@ -1,0 +1,8 @@
+.list {
+  border-top: 2px solid #fff;
+}
+
+.empty {
+  padding: 8px 5px;
+  color: #8c8c8c;
+}
