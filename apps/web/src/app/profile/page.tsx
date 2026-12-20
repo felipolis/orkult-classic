@@ -3,6 +3,7 @@ import { Frame, SmallButtonLink } from '@orkult/ui';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
+import { CommunitiesBox } from '../../communities/communities-box.tsx';
 import { PageLayout } from '../../page/page-layout.tsx';
 import { FriendsBox } from '../../people/friends-box.tsx';
 import { fullName } from '../../people/names.ts';
@@ -65,7 +66,12 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
     <PageLayout
       signedInAs={person.account.email}
       side={<PersonColumn owner={profile} relation={relation} />}
-      end={<FriendsBox ownerId={ownerId} own={own} cards={box.cards} total={box.total} />}
+      end={
+        <>
+          <FriendsBox ownerId={ownerId} own={own} cards={box.cards} total={box.total} />
+          <CommunitiesBox ownerId={ownerId} own={own} />
+        </>
+      }
     >
       <Frame title={fullName(profile.card)} heading="h1" large trail={trail}>
         <StatusLine

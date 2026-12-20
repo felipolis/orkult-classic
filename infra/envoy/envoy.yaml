@@ -1,4 +1,11 @@
 # The only way into Orkult: everything the browser asks for passes here first.
+
+# What an environment changes without touching this file: the files under /etc/envoy/runtime,
+# one per key (forms/enforced holds the key forms.enforced). Without them, every default holds.
+layered_runtime:
+  layers:
+    - name: environment
+      disk_layer: { symlink_root: /etc/envoy/runtime }
 static_resources:
   listeners:
     - name: site
@@ -59,6 +66,20 @@ static_resources:
                               - name: ":method"
                                 string_match: { safe_regex: { regex: "GET|HEAD" } }
                           route: { cluster: photos, timeout: 10s }
+                        # Community photos, the same way. The large and the small one are two routes:
+                        # as one, the pattern passes the size RE2 allows (100).
+                        - match:
+                            safe_regex: { regex: "/community-photos/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}[.]jpg" }
+                            headers:
+                              - name: ":method"
+                                string_match: { safe_regex: { regex: "GET|HEAD" } }
+                          route: { cluster: photos, timeout: 10s }
+                        - match:
+                            safe_regex: { regex: "/community-photos/[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}-small[.]jpg" }
+                            headers:
+                              - name: ":method"
+                                string_match: { safe_regex: { regex: "GET|HEAD" } }
+                          route: { cluster: photos, timeout: 10s }
                         # Album photos, in the private bucket "media". Every address is signed by
                         # Mídia and SeaweedFS checks the signature against the Host kept here, so
                         # a photo is reached only through an address Mídia gave out. The two sizes
@@ -86,7 +107,10 @@ static_resources:
                             timeout: 0s
                             idle_timeout: 0s
                         # Forms. Each address may send 120 a minute, which stops whoever creates
-                        # accounts or guesses passwords in bulk.
+                        # accounts or guesses passwords in bulk. On a developer's computer every test
+                        # comes from one address, so there the runtime key below turns the blocking
+                        # off and the limit only counts (stat forms.rate_limited); anywhere else it
+                        # blocks.
                         - match:
                             prefix: /
                             headers:
@@ -97,7 +121,9 @@ static_resources:
                               "@type": type.googleapis.com/envoy.extensions.filters.http.local_ratelimit.v3.LocalRateLimit
                               stat_prefix: forms
                               filter_enabled: { default_value: { numerator: 100 } }
-                              filter_enforced: { default_value: { numerator: 100 } }
+                              filter_enforced:
+                                default_value: { numerator: 100 }
+                                runtime_key: forms.enforced
                               enable_retry_after_header: true
                               # Only for requests without an address, which do not exist here.
                               token_bucket:

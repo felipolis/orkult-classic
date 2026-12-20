@@ -24,9 +24,11 @@ create_topic accounts.emails --config retention.ms=$DAY_MS --config segment.ms=$
 create_topic profiles.crushes --config retention.ms=$DAY_MS --config segment.ms=$HOUR_MS
 # Albums shared by e-mail: each carries the secret that opens the album.
 create_topic media.shares --config retention.ms=$DAY_MS --config segment.ms=$HOUR_MS
+# The links that take someone into a validated community: each carries its secret.
+create_topic communities.validations --config retention.ms=$DAY_MS --config segment.ms=$HOUR_MS
 
 # Debezium's sign of life for each database it follows. Without this topic it waits forever,
 # and the events wait with it.
-for service in accounts profiles friends scraps media; do
+for service in accounts profiles friends scraps media communities; do
   create_topic "__debezium-heartbeat.debezium.$service" --config retention.ms=$DAY_MS
 done

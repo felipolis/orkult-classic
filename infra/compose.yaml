@@ -121,11 +121,12 @@ services:
       - 127.0.0.1:4726:1025
 
   # Where photos live, behind the same interface as Amazon S3. Perfil writes the bucket "photos",
-  # which anyone may read at /photos; Mídia writes "media", read only through its signed
-  # addresses at /media.
+  # which anyone may read at /photos, and Comunidades "community-photos", read at
+  # /community-photos; Mídia writes "media", read only through its signed addresses at /media.
+  # Each bucket takes volumes of its own.
   seaweedfs:
     image: chrislusf/seaweedfs:4.58
-    command: server -dir=/data -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json -volume.max=32
+    command: server -dir=/data -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json -volume.max=48
     ports:
       - 127.0.0.1:4733:8333
     volumes:
@@ -147,6 +148,8 @@ services:
       seaweedfs: { condition: service_healthy }
     volumes:
       - ./envoy/envoy.yaml:/etc/envoy/envoy.yaml:ro
+      # This computer's runtime: the limit of forms counts, without blocking.
+      - ./envoy/local-runtime:/etc/envoy/runtime:ro
 
 volumes:
   postgres:

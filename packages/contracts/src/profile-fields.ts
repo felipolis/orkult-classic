@@ -94,7 +94,7 @@ const choices = <const N extends string, const O extends readonly string[]>(
 });
 
 /** Language tags, named by the browser in each language; the list of 2008 is not known [inferred]. */
-const LANGUAGES = [
+export const LANGUAGES = [
   'pt-BR',
   'pt-PT',
   'en-US',

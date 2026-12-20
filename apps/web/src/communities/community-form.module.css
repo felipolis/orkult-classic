@@ -1,0 +1,93 @@
+/* As the other forms of 2008: grey labels at the right of a 200px column, on light blue. */
+.form {
+  margin-bottom: 12px;
+}
+
+.rows {
+  display: grid;
+  grid-template-columns: 200px 320px;
+  gap: 7px 10px;
+  align-items: start;
+  padding: 10px 0 12px;
+  background: #e8f1fb;
+}
+
+.rows > label:where(:not(.check)),
+.label {
+  padding-top: 3px;
+  color: #666;
+  text-align: right;
+  text-transform: lowercase;
+}
+
+.rows > label:where(:not(.check))::after,
+.label::after {
+  content: ":";
+}
+
+.rows > input,
+.rows > select,
+.rows > textarea,
+.domain input {
+  width: 100%;
+  padding: 1px 3px;
+  font: inherit;
+  background: #fff;
+  border: 1px solid #97adc4;
+}
+
+.rows > input,
+.rows > select,
+.domain input {
+  height: 20px;
+}
+
+.rows > textarea {
+  resize: vertical;
+}
+
+.options {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  margin: 0;
+  padding: 3px 0 0;
+  border: 0;
+}
+
+.options label,
+.check {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.check {
+  padding-top: 3px;
+}
+
+.domain {
+  display: grid;
+  gap: 2px;
+  margin-top: 2px;
+  padding-left: 20px;
+  color: #666;
+}
+
+.photo {
+  display: grid;
+  gap: 3px;
+}
+
+.hint {
+  color: #8c8c8c;
+  font-size: 11px;
+}
+
+.buttons {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 8px 0 6px 210px;
+  border-top: 1px solid #d4e1ee;
+}

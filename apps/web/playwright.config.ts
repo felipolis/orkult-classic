@@ -7,6 +7,7 @@ const SERVICE_PORTS = {
   friends: 4713,
   scraps: 4714,
   media: 4715,
+  communities: 4716,
   notifications: 4718,
   live: 4719,
 };
@@ -17,6 +18,7 @@ const ADDRESSES = {
   FRIENDS_ADDRESS: `127.0.0.1:${SERVICE_PORTS.friends}`,
   SCRAPS_ADDRESS: `127.0.0.1:${SERVICE_PORTS.scraps}`,
   MEDIA_ADDRESS: `127.0.0.1:${SERVICE_PORTS.media}`,
+  COMMUNITIES_ADDRESS: `127.0.0.1:${SERVICE_PORTS.communities}`,
   NOTIFICATIONS_ADDRESS: `127.0.0.1:${SERVICE_PORTS.notifications}`,
 };
 const SITE_URL = 'http://localhost:4700';

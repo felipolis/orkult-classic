@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { languages } from '@orkult/contracts/account-rules';
 import { AccountEmailRequested, AccountEvent } from '@orkult/contracts/accounts-events';
+import { ValidationAsked } from '@orkult/contracts/communities-events';
 import {
   FriendsEvent,
   type FriendshipCreated,
@@ -32,7 +33,8 @@ import { PeopleClient } from './people.client.js';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * Listens to what Contas, Amigos, Perfil, Recados (scraps and testimonials) and Mídia announce,
+ * Listens to what Contas, Amigos, Perfil, Recados (scraps and testimonials), Mídia and
+ * Comunidades announce,
  * and turns it into e-mails and into the updates of friends.
  */
 @Injectable()
@@ -119,6 +121,11 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
         topic: 'media.shares',
         decode: AlbumShared.decode,
         handle: (shared: AlbumShared) => this.albumShared(shared),
+      },
+      {
+        topic: 'communities.validations',
+        decode: ValidationAsked.decode,
+        handle: (asked: ValidationAsked, id) => this.validationAsked(asked, id),
       },
       {
         topic: 'testimonials',
@@ -272,6 +279,28 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
         expiresAt: new Date(Date.now() + DAY_MS),
       });
     }
+  }
+
+  /**
+   * The link into a validated community, to the address the person typed, in their language. The
+   * person is named in nothing: whoever reads it may not know them.
+   */
+  private async validationAsked(
+    { userId, communityName, address, token }: ValidationAsked,
+    id: string,
+  ) {
+    const mailbox = await this.people.mailbox(userId);
+    if (!mailbox) return;
+    await this.emails.add(id, {
+      kind: 'communityValidation',
+      language: mailbox.language,
+      recipient: address,
+      userId,
+      token,
+      sender: undefined,
+      message: communityName,
+      expiresAt: new Date(Date.now() + DAY_MS),
+    });
   }
 
   private async invitation({ fromUserId, email, language }: InvitationSent, id: string) {

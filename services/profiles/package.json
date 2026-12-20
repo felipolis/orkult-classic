@@ -12,17 +12,16 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1194.0",
     "@grpc/grpc-js": "^1.14.7",
     "@nestjs/common": "^12.7.0",
     "@nestjs/microservices": "^12.7.0",
     "@orkult/contracts": "workspace:*",
     "@orkult/formatting": "workspace:*",
+    "@orkult/public-photos": "workspace:*",
     "@orkult/service-kit": "workspace:*",
     "cassandra-driver": "^4.10.0",
     "fast-xml-parser": "^5.12.1",
     "pg": "^8.23.1",
-    "sharp": "^0.35.6",
     "undici": "^8.14.1",
     "zod": "^4.6.7"
   },
@@ -33,6 +32,7 @@
     "@types/node": "catalog:",
     "@types/pg": "^8.23.1",
     "node-pg-migrate": "^9.0.1",
+    "sharp": "^0.35.6",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

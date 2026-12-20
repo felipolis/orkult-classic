@@ -6,7 +6,7 @@ Sem ligação com o Google nem com o Orkut original.
 
 ## O que já funciona
 
-O Orkult é construído em [15 etapas](docs/plan/roadmap.md). Prontas: **1. Base**, **2. Conta e login**, **3. Perfil e amigos**, **4. Recados**, **5. Perfil completo**, **6. Fotos e vídeos** e **7. Atualizações dos amigos**.
+O Orkult é construído em [15 etapas](docs/plan/roadmap.md). Prontas: **1. Base**, **2. Conta e login**, **3. Perfil e amigos**, **4. Recados**, **5. Perfil completo**, **6. Fotos e vídeos**, **7. Atualizações dos amigos** e **8. Comunidades**.
 
 - **Criar a conta** com e-mail e senha, e confirmar pelo link que chega por e-mail. A conta só nasce depois disso. O link pede a senha, então um estranho que use o seu endereço não ganha nada.
 - **Entrar e sair**, com "Salvar as minhas informações" e limite de tentativas.
@@ -48,7 +48,12 @@ O Orkult é construído em [15 etapas](docs/plan/roadmap.md). Prontas: **1. Base
 - **Próximos aniversários** dos amigos, na página inicial.
 - **Configurações**: em "privacidade", esconder as suas atualizações ou as dos amigos; em "notificações", que e-mails receber. Sai no máximo um e-mail de cada tipo por hora, e o link no fim de cada e-mail desliga aquele tipo, mesmo sem entrar no site.
 
-Ainda não há busca (é a etapa 9). Para achar gente, há as pessoas de exemplo, os amigos dos amigos e o convite. Os links de páginas futuras abrem "Página não encontrada".
+- **Comunidades**: criar uma com nome, categoria, idioma, país, descrição e foto, e participar. Há quatro jeitos de entrar: pública (entra na hora), moderada (o dono ou um moderador aprova o pedido), validada (só quem abre o link enviado a um e-mail do domínio) e com o conteúdo só para membros.
+- **Fórum**, com tópicos e respostas em páginas, a mesma formatação dos recados, e quem escreveu, o dono e os moderadores podem apagar. **Enquetes**, com um voto por membro e data para acabar, e **eventos da comunidade**, os próximos primeiro.
+- **Dono e moderadores**: o dono escolhe até 10 moderadores, edita a comunidade, desliga ou esconde o fórum, as enquetes e os eventos, e pode transferir a comunidade; quem recebe vê o aviso amarelo na página inicial. Uma comunidade sem dono passa para o primeiro membro que pedir.
+- **Minhas comunidades** na página inicial e no perfil, as comunidades em comum e o link "ver notícias", que abre o Google Notícias.
+
+Ainda não há busca (é a etapa 9). Para achar gente e comunidades, há as pessoas de exemplo, os amigos dos amigos, as comunidades dos amigos e o convite. Os links de páginas futuras abrem "Página não encontrada".
 
 ## Como rodar
 
@@ -61,9 +66,11 @@ pnpm dev
 
 Abra **<http://localhost:4700>**. Nenhum e-mail sai do seu computador: todos caem numa caixa de correio de mentira, em **<http://localhost:4725>**. É lá que está o link para confirmar a conta.
 
-Para ter gente com quem conversar, rode `pnpm sample-people` com o `pnpm dev` no ar: ele cria 12 pessoas de mentira, com fotos, amizades, recados, depoimentos, abas preenchidas, feeds, álbuns, vídeos favoritos e atualizações das últimas 24 horas, pelos mesmos caminhos do site. Entre como `alice@example.com` (ou `ben@`, `chloe@`…), com a senha `orkult-sample`. Rodar de novo não muda nada.
+Para ter gente com quem conversar, rode `pnpm sample-people` com o `pnpm dev` no ar: ele cria 12 pessoas de mentira, com fotos, amizades, recados, depoimentos, abas preenchidas, feeds, álbuns, vídeos favoritos, seis comunidades e atualizações das últimas 24 horas, pelos mesmos caminhos do site. Entre como `alice@example.com` (ou `ben@`, `chloe@`…), com a senha `orkult-sample`. Rodar de novo não muda nada.
 
 O Docker usa cerca de 3,5 GB de memória (só o Cassandra fica com 1,5 GB). Em <http://localhost:4700/api/health>, `{"status":"ok"}` quer dizer que o caminho até o banco responde.
+
+O Envoy aceita 120 formulários por minuto de cada endereço. No seu computador ele só conta e não bloqueia, porque todos os testes saem do mesmo endereço: quem desliga o bloqueio é `infra/envoy/local-runtime/`. Fora dele, o limite vale.
 
 | Comando              | O que faz                                                                                                 |
 | -------------------- | --------------------------------------------------------------------------------------------------------- |
@@ -83,6 +90,7 @@ services/profiles/      Perfil: dados, foto, quem vê o quê, status, fãs, carm
 services/friends/       Amigos: pedidos, amizades, grupos e quem você ignora
 services/scraps/        Recados: recados e depoimentos
 services/media/         Mídia: álbuns, fotos, marcações, comentários das fotos e vídeos favoritos
+services/communities/   Comunidades: membros, moderadores, fórum, enquetes e eventos
 services/live/          Tempo real: avisa as páginas abertas, por Server-Sent Events
 services/notifications/ Notificações: atualizações dos amigos, e-mails e as opções de cada um
 packages/contracts/     o que os serviços dizem uns aos outros (gRPC e eventos)

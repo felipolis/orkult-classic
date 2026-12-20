@@ -1,0 +1,50 @@
+.events > li {
+  display: grid;
+  gap: 3px;
+  padding: 6px 5px;
+  border-bottom: 1px solid #d4e1ee;
+}
+
+.events > li:nth-child(odd) {
+  background: #eff7ff;
+}
+
+.title {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.past {
+  color: #8c8c8c;
+}
+
+.tag {
+  font-weight: 400;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 1px 8px;
+  margin: 0;
+  font-size: 11px;
+  line-height: 15px;
+}
+
+.facts dt {
+  color: #666;
+  text-align: right;
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.description {
+  white-space: pre-line;
+}
+
+.remove {
+  justify-self: end;
+}

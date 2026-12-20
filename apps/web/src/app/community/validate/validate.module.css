@@ -1,0 +1,12 @@
+.confirm {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 0 5px 8px;
+  line-height: 15px;
+}
+
+.invalid {
+  padding: 0 5px 8px;
+  color: #c00;
+}

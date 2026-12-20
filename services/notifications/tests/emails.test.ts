@@ -5,6 +5,7 @@ import { createServer } from 'node:net';
 import { setTimeout as wait } from 'node:timers/promises';
 import { languages } from '@orkult/contracts/account-rules';
 import { AccountEmailRequested, AccountEvent } from '@orkult/contracts/accounts-events';
+import { ValidationAsked } from '@orkult/contracts/communities-events';
 import { FriendsEvent } from '@orkult/contracts/friends-events';
 import { AlbumShared, MediaEvent } from '@orkult/contracts/media-events';
 import { EmailKind } from '@orkult/contracts/notifications';
@@ -415,6 +416,32 @@ test("a shared album sends each address its own link, in the owner's language, o
   expect(toTia?.Text).not.toContain('key-of-primo');
   expect(toPrimo?.Text).toContain('http://orkult.test/album?k=key-of-primo');
   expect(toTia?.HTML).not.toContain('href="http://evil.test"');
+});
+
+test('the link into a validated community goes to the address typed, once, naming nobody', async () => {
+  const address = newAddress();
+  const asked = ValidationAsked.encode({
+    userId: '501',
+    communityId: '1234567890123456789',
+    communityName: 'Turma <b>2008</b>',
+    address,
+    token: 'secret-of-ana',
+  }).finish();
+  // The same event read twice, as after a restart: the same id both times.
+  const id = randomUUID();
+  await kafka.send('communities.validations', asked, id);
+  await kafka.send('communities.validations', asked, id);
+
+  await received(address, 1);
+  await everythingSent();
+  const all = await mail.receivedBy(address);
+  expect(all).toHaveLength(1);
+  const [email] = all;
+  expect(email?.Subject).toBe('orkult - confirme seu e-mail para participar da comunidade');
+  expect(email?.Text).toContain('"Turma <b>2008</b>"');
+  expect(email?.Text).toContain('http://orkult.test/community/validate?t=secret-of-ana');
+  expect(email?.Text).not.toContain('Ana');
+  expect(email?.HTML).not.toContain('<b>2008');
 });
 
 test('a paragraph of the message alone is left out when there is none', () => {

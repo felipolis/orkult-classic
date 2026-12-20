@@ -30,8 +30,8 @@ service: "serviço e entrada" {
   grid-columns: 3
   grid-gap: 48
   store: "✔ Postgres + Cassandra\nmembros e tópicos no Postgres,\nposts na Cassandra" {class: [decided; flow]}
-  create: "✔ Criar comunidade\n28 categorias fixas, foto no S3\nsem captcha nem limite por pessoa" {class: [decided; flow]}
-  join: "✔ Participar\naberta, moderada (pedido), privada,\nvalidada (link no e-mail); Kafka" {class: [decided; flow]}
+  create: "✔ Criar comunidade\n28 categorias fixas, foto pública no S3;\nsem captcha, até 20 por dia" {class: [decided; flow]}
+  join: "✔ Participar\naberta, moderada (pedido), só membros,\nvalidada (link no e-mail pelo Kafka)" {class: [decided; flow]}
 }
 
 roles: "dono e moderadores" {
@@ -47,7 +47,7 @@ forum: "fórum" {
   class: layer
   grid-columns: 3
   grid-gap: 48
-  topics: "✔ Tópicos e respostas\nlista no Postgres, pela última resposta;\nposts na Cassandra, com cursor" {class: [decided; flow]}
+  topics: "✔ Tópicos e respostas\nlista no Postgres, pela última resposta;\nposts na Cassandra; 10 por minuto" {class: [decided; flow]}
   format: "✔ Formatação no fórum\ntags de colchete e smileys, sem HTML;\nninguém edita; limite em configuração" {class: [decided; flow]}
   spam: "✔ Denunciar spam\nqualquer membro; Kafka para a\nmoderação, dono e moderadores veem" {class: [decided; flow]}
 }
@@ -66,6 +66,6 @@ extras: "extras" {
   grid-columns: 3
   grid-gap: 48
   news: "✔ Notícias da comunidade\nlink \"ver notícias\" no Google\nNotícias; servidor não busca nada" {class: [decided; flow]}
-  common: "✔ Comunidades em comum\ncruzamento no Postgres; gRPC\ncom cache no Redis" {class: [decided; flow]}
+  common: "✔ Comunidades em comum\ncruzamento no Postgres, na hora;\nsem cache" {class: [decided; flow]}
   message: "✔ Mensagem para os membros\nmoderada, dono habilita, < 1.000;\nlista por gRPC, envio pelo Kafka" {class: [decided; flow]}
 }

@@ -1,0 +1,85 @@
+.facts {
+  padding: 0 5px 8px;
+  color: #8c8c8c;
+  font-size: 11px;
+}
+
+.vote {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 0 5px 8px;
+}
+
+.vote fieldset {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.vote label {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* The share of each option as a bar in the blue of castro. */
+.results {
+  display: grid;
+  gap: 6px;
+  padding: 0 5px 8px;
+}
+
+.results > li {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 2px;
+}
+
+.option {
+  overflow-wrap: anywhere;
+}
+
+.chosen .option {
+  font-weight: 700;
+}
+
+.bar {
+  display: block;
+  height: 10px;
+  background: #eff7ff;
+  border: 1px solid #c5d6ea;
+}
+
+.bar > span {
+  display: block;
+  height: 100%;
+  background: #6d93c9;
+}
+
+.count {
+  color: #666;
+  font-size: 11px;
+}
+
+.total {
+  padding: 0 5px 6px;
+  color: #666;
+  font-size: 11px;
+}
+
+.delete {
+  padding: 0 5px 6px;
+  font-size: 11px;
+}

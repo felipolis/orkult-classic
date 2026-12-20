@@ -7,7 +7,11 @@ import type { EmailKind } from './texts.js';
 import { addressHashOf } from './unsubscribe.js';
 
 /** E-mails to people outside Orkult: the address may ask for no more of them. */
-export const TO_ANYONE: ReadonlySet<EmailKind> = new Set(['invitation', 'albumShared']);
+export const TO_ANYONE: ReadonlySet<EmailKind> = new Set([
+  'invitation',
+  'albumShared',
+  'communityValidation',
+]);
 
 /** At most one e-mail an hour of each kind one may turn off. */
 const LIMIT_MINUTES = 60;

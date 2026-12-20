@@ -1,0 +1,33 @@
+.form {
+  display: grid;
+  gap: 8px;
+  padding: 0 5px 8px;
+  line-height: 15px;
+}
+
+.field {
+  display: grid;
+  gap: 3px;
+  max-width: 320px;
+  color: #666;
+}
+
+.field input {
+  height: 20px;
+  padding: 1px 3px;
+  font: inherit;
+  border: 1px solid #97adc4;
+}
+
+.buttons {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.sent {
+  margin: 0 5px 8px;
+  padding: 4px 6px;
+  line-height: 15px;
+  background: #ffffe0;
+}

@@ -2,11 +2,11 @@ import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { MAX_PHOTO_BYTES } from '@orkult/contracts/people-rules';
 import { type Card, SetPhotoDenial } from '@orkult/contracts/profiles';
+import { resize } from '@orkult/public-photos';
 import { inTransaction } from '@orkult/service-kit';
 import { Pool } from 'pg';
 import { cardOf } from '../general/profiles.service.js';
 import { PhotoStore } from './photo-store.js';
-import { resize } from './resize.js';
 
 /** Far longer than storing two small files takes, so the cleaner never erases one being stored. */
 const STORE_TIME_S = 60 * 60;

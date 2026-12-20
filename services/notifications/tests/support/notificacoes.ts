@@ -49,6 +49,7 @@ export async function startNotificacoes(people: Record<string, Person>) {
     startKafka(
       'accounts',
       'accounts.emails',
+      'communities.validations',
       'friends',
       'media',
       'media.shares',

@@ -11,7 +11,8 @@ export type EmailKind =
   | 'crushMatch'
   | 'teaser'
   | 'photoTag'
-  | 'albumShared';
+  | 'albumShared'
+  | 'communityValidation';
 
 export type EmailText = {
   subject: string;
@@ -170,6 +171,18 @@ export const texts: Record<Language, Record<EmailKind, EmailText>> = {
       ],
       footnote: 'Se não conhece essa pessoa, ignore este e-mail. Nada vai acontecer.',
     },
+    communityValidation: {
+      // Sent to the address the person typed, at the community's domain [inferred: no e-mail of
+      // 2008 is known]. The community's name, typed by its owner, stays out of the subject.
+      subject: 'confirme seu e-mail para participar da comunidade',
+      body: [
+        'Olá,',
+        'Alguém pediu para participar da comunidade "{message}" do orkult usando este e-mail.',
+        'Para confirmar e participar, [clique aqui](/community/validate?t={token}).',
+        'O link vale por 24 horas e só funciona para quem fez o pedido.',
+      ],
+      footnote: 'Se não foi você, ignore este e-mail. Nada vai acontecer.',
+    },
   },
   en: {
     confirmSignUp: {
@@ -310,6 +323,16 @@ export const texts: Record<Language, Record<EmailKind, EmailText>> = {
         'To join, [create your account](/join).',
       ],
       footnote: 'If you do not know this person, ignore this email. Nothing will happen.',
+    },
+    communityValidation: {
+      subject: 'confirm your email to join the community',
+      body: [
+        'Hello,',
+        'Someone asked to join the orkult community "{message}" with this email.',
+        'To confirm and join, [click here](/community/validate?t={token}).',
+        'The link works for 24 hours, and only for whoever asked.',
+      ],
+      footnote: 'If it was not you, ignore this email. Nothing will happen.',
     },
   },
 };

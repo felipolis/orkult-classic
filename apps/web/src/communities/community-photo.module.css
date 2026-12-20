@@ -1,0 +1,8 @@
+/* Photos keep their own proportions, as in 2008: only the longest side is fixed. */
+.photo {
+  display: block;
+  width: auto;
+  max-width: 100%;
+  height: auto;
+  margin: 0 auto;
+}

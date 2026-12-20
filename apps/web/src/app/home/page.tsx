@@ -1,6 +1,8 @@
 import { Frame } from '@orkult/ui';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
+import { CommunitiesBox } from '../../communities/communities-box.tsx';
+import { CommunityNotices } from '../../communities/community-notices.tsx';
 import { LiveRedraw } from '../../live/use-live-redraw.ts';
 import { PageLayout } from '../../page/page-layout.tsx';
 import { BirthdaysBox } from '../../people/birthdays-box.tsx';
@@ -41,7 +43,12 @@ export default async function HomePage({ searchParams }: HomePageProps) {
     <PageLayout
       signedInAs={account.email}
       side={<PersonColumn owner={profile} />}
-      end={<FriendsBox ownerId={userId} own cards={box.cards} total={box.total} />}
+      end={
+        <>
+          <FriendsBox ownerId={userId} own cards={box.cards} total={box.total} />
+          <CommunitiesBox ownerId={userId} own />
+        </>
+      }
     >
       <LiveRedraw />
       <Frame title={t('welcome', { name: profile.card.firstName })} heading="h1" large>
@@ -54,6 +61,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
           <Counters ownerId={userId} scraps={scrapCount} media={mediaSummary} fans={profile.fans} />
           <Visitors ownerId={userId} />
           <WaitingTestimonials ownerId={userId} />
+          <CommunityNotices userId={userId} />
           <p>{t(box.total === 0 ? 'noFriendsYet' : 'friendsSoFar', { count: box.total })}</p>
         </div>
       </Frame>

@@ -1,0 +1,53 @@
+/* The left column of a community, out/2008: the photo, the name in bold, then rows of links. */
+.info {
+  display: grid;
+  gap: 1px;
+  padding: 0 5px 6px;
+  font-size: 11px;
+  line-height: 14px;
+}
+
+.photo {
+  justify-self: center;
+  margin-bottom: 6px;
+}
+
+.photo img {
+  max-width: 124px;
+}
+
+.name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.links {
+  display: grid;
+  gap: 2px;
+  margin: 0 5px;
+  padding: 6px 0;
+  font-size: 11px;
+  line-height: 16px;
+  border-top: 1px solid #d9e6f7;
+}
+
+.withIcon {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.links:empty {
+  display: none;
+}
+
+.waiting {
+  color: #8c8c8c;
+}
+
+.news {
+  margin: 0 5px;
+  padding: 6px 0 2px;
+  font-size: 11px;
+  border-top: 1px solid #d9e6f7;
+}

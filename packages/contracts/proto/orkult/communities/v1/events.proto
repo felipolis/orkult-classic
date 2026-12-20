@@ -1,0 +1,13 @@
+syntax = "proto3";
+
+package orkult.communities.v1;
+
+// Topic "communities.validations", keyed by the person: the link that takes them into a validated
+// community, for Notificações to send. Kept for one day, because each one carries the secret.
+message ValidationAsked {
+  string user_id = 1;
+  string community_id = 2;
+  string community_name = 3;
+  string address = 4;
+  string token = 5;
+}

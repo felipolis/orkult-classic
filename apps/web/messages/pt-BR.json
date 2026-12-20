@@ -13,7 +13,8 @@
     "logOut": "Sair",
     "profile": "Perfil",
     "scraps": "Página de recados",
-    "friends": "Amigos"
+    "friends": "Amigos",
+    "communities": "Comunidades"
   },
   "Login": {
     "connect": "<b>Conecte-se</b> aos seus amigos e familiares usando recados e mensagens instantâneas",
@@ -1171,5 +1172,350 @@
     "myVideos": "meus vídeos recentes",
     "theirVideos": "vídeos recentes de {name}",
     "seeAllVideos": "ver todos"
+  },
+  "CommunityNotes": {
+    "joined": "Agora você participa desta comunidade.",
+    "requested": "Seu pedido para participar foi enviado ao dono e aos moderadores.",
+    "tooMany": "Você já participa do máximo de comunidades.",
+    "left": "Você saiu da comunidade.",
+    "deleted": "A comunidade foi apagada.",
+    "notOwner": "Só o dono da comunidade pode fazer isso.",
+    "notMember": "Essa pessoa não participa mais da comunidade.",
+    "tooManyModerators": "Uma comunidade pode ter no máximo 10 moderadores.",
+    "offered": "A transferência foi enviada. A comunidade muda de dono quando a pessoa aceitar.",
+    "owner": "Agora você é o dono desta comunidade.",
+    "notClaimed": "Esta comunidade já tem um dono.",
+    "full": "Essa pessoa já participa do máximo de comunidades. O pedido continua aqui."
+  },
+  "CommunityColumn": {
+    "members": "{count, plural, one {# membro} other {# membros}}",
+    "forum": "fórum",
+    "polls": "enquetes",
+    "events": "eventos",
+    "membersLink": "membros",
+    "edit": "editar comunidade",
+    "requests": "{count, plural, one {# pedido para participar} other {# pedidos para participar}}",
+    "offered": "aceitar ou recusar a transferência",
+    "claim": "ser o dono desta comunidade",
+    "join": "participar",
+    "requested": "pedido enviado",
+    "leave": "sair da comunidade",
+    "news": "ver notícias"
+  },
+  "CommunitiesBox": {
+    "mine": "minhas comunidades",
+    "theirs": "comunidades",
+    "seeAll": "ver todas",
+    "manage": "gerenciar",
+    "noneMine": "Você ainda não participa de nenhuma comunidade.",
+    "noneTheirs": "Ainda não participa de nenhuma comunidade."
+  },
+  "CommunityNotices": {
+    "transferred": "{count, plural, one {Uma comunidade foi transferida para você.} other {# comunidades foram transferidas para você.}}",
+    "answerTransfer": "{count, plural, one {Aceitar ou recusar esta transferência} other {Aceitar ou recusar estas transferências}}",
+    "requests": "{count, plural, one {Há # pedido para participar das suas comunidades.} other {Há # pedidos para participar das suas comunidades.}}"
+  },
+  "CommunityLabels": {
+    "categories": {
+      "activities": "Atividades",
+      "alumni_schools": "Ex-alunos e escolas",
+      "arts_entertainment": "Artes e entretenimento",
+      "automotive": "Automotivo",
+      "business": "Negócios",
+      "cities_neighborhoods": "Cidades e bairros",
+      "companies": "Empresas",
+      "computers_internet": "Computadores e internet",
+      "countries_regional": "Países e regiões",
+      "cultures_community": "Culturas e comunidade",
+      "family_home": "Família e lar",
+      "fashion_beauty": "Moda e beleza",
+      "food_drink_wine": "Comidas, bebidas e vinhos",
+      "games": "Jogos",
+      "gay_lesbian_bi": "Gays, lésbicas e bissexuais",
+      "government_politics": "Governo e política",
+      "health_wellness_fitness": "Saúde, bem-estar e boa forma",
+      "hobbies_crafts": "Passatempos e artesanato",
+      "individuals": "Pessoas",
+      "music": "Música",
+      "other": "Outros",
+      "pets_animals": "Animais de estimação",
+      "recreation_sports": "Lazer e esportes",
+      "religion_beliefs": "Religiões e crenças",
+      "romance_relationships": "Romance e relacionamentos",
+      "schools_education": "Escolas e educação",
+      "science_history": "Ciência e história",
+      "travel": "Viagens"
+    },
+    "access": {
+      "open": "pública",
+      "moderated": "moderada",
+      "validated": "validada por e-mail (@{domain})"
+    },
+    "content": {
+      "everyone": "aberto a todos",
+      "members": "só para membros"
+    }
+  },
+  "MembersBox": {
+    "title": "membros",
+    "seeAll": "ver todos"
+  },
+  "Community": {
+    "home": "Início",
+    "communities": "Comunidades",
+    "membersOnly": "O conteúdo desta comunidade é só para membros.",
+    "description": "descrição",
+    "category": "categoria",
+    "owner": "dono",
+    "noOwner": "sem dono",
+    "moderators": "moderadores",
+    "access": "tipo",
+    "content": "conteúdo",
+    "language": "idioma",
+    "place": "local",
+    "created": "criada em",
+    "members": "membros",
+    "forum": "fórum",
+    "allTopics": "ver todos os tópicos",
+    "newTopic": "criar tópico",
+    "noTopics": "Nenhum tópico ainda.",
+    "events": "eventos",
+    "allEvents": "ver todos os eventos",
+    "newEvent": "criar evento",
+    "noEvents": "Nenhum evento ainda.",
+    "polls": "enquetes",
+    "allPolls": "ver todas as enquetes",
+    "newPoll": "criar enquete",
+    "noPolls": "Nenhuma enquete ainda."
+  },
+  "CommunityForm": {
+    "createTitle": "Criar comunidade",
+    "editTitle": "Editar comunidade",
+    "home": "Início",
+    "communities": "Comunidades",
+    "choose": "Escolha",
+    "name": "nome",
+    "category": "categoria",
+    "language": "idioma",
+    "country": "país",
+    "description": "descrição",
+    "access": "tipo",
+    "accesses": {
+      "open": "pública: qualquer um participa",
+      "moderated": "moderada: o dono e os moderadores aprovam quem entra",
+      "validated": "validada: só quem tem e-mail de um domínio"
+    },
+    "domain": "domínio do e-mail",
+    "content": "conteúdo",
+    "contents": {
+      "everyone": "aberto a todos",
+      "members": "só membros veem o fórum, as enquetes e os eventos"
+    },
+    "sections": {
+      "forum": "fórum",
+      "polls": "enquetes",
+      "events": "eventos"
+    },
+    "modes": {
+      "shown": "na página da comunidade",
+      "left": "só na coluna da esquerda",
+      "off": "desativado"
+    },
+    "news": "notícias",
+    "showNews": "mostrar \"ver notícias\" sobre o nome da comunidade",
+    "photo": "foto",
+    "photoRules": "JPG, PNG ou GIF de até {kilobytes} KB.",
+    "save": "salvar",
+    "create": "criar comunidade",
+    "cancel": "cancelar",
+    "currentPhoto": "foto da comunidade",
+    "removePhoto": "remover foto",
+    "deleteTitle": "apagar comunidade",
+    "deleteWarning": "A comunidade, o fórum, as enquetes e os eventos são apagados para sempre.",
+    "deleteSure": "sim, quero apagar esta comunidade",
+    "delete": "apagar",
+    "errors": {
+      "noName": "Escreva o nome da comunidade.",
+      "noDescription": "Escreva a descrição da comunidade.",
+      "tooLong": "Algum campo passou do tamanho.",
+      "badDomain": "Esse domínio não parece válido. Escreva só o que vem depois do @.",
+      "notOwner": "Só o dono pode editar a comunidade.",
+      "noProfile": "Crie seu perfil antes de criar uma comunidade.",
+      "tooFast": "Você criou muitas comunidades hoje. Tente amanhã.",
+      "tooMany": "Você já participa do máximo de comunidades.",
+      "tooBig": "A foto pode ter no máximo {kilobytes} KB.",
+      "notAPhoto": "Esse arquivo não é uma foto."
+    },
+    "photoErrors": {
+      "tooBig": "A comunidade foi salva, mas a foto era grande demais.",
+      "notAPhoto": "A comunidade foi salva, mas o arquivo não era uma foto.",
+      "notOwner": "Só o dono pode mudar a foto."
+    }
+  },
+  "PageNav": {
+    "pages": "páginas",
+    "previous": "anterior",
+    "next": "próxima",
+    "showing": "{first} - {last} de {total}"
+  },
+  "Communities": {
+    "mine": "minhas comunidades",
+    "theirs": "comunidades de {name}",
+    "home": "Início",
+    "common": "comunidades em comum",
+    "communities": "comunidades",
+    "create": "criar comunidade",
+    "tabs": "comunidades",
+    "noneCommon": "Vocês não têm comunidades em comum.",
+    "noneMine": "Você ainda não participa de nenhuma comunidade.",
+    "noneTheirs": "Ainda não participa de nenhuma comunidade.",
+    "members": "{count, plural, one {# membro} other {# membros}}",
+    "owner": "dono",
+    "moderator": "moderador",
+    "waiting": "{count, plural, one {# pedido para participar} other {# pedidos para participar}}",
+    "leave": "sair"
+  },
+  "Transfers": {
+    "title": "Transferências de comunidades",
+    "home": "Início",
+    "communities": "Comunidades",
+    "none": "Nenhuma comunidade espera sua resposta.",
+    "from": "transferida por <name></name>",
+    "accept": "aceitar",
+    "refuse": "recusar"
+  },
+  "Members": {
+    "title": "membros",
+    "home": "Início",
+    "owner": "dono",
+    "moderator": "moderador",
+    "grant": "conceder privilégios de moderador",
+    "revoke": "revogar privilégios de moderador",
+    "transfer": "transferir a comunidade"
+  },
+  "JoinRequests": {
+    "title": "pedidos para participar",
+    "home": "Início",
+    "none": "Ninguém espera para participar.",
+    "askedAt": "pediu em {when}",
+    "accept": "aceitar",
+    "refuse": "recusar"
+  },
+  "Validation": {
+    "title": "Participar da comunidade",
+    "explain": "Esta comunidade é só para quem tem e-mail @{domain}. Digite o seu e enviaremos um link para você entrar.",
+    "address": "seu e-mail @{domain}",
+    "example": "voce@{domain}",
+    "send": "enviar link",
+    "sent": "Enviamos um link para {address}. Ele vale por {hours} horas.",
+    "confirm": "Confirme para entrar na comunidade.",
+    "join": "participar",
+    "invalid": "Este link não vale mais. Peça outro na página da comunidade.",
+    "errors": {
+      "wrongDomain": "Use um e-mail @{domain}.",
+      "alreadyMember": "Você já participa desta comunidade.",
+      "tooMany": "Você pediu links demais hoje. Tente amanhã.",
+      "notValidated": "Esta comunidade não pede validação por e-mail."
+    }
+  },
+  "Forum": {
+    "title": "fórum",
+    "home": "Início",
+    "topic": "tópico",
+    "posts": "postagens",
+    "lastPost": "última postagem",
+    "by": "por",
+    "newTopic": "criar tópico",
+    "none": "Nenhum tópico ainda."
+  },
+  "Topic": {
+    "home": "Início",
+    "forum": "fórum",
+    "pages": "páginas do tópico",
+    "first": "primeira",
+    "previous": "anterior",
+    "next": "próxima",
+    "last": "última",
+    "deleteTopic": "apagar tópico",
+    "deletePost": "apagar",
+    "reply": "responder"
+  },
+  "PostForm": {
+    "title": "título",
+    "message": "mensagem",
+    "reply": "sua resposta",
+    "send": "enviar mensagem",
+    "create": "criar tópico",
+    "cancel": "cancelar",
+    "errors": {
+      "notMember": "Só membros escrevem no fórum.",
+      "sectionOff": "O fórum desta comunidade foi desativado.",
+      "empty": "Escreva alguma coisa.",
+      "tooLong": "O texto passou do tamanho.",
+      "tooFast": "Você escreveu muito em pouco tempo. Espere um minuto.",
+      "gone": "Este tópico não existe mais."
+    }
+  },
+  "ContentDenied": {
+    "sectionOff": "O dono desativou esta parte da comunidade.",
+    "membersOnly": "O conteúdo desta comunidade é só para membros.",
+    "gone": "Isto não existe mais."
+  },
+  "Polls": {
+    "title": "enquetes",
+    "create": "criar enquete",
+    "none": "Nenhuma enquete ainda.",
+    "votes": "{count, plural, =0 {nenhum voto} one {# voto} other {# votos}}",
+    "ended": "encerrada em {when}",
+    "endsAt": "termina em {when}",
+    "youVoted": "você votou",
+    "by": "por",
+    "vote": "votar",
+    "delete": "apagar enquete"
+  },
+  "PollForm": {
+    "question": "pergunta",
+    "options": "opções",
+    "option": "opção {number}",
+    "addOption": "mais uma opção",
+    "ends": "a enquete termina em uma data",
+    "endsAt": "termina em",
+    "create": "criar enquete",
+    "cancel": "cancelar",
+    "errors": {
+      "notMember": "Só membros criam enquetes.",
+      "sectionOff": "As enquetes desta comunidade foram desativadas.",
+      "empty": "Escreva a pergunta, ao menos duas opções e uma data que ainda não passou.",
+      "tooLong": "Algum campo passou do tamanho.",
+      "tooFast": "Você escreveu muito em pouco tempo. Espere um minuto.",
+      "gone": "Esta comunidade não existe mais."
+    }
+  },
+  "CommunityEvents": {
+    "title": "eventos",
+    "create": "criar evento",
+    "none": "Nenhum evento ainda.",
+    "past": "já aconteceu",
+    "when": "data",
+    "where": "onde",
+    "details": "detalhes",
+    "by": "criado por",
+    "delete": "apagar"
+  },
+  "EventForm": {
+    "title": "título",
+    "when": "data e hora",
+    "where": "onde",
+    "details": "detalhes",
+    "create": "criar evento",
+    "cancel": "cancelar",
+    "errors": {
+      "notMember": "Só membros criam eventos.",
+      "sectionOff": "Os eventos desta comunidade foram desativados.",
+      "empty": "Escreva o título e a data.",
+      "tooLong": "Algum campo passou do tamanho.",
+      "tooFast": "Você escreveu muito em pouco tempo. Espere um minuto.",
+      "gone": "Esta comunidade não existe mais."
+    }
   }
 }

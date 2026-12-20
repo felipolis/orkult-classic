@@ -24,6 +24,9 @@
     "./media": "./dist/generated/orkult/media/v1/media.js",
     "./media-events": "./dist/generated/orkult/media/v1/events.js",
     "./media-rules": "./dist/media-rules.js",
+    "./communities": "./dist/generated/orkult/communities/v1/communities.js",
+    "./communities-events": "./dist/generated/orkult/communities/v1/events.js",
+    "./community-rules": "./dist/community-rules.js",
     "./notifications": "./dist/generated/orkult/notifications/v1/notifications.js"
   },
   "scripts": {

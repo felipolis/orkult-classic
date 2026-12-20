@@ -1,0 +1,47 @@
+/* As the friends box: tiles of 87px on a light grey, the photo and the name under it. */
+.count {
+  color: #02679c;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, 87px);
+  gap: 4px 5px;
+  padding-bottom: 4px;
+}
+
+.tile {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  height: 118px;
+  padding-top: 3px;
+  overflow: hidden;
+  font-size: 11px;
+  line-height: 13px;
+  text-align: center;
+  overflow-wrap: anywhere;
+  background: #f0f0f0;
+}
+
+.thumb {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 80px;
+  margin-bottom: 3px;
+}
+
+.thumb img {
+  max-height: 80px;
+}
+
+.members {
+  color: #8c8c8c;
+}
+
+.empty {
+  padding-bottom: 8px;
+  color: #8c8c8c;
+  font-size: 11px;
+}

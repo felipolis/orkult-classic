@@ -15,7 +15,7 @@ As decisões estão em [`docs/architecture`](../architecture) e a pesquisa em [`
 | **2 · A vida social**         | 5. Perfil completo          | virar fã, dar carma, escrever depoimento e ver quem visitou   | pronta   |
 |                               | 6. Fotos e vídeos           | criar álbuns, marcar amigos e comentar                        | pronta   |
 |                               | 7. Atualizações             | abrir a home e ver o que os amigos fizeram                    | pronta   |
-|                               | 8. Comunidades              | criar, participar, usar o fórum e votar em enquetes           | a fazer  |
+|                               | 8. Comunidades              | criar, participar, usar o fórum e votar em enquetes           | pronta   |
 | **3 · Encontrar e conversar** | 9. Busca                    | achar pessoas, comunidades e tópicos                          | a fazer  |
 |                               | 10. Mensagens               | mandar mensagem privada para uma pessoa, grupo ou comunidade  | a fazer  |
 |                               | 11. Bate-papo               | conversar ao vivo no canto da tela                            | a fazer  |
@@ -170,6 +170,12 @@ Vem depois de perfil e fotos porque precisa ter o que mostrar.
 - **Fluxos:** `create-community`, `join-community`, `reply-topic`, `vote-poll`, `transfer-ownership`.
 
 **Pesquisar antes:** a página da comunidade e o fórum quase não têm captura.
+
+**Decidido ao construir:** as páginas de comunidade pedem login. A foto da comunidade fica num bucket público, como a do perfil, e tem até 500 KB. Os amigos não veem "entrou na comunidade" nas atualizações. Os avisos da página inicial (transferência e pedidos para participar) vêm direto das Comunidades. O único evento é o pedido de validação, que as Notificações transformam em e-mail; o link abre uma página com um botão, e só o clique faz entrar. O limite de 20 comunidades criadas por dia fica no Postgres; o de 10 escritas por minuto (tópicos, respostas, enquetes e eventos), no Redis. As comunidades em comum são calculadas na hora, sem cache.
+
+**Ficou para depois:** a busca de comunidades e tópicos (etapa 9), a mensagem para todos os membros (etapa 10) e a denúncia de spam e abuso (etapa 13). A página de comunidade para quem não entrou no site não foi feita.
+
+**Sem fonte da época, deduzido:** os limites de tamanho do nome, da descrição, do título e das mensagens; as 20 comunidades por dia; as 10 escritas por minuto; o máximo de 1.000 comunidades por pessoa; as 24 horas do link de validação; a lista das 17 categorias que nenhum texto da época cita; o lugar do botão "participar" e o layout das páginas de membros, pedidos, transferências, enquetes e eventos.
 
 **Segundo marco: o coração do Orkut está de pé.**
 

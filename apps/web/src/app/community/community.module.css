@@ -1,0 +1,33 @@
+/* The table of out/2008: grey labels on the right of a column, on light blue. */
+.description {
+  margin: 0 0 6px;
+  padding: 4px 0;
+  background: #e8f1fb;
+}
+
+.description > div {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  gap: 10px;
+  padding: 2px 8px 2px 0;
+}
+
+.description dt {
+  color: #666;
+  text-align: right;
+}
+
+.description dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.text {
+  white-space: pre-line;
+}
+
+.empty,
+.closed {
+  padding: 0 5px 8px;
+  color: #8c8c8c;
+}

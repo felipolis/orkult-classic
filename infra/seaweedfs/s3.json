@@ -19,6 +19,16 @@
         }
       ],
       "actions": ["Read:media", "Write:media", "List:media"]
+    },
+    {
+      "name": "communities",
+      "credentials": [
+        {
+          "accessKey": "communities",
+          "secretKey": "local-secret"
+        }
+      ],
+      "actions": ["Read:community-photos", "Write:community-photos", "List:community-photos"]
     }
   ]
 }

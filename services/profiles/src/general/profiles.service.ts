@@ -7,12 +7,13 @@ import {
   UpdateGeneralDenial,
 } from '@orkult/contracts/profiles';
 import { ProfileEvent } from '@orkult/contracts/profiles-events';
+import { photoPaths } from '@orkult/public-photos';
 import { announce, inTransaction, lockPeople } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
 import { eraseCrushes } from '../crushes/crushes.service.js';
 import { eraseFeeds } from '../feeds/feeds.service.js';
 import { eraseFields } from '../fields/fields.service.js';
-import { photoPaths } from '../photos/photo-store.js';
+import { PHOTOS_BUCKET } from '../photos/photo-store.js';
 import { eraseRatings } from '../ratings/ratings.service.js';
 import { canSee } from '../viewing/audiences.js';
 import {
@@ -152,7 +153,7 @@ export function cardOf({
   lastName,
   photo,
 }: Pick<StoredProfile, 'userId' | 'firstName' | 'lastName' | 'photo'>): Card {
-  return { userId, firstName, lastName, ...(photo ? photoPaths(photo) : {}) };
+  return { userId, firstName, lastName, ...(photo ? photoPaths(PHOTOS_BUCKET, photo) : {}) };
 }
 
 /** Friends keeps the names in order, for its alphabetical lists. */

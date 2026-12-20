@@ -1,0 +1,46 @@
+/* Rows light and dark in turn, as the lists of 2008. */
+.topics {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+  line-height: 15px;
+}
+
+.topics th {
+  padding: 2px 5px;
+  color: #666;
+  font-weight: 400;
+  text-align: left;
+  border-bottom: 1px solid #d4e1ee;
+}
+
+.topics td {
+  padding: 4px 5px;
+  vertical-align: top;
+}
+
+.topics tbody tr:nth-child(odd) {
+  background: #eff7ff;
+}
+
+.title {
+  overflow-wrap: anywhere;
+}
+
+.title a {
+  font-weight: 700;
+}
+
+.number {
+  width: 64px;
+  text-align: right;
+}
+
+.topics th.number {
+  text-align: right;
+}
+
+.last {
+  width: 170px;
+  color: #8c8c8c;
+}

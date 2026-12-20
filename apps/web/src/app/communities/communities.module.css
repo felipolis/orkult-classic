@@ -1,0 +1,66 @@
+.count {
+  color: #02679c;
+}
+
+.create {
+  padding: 0 5px 8px;
+}
+
+.list {
+  border-top: 1px solid #d4e1ee;
+}
+
+.list > li {
+  display: grid;
+  grid-template-columns: 80px 1fr auto;
+  gap: 12px;
+  align-items: start;
+  padding: 6px 5px;
+  border-bottom: 1px solid #d4e1ee;
+}
+
+.list > li:nth-child(odd) {
+  background: #eff7ff;
+}
+
+.photo {
+  display: flex;
+  justify-content: center;
+}
+
+.about {
+  display: grid;
+  gap: 2px;
+  padding-top: 4px;
+}
+
+.name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.members {
+  color: #8c8c8c;
+  font-size: 11px;
+}
+
+.waiting {
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.leave {
+  padding-top: 4px;
+  font-size: 11px;
+}
+
+.empty {
+  padding: 8px 5px;
+  color: #8c8c8c;
+}
+
+.answers {
+  display: flex;
+  gap: 6px;
+  padding-top: 4px;
+}

@@ -1,0 +1,208 @@
+import { SectionMode } from '@orkult/contracts/communities';
+import { EVENTS_ON_PAGE, POLLS_ON_PAGE, TOPICS_ON_PAGE } from '@orkult/contracts/community-rules';
+import { Frame, SmallButtonLink } from '@orkult/ui';
+import type { Metadata } from 'next';
+import { notFound } from 'next/navigation';
+import { getFormatter, getTranslations } from 'next-intl/server';
+import type { ReactNode } from 'react';
+import { type CommunityView, communityView, isMember } from '../../communities/community.ts';
+import { CommunityColumn } from '../../communities/community-column.tsx';
+import { communityLabels } from '../../communities/community-labels.ts';
+import { CommunityNote } from '../../communities/community-note.tsx';
+import { EventList } from '../../communities/event-list.tsx';
+import {
+  communitiesLink,
+  eventsLink,
+  forumLink,
+  newEventLink,
+  newPollLink,
+  newTopicLink,
+  pollsLink,
+} from '../../communities/links.ts';
+import { MembersBox } from '../../communities/members-box.tsx';
+import { PollList } from '../../communities/poll-list.tsx';
+import { TopicTable } from '../../communities/topic-table.tsx';
+import { PageLayout } from '../../page/page-layout.tsx';
+import { fullName, profileLink } from '../../people/names.ts';
+import { cardsOf } from '../../people/person.ts';
+import { communities } from '../../server/communities.ts';
+import styles from './community.module.css';
+
+type CommunityPageProps = { searchParams: Promise<{ cmm?: string; note?: string }> };
+
+export async function generateMetadata({ searchParams }: CommunityPageProps): Promise<Metadata> {
+  const view = await communityView((await searchParams).cmm);
+  return { title: view?.community.name ?? (await getTranslations('NotFound'))('title') };
+}
+
+/**
+ * A community (out/2008): its name, "Início > Comunidades > Atividades > Stand UP", the table
+ * with its description, and the sections its owner left on the page. Content for members only is
+ * hidden from the others, who still see the description.
+ */
+export default async function CommunityPage({ searchParams }: CommunityPageProps) {
+  const { cmm, note } = await searchParams;
+  const view = await communityView(cmm);
+  if (!view) notFound();
+  const t = await getTranslations('Community');
+  const labels = await communityLabels();
+  const { community, person } = view;
+  const trail = (
+    <>
+      <a href="/home">{t('home')}</a> &gt; <a href={communitiesLink()}>{t('communities')}</a> &gt;{' '}
+      {labels.category(community.category)} &gt; {community.name}
+    </>
+  );
+
+  return (
+    <PageLayout
+      signedInAs={person.account.email}
+      side={<CommunityColumn view={view} />}
+      end={<MembersBox communityId={community.id} />}
+    >
+      <Frame title={community.name} heading="h1" large trail={trail}>
+        <CommunityNote note={note} />
+        <Description view={view} />
+      </Frame>
+      {view.seesContent ? (
+        <Sections view={view} />
+      ) : (
+        <Frame>
+          <p className={styles.closed}>{t('membersOnly')}</p>
+        </Frame>
+      )}
+    </PageLayout>
+  );
+}
+
+async function Description({ view }: { view: CommunityView }) {
+  const t = await getTranslations('Community');
+  const labels = await communityLabels();
+  const format = await getFormatter();
+  const { community } = view;
+  const people = await cardsOf([
+    ...(community.ownerId ? [community.ownerId] : []),
+    ...community.moderatorIds,
+  ]);
+  const link = (userId: string) => {
+    const card = people.find((each) => each.userId === userId);
+    return card && <a href={profileLink(userId)}>{fullName(card)}</a>;
+  };
+  const moderators = community.moderatorIds.flatMap((userId) => {
+    const name = link(userId);
+    return name ? [{ userId, name }] : [];
+  });
+  const rows: [string, ReactNode][] = [
+    [t('description'), <span className={styles.text}>{community.description}</span>],
+    [t('category'), labels.category(community.category)],
+    [t('owner'), (community.ownerId && link(community.ownerId)) || t('noOwner')],
+    ...(moderators.length > 0
+      ? [
+          [
+            t('moderators'),
+            moderators.map(({ userId, name }, index) => (
+              <span key={userId}>
+                {index > 0 && ', '}
+                {name}
+              </span>
+            )),
+          ] as [string, ReactNode],
+        ]
+      : []),
+    [t('access'), labels.access(community)],
+    [t('content'), labels.content(community)],
+    [t('language'), labels.language(community.language)],
+    [t('place'), labels.country(community.country)],
+    [t('created'), format.dateTime(community.createdAt, { dateStyle: 'long' })],
+    [t('members'), format.number(community.memberCount)],
+  ];
+
+  return (
+    <dl className={styles.description}>
+      {rows.map(([label, value]) => (
+        <div key={label}>
+          <dt>{label}:</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}
+
+/** Fórum, eventos and enquetes, each unless the owner left it only in the column or turned it off. */
+async function Sections({ view }: { view: CommunityView }) {
+  const t = await getTranslations('Community');
+  const { community, person, standing } = view;
+  const id = community.id;
+  const viewerId = person.account.userId;
+  const member = isMember(standing);
+  const onPage = (mode: SectionMode | undefined) => mode === SectionMode.SECTION_MODE_SHOWN;
+  const list = { communityId: id, viewerId, page: 1 };
+  const [topics, events, polls] = await Promise.all([
+    onPage(community.sections?.forum)
+      ? communities().listTopics({ ...list, limit: TOPICS_ON_PAGE })
+      : undefined,
+    onPage(community.sections?.events)
+      ? communities().listEvents({ ...list, limit: EVENTS_ON_PAGE })
+      : undefined,
+    onPage(community.sections?.polls)
+      ? communities().listPolls({ ...list, limit: POLLS_ON_PAGE })
+      : undefined,
+  ]);
+
+  return (
+    <>
+      {topics?.outcome?.$case === 'topics' && (
+        <Frame
+          title={t('forum')}
+          footer={
+            <>
+              <a href={forumLink(id)}>{t('allTopics')}</a>
+              {member && <SmallButtonLink href={newTopicLink(id)}>{t('newTopic')}</SmallButtonLink>}
+            </>
+          }
+        >
+          {topics.outcome.value.topics.length === 0 ? (
+            <p className={styles.empty}>{t('noTopics')}</p>
+          ) : (
+            <TopicTable topics={topics.outcome.value.topics} />
+          )}
+        </Frame>
+      )}
+      {events?.outcome?.$case === 'events' && (
+        <Frame
+          title={t('events')}
+          footer={
+            <>
+              <a href={eventsLink(id)}>{t('allEvents')}</a>
+              {member && <SmallButtonLink href={newEventLink(id)}>{t('newEvent')}</SmallButtonLink>}
+            </>
+          }
+        >
+          {events.outcome.value.events.length === 0 ? (
+            <p className={styles.empty}>{t('noEvents')}</p>
+          ) : (
+            <EventList events={events.outcome.value.events} />
+          )}
+        </Frame>
+      )}
+      {polls?.outcome?.$case === 'polls' && (
+        <Frame
+          title={t('polls')}
+          footer={
+            <>
+              <a href={pollsLink(id)}>{t('allPolls')}</a>
+              {member && <SmallButtonLink href={newPollLink(id)}>{t('newPoll')}</SmallButtonLink>}
+            </>
+          }
+        >
+          {polls.outcome.value.polls.length === 0 ? (
+            <p className={styles.empty}>{t('noPolls')}</p>
+          ) : (
+            <PollList polls={polls.outcome.value.polls} />
+          )}
+        </Frame>
+      )}
+    </>
+  );
+}

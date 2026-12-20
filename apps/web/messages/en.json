@@ -13,7 +13,8 @@
     "logOut": "Logout",
     "profile": "Profile",
     "scraps": "Scrapbook",
-    "friends": "Friends"
+    "friends": "Friends",
+    "communities": "Communities"
   },
   "Login": {
     "connect": "<b>Connect</b> with friends and family using scraps and instant messaging",
@@ -1171,5 +1172,350 @@
     "myVideos": "my recent videos",
     "theirVideos": "{name}'s recent videos",
     "seeAllVideos": "see all"
+  },
+  "CommunityNotes": {
+    "joined": "You are now a member of this community.",
+    "requested": "Your request to join was sent to the owner and moderators.",
+    "tooMany": "You are already in as many communities as you can be.",
+    "left": "You left the community.",
+    "deleted": "The community was deleted.",
+    "notOwner": "Only the community's owner can do that.",
+    "notMember": "That person is no longer a member.",
+    "tooManyModerators": "A community can have at most 10 moderators.",
+    "offered": "The transfer was sent. The community changes owner once they accept it.",
+    "owner": "You are now the owner of this community.",
+    "notClaimed": "This community already has an owner.",
+    "full": "That person is already in as many communities as allowed. The request stays here."
+  },
+  "CommunityColumn": {
+    "members": "{count, plural, one {# member} other {# members}}",
+    "forum": "forum",
+    "polls": "polls",
+    "events": "events",
+    "membersLink": "members",
+    "edit": "edit community",
+    "requests": "{count, plural, one {# request to join} other {# requests to join}}",
+    "offered": "accept or decline the transfer",
+    "claim": "become the owner of this community",
+    "join": "join",
+    "requested": "request sent",
+    "leave": "leave community",
+    "news": "see news"
+  },
+  "CommunitiesBox": {
+    "mine": "my communities",
+    "theirs": "communities",
+    "seeAll": "view all",
+    "manage": "manage",
+    "noneMine": "You are not in any community yet.",
+    "noneTheirs": "Not in any community yet."
+  },
+  "CommunityNotices": {
+    "transferred": "{count, plural, one {A community has been transferred to you.} other {# communities have been transferred to you.}}",
+    "answerTransfer": "{count, plural, one {Accept or decline this transfer} other {Accept or decline these transfers}}",
+    "requests": "{count, plural, one {There is # request to join your communities.} other {There are # requests to join your communities.}}"
+  },
+  "CommunityLabels": {
+    "categories": {
+      "activities": "Activities",
+      "alumni_schools": "Alumni & Schools",
+      "arts_entertainment": "Arts & Entertainment",
+      "automotive": "Automotive",
+      "business": "Business",
+      "cities_neighborhoods": "Cities & Neighborhoods",
+      "companies": "Companies",
+      "computers_internet": "Computers & Internet",
+      "countries_regional": "Countries & Regional",
+      "cultures_community": "Cultures & Community",
+      "family_home": "Family & Home",
+      "fashion_beauty": "Fashion & Beauty",
+      "food_drink_wine": "Food, Drink & Wine",
+      "games": "Games",
+      "gay_lesbian_bi": "Gay, Lesbian & Bi",
+      "government_politics": "Government & Politics",
+      "health_wellness_fitness": "Health, Wellness & Fitness",
+      "hobbies_crafts": "Hobbies & Crafts",
+      "individuals": "Individuals",
+      "music": "Music",
+      "other": "Other",
+      "pets_animals": "Pets & Animals",
+      "recreation_sports": "Recreation & Sports",
+      "religion_beliefs": "Religion & Beliefs",
+      "romance_relationships": "Romance & Relationships",
+      "schools_education": "Schools & Education",
+      "science_history": "Science & History",
+      "travel": "Travel"
+    },
+    "access": {
+      "open": "public",
+      "moderated": "moderated",
+      "validated": "validated by e-mail (@{domain})"
+    },
+    "content": {
+      "everyone": "open to everyone",
+      "members": "members only"
+    }
+  },
+  "MembersBox": {
+    "title": "members",
+    "seeAll": "view all"
+  },
+  "Community": {
+    "home": "Home",
+    "communities": "Communities",
+    "membersOnly": "The content of this community is for members only.",
+    "description": "description",
+    "category": "category",
+    "owner": "owner",
+    "noOwner": "no owner",
+    "moderators": "moderators",
+    "access": "type",
+    "content": "content",
+    "language": "language",
+    "place": "location",
+    "created": "created",
+    "members": "members",
+    "forum": "forum",
+    "allTopics": "view all topics",
+    "newTopic": "create topic",
+    "noTopics": "No topics yet.",
+    "events": "events",
+    "allEvents": "view all events",
+    "newEvent": "create event",
+    "noEvents": "No events yet.",
+    "polls": "polls",
+    "allPolls": "view all polls",
+    "newPoll": "create poll",
+    "noPolls": "No polls yet."
+  },
+  "CommunityForm": {
+    "createTitle": "Create community",
+    "editTitle": "Edit community",
+    "home": "Home",
+    "communities": "Communities",
+    "choose": "Choose",
+    "name": "name",
+    "category": "category",
+    "language": "language",
+    "country": "country",
+    "description": "description",
+    "access": "type",
+    "accesses": {
+      "open": "public: anyone can join",
+      "moderated": "moderated: the owner and moderators approve who joins",
+      "validated": "validated: only people with an e-mail at a domain"
+    },
+    "domain": "e-mail domain",
+    "content": "content",
+    "contents": {
+      "everyone": "open to everyone",
+      "members": "only members see the forum, polls and events"
+    },
+    "sections": {
+      "forum": "forum",
+      "polls": "polls",
+      "events": "events"
+    },
+    "modes": {
+      "shown": "on the community's page",
+      "left": "only in the left column",
+      "off": "turned off"
+    },
+    "news": "news",
+    "showNews": "show \"see news\" about the community's name",
+    "photo": "photo",
+    "photoRules": "JPG, PNG or GIF up to {kilobytes} KB.",
+    "save": "save",
+    "create": "create community",
+    "cancel": "cancel",
+    "currentPhoto": "community photo",
+    "removePhoto": "remove photo",
+    "deleteTitle": "delete community",
+    "deleteWarning": "The community, its forum, polls and events are deleted for good.",
+    "deleteSure": "yes, delete this community",
+    "delete": "delete",
+    "errors": {
+      "noName": "Write the community's name.",
+      "noDescription": "Write the community's description.",
+      "tooLong": "A field is too long.",
+      "badDomain": "That domain does not look right. Write only what comes after the @.",
+      "notOwner": "Only the owner can edit the community.",
+      "noProfile": "Create your profile before creating a community.",
+      "tooFast": "You created many communities today. Try tomorrow.",
+      "tooMany": "You are already in as many communities as you can be.",
+      "tooBig": "The photo can be at most {kilobytes} KB.",
+      "notAPhoto": "That file is not a photo."
+    },
+    "photoErrors": {
+      "tooBig": "The community was saved, but the photo was too big.",
+      "notAPhoto": "The community was saved, but the file was not a photo.",
+      "notOwner": "Only the owner can change the photo."
+    }
+  },
+  "PageNav": {
+    "pages": "pages",
+    "previous": "previous",
+    "next": "next",
+    "showing": "{first} - {last} of {total}"
+  },
+  "Communities": {
+    "mine": "my communities",
+    "theirs": "{name}'s communities",
+    "home": "Home",
+    "common": "mutual communities",
+    "communities": "communities",
+    "create": "create community",
+    "tabs": "communities",
+    "noneCommon": "You have no communities in common.",
+    "noneMine": "You are not in any community yet.",
+    "noneTheirs": "Not in any community yet.",
+    "members": "{count, plural, one {# member} other {# members}}",
+    "owner": "owner",
+    "moderator": "moderator",
+    "waiting": "{count, plural, one {# request to join} other {# requests to join}}",
+    "leave": "leave"
+  },
+  "Transfers": {
+    "title": "Community transfers",
+    "home": "Home",
+    "communities": "Communities",
+    "none": "No community is waiting for your answer.",
+    "from": "transferred by <name></name>",
+    "accept": "accept",
+    "refuse": "decline"
+  },
+  "Members": {
+    "title": "members",
+    "home": "Home",
+    "owner": "owner",
+    "moderator": "moderator",
+    "grant": "grant moderator privileges",
+    "revoke": "revoke moderator privileges",
+    "transfer": "transfer the community"
+  },
+  "JoinRequests": {
+    "title": "requests to join",
+    "home": "Home",
+    "none": "Nobody is waiting to join.",
+    "askedAt": "asked on {when}",
+    "accept": "accept",
+    "refuse": "decline"
+  },
+  "Validation": {
+    "title": "Join the community",
+    "explain": "This community is only for people with an @{domain} e-mail. Type yours and we will send you a link to join.",
+    "address": "your @{domain} e-mail",
+    "example": "you@{domain}",
+    "send": "send link",
+    "sent": "We sent a link to {address}. It works for {hours} hours.",
+    "confirm": "Confirm to join the community.",
+    "join": "join",
+    "invalid": "This link no longer works. Ask for another on the community's page.",
+    "errors": {
+      "wrongDomain": "Use an @{domain} e-mail.",
+      "alreadyMember": "You are already a member of this community.",
+      "tooMany": "You asked for too many links today. Try tomorrow.",
+      "notValidated": "This community does not ask for e-mail validation."
+    }
+  },
+  "Forum": {
+    "title": "forum",
+    "home": "Home",
+    "topic": "topic",
+    "posts": "posts",
+    "lastPost": "last post",
+    "by": "by",
+    "newTopic": "create topic",
+    "none": "No topics yet."
+  },
+  "Topic": {
+    "home": "Home",
+    "forum": "forum",
+    "pages": "pages of the topic",
+    "first": "first",
+    "previous": "previous",
+    "next": "next",
+    "last": "last",
+    "deleteTopic": "delete topic",
+    "deletePost": "delete",
+    "reply": "reply"
+  },
+  "PostForm": {
+    "title": "title",
+    "message": "message",
+    "reply": "your reply",
+    "send": "submit message",
+    "create": "create topic",
+    "cancel": "cancel",
+    "errors": {
+      "notMember": "Only members write in the forum.",
+      "sectionOff": "This community's forum was turned off.",
+      "empty": "Write something.",
+      "tooLong": "The text is too long.",
+      "tooFast": "You wrote a lot in little time. Wait a minute.",
+      "gone": "This topic no longer exists."
+    }
+  },
+  "ContentDenied": {
+    "sectionOff": "The owner turned this part of the community off.",
+    "membersOnly": "The content of this community is for members only.",
+    "gone": "This no longer exists."
+  },
+  "Polls": {
+    "title": "polls",
+    "create": "create poll",
+    "none": "No polls yet.",
+    "votes": "{count, plural, =0 {no votes} one {# vote} other {# votes}}",
+    "ended": "ended on {when}",
+    "endsAt": "ends on {when}",
+    "youVoted": "you voted",
+    "by": "by",
+    "vote": "vote",
+    "delete": "delete poll"
+  },
+  "PollForm": {
+    "question": "question",
+    "options": "options",
+    "option": "option {number}",
+    "addOption": "one more option",
+    "ends": "the poll ends on a date",
+    "endsAt": "ends on",
+    "create": "create poll",
+    "cancel": "cancel",
+    "errors": {
+      "notMember": "Only members create polls.",
+      "sectionOff": "This community's polls were turned off.",
+      "empty": "Write the question, at least two options and a date still to come.",
+      "tooLong": "A field is too long.",
+      "tooFast": "You wrote a lot in little time. Wait a minute.",
+      "gone": "This community no longer exists."
+    }
+  },
+  "CommunityEvents": {
+    "title": "events",
+    "create": "create event",
+    "none": "No events yet.",
+    "past": "already happened",
+    "when": "date",
+    "where": "where",
+    "details": "details",
+    "by": "created by",
+    "delete": "delete"
+  },
+  "EventForm": {
+    "title": "title",
+    "when": "date and time",
+    "where": "where",
+    "details": "details",
+    "create": "create event",
+    "cancel": "cancel",
+    "errors": {
+      "notMember": "Only members create events.",
+      "sectionOff": "This community's events were turned off.",
+      "empty": "Write the title and the date.",
+      "tooLong": "A field is too long.",
+      "tooFast": "You wrote a lot in little time. Wait a minute.",
+      "gone": "This community no longer exists."
+    }
   }
 }

@@ -1,0 +1,16 @@
+/* The yellow note of 2008, as on the home page. */
+.note,
+.problem {
+  margin: 0 5px 8px;
+  padding: 4px 6px;
+  line-height: 15px;
+}
+
+.note {
+  background: #ffffe0;
+}
+
+.problem {
+  color: #c00;
+  background: #fff0f0;
+}
