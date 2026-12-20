@@ -1,0 +1,49 @@
+/* "de", "para" and "data", label and value side by side. */
+.heading {
+  display: grid;
+  grid-template-columns: 60px 1fr;
+  gap: 6px 10px;
+  align-items: center;
+  margin: 0;
+  padding: 10px 8px;
+  background: #f3f9ff;
+  border-bottom: 1px solid #d4e1ee;
+}
+
+.heading dt {
+  color: #666;
+  text-align: right;
+}
+
+.heading dd {
+  margin: 0;
+}
+
+.person {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+}
+
+.person img {
+  width: 24px;
+  height: 24px;
+}
+
+.gone {
+  color: #666;
+}
+
+.body {
+  min-height: 80px;
+  padding: 14px 8px;
+  overflow-wrap: anywhere;
+}
+
+.buttons {
+  display: flex;
+  gap: 9px;
+  padding: 8px 8px 6px;
+  border-top: 1px solid #d4e1ee;
+}

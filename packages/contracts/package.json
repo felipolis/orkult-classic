@@ -28,6 +28,9 @@
     "./communities-events": "./dist/generated/orkult/communities/v1/events.js",
     "./community-rules": "./dist/community-rules.js",
     "./notifications": "./dist/generated/orkult/notifications/v1/notifications.js",
+    "./messages": "./dist/generated/orkult/messages/v1/messages.js",
+    "./messages-events": "./dist/generated/orkult/messages/v1/events.js",
+    "./message-rules": "./dist/message-rules.js",
     "./search": "./dist/generated/orkult/search/v1/search.js",
     "./search-rules": "./dist/search-rules.js"
   },

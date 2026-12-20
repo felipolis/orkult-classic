@@ -15,6 +15,8 @@ export type SampleCommunity = {
   /** Left out: every section on the community's page. */
   sections?: { forum?: SectionMode; polls?: SectionMode; events?: SectionMode };
   news?: boolean;
+  /** Only for Access.ACCESS_MODERATED: the owner and moderators may write to every member. */
+  membersMessage?: boolean;
   /** The file in communities/, made in Google Flow. */
   photo: string;
   /** Who joins, in order; in a moderated community each is accepted by the owner. */
@@ -120,6 +122,7 @@ export const communities: SampleCommunity[] = [
     country: 'BR',
     access: Access.ACCESS_MODERATED,
     content: ContentPrivacy.CONTENT_PRIVACY_MEMBERS,
+    membersMessage: true,
     photo: 'books.jpg',
     members: ['henry', 'alice', 'emma'],
     moderators: ['henry'],

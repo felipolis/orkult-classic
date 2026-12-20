@@ -49,6 +49,8 @@ export const MAX_COMMUNITY_PHOTO_BYTES = 500 * 1024;
 export const MAX_MODERATORS = 10;
 /** Communities a person is in [inferred]. */
 export const MAX_MEMBERSHIPS = 1_000;
+/** "mensagem para os membros" only while the community has fewer members than this (help 11723, 2008). */
+export const MEMBERS_MESSAGE_LIMIT = 1_000;
 /** Against robots: communities created by one person in a day [inferred]. */
 export const CREATED_PER_DAY = 20;
 

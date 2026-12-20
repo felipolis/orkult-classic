@@ -5,6 +5,7 @@ import {
   ContentPrivacy,
   DraftDenial,
   JoinOutcome,
+  MembersMessageDenial,
   PhotoDenial,
   Role,
   RoleDenial,
@@ -17,6 +18,7 @@ import {
 import {
   MAX_MEMBERSHIPS,
   MAX_MODERATORS,
+  MEMBERS_MESSAGE_LIMIT,
   POSTS_PER_MINUTE,
   POSTS_PER_PAGE,
 } from '@orkult/contracts/community-rules';
@@ -532,6 +534,56 @@ describe('owner and moderators', () => {
       $case: 'denial',
       value: RoleDenial.ROLE_DENIAL_NOT_OWNER,
     });
+  });
+
+  test('a message to the members: by the owner or a moderator, as the rule of 2008 allows', async () => {
+    const ana = comunidades.newPerson();
+    const communityId = await comunidades.newCommunity(ana);
+    const [bia, caio, duda] = (await comunidades.members(communityId, 3)) as [
+      string,
+      string,
+      string,
+    ];
+    await comunidades.setModerator({ ownerId: ana, communityId, memberId: bia, moderator: true });
+    const ask = (senderId: string, id = communityId) =>
+      comunidades.listMessageRecipients({ communityId: id, senderId });
+    const denial = (value: MembersMessageDenial) => ({ outcome: { $case: 'denial', value } });
+    const edit = (changes: Parameters<typeof draft>[0]) =>
+      comunidades.editCommunity({ ownerId: ana, communityId, draft: draft(changes) });
+
+    // An open community, or a moderated one whose owner did not allow it: nobody writes.
+    expect(await ask(ana)).toEqual(denial(MembersMessageDenial.MEMBERS_MESSAGE_DENIAL_TURNED_OFF));
+    await edit({ access: Access.ACCESS_MODERATED });
+    expect(await ask(ana)).toEqual(denial(MembersMessageDenial.MEMBERS_MESSAGE_DENIAL_TURNED_OFF));
+    await edit({ access: Access.ACCESS_MODERATED, membersMessage: true });
+
+    // The owner and a moderator reach everyone but themselves; a member, nobody.
+    const byAna = await ask(ana);
+    expect(byAna.outcome?.$case === 'recipients' && byAna.outcome.value.userIds.sort()).toEqual(
+      [bia, caio, duda].sort(),
+    );
+    const byBia = await ask(bia);
+    expect(byBia.outcome?.$case === 'recipients' && byBia.outcome.value.userIds.sort()).toEqual(
+      [ana, caio, duda].sort(),
+    );
+    expect(await ask(caio)).toEqual(
+      denial(MembersMessageDenial.MEMBERS_MESSAGE_DENIAL_NOT_MODERATOR),
+    );
+    expect(await ask(comunidades.newPerson())).toEqual(
+      denial(MembersMessageDenial.MEMBERS_MESSAGE_DENIAL_NOT_MODERATOR),
+    );
+    expect(await ask(ana, '987654321')).toEqual(
+      denial(MembersMessageDenial.MEMBERS_MESSAGE_DENIAL_NO_COMMUNITY),
+    );
+
+    // At a thousand members it stops.
+    await comunidades.database.query('UPDATE communities SET member_count = $2 WHERE id = $1', [
+      communityId,
+      MEMBERS_MESSAGE_LIMIT,
+    ]);
+    expect(await ask(ana)).toEqual(
+      denial(MembersMessageDenial.MEMBERS_MESSAGE_DENIAL_TOO_MANY_MEMBERS),
+    );
   });
 
   test('the owner hands the community over, and the other accepts it on the home', async () => {

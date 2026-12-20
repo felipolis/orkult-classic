@@ -38,16 +38,16 @@ send: "envio" {
   class: layer
   grid-columns: 3
   grid-gap: 48
-  anyone: "✔ Para qualquer pessoa\nignorados barram; limite contra robôs" {class: [decided; flow]}
-  group: "✔ Para um grupo · entrega assíncrona\nmembros via gRPC; cópias pelo Kafka" {class: [decided; flow]}
-  community: "✔ Para comunidade · regra no domínio 6\ndono e moderadores (inferido)" {class: [decided; flow]}
+  anyone: "✔ Para qualquer pessoa · Kafka primeiro\nquem ignora não recebe, sem saber; 30 por hora" {class: [decided; flow]}
+  group: "✔ Para um grupo · entrega pela fila\nsó a cópia de quem manda antes da resposta" {class: [decided; flow]}
+  community: "✔ Para comunidade · regra de 2008\ndono e moderadores, moderada, opção, < 1.000" {class: [decided; flow]}
 }
 
 read: "leitura e avisos" {
   class: layer
   grid-columns: 3
   grid-gap: 48
-  unread: "✔ Não lidas · contador na Cassandra\njob confere; SSE atualiza na hora" {class: [decided; flow]}
-  notify: "✔ Aviso pelo domínio 8\ncaixa ou e-mail, conforme a pessoa" {class: [decided; flow]}
-  delete: "✔ Apagar só a própria cópia\nlixeira; job esvazia em 30 dias (inferido)" {class: [decided; flow]}
+  unread: "✔ Não lidas · lista de ids conferida\nsem contador nem job; SSE atualiza na hora" {class: [decided; flow]}
+  notify: "✔ Sem e-mail · só o número\n\"mensagens (N)\" e o envelope da página inicial" {class: [decided; flow]}
+  delete: "✔ Apagar só a própria cópia\nlixeira vence sozinha em 30 dias (inferido)" {class: [decided; flow]}
 }

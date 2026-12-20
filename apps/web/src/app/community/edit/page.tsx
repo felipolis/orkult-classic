@@ -77,6 +77,7 @@ export default async function EditCommunityPage({ searchParams }: EditPageProps)
             polls: sectionName(community.sections?.polls),
             events: sectionName(community.sections?.events),
             news: community.news,
+            membersMessage: community.membersMessage,
           }}
           {...choices}
           cancel={communityLink(community.id)}

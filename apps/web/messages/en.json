@@ -263,7 +263,10 @@
     "photos": "photos",
     "videos": "videos",
     "settings": "settings",
-    "updates": "updates"
+    "updates": "updates",
+    "messages": "messages",
+    "messagesUnread": "messages ({count})",
+    "sendMessage": "send message"
   },
   "InviteBox": {
     "title": "invite friends",
@@ -500,7 +503,8 @@
     "karmaShown": "{percent}%",
     "karmaHidden": "Shown once {least} friends have rated",
     "photos": "photos",
-    "videos": "videos"
+    "videos": "videos",
+    "messages": "messages"
   },
   "Rating": {
     "fan": "fan",
@@ -1200,7 +1204,8 @@
     "join": "join",
     "requested": "request sent",
     "leave": "leave community",
-    "news": "see news"
+    "news": "see news",
+    "messageMembers": "send message to members"
   },
   "CommunitiesBox": {
     "mine": "my communities",
@@ -1350,7 +1355,9 @@
       "tooBig": "The community was saved, but the photo was too big.",
       "notAPhoto": "The community was saved, but the file was not a photo.",
       "notOwner": "Only the owner can change the photo."
-    }
+    },
+    "membersMessage": "message to members",
+    "allowMembersMessage": "the owner and moderators may send a message to every member (only with fewer than {max, number} members)"
   },
   "PageNav": {
     "pages": "pages",
@@ -1568,5 +1575,74 @@
     "categoryFilter": "community category",
     "refineNote": "Only people who show this to everyone on their profile appear.",
     "pastTheEnd": "This page has no results. Go back to the <link>last page</link>."
+  },
+  "Messages": {
+    "title": "Messages",
+    "home": "Home",
+    "folders": "Folders",
+    "inbox": "inbox",
+    "inboxUnread": "inbox ({count})",
+    "sent": "sent",
+    "trash": "trash",
+    "write": "compose",
+    "from": "from",
+    "to": "to",
+    "subject": "subject",
+    "date": "date",
+    "choose": "choose",
+    "noSubject": "(no subject)",
+    "selectOne": "Choose the message \"{subject}\"",
+    "select": "Select:",
+    "all": "All",
+    "none": "None",
+    "delete": "delete",
+    "deleteForGood": "delete forever",
+    "markRead": "mark as read",
+    "confirmDeleteForGood": "{count, plural, one {Delete the chosen message forever?} other {Delete the # chosen messages forever?}} This cannot be undone.",
+    "pages": "Pages",
+    "first": "first",
+    "previous": "previous",
+    "next": "next",
+    "last": "last",
+    "empty": {
+      "inbox": "No messages in your inbox.",
+      "sent": "You have not sent any messages yet.",
+      "trash": "The trash is empty."
+    },
+    "trashNote": "Messages stay in the trash for 30 days and are then deleted on their own.",
+    "sentNotice": "Your message was sent.",
+    "viaCommunity": "(community {name})",
+    "membersOf": "members of {name}",
+    "groupLabel": "group {name}",
+    "andOthers": "{count, plural, one {and 1 more person} other {and # more people}}",
+    "people": "{count, plural, one {1 person} other {# people}}",
+    "gone": "(someone who left Orkult)",
+    "communityGone": "(a community that no longer exists)",
+    "reply": "reply",
+    "back": "back",
+    "replySubject": "Re: {subject}",
+    "writeTitle": "Compose message"
+  },
+  "MessageForm": {
+    "to": "to",
+    "subject": "subject",
+    "body": "message",
+    "choose": "choose a friend or group",
+    "groups": "groups of friends",
+    "friends": "friends",
+    "send": "send",
+    "cancel": "cancel",
+    "sending": "sending...",
+    "left": "{count, plural, one {1 character left} other {# characters left}}",
+    "noOne": "Choose whom the message goes to.",
+    "denials": {
+      "empty": "Write the message before sending it.",
+      "tooLong": "A message may have up to {max} characters.",
+      "noProfile": "This person is no longer on Orkult.",
+      "nobody": "There is no one to receive this message.",
+      "community": "You cannot send messages to the members of this community."
+    },
+    "wait": "You sent many messages in a short time. Try again in {minutes, plural, one {1 minute} other {# minutes}}.",
+    "notNow": "The message could not be sent now. Try again in a moment."
   }
 }

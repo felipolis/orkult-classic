@@ -108,6 +108,7 @@ function draftOf(form: FormData): Draft {
         : ContentPrivacy.CONTENT_PRIVACY_EVERYONE,
     sections: { forum: section('forum'), polls: section('polls'), events: section('events') },
     news: read(form, 'news') === 'on',
+    membersMessage: access === Access.ACCESS_MODERATED && read(form, 'membersMessage') === 'on',
   };
 }
 

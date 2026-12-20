@@ -1,0 +1,61 @@
+import {
+  Injectable,
+  type OnApplicationBootstrap,
+  type OnApplicationShutdown,
+} from '@nestjs/common';
+import { AccountEvent } from '@orkult/contracts/accounts-events';
+import { MessagesEvent } from '@orkult/contracts/messages-events';
+import { LiveNotices, type Repetition, readEvents } from '@orkult/service-kit';
+import { ErasePerson } from '../lifecycle/erase-person.js';
+import { MessageStore } from '../writing/message-store.js';
+
+/**
+ * Listens to Contas, for who leaves, and to its own topic: to write the copies of a message to
+ * many, to finish what a fall left undone, and then to tell the open pages of those it went to,
+ * now that their copy is surely there to be read.
+ */
+@Injectable()
+export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdown {
+  private reading?: Repetition;
+
+  constructor(
+    private readonly store: MessageStore,
+    private readonly people: ErasePerson,
+    private readonly live: LiveNotices,
+  ) {}
+
+  onApplicationBootstrap(): void {
+    this.reading = readEvents('messages', [
+      {
+        topic: 'accounts',
+        decode: AccountEvent.decode,
+        handle: async ({ event }: AccountEvent) => {
+          if (event?.$case === 'deleted') await this.people.erase(event.value.userId);
+        },
+      },
+      {
+        topic: 'messages',
+        decode: MessagesEvent.decode,
+        handle: async ({ event }: MessagesEvent) => {
+          if (event?.$case !== 'sent') return;
+          const { messageId, senderId, addressedIds, recipientIds, communityId, subject, body } =
+            event.value;
+          await this.store.deliver({
+            messageId,
+            senderId,
+            addressedIds,
+            recipientIds,
+            ...(communityId ? { communityId } : {}),
+            subject,
+            body,
+          });
+          await this.live.tellAll(recipientIds, { changed: 'messages' });
+        },
+      },
+    ]);
+  }
+
+  async onApplicationShutdown(): Promise<void> {
+    await this.reading?.stop();
+  }
+}

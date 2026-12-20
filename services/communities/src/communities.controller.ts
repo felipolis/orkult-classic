@@ -58,6 +58,8 @@ import {
   type ListJoinRequestsResponse,
   type ListMembersRequest,
   type ListMembersResponse,
+  type ListMessageRecipientsRequest,
+  type ListMessageRecipientsResponse,
   type ListOwnershipOffersRequest,
   type ListOwnershipOffersResponse,
   type ListPollsRequest,
@@ -122,6 +124,7 @@ const draft = z.object({
   ]),
   sections: z.object({ forum: section, polls: section, events: section }),
   news: z.boolean(),
+  membersMessage: z.boolean(),
 });
 const community = { communityId: databaseId };
 const createRequest = z.object({ ownerId: databaseId, draft });
@@ -341,6 +344,17 @@ export class CommunitiesController implements Calls<CommunitiesServer> {
   async listMembers(request: ListMembersRequest): Promise<ListMembersResponse> {
     const { communityId, page: number } = check(pageRequest, request);
     return this.members.members(communityId, number);
+  }
+
+  @GrpcMethod('Communities', 'listMessageRecipients')
+  async listMessageRecipients(
+    request: ListMessageRecipientsRequest,
+  ): Promise<ListMessageRecipientsResponse> {
+    const { communityId, senderId } = check(
+      z.object({ communityId: databaseId, senderId: databaseId }),
+      request,
+    );
+    return this.members.messageRecipients(communityId, senderId);
   }
 
   @GrpcMethod('Communities', 'listJoinRequests')

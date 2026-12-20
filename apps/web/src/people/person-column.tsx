@@ -6,6 +6,8 @@ import type { ReactNode } from 'react';
 import { CrushMenu, crushMenuOf } from '../crushes/crush-menu.tsx';
 import feedIcon from '../feeds/feed.png';
 import { feedLink } from '../feeds/links.ts';
+import { messagesLink, writeMessageLink } from '../messages/links.ts';
+import { unreadMessages } from '../messages/unread.ts';
 import { photosLink } from '../photos/links.ts';
 import { scrapsLink } from '../scraps/links.ts';
 import { testimonialsLink, writeTestimonialLink } from '../testimonials/links.ts';
@@ -13,6 +15,7 @@ import { settingsLink, updatesLink } from '../updates/links.ts';
 import { videosLink } from '../videos/links.ts';
 import { ignore, stopIgnoring } from './actions.ts';
 import listIcon from './icons/list.png';
+import messagesIcon from './icons/messages.png';
 import photosIcon from './icons/photos.png';
 import profileIcon from './icons/profile.png';
 import scrapsIcon from './icons/scraps.png';
@@ -43,6 +46,7 @@ export async function PersonColumn({ owner, relation }: PersonColumnProps) {
   const { card } = owner;
   const { who, place } = await summarize(owner);
   const own = !relation || relation.relation === Relation.RELATION_SELF;
+  const unread = own ? await unreadMessages(card.userId) : undefined;
 
   return (
     <>
@@ -76,6 +80,11 @@ export async function PersonColumn({ owner, relation }: PersonColumnProps) {
           </Item>
           {own ? (
             <>
+              <Item icon={messagesIcon}>
+                <a href={messagesLink()}>
+                  {unread ? t('messagesUnread', { count: unread }) : t('messages')}
+                </a>
+              </Item>
               <Item icon={updatesIcon}>
                 <a href={updatesLink()}>{t('updates')}</a>
               </Item>
@@ -132,6 +141,11 @@ async function OtherActions({ uid, relation }: { uid: string; relation: GetRelat
   return (
     <>
       {friendship && <Item>{friendship}</Item>}
+      {!relation.viewerIgnoresOwner && (
+        <Item>
+          <a href={writeMessageLink({ uid })}>{t('sendMessage')}</a>
+        </Item>
+      )}
       {writes && (
         <Item>
           <a href={writeTestimonialLink(uid)}>{t('writeTestimonial')}</a>

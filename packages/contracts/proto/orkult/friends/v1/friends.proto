@@ -40,6 +40,9 @@ service Friends {
   rpc Ignore(IgnoreRequest) returns (IgnoreResponse);
   rpc StopIgnoring(StopIgnoringRequest) returns (StopIgnoringResponse);
   rpc ListIgnored(ListIgnoredRequest) returns (ListIgnoredResponse);
+  // Who among these people, up to 1,000, ignores this one. Told only to services: a message
+  // to them is not delivered, and the sender never finds out.
+  rpc WhoIgnores(WhoIgnoresRequest) returns (WhoIgnoresResponse);
 
   // Asks Notificações to invite someone by e-mail. Counted per person, to stop spam.
   rpc Invite(InviteRequest) returns (InviteResponse);
@@ -274,6 +277,15 @@ message ListIgnoredRequest {
 }
 
 message ListIgnoredResponse {
+  repeated string user_ids = 1;
+}
+
+message WhoIgnoresRequest {
+  string user_id = 1;
+  repeated string among = 2;
+}
+
+message WhoIgnoresResponse {
   repeated string user_ids = 1;
 }
 

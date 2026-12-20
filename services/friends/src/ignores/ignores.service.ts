@@ -36,6 +36,15 @@ export class IgnoresService {
     await this.cache.changed(userId, ignoredId);
   }
 
+  /** Who among these people ignores this one. */
+  async whoIgnores(userId: string, among: string[]): Promise<string[]> {
+    const { rows } = await this.pool.query<{ id: string }>(
+      'SELECT user_id::text AS id FROM ignores WHERE ignored_id = $1 AND user_id = ANY($2::bigint[])',
+      [userId, among],
+    );
+    return rows.map(({ id }) => id);
+  }
+
   /** The most recent first. */
   async list(userId: string): Promise<string[]> {
     const { rows } = await this.pool.query<{ id: string }>(

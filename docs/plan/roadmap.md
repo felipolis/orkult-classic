@@ -17,7 +17,7 @@ As decisões estão em [`docs/architecture`](../architecture) e a pesquisa em [`
 |                               | 7. Atualizações             | abrir a home e ver o que os amigos fizeram                    | pronta   |
 |                               | 8. Comunidades              | criar, participar, usar o fórum e votar em enquetes           | pronta   |
 | **3 · Encontrar e conversar** | 9. Busca                    | achar pessoas, comunidades e tópicos                          | pronta   |
-|                               | 10. Mensagens               | mandar mensagem privada para uma pessoa, grupo ou comunidade  | a fazer  |
+|                               | 10. Mensagens               | mandar mensagem privada para uma pessoa, grupo ou comunidade  | pronta   |
 |                               | 11. Bate-papo               | conversar ao vivo no canto da tela                            | a fazer  |
 |                               | 12. Eventos                 | marcar um evento com mapa e convidar amigos                   | a fazer  |
 | **4 · Fechar o Orkut**        | 13. Moderação e privacidade | denunciar, moderar num painel e excluir a conta               | a fazer  |
@@ -203,6 +203,10 @@ Vem depois de perfil e fotos porque precisa ter o que mostrar.
 
 - **Serviços:** Mensagens.
 - **Fluxos:** `send-message`, `send-to-group`, `community-message`, `trash-message`.
+
+**Decidido ao construir:** o envio vai para o Kafka primeiro, com quem manda como chave; depois só a cópia de quem manda é gravada, e o site recebe a resposta. As cópias de quem recebe saem da própria fila, do mesmo jeito para uma pessoa, um grupo ou uma comunidade, assim o tempo da resposta nunca conta quem ignorou. Quem ignora não recebe nada, e quem mandou vê a mensagem enviada. Uma chave por envio, reservada por 25 horas, faz do clique duplo uma mensagem só; a mesma chave com outro texto é recusada. Cada cópia tem uma linha que decide a pasta, gravada com "só se ainda não existir", e as pastas a seguem; a listagem termina uma ida à lixeira que parou no meio. Não há contador de não lidas: é uma lista de ids, conferida com as cópias a cada contagem, então não precisa de job. Na lixeira, a cópia vence sozinha em 30 dias pelo próprio Cassandra. "Apagar" diz de qual pasta: um clique duplo nunca apaga para sempre. Apagar para sempre deixa uma marca por 14 dias, e o tópico `messages` guarda os eventos só por 7, para nenhum evento atrasado trazer a cópia de volta. Para comunidade, as Comunidades conferem a regra e devolvem os membros numa chamada só, com um retrato fixo do banco. Na cópia de uma mensagem para comunidade, os membros não são nomeados um a um. Abrir, marcar como lida e apagar avisam as outras abas da pessoa; o "responder" só olha a mensagem, sem marcá-la como lida. Mensagens não mandam e-mail. Quem sai do Orkult leva a caixa junto, inclusive as cópias que mandou.
+
+**Sem fonte da época, deduzido:** as pastas "enviadas" e "lixeira" e os 30 dias da lixeira; o limite de 1.024 caracteres (igual aos recados) e de 100 no assunto; o máximo de 30 mensagens por hora; os 10 primeiros nomes em "para"; o "Re:" da resposta.
 
 ### 11. Bate-papo
 

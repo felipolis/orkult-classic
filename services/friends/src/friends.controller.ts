@@ -42,8 +42,11 @@ import type {
   SetFriendGroupsResponse,
   StopIgnoringRequest,
   StopIgnoringResponse,
+  WhoIgnoresRequest,
+  WhoIgnoresResponse,
 } from '@orkult/contracts/friends';
 import {
+  MAX_FRIENDS,
   MAX_GROUP_NAME_LENGTH,
   MAX_GROUPS,
   MAX_REQUEST_MESSAGE_LENGTH,
@@ -89,6 +92,10 @@ const relationsAmongRequest = z.object({
   userIds: z.array(databaseId).max(200),
 });
 const allFriendsRequest = z.object({ userId: databaseId });
+const whoIgnoresRequest = z.object({
+  userId: databaseId,
+  among: z.array(databaseId).max(MAX_FRIENDS),
+});
 const listFriendsRequest = z.object({
   ownerId: databaseId,
   viewerId: databaseId,
@@ -241,6 +248,12 @@ export class FriendsController implements Calls<FriendsServer> {
   @GrpcMethod('Friends', 'listIgnored')
   async listIgnored(request: ListIgnoredRequest): Promise<ListIgnoredResponse> {
     return { userIds: await this.ignores.list(check(databaseId, request.userId)) };
+  }
+
+  @GrpcMethod('Friends', 'whoIgnores')
+  async whoIgnores(request: WhoIgnoresRequest): Promise<WhoIgnoresResponse> {
+    const { userId, among } = check(whoIgnoresRequest, request);
+    return { userIds: await this.ignores.whoIgnores(userId, among) };
   }
 
   @GrpcMethod('Friends', 'invite')

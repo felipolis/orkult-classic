@@ -10,6 +10,7 @@ const settings = z.object({
   COMMUNITIES_ADDRESS: z.string().min(1),
   SEARCH_ADDRESS: z.string().min(1),
   NOTIFICATIONS_ADDRESS: z.string().min(1),
+  MESSAGES_ADDRESS: z.string().min(1),
   /** What people type to get here, such as "https://orkult.example". */
   SITE_URL: z.url({ protocol: /^https?$/ }),
 });

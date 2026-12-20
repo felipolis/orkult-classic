@@ -1,0 +1,147 @@
+syntax = "proto3";
+
+package orkult.messages.v1;
+
+// The private messages of 2008, apart from the scraps: only whoever they went to reads them.
+// Each one who gets a message gets a copy of their own, so deleting one copy leaves the others.
+service Messages {
+  // Sending again with the same key never makes a second message. Answers UNAVAILABLE, quickly,
+  // when the message could not be made safe: the site then tries again with the same key.
+  rpc SendMessage(SendMessageRequest) returns (SendMessageResponse);
+  // A page of one folder, newest first.
+  rpc ListMessages(ListMessagesRequest) returns (ListMessagesResponse);
+  // One message of the owner's; opening one in the inbox marks it read.
+  rpc OpenMessage(OpenMessageRequest) returns (OpenMessageResponse);
+  // "marcar como lida".
+  rpc MarkRead(MarkReadRequest) returns (MarkReadResponse);
+  // "apagar": from the inbox or the sent ones to the trash; from the trash, for good. Only the
+  // copies still in the folder the owner was looking at: a second click never empties the trash.
+  rpc DeleteMessages(DeleteMessagesRequest) returns (DeleteMessagesResponse);
+  rpc CountUnread(CountUnreadRequest) returns (CountUnreadResponse);
+}
+
+enum Folder {
+  FOLDER_UNSPECIFIED = 0;
+  FOLDER_INBOX = 1;
+  FOLDER_SENT = 2;
+  // Emptied by itself 30 days after each message went in.
+  FOLDER_TRASH = 3;
+}
+
+message SendMessageRequest {
+  string sender_id = 1;
+  // Made by the site once per message, and sent again with it on every try.
+  string send_key = 2;
+  oneof to {
+    // Anyone with a profile, friend or not.
+    string person_id = 3;
+    // One of the sender's groups of friends.
+    string group_id = 4;
+    // Every member of a community the sender owns or moderates.
+    string community_id = 5;
+  }
+  string subject = 6;
+  // As it was typed: shown with the colors and smileys of the scraps, never as HTML.
+  string body = 7;
+}
+
+message SendMessageResponse {
+  oneof outcome {
+    // The id of the message, the same in every copy.
+    string sent = 1;
+    SendDenial denial = 2;
+    // Too many messages in an hour: how long until the next one may go.
+    uint32 wait_seconds = 3;
+  }
+}
+
+enum SendDenial {
+  SEND_DENIAL_UNSPECIFIED = 0;
+  SEND_DENIAL_EMPTY = 1;
+  SEND_DENIAL_TOO_LONG = 2;
+  SEND_DENIAL_NO_PROFILE = 3;
+  // To oneself, or to a group with no one in it.
+  SEND_DENIAL_NOBODY = 4;
+  // The community does not take messages to its members from this sender: see Comunidades.
+  SEND_DENIAL_COMMUNITY = 5;
+}
+
+message ListMessagesRequest {
+  string owner_id = 1;
+  Folder folder = 2;
+  uint32 page_size = 3;
+  oneof page {
+    // The first page, as when the folder opens.
+    bool newest = 4;
+    // The messages older than this one.
+    string older_than = 5;
+    // The messages newer than this one.
+    string newer_than = 6;
+    // The last page: the oldest messages.
+    bool oldest = 7;
+  }
+}
+
+message ListMessagesResponse {
+  repeated Heading messages = 1;
+  bool has_newer = 2;
+  bool has_older = 3;
+}
+
+// A line of a folder.
+message Heading {
+  string id = 1;
+  string sender_id = 2;
+  // Whom the sender wrote to, up to the first ten: on the sent ones, "para".
+  repeated string to_ids = 3;
+  uint32 to_count = 4;
+  // Written to the members of this community.
+  optional string community_id = 5;
+  string subject = 6;
+  // Milliseconds since 1970.
+  int64 sent_at = 7;
+  bool read = 8;
+}
+
+message OpenMessageRequest {
+  string owner_id = 1;
+  string message_id = 2;
+  // Only to look, as the reply form does: an unread message stays unread.
+  bool keep_unread = 3;
+}
+
+message OpenMessageResponse {
+  // Absent when the owner has no such message.
+  optional Message message = 1;
+}
+
+message Message {
+  Heading heading = 1;
+  Folder folder = 2;
+  string html = 3;
+}
+
+message MarkReadRequest {
+  string owner_id = 1;
+  repeated string message_ids = 2;
+}
+
+message MarkReadResponse {}
+
+message DeleteMessagesRequest {
+  string owner_id = 1;
+  Folder folder = 2;
+  repeated string message_ids = 3;
+}
+
+message DeleteMessagesResponse {
+  uint32 deleted = 1;
+}
+
+message CountUnreadRequest {
+  string owner_id = 1;
+}
+
+message CountUnreadResponse {
+  uint32 unread = 1;
+}

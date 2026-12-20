@@ -51,6 +51,7 @@ export type CheckedDraft = {
   content: keyof typeof CONTENT_NAMES;
   sections: { [Key in keyof Sections]: keyof typeof SECTION_NAMES };
   news: boolean;
+  membersMessage: boolean;
 };
 
 type DraftRow = {
@@ -66,6 +67,7 @@ type DraftRow = {
   polls: SectionName;
   events: SectionName;
   news: boolean;
+  membersMessage: boolean;
 };
 
 /** A domain such as "example.edu": labels of letters, digits and hyphens, and a dot at least. */
@@ -102,6 +104,7 @@ function rowOf(draft: CheckedDraft): DraftRow | DraftDenial {
     polls: SECTION_NAMES[draft.sections.polls],
     events: SECTION_NAMES[draft.sections.events],
     news: draft.news,
+    membersMessage: draft.membersMessage,
   };
 }
 
@@ -168,8 +171,8 @@ export class CommunitiesService {
 
       const { rows } = await transaction.query<CommunityRow>(
         `INSERT INTO communities (name, description, category, language, country, access,
-           email_domain, content, forum, polls, events, news, member_count, created_by)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, 1, $13)
+           email_domain, content, forum, polls, events, news, members_message, member_count, created_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, 1, $14)
          RETURNING ${COMMUNITY_COLUMNS}`,
         [...draftValues(row), ownerId],
       );
@@ -201,9 +204,9 @@ export class CommunitiesService {
       const { rows } = await transaction.query<CommunityRow>(
         `UPDATE communities SET name = $1, description = $2, category = $3, language = $4,
            country = $5, access = $6, email_domain = $7, content = $8, forum = $9, polls = $10,
-           events = $11, news = $12
-         WHERE id = $13 AND EXISTS (
-           SELECT FROM members WHERE community_id = $13 AND user_id = $14 AND role = 'owner'
+           events = $11, news = $12, members_message = $13
+         WHERE id = $14 AND EXISTS (
+           SELECT FROM members WHERE community_id = $14 AND user_id = $15 AND role = 'owner'
          )
          RETURNING ${COMMUNITY_COLUMNS}`,
         [...draftValues(row), communityId, ownerId],
@@ -365,5 +368,6 @@ function draftValues(row: DraftRow): unknown[] {
     row.polls,
     row.events,
     row.news,
+    row.membersMessage,
   ];
 }

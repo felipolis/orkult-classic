@@ -78,6 +78,7 @@ export type CommunityRow = {
   polls: SectionName;
   events: SectionName;
   news: boolean;
+  membersMessage: boolean;
   memberCount: number;
   photo: string | null;
   createdAt: Date;
@@ -86,7 +87,7 @@ export type CommunityRow = {
 export const COMMUNITY_COLUMNS = `
   id::text, name, description, category, language, country, access,
   email_domain AS "emailDomain", content, forum, polls, events, news,
-  member_count AS "memberCount", photo, created_at AS "createdAt"`;
+  members_message AS "membersMessage", member_count AS "memberCount", photo, created_at AS "createdAt"`;
 
 export type SectionKey = 'forum' | 'polls' | 'events';
 
@@ -121,6 +122,7 @@ export function communityOf(
     content: CONTENT_OF[row.content],
     sections: sectionsOf(row),
     news: row.news,
+    membersMessage: row.membersMessage,
     ownerId,
     moderatorIds,
     memberCount: row.memberCount,

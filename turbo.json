@@ -53,6 +53,10 @@
       "dependsOn": ["^build", "build"],
       "cache": false
     },
+    "@orkult/messages#migrate": {
+      "dependsOn": ["^build", "build"],
+      "cache": false
+    },
     "@orkult/notifications#migrate": {
       "dependsOn": ["^build", "build"],
       "cache": false

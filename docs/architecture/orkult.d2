@@ -147,7 +147,7 @@ layers: {
       grid-columns: 2
       grid-gap: 48
       scraps: "⚙ Recados · TypeScript\n\nbanco: Cassandra (recados), Postgres (depoimentos)\nmais: Redis (espera); fotos no Mídia\njob: confere o contador de recados\npublica: Kafka (recado, depoimento, spam)\nescuta: Kafka (os próprios, para completar)\nchama: Amigos (relação e ignorados),\nMídia (foto do recado)" {class: [planned; ts]; width: 360; height: 160}
-      messages: "⚙ Mensagens · TypeScript\n\nbanco: Cassandra (uma cópia por destinatário)\njobs: não lidas, lixeira\npublica: Kafka primeiro (mensagem)\nescuta: Kafka (os próprios, entrega em massa)\nchama: Amigos e Comunidades (gRPC)" {class: [planned; ts]; width: 360; height: 160}
+      messages: "⚙ Mensagens · TypeScript\n\nbanco: Cassandra (uma cópia por destinatário)\nmais: Redis (limite por hora); lixeira vence sozinha\npublica: Kafka primeiro (mensagem)\nescuta: Kafka (os próprios, para entregar)\nchama: Perfil, Amigos e Comunidades (gRPC)" {class: [planned; ts]; width: 360; height: 160}
       chat: "⚙ Chat · TypeScript\n\nbanco: Cassandra (mensagens numeradas)\nmais: Postgres (lista do chat), Redis (presença)\njob: nota diária da lista\nescuta: Kafka (recados enviados)\npublica: Redis pub/sub, Kafka (denúncia)\nchama: Amigos (gRPC, relação e nível)\natende: site (presença em lote)" {class: [planned; ts]; width: 360; height: 160}
     }
 

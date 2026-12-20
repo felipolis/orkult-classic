@@ -32,6 +32,7 @@ export async function addCommunities(id: (key: string) => string): Promise<void>
           events: sample.sections?.events ?? SectionMode.SECTION_MODE_SHOWN,
         },
         news: sample.news ?? false,
+        membersMessage: sample.membersMessage ?? false,
       },
     });
     if (outcome?.$case !== 'created')

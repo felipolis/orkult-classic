@@ -49,6 +49,7 @@ export function draft(changes: Partial<Draft> = {}): Draft {
       events: SectionMode.SECTION_MODE_SHOWN,
     },
     news: false,
+    membersMessage: false,
     ...changes,
   };
 }

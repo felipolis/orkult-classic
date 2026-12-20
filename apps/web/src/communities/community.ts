@@ -1,5 +1,11 @@
 import 'server-only';
-import { type Community, type GetCommunityResponse, Standing } from '@orkult/contracts/communities';
+import {
+  Access,
+  type Community,
+  type GetCommunityResponse,
+  Standing,
+} from '@orkult/contracts/communities';
+import { MEMBERS_MESSAGE_LIMIT } from '@orkult/contracts/community-rules';
 import { cache } from 'react';
 import { type Person, requirePerson } from '../people/person.ts';
 import { communities } from '../server/communities.ts';
@@ -36,4 +42,17 @@ export function isMember(standing: Standing): boolean {
 
 export function isModerator(standing: Standing): boolean {
   return standing >= Standing.STANDING_MODERATOR;
+}
+
+/**
+ * Whether the person may write to every member, by the rule of 2008: the owner or a moderator, a
+ * moderated community, the owner allowing it, fewer than 1,000 members. Mensagens checks it again.
+ */
+export function messagesMembers({ community, standing }: CommunityView): boolean {
+  return (
+    isModerator(standing) &&
+    community.access === Access.ACCESS_MODERATED &&
+    community.membersMessage &&
+    community.memberCount < MEMBERS_MESSAGE_LIMIT
+  );
 }

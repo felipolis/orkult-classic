@@ -1,6 +1,16 @@
 import { Injectable } from '@nestjs/common';
-import { JoinOutcome, type JoinRequestEntry, type Member } from '@orkult/contracts/communities';
-import { MAX_MEMBERSHIPS, PER_PAGE } from '@orkult/contracts/community-rules';
+import {
+  JoinOutcome,
+  type JoinRequestEntry,
+  type ListMessageRecipientsResponse,
+  type Member,
+  MembersMessageDenial,
+} from '@orkult/contracts/communities';
+import {
+  MAX_MEMBERSHIPS,
+  MEMBERS_MESSAGE_LIMIT,
+  PER_PAGE,
+} from '@orkult/contracts/community-rules';
 import { inTransaction, lockPeople } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
 import { isErased, membershipsOf } from '../communities/communities.service.js';
@@ -130,6 +140,41 @@ export class MembersService {
       })),
       total: total.rows[0]?.count ?? 0,
     };
+  }
+
+  /**
+   * Everyone a message to the members goes to, read in one go: the rule allows fewer than 1,000.
+   * Read in one transaction with the community, so the list is the one the rule was checked on.
+   */
+  async messageRecipients(
+    communityId: string,
+    senderId: string,
+  ): Promise<ListMessageRecipientsResponse> {
+    const denied = (value: MembersMessageDenial): ListMessageRecipientsResponse => ({
+      outcome: { $case: 'denial', value },
+    });
+    return inTransaction(this.pool, async (transaction) => {
+      await transaction.query('SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY');
+      const place = await placeOf(transaction, communityId, senderId);
+      if (!place) return denied(MembersMessageDenial.MEMBERS_MESSAGE_DENIAL_NO_COMMUNITY);
+      if (!moderates(place)) {
+        return denied(MembersMessageDenial.MEMBERS_MESSAGE_DENIAL_NOT_MODERATOR);
+      }
+      const { community } = place;
+      if (community.access !== 'moderated' || !community.membersMessage) {
+        return denied(MembersMessageDenial.MEMBERS_MESSAGE_DENIAL_TURNED_OFF);
+      }
+      if (community.memberCount >= MEMBERS_MESSAGE_LIMIT) {
+        return denied(MembersMessageDenial.MEMBERS_MESSAGE_DENIAL_TOO_MANY_MEMBERS);
+      }
+      const { rows } = await transaction.query<{ userId: string }>(
+        `SELECT user_id::text AS "userId" FROM members WHERE community_id = $1 AND user_id <> $2`,
+        [communityId, senderId],
+      );
+      return {
+        outcome: { $case: 'recipients', value: { userIds: rows.map(({ userId }) => userId) } },
+      };
+    });
   }
 
   /** The oldest first, so whoever asked first is answered first. Only the owner and moderators. */

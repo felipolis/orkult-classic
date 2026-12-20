@@ -5,6 +5,7 @@ import {
   MAX_DESCRIPTION_LENGTH,
   MAX_DOMAIN_LENGTH,
   MAX_NAME_LENGTH,
+  MEMBERS_MESSAGE_LIMIT,
 } from '@orkult/contracts/community-rules';
 import { ErrorText, SmallButton, SmallButtonLink } from '@orkult/ui';
 import { useTranslations } from 'next-intl';
@@ -32,6 +33,7 @@ export type CommunityFields = {
   polls: SectionName;
   events: SectionName;
   news: boolean;
+  membersMessage: boolean;
 };
 
 type CommunityFormProps = {
@@ -167,6 +169,16 @@ export function CommunityForm({
         <label className={styles.check}>
           <input type="checkbox" name="news" defaultChecked={fields.news} /> {t('showNews')}
         </label>
+        {/* Only a moderated community could be written to, and only if its owner allowed it (2008). */}
+        {access === 'moderated' && (
+          <>
+            <span className={styles.label}>{t('membersMessage')}</span>
+            <label className={styles.check}>
+              <input type="checkbox" name="membersMessage" defaultChecked={fields.membersMessage} />{' '}
+              {t('allowMembersMessage', { max: MEMBERS_MESSAGE_LIMIT })}
+            </label>
+          </>
+        )}
         <label htmlFor="community-photo">{t('photo')}</label>
         <div className={styles.photo}>
           <input

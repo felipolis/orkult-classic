@@ -35,6 +35,8 @@ service Communities {
   rpc Leave(LeaveRequest) returns (LeaveResponse);
   // "membros": the newest first, in pages.
   rpc ListMembers(ListMembersRequest) returns (ListMembersResponse);
+  // Everyone a message to the members goes to, the sender left out, or why it may not go.
+  rpc ListMessageRecipients(ListMessageRecipientsRequest) returns (ListMessageRecipientsResponse);
   // Requests to join a moderated community, the oldest first: only its owner and moderators.
   rpc ListJoinRequests(ListJoinRequestsRequest) returns (ListJoinRequestsResponse);
   rpc AnswerJoinRequest(AnswerJoinRequestRequest) returns (AnswerJoinRequestResponse);
@@ -174,6 +176,8 @@ message Community {
   optional Photo photo = 15;
   // Unix milliseconds.
   int64 created_at = 16;
+  // The owner lets the owner and moderators write to every member, as help 11723 of 2008 says.
+  bool members_message = 17;
 }
 
 // What the form "criar comunidade" and "editar comunidade" send.
@@ -188,6 +192,8 @@ message Draft {
   ContentPrivacy content = 8;
   Sections sections = 9;
   bool news = 10;
+  // "mensagem para os membros": only for a moderated community with fewer than 1,000 members.
+  bool members_message = 11;
 }
 
 enum DraftDenial {
@@ -377,6 +383,32 @@ message ListMembersRequest {
 message ListMembersResponse {
   repeated Member members = 1;
   uint32 total = 2;
+}
+
+message ListMessageRecipientsRequest {
+  string community_id = 1;
+  string sender_id = 2;
+}
+
+message ListMessageRecipientsResponse {
+  oneof outcome {
+    Recipients recipients = 1;
+    MembersMessageDenial denial = 2;
+  }
+}
+
+message Recipients {
+  repeated string user_ids = 1;
+}
+
+// Help 11723 (2008): the community is moderated, its owner turned the messages on and it has
+// fewer than 1,000 members. Only its owner and moderators write.
+enum MembersMessageDenial {
+  MEMBERS_MESSAGE_DENIAL_UNSPECIFIED = 0;
+  MEMBERS_MESSAGE_DENIAL_NO_COMMUNITY = 1;
+  MEMBERS_MESSAGE_DENIAL_NOT_MODERATOR = 2;
+  MEMBERS_MESSAGE_DENIAL_TURNED_OFF = 3;
+  MEMBERS_MESSAGE_DENIAL_TOO_MANY_MEMBERS = 4;
 }
 
 message JoinRequestEntry {

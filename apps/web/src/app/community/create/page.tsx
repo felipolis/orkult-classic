@@ -42,6 +42,7 @@ export default async function CreateCommunityPage() {
             polls: 'shown',
             events: 'shown',
             news: false,
+            membersMessage: false,
           }}
           {...choices}
           cancel={communitiesLink()}

@@ -3,8 +3,9 @@ import { Frame, LinkButton } from '@orkult/ui';
 import Image, { type StaticImageData } from 'next/image';
 import { getLocale, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
+import { writeMessageLink } from '../messages/links.ts';
 import { claimOwnership, join, leave } from './actions.ts';
-import { type CommunityView, isMember, isModerator } from './community.ts';
+import { type CommunityView, isMember, isModerator, messagesMembers } from './community.ts';
 import styles from './community-column.module.css';
 import { CommunityPhoto } from './community-photo.tsx';
 import eventsIcon from './icons/events.png';
@@ -89,6 +90,13 @@ async function Actions({ view }: { view: CommunityView }) {
     items.push(
       <Row key="requests" href={requestsLink(id)}>
         <b>{t('requests', { count: waitingRequests })}</b>
+      </Row>,
+    );
+  }
+  if (messagesMembers(view)) {
+    items.push(
+      <Row key="message" href={writeMessageLink({ cmm: id })}>
+        {t('messageMembers')}
       </Row>,
     );
   }

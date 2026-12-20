@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package orkult.messages.v1;
+
+// Topic "messages", keyed by the sender. Mensagens writes here before its own tables and reads
+// it back to finish what a fall left undone, and to write the copies of a message to many. The
+// id of a MessageSent event is the id of the message, so a second copy is the same event.
+message MessagesEvent {
+  oneof event {
+    MessageSent sent = 1;
+  }
+}
+
+message MessageSent {
+  string message_id = 1;
+  string sender_id = 2;
+  // Whom the sender wrote to, as the sent copy shows it.
+  repeated string addressed_ids = 3;
+  // Who gets a copy: those addressed, but not whoever ignores the sender. Nobody is told.
+  repeated string recipient_ids = 4;
+  optional string community_id = 5;
+  string subject = 6;
+  // As it was typed.
+  string body = 7;
+  // Milliseconds since 1970.
+  int64 sent_at = 8;
+}

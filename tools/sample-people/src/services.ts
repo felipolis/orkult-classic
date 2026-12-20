@@ -3,6 +3,7 @@ import { connectTo } from '@orkult/contracts/calls';
 import { type CommunitiesServer, CommunitiesService } from '@orkult/contracts/communities';
 import { type FriendsServer, FriendsService } from '@orkult/contracts/friends';
 import { type MediaServer, MediaService } from '@orkult/contracts/media';
+import { type MessagesServer, MessagesService } from '@orkult/contracts/messages';
 import { type NotificationsServer, NotificationsService } from '@orkult/contracts/notifications';
 import { type ProfilesServer, ProfilesService } from '@orkult/contracts/profiles';
 import { type ScrapsServer, ScrapsService } from '@orkult/contracts/scraps';
@@ -34,6 +35,11 @@ const notificationsConnection = connectTo<NotificationsServer>(
   '127.0.0.1:4718',
   DEADLINE_MS,
 );
+const messagesConnection = connectTo<MessagesServer>(
+  MessagesService,
+  '127.0.0.1:4720',
+  DEADLINE_MS,
+);
 const testimonialsConnection = connectTo<TestimonialsServer>(
   TestimonialsService,
   '127.0.0.1:4714',
@@ -48,6 +54,7 @@ export const testimonials = testimonialsConnection.calls;
 export const media = mediaConnection.calls;
 export const communities = communitiesConnection.calls;
 export const notifications = notificationsConnection.calls;
+export const messages = messagesConnection.calls;
 
 export function closeAll(): void {
   for (const connection of [
@@ -59,6 +66,7 @@ export function closeAll(): void {
     mediaConnection,
     communitiesConnection,
     notificationsConnection,
+    messagesConnection,
   ]) {
     connection.close();
   }

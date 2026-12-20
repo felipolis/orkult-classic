@@ -19,6 +19,9 @@ create_topic scraps
 create_topic testimonials
 create_topic media
 create_topic communities
+# A copy deleted for good is remembered for 14 days, so a late event cannot bring it back: the
+# events must be gone before that.
+create_topic messages --config retention.ms=$((7 * DAY_MS))
 # These carry the links that open an account: gone once the longest-lived link has expired.
 create_topic accounts.emails --config retention.ms=$DAY_MS --config segment.ms=$HOUR_MS
 # Teasers and who likes whom: read once by Notificações, then gone.

@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server';
 import { CommunitiesBox } from '../../communities/communities-box.tsx';
 import { CommunityNotices } from '../../communities/community-notices.tsx';
 import { LiveRedraw } from '../../live/use-live-redraw.ts';
+import { unreadMessages } from '../../messages/unread.ts';
 import { PageLayout } from '../../page/page-layout.tsx';
 import { BirthdaysBox } from '../../people/birthdays-box.tsx';
 import { FriendsBox } from '../../people/friends-box.tsx';
@@ -30,14 +31,16 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   const { account, profile } = await requirePerson();
   const { userId } = account;
   const t = await getTranslations('Home');
-  const [box, { requests }, { groups }, { full }, scrapCount, mediaSummary] = await Promise.all([
-    friendsBoxOf(userId),
-    friends().listRequests({ userId }),
-    friends().listGroups({ ownerId: userId }),
-    searchParams,
-    countScraps(userId, userId),
-    mediaSummaryOf(userId, userId),
-  ]);
+  const [box, { requests }, { groups }, { full }, scrapCount, mediaSummary, unread] =
+    await Promise.all([
+      friendsBoxOf(userId),
+      friends().listRequests({ userId }),
+      friends().listGroups({ ownerId: userId }),
+      searchParams,
+      countScraps(userId, userId),
+      mediaSummaryOf(userId, userId),
+      unreadMessages(userId),
+    ]);
 
   return (
     <PageLayout
@@ -58,7 +61,13 @@ export default async function HomePage({ searchParams }: HomePageProps) {
               {t('full')}
             </p>
           )}
-          <Counters ownerId={userId} scraps={scrapCount} media={mediaSummary} fans={profile.fans} />
+          <Counters
+            ownerId={userId}
+            scraps={scrapCount}
+            media={mediaSummary}
+            fans={profile.fans}
+            unreadMessages={unread}
+          />
           <Visitors ownerId={userId} />
           <WaitingTestimonials ownerId={userId} />
           <CommunityNotices userId={userId} />

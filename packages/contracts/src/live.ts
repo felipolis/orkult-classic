@@ -13,7 +13,7 @@ export const LIVE_KEEP_COUNT = 200;
 /** …for this long after the last one, so a page that lost its connection gets what it missed. */
 export const LIVE_KEEP_SECONDS = 10 * 60;
 
-const CHANGES = ['scraps', 'testimonials', 'updates'] as const;
+const CHANGES = ['scraps', 'testimonials', 'updates', 'messages'] as const;
 
 export type LiveNotice = { changed: (typeof CHANGES)[number] };
 

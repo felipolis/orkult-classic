@@ -6,7 +6,7 @@ Sem ligação com o Google nem com o Orkut original.
 
 ## O que já funciona
 
-O Orkult é construído em [15 etapas](docs/plan/roadmap.md). Prontas: **1. Base**, **2. Conta e login**, **3. Perfil e amigos**, **4. Recados**, **5. Perfil completo**, **6. Fotos e vídeos**, **7. Atualizações dos amigos**, **8. Comunidades** e **9. Busca**.
+O Orkult é construído em [15 etapas](docs/plan/roadmap.md). Prontas: **1. Base**, **2. Conta e login**, **3. Perfil e amigos**, **4. Recados**, **5. Perfil completo**, **6. Fotos e vídeos**, **7. Atualizações dos amigos**, **8. Comunidades**, **9. Busca** e **10. Mensagens**.
 
 - **Criar a conta** com e-mail e senha, e confirmar pelo link que chega por e-mail. A conta só nasce depois disso. O link pede a senha, então um estranho que use o seu endereço não ganha nada.
 - **Entrar e sair**, com "Salvar as minhas informações" e limite de tentativas.
@@ -55,6 +55,9 @@ O Orkult é construído em [15 etapas](docs/plan/roadmap.md). Prontas: **1. Base
 
 - **Pesquisa do orkult**, na caixa do topo: pessoas, comunidades e tópicos dos fóruns, sem se importar com acentos, de 12 em 12 até o milésimo resultado. Seus amigos vêm primeiro, depois os amigos deles, e quem mora perto ganha um empurrão. Abas por tipo, filtros de local e idioma à direita, e "refinar os resultados" para sexo, idade, relacionamento, filhos, orientação sexual e categoria. Só conta o que cada pessoa mostra para todos no perfil, e tópicos de comunidades fechadas nunca aparecem. Quando quase nada combina, vem o "Você quis dizer".
 
+- **Mensagens** privadas, com assunto, para qualquer pessoa, amiga ou não, pelo "enviar mensagem" do perfil, ou para um grupo de amigos. Ficam em "caixa de entrada", "enviadas" e "lixeira", e apagar a sua cópia nunca apaga a de quem recebeu. Na lixeira, somem sozinhas em 30 dias. As não lidas aparecem em "mensagens (N)" e no envelope da página inicial, e mudam sem recarregar a página. Quem você ignora não te escreve, e nem fica sabendo.
+- **Mensagem aos membros** de uma comunidade, como em 2008: só o dono e os moderadores, só numa comunidade moderada com menos de 1.000 membros, e só se o dono ligar a opção.
+
 Os links de páginas futuras abrem "Página não encontrada".
 
 ## Como rodar
@@ -95,6 +98,7 @@ services/scraps/        Recados: recados e depoimentos
 services/media/         Mídia: álbuns, fotos, marcações, comentários das fotos e vídeos favoritos
 services/communities/   Comunidades: membros, moderadores, fórum, enquetes e eventos
 services/search/        Busca: os índices de pessoas, comunidades e tópicos no OpenSearch, e a pesquisa
+services/messages/      Mensagens: as mensagens privadas, uma cópia para cada pessoa
 services/live/          Tempo real: avisa as páginas abertas, por Server-Sent Events
 services/notifications/ Notificações: atualizações dos amigos, e-mails e as opções de cada um
 packages/contracts/     o que os serviços dizem uns aos outros (gRPC e eventos)

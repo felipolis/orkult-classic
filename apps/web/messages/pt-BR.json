@@ -263,7 +263,10 @@
     "photos": "fotos",
     "videos": "vídeos",
     "settings": "configurações",
-    "updates": "atualizações"
+    "updates": "atualizações",
+    "messages": "mensagens",
+    "messagesUnread": "mensagens ({count})",
+    "sendMessage": "enviar mensagem"
   },
   "InviteBox": {
     "title": "convidar amigos",
@@ -500,7 +503,8 @@
     "karmaShown": "{percent}%",
     "karmaHidden": "Aparece quando {least} amigos tiverem votado",
     "photos": "fotos",
-    "videos": "vídeos"
+    "videos": "vídeos",
+    "messages": "mensagens"
   },
   "Rating": {
     "fan": "fã",
@@ -1200,7 +1204,8 @@
     "join": "participar",
     "requested": "pedido enviado",
     "leave": "sair da comunidade",
-    "news": "ver notícias"
+    "news": "ver notícias",
+    "messageMembers": "enviar mensagem aos membros"
   },
   "CommunitiesBox": {
     "mine": "minhas comunidades",
@@ -1350,7 +1355,9 @@
       "tooBig": "A comunidade foi salva, mas a foto era grande demais.",
       "notAPhoto": "A comunidade foi salva, mas o arquivo não era uma foto.",
       "notOwner": "Só o dono pode mudar a foto."
-    }
+    },
+    "membersMessage": "mensagem aos membros",
+    "allowMembersMessage": "donos e moderadores podem enviar mensagem a todos os membros (só com menos de {max, number} membros)"
   },
   "PageNav": {
     "pages": "páginas",
@@ -1568,5 +1575,74 @@
     "categoryFilter": "categoria da comunidade",
     "refineNote": "Só aparece quem mostra essa informação para todos no perfil.",
     "pastTheEnd": "Esta página não tem resultados. Volte para a <link>última página</link>."
+  },
+  "Messages": {
+    "title": "Mensagens",
+    "home": "Início",
+    "folders": "Pastas",
+    "inbox": "caixa de entrada",
+    "inboxUnread": "caixa de entrada ({count})",
+    "sent": "enviadas",
+    "trash": "lixeira",
+    "write": "escrever",
+    "from": "de",
+    "to": "para",
+    "subject": "assunto",
+    "date": "data",
+    "choose": "escolher",
+    "noSubject": "(sem assunto)",
+    "selectOne": "Escolher a mensagem \"{subject}\"",
+    "select": "Selecionar:",
+    "all": "Todos",
+    "none": "Nenhum",
+    "delete": "apagar",
+    "deleteForGood": "apagar para sempre",
+    "markRead": "marcar como lida",
+    "confirmDeleteForGood": "{count, plural, one {Apagar para sempre a mensagem escolhida?} other {Apagar para sempre as # mensagens escolhidas?}} Isso não pode ser desfeito.",
+    "pages": "Páginas",
+    "first": "primeira",
+    "previous": "anterior",
+    "next": "próxima",
+    "last": "última",
+    "empty": {
+      "inbox": "Nenhuma mensagem na sua caixa de entrada.",
+      "sent": "Você ainda não enviou nenhuma mensagem.",
+      "trash": "A lixeira está vazia."
+    },
+    "trashNote": "As mensagens ficam na lixeira por 30 dias e depois são apagadas sozinhas.",
+    "sentNotice": "Sua mensagem foi enviada.",
+    "viaCommunity": "(comunidade {name})",
+    "membersOf": "membros de {name}",
+    "groupLabel": "grupo {name}",
+    "andOthers": "{count, plural, one {e mais 1 pessoa} other {e mais # pessoas}}",
+    "people": "{count, plural, one {1 pessoa} other {# pessoas}}",
+    "gone": "(alguém que saiu do Orkult)",
+    "communityGone": "(uma comunidade que não existe mais)",
+    "reply": "responder",
+    "back": "voltar",
+    "replySubject": "Re: {subject}",
+    "writeTitle": "Escrever mensagem"
+  },
+  "MessageForm": {
+    "to": "para",
+    "subject": "assunto",
+    "body": "mensagem",
+    "choose": "escolha um amigo ou grupo",
+    "groups": "grupos de amigos",
+    "friends": "amigos",
+    "send": "enviar",
+    "cancel": "cancelar",
+    "sending": "enviando...",
+    "left": "{count, plural, one {resta 1 caractere} other {restam # caracteres}}",
+    "noOne": "Escolha para quem vai a mensagem.",
+    "denials": {
+      "empty": "Escreva a mensagem antes de enviar.",
+      "tooLong": "A mensagem pode ter até {max} caracteres.",
+      "noProfile": "Essa pessoa não está mais no Orkult.",
+      "nobody": "Não há ninguém para receber essa mensagem.",
+      "community": "Você não pode enviar mensagem aos membros dessa comunidade."
+    },
+    "wait": "Você enviou muitas mensagens em pouco tempo. Tente de novo daqui a {minutes, plural, one {1 minuto} other {# minutos}}.",
+    "notNow": "Não deu para enviar agora. Tente de novo em instantes."
   }
 }

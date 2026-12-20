@@ -173,6 +173,17 @@ describe('ignoring', () => {
       requests: [{ fromUserId: ana }],
     });
   });
+
+  test('services ask who ignores someone; the answer never reaches the ignored one', async () => {
+    const [ana, bia, caio, duda] = await people(4);
+    await amigos.ignore({ userId: bia, ignoredId: ana });
+    await amigos.ignore({ userId: duda, ignoredId: ana });
+    await amigos.ignore({ userId: caio, ignoredId: bia });
+
+    const { userIds } = await amigos.whoIgnores({ userId: ana, among: [bia, caio, duda] });
+    expect(userIds.sort()).toEqual([bia, duda].sort());
+    expect(await amigos.whoIgnores({ userId: ana, among: [] })).toEqual({ userIds: [] });
+  });
 });
 
 describe('friends and friends of friends', () => {

@@ -3,6 +3,8 @@ import { KARMA_SHOWN_FROM } from '@orkult/contracts/people-rules';
 import type { Karma } from '@orkult/contracts/profiles';
 import Image, { type StaticImageData } from 'next/image';
 import { getTranslations } from 'next-intl/server';
+import { messagesLink } from '../messages/links.ts';
+import messagesIcon from '../people/icons/messages.png';
 import photosIcon from '../people/icons/photos.png';
 import scrapsIcon from '../people/icons/scraps.png';
 import videosIcon from '../people/icons/videos.png';
@@ -21,6 +23,8 @@ type CountersProps = {
   /** Absent when Mídia did not answer: the photos and videos are left out. */
   media: Pick<GetSummaryResponse, 'photoCount' | 'videoCount'> | undefined;
   fans: number;
+  /** Only on the home page: one's messages not read yet; absent when Mensagens did not answer. */
+  unreadMessages?: number;
   /** Only on the profile: the home page of 2008 shows no karma. */
   karma?: { shown: Karma | undefined };
 };
@@ -32,7 +36,14 @@ const KARMA: { key: keyof Karma; icon: StaticImageData }[] = [
 ];
 
 /** The row of counters: under "Quem vê meu perfil assim?" and on the home page, as in 2008. */
-export async function Counters({ ownerId, scraps, media, fans, karma }: CountersProps) {
+export async function Counters({
+  ownerId,
+  scraps,
+  media,
+  fans,
+  unreadMessages,
+  karma,
+}: CountersProps) {
   const t = await getTranslations('Counters');
   return (
     <ul className={styles.counters}>
@@ -70,6 +81,15 @@ export async function Counters({ ownerId, scraps, media, fans, karma }: Counters
           {fans}
         </span>
       </li>
+      {unreadMessages !== undefined && (
+        <li>
+          <span className={styles.label}>{t('messages')}</span>
+          <a href={messagesLink()} className={styles.count}>
+            <Image src={messagesIcon} alt="" width={16} height={16} />
+            {unreadMessages}
+          </a>
+        </li>
+      )}
       {karma &&
         KARMA.map(({ key, icon }) => (
           <li key={key}>
