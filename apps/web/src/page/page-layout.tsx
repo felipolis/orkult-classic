@@ -62,9 +62,9 @@ export function PageLayout({ signedInAs, side, end, children }: PageLayoutProps)
       footerEnd={<LanguageSwitch />}
       side={side ?? about}
       end={end}
+      dock={signedInAs && <ChatDock owner={signedInAs} />}
     >
       {children}
-      {signedInAs && <ChatDock owner={signedInAs} />}
     </CastroPage>
   );
 }

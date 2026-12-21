@@ -12,13 +12,17 @@ import type { KindName } from '../albums/album-access.js';
 import { tell } from '../events/media-events.js';
 import { FileStore } from '../files/file-store.js';
 import { anyErased } from '../lifecycle/erased.js';
+import { EventsClient } from '../people/events.client.js';
 import { PeopleClient } from '../people/people.client.js';
 import { makeSizes } from './sizes.js';
 
 const TYPES = new Set<string>(ALBUM_PHOTO_TYPES);
 
-/** An album of the owner, or their album of scraps, made the first time it is needed. */
-export type UploadInto = { albumId: string } | { scrapsAlbum: true };
+/**
+ * An album of the owner, or their album of scraps, or the album of an event: the last two made
+ * the first time they are needed.
+ */
+export type UploadInto = { albumId: string } | { scrapsAlbum: true } | { eventId: string };
 
 /**
  * Sending photos, in three steps: a row "waiting" and a signed address; the browser sends the
@@ -32,6 +36,7 @@ export class UploadService {
     private readonly pool: Pool,
     private readonly files: FileStore,
     private readonly people: PeopleClient,
+    private readonly events: EventsClient,
   ) {}
 
   async start(
@@ -46,17 +51,26 @@ export class UploadService {
     if ('scrapsAlbum' in into && !(await this.people.hasProfile(ownerId))) {
       return UploadDenial.UPLOAD_DENIAL_NO_ALBUM;
     }
+    // The owner of the event and whoever is going add photos to it.
+    const event = 'eventId' in into ? await this.events.access(ownerId, into.eventId) : undefined;
+    if (event && !event.adds) return UploadDenial.UPLOAD_DENIAL_NO_ALBUM;
     const photoId = randomUUID();
     const started = await inTransaction(this.pool, async (transaction) => {
       // Uploads at once take turns, so the hour never passes its limit.
       await lockPeople(transaction, ownerId);
       if (await anyErased(transaction, ownerId)) return UploadDenial.UPLOAD_DENIAL_NO_ALBUM;
-      const albumId = 'albumId' in into ? into.albumId : await scrapsAlbumOf(transaction, ownerId);
-      // Photos reach the album of scraps only through a scrap, which claims them.
+      const albumId =
+        'albumId' in into
+          ? into.albumId
+          : 'eventId' in into && event
+            ? await eventAlbumOf(transaction, into.eventId, event.ownerId)
+            : await scrapsAlbumOf(transaction, ownerId);
+      // Photos reach the album of scraps only through a scrap, which claims them. An event's
+      // album takes photos from all those Eventos lets in.
       const { rows: albums } = await transaction.query<{ first: number | null }>(
         `SELECT (SELECT min(position) FROM photos WHERE album_id = a.id) AS first
-         FROM albums a WHERE a.id = $1 AND a.owner_id = $2 AND a.kind = $3`,
-        [albumId, ownerId, 'albumId' in into ? 'own' : 'scraps'],
+         FROM albums a WHERE a.id = $1 AND (a.owner_id = $2 OR a.kind = 'event') AND a.kind = $3`,
+        [albumId, ownerId, 'albumId' in into ? 'own' : 'eventId' in into ? 'event' : 'scraps'],
       );
       const album = albums[0];
       if (!album) return UploadDenial.UPLOAD_DENIAL_NO_ALBUM;
@@ -72,7 +86,7 @@ export class UploadService {
       await transaction.query(
         `INSERT INTO photos (id, album_id, owner_id, position, state, claimed)
          VALUES ($1, $2, $3, $4, 'waiting', $5)`,
-        [photoId, albumId, ownerId, (album.first ?? 1) - 1, 'albumId' in into],
+        [photoId, albumId, ownerId, (album.first ?? 1) - 1, !('scrapsAlbum' in into)],
       );
       return undefined;
     });
@@ -150,6 +164,26 @@ export class UploadService {
       );
     });
   }
+}
+
+/**
+ * The album of an event; made now, once, if there is none. Two first photos at once make one
+ * album: the second insert finds the first.
+ */
+async function eventAlbumOf(transaction: PoolClient, eventId: string, eventOwnerId: string) {
+  await transaction.query(
+    `INSERT INTO albums (id, owner_id, kind, title, audience, event_id)
+     VALUES ($1, $2, 'event', '', 'everyone', $3)
+     ON CONFLICT (event_id) DO NOTHING`,
+    [randomUUID(), eventOwnerId, eventId],
+  );
+  const { rows } = await transaction.query<{ id: string }>(
+    'SELECT id FROM albums WHERE event_id = $1',
+    [eventId],
+  );
+  const album = rows[0];
+  if (!album) throw new Error('The album of the event was just made');
+  return album.id;
 }
 
 /** The owner's album of scraps; made now, once, if there is none. The owner is locked already. */

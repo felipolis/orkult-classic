@@ -33,7 +33,7 @@ base: "serviço e privacidade" {
   grid-gap: 48
   store: "✔ Serviço Eventos\nPostgres, convidado único;\nfotos no Mídia" {class: [decided; flow]}
   privacy: "✔ Privacidade\nconferida em toda leitura;\nprivado some para quem não está" {class: [decided; flow]}
-  map: "✔ Local com mapa\nNominatim no worker, 1/s, UA\npróprio, desligável; Leaflet + ©OSM" {class: [decided; flow]}
+  map: "✔ Local com mapa\nNominatim no worker, 1/s, UA\npróprio, espera e desiste; Leaflet + ©OSM" {class: [decided; flow]}
 }
 
 guests: "convites e respostas" {
@@ -41,7 +41,7 @@ guests: "convites e respostas" {
   grid-columns: 3
   grid-gap: 48
   invite: "✔ Convidar amigos\nsó o dono, só amigos dele;\naviso pelo Kafka" {class: [decided; flow]}
-  rsvp: "✔ Respostas\nsem resposta, confirmado,\nnão vou; muda quando quiser" {class: [decided; flow]}
+  rsvp: "✔ Respostas\nsim, talvez ou não;\nmuda até o dia do evento" {class: [decided; flow]}
   self: "✔ Se convidar\nsó em abertos, entra confirmado;\nignorado pelo dono não" {class: [decided; flow]}
 }
 
@@ -51,15 +51,15 @@ page: "página do evento" {
   grid-gap: 48
   details: "✔ Dados do evento\nhora local + fuso do lugar;\ndetalhes com tags, sem HTML" {class: [decided; flow]}
   photos: "✔ Fotos do evento\ndono e confirmados enviam;\nMídia pergunta ao Eventos" {class: [decided; flow]}
-  image: "✔ Imagem do evento\nmesmo caminho das fotos;\nsem ela, ícone de calendário" {class: [decided; flow]}
+  image: "✔ Imagem do evento\no ícone de pessoas da captura\nde nov/2008; sem imagem própria" {class: [decided; flow]}
 }
 
 lists: "listas e avisos" {
   class: layer
   grid-columns: 3
   grid-gap: 48
-  mine: "✔ Meus eventos\npróximos e depois passados;\ncursor por pessoa e data" {class: [decided; flow]}
-  notify: "✔ Avisos e e-mails\nconvite, mudança, cancelamento;\nprivados fora das atualizações" {class: [decided; flow]}
+  mine: "✔ Meus eventos\numa semana, domingo a sábado,\ncom setas (captura out/2008)" {class: [decided; flow]}
+  notify: "✔ Avisos e e-mails\ncaixa no início pelo Eventos;\ne-mail e \"vai a\" nas Notificações" {class: [decided; flow]}
   profile: "✔ Eventos no perfil\nabertos e públicos; privados\nsó se eu for convidado" {class: [decided; flow]}
 }
 
@@ -67,7 +67,7 @@ extras: "extras" {
   class: layer
   grid-columns: 3
   grid-gap: 48
-  edit: "✔ Editar e cancelar\nsó o dono; cancelar não apaga;\nconta excluída cancela" {class: [decided; flow]}
+  edit: "✔ Editar e cancelar\nsó o dono; cancelar não apaga;\nconta excluída apaga tudo" {class: [decided; flow]}
   stars: "✔ Estrelas ficam fora\nCSS indica avaliação de 3;\ncomo funcionava, sem fonte" {class: [decided; flow]}
   past: "✔ Eventos passados\nrespostas fecham;\nfotos continuam" {class: [decided; flow]}
 }

@@ -1,0 +1,100 @@
+/* The week of oct/2008: a line, the blue arrows and the range, then the days in a column. */
+.week {
+  border-top: 1px solid #d4e1ee;
+  margin-top: 4px;
+}
+
+.head {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 0 4px;
+  border-bottom: 1px solid #d4e1ee;
+}
+
+.arrow {
+  display: grid;
+  place-items: center;
+  width: 21px;
+  height: 18px;
+  color: #fff;
+  font-size: 9px;
+  text-decoration: none;
+  background: linear-gradient(#9ac0e8, #5b8fc9);
+  border: 1px solid #4a7ab3;
+  border-radius: 3px;
+}
+
+.arrow:hover {
+  background: linear-gradient(#aecdee, #6b9dd3);
+}
+
+.range {
+  margin: 0 2px 0 4px;
+  color: #5b80a8;
+  font-size: 13px;
+  font-weight: 700;
+}
+
+.hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.day {
+  display: flex;
+  gap: 14px;
+  min-height: 58px;
+  padding: 4px 0;
+}
+
+.when {
+  display: grid;
+  justify-items: center;
+  width: 44px;
+  flex: none;
+  color: #8c8c8c;
+  font-size: 10px;
+  line-height: 12px;
+  text-transform: uppercase;
+}
+
+.when b {
+  color: #666;
+}
+
+.number {
+  color: #666;
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 24px;
+}
+
+.events {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  padding-top: 12px;
+}
+
+.events li {
+  display: flex;
+  gap: 6px;
+}
+
+.time {
+  color: #666;
+}
+
+.cancelled a {
+  color: #8c8c8c;
+  text-decoration: line-through;
+}
+
+.cancelled span {
+  color: #8c8c8c;
+}

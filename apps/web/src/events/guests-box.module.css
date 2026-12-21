@@ -1,0 +1,32 @@
+/* The column of guests of nov/2008: blue bands with the answer, then photo and name. */
+.count {
+  color: #5b80a8;
+}
+
+.section {
+  margin: 6px -3px 0 -7px;
+  padding: 2px 6px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #e8f1fb;
+}
+
+.mine {
+  padding: 3px 0 2px 12px;
+}
+
+.people li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 4px 0;
+  border-bottom: 1px solid #e8f1fb;
+}
+
+.people li:last-child {
+  border-bottom: 0;
+}
+
+.photo {
+  flex: none;
+}

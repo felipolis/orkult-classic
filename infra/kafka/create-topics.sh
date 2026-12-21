@@ -19,6 +19,7 @@ create_topic scraps
 create_topic testimonials
 create_topic media
 create_topic communities
+create_topic events
 # A copy deleted for good is remembered for 14 days, so a late event cannot bring it back: the
 # events must be gone before that.
 create_topic messages --config retention.ms=$((7 * DAY_MS))
@@ -33,6 +34,6 @@ create_topic communities.validations --config retention.ms=$DAY_MS --config segm
 
 # Debezium's sign of life for each database it follows. Without this topic it waits forever,
 # and the events wait with it.
-for service in accounts profiles friends scraps media communities; do
+for service in accounts profiles friends scraps media communities events; do
   create_topic "__debezium-heartbeat.debezium.$service" --config retention.ms=$DAY_MS
 done

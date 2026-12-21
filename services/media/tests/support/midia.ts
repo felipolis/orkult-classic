@@ -3,6 +3,7 @@ import type { AddressInfo } from 'node:net';
 import { setTimeout as wait } from 'node:timers/promises';
 import { AccountEvent } from '@orkult/contracts/accounts-events';
 import { connectTo } from '@orkult/contracts/calls';
+import { type EventsServer, EventsService } from '@orkult/contracts/events';
 import {
   type FriendsServer,
   FriendsService,
@@ -41,15 +42,23 @@ export const KNOWN_VIDEOS: Record<string, string> = {
 };
 export const NOT_EMBEDDABLE = 'aaaaaaaaaaa';
 
+/** An event as Eventos would tell of it: who sees it, and who adds photos to it. */
+type PlayedEvent = {
+  ownerId: string;
+  seenBy: Set<string> | 'all';
+  addedBy: Set<string>;
+};
+
 /**
- * The real service, with its own Postgres, Cassandra, Kafka and SeaweedFS. Perfil and Amigos are
- * played by the test, and so is YouTube's oEmbed. Debezium is played too: `deliver` sends what
+ * The real service, with its own Postgres, Cassandra, Kafka and SeaweedFS. Perfil, Amigos and
+ * Eventos are played by the test, and so is YouTube's oEmbed. Debezium is played too: `deliver` sends what
  * the outbox announced to Kafka, where Mídia's own worker reads it.
  */
 export async function startMidia() {
   const withProfile = new Set<string>();
   const friendships = new Set<string>();
   const groups = new Map<string, Set<string>>();
+  const events = new Map<string, PlayedEvent>();
   const pair = (a: string, b: string) => [a, b].sort().join(':');
   const areFriends = (a: string, b: string) => friendships.has(pair(a, b));
   const friendsOf = (id: string) =>
@@ -68,7 +77,7 @@ export async function startMidia() {
   });
   await new Promise<void>((done) => youtube.listen(0, '127.0.0.1', done));
 
-  const [cassandra, postgres, kafka, files, perfil, amigos] = await Promise.all([
+  const [cassandra, postgres, kafka, files, perfil, amigos, eventos] = await Promise.all([
     startCassandra(),
     startPostgres(),
     startKafka('accounts', 'media', 'media.shares'),
@@ -103,6 +112,17 @@ export async function startMidia() {
         ],
       }),
     }),
+    startFakeService<EventsServer>(EventsService, {
+      eventAccess: async ({ userId, eventId }) => {
+        const event = events.get(eventId);
+        if (!event) return { ownerId: '', sees: false, adds: false };
+        return {
+          ownerId: event.ownerId,
+          sees: event.seenBy === 'all' || event.seenBy.has(userId) || userId === event.ownerId,
+          adds: userId === event.ownerId || event.addedBy.has(userId),
+        };
+      },
+    }),
   ]);
   const address = `127.0.0.1:${await freePort()}`;
   Object.assign(process.env, {
@@ -114,6 +134,7 @@ export async function startMidia() {
     KAFKA_BROKERS: kafka.address,
     FRIENDS_ADDRESS: amigos.address,
     PROFILES_ADDRESS: perfil.address,
+    EVENTS_ADDRESS: eventos.address,
     GRPC_ADDRESS: address,
     S3_URL: files.url,
     S3_PUBLIC_URL: files.url,
@@ -145,6 +166,14 @@ export async function startMidia() {
     },
     unfriend(a: string, b: string) {
       friendships.delete(pair(a, b));
+    },
+    /** An event, as Eventos keeps it; "all" sees an open or public one. */
+    event(eventId: string, ownerId: string, seenBy: string[] | 'all', addedBy: string[] = []) {
+      events.set(eventId, {
+        ownerId,
+        seenBy: seenBy === 'all' ? 'all' : new Set(seenBy),
+        addedBy: new Set(addedBy),
+      });
     },
     /** One of the owner's groups, as Amigos keeps it. */
     group(ownerId: string, groupId: string, memberIds: string[]) {
@@ -265,6 +294,7 @@ export async function startMidia() {
         files.stop(),
         perfil.stop(),
         amigos.stop(),
+        eventos.stop(),
       ]);
     },
   };
@@ -302,10 +332,10 @@ function fail(message: string): never {
 
 /** Where a photo goes: an album by its id, or the owner's album of scraps. */
 export const SCRAPS_ALBUM = { scrapsAlbum: true } as const;
-export type Into = string | typeof SCRAPS_ALBUM;
+export type Into = string | typeof SCRAPS_ALBUM | { eventId: string };
 
 export function uploadInto(into: Into): StartUploadRequest['into'] {
-  return typeof into === 'string'
-    ? { $case: 'albumId', value: into }
-    : { $case: 'scrapsAlbum', value: true };
+  if (typeof into === 'string') return { $case: 'albumId', value: into };
+  if ('eventId' in into) return { $case: 'eventId', value: into.eventId };
+  return { $case: 'scrapsAlbum', value: true };
 }

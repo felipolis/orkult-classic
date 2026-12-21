@@ -94,7 +94,7 @@ export class AlbumsService {
       await lockPeople(transaction, ownerId);
       const { rows } = await transaction.query<{ id: string }>(
         `SELECT p.id FROM albums a JOIN photos p ON p.album_id = a.id
-         WHERE a.id = $1 AND a.owner_id = $2`,
+         WHERE a.id = $1 AND a.owner_id = $2 AND a.kind <> 'event'`,
         [albumId, ownerId],
       );
       await cleanUpLater(
@@ -102,7 +102,8 @@ export class AlbumsService {
         rows.map(({ id }) => id),
       );
       const { rowCount } = await transaction.query(
-        'DELETE FROM albums WHERE id = $1 AND owner_id = $2',
+        // The album of an event goes only with the event's photos, one by one.
+        `DELETE FROM albums WHERE id = $1 AND owner_id = $2 AND kind <> 'event'`,
         [albumId, ownerId],
       );
       if (rowCount === 1) {
@@ -131,14 +132,37 @@ export class AlbumsService {
     const row = id ? await this.row(id) : undefined;
     if (!row || !(await this.access.canSee(row, viewer))) return { photos: [] };
     const own = viewer.viewerId === row.ownerId;
+    // Whoever sent a photo to an event's album sees it while it is being made, as the owner does.
     const { rows } = await this.pool.query<PhotoRow>(
       `SELECT ${PHOTO_COLUMNS} FROM photos p
-       WHERE p.album_id = $1 AND p.claimed AND p.state <> 'rejected' AND ($2 OR p.state = 'ready')
+       WHERE p.album_id = $1 AND p.claimed AND p.state <> 'rejected'
+         AND ($2 OR p.state = 'ready' OR p.owner_id = $3)
        ORDER BY p.position, p.added_at DESC`,
-      [row.id, own],
+      [row.id, own, viewer.viewerId ?? null],
     );
     const [album, photos] = await Promise.all([
       own ? this.presentOwn(row) : this.present(row),
+      Promise.all(rows.map((photo) => presentPhoto(photo, this.files))),
+    ]);
+    return { album, photos };
+  }
+
+  /** "fotos do evento": the album, if it has a photo yet, and its newest photos. */
+  async ofEvent(viewerId: string, eventId: string, count: number) {
+    const { rows: albums } = await this.pool.query<AlbumRow>(
+      `SELECT ${ALBUM_COLUMNS} FROM albums a WHERE a.event_id = $1`,
+      [eventId],
+    );
+    const row = albums[0];
+    if (!row || !(await this.access.canSee(row, { viewerId }))) return { photos: [] };
+    const { rows } = await this.pool.query<PhotoRow>(
+      `SELECT ${PHOTO_COLUMNS} FROM photos p
+       WHERE p.album_id = $1 AND p.claimed AND p.state = 'ready'
+       ORDER BY p.position, p.added_at DESC LIMIT $2`,
+      [row.id, count],
+    );
+    const [album, photos] = await Promise.all([
+      this.present(row),
       Promise.all(rows.map((photo) => presentPhoto(photo, this.files))),
     ]);
     return { album, photos };
@@ -169,6 +193,7 @@ export class AlbumsService {
       id: row.id,
       ownerId: row.ownerId,
       kind: kinds[row.kind],
+      ...(row.eventId ? { eventId: row.eventId } : {}),
       title: row.title,
       description: row.description,
       photoCount: count,

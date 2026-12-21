@@ -19,7 +19,7 @@ As decisões estão em [`docs/architecture`](../architecture) e a pesquisa em [`
 | **3 · Encontrar e conversar** | 9. Busca                    | achar pessoas, comunidades e tópicos                          | pronta   |
 |                               | 10. Mensagens               | mandar mensagem privada para uma pessoa, grupo ou comunidade  | pronta   |
 |                               | 11. Bate-papo               | conversar ao vivo no canto da tela                            | pronta   |
-|                               | 12. Eventos                 | marcar um evento com mapa e convidar amigos                   | a fazer  |
+|                               | 12. Eventos                 | marcar um evento com mapa e convidar amigos                   | pronta   |
 | **4 · Fechar o Orkut**        | 13. Moderação e privacidade | denunciar, moderar num painel e excluir a conta               | a fazer  |
 |                               | 14. Apps                    | adicionar e usar os 4 apps de exemplo                         | a fazer  |
 |                               | 15. Celular e acabamento    | usar o m.orkut e publicar no GitHub                           | a fazer  |
@@ -36,6 +36,7 @@ As decisões estão em [`docs/architecture`](../architecture) e a pesquisa em [`
    - o código que apaga os dados de quem excluir a conta, mesmo que o botão só chegue na etapa 13.
 
    O serviço Contas da etapa 1 é só o molde: os avisos e a exclusão entram nele na etapa 2, com os primeiros dados.
+
 6. **Fluxos que passam por um serviço futuro** funcionam sem aquela parte. Ela é ligada na etapa do serviço, que também preenche o que já existia (contadores e índice têm job para isso).
 7. **Duas línguas.** Todo texto da tela entra em português e em inglês (`apps/web/messages`). Código e endereços ficam em inglês, como no Orkut (`/About.aspx`).
 8. **Pessoas de exemplo.** Um comando cria gente fictícia com amizades e conteúdo. Cada etapa acrescenta os dados dela.
@@ -225,6 +226,10 @@ Vem depois de perfil e fotos porque precisa ter o que mostrar.
 
 - **Serviços:** Eventos.
 - **Fluxos:** `create-event`, `invite-and-answer`, `self-invite`, `private-event`, `cancel-event`, `geocoding-off`.
+
+**Decidido ao construir:** "meus eventos" e "eventos de X" são uma semana, de domingo a sábado, com as setas e o calendário da captura de out/2008, e não a lista de próximos e passados; em cima, o formulário de convidar a pessoa da página (ou de criar, na própria). O dono não é guardado entre os convidados: aparece primeiro, como "sim". Convidar e participar passam pelo Amigos (`CloseFriends`, o antigo `ChatPartners`), com as pessoas travadas na mesma transação. A data é conferida no fuso do evento, que vem do navegador e precisa existir no Postgres. O aviso ao dono a cada resposta e o de mudança ou cancelamento aos convidados ficam numa caixa "eventos" no início, servida pelo próprio Eventos e calculada do que cada um já viu: abrir a página do evento tira ele da caixa (o álbum e a edição não). As Notificações cuidam dos e-mails de convite, mudança e cancelamento, numa opção só ("eventos"), com o mesmo limite de um por hora de cada tipo, do aviso ao vivo e da atualização "vai a" para os amigos, que sai quando a pessoa deixa de ir, o evento é cancelado ou vira privado, e volta, uma vez, quando ele deixa de ser privado. A privacidade pode mudar depois; mudar só ela ou o título não manda e-mail. O álbum do evento é um só, criado na primeira foto, do dono do evento; cada foto é de quem enviou, que pode apagá-la, e o dono do evento apaga qualquer uma; não aparece entre os álbuns do dono nem é compartilhado por link. O Mídia pergunta ao Eventos se a pessoa pode enviar ao começar o envio; quem disser "não" naquele mesmo instante ainda pode ter a foto aceita, e ela ou o dono a apagam. Quem sai do Orkult tem os eventos que ainda vão acontecer cancelados, com aviso aos convidados, e depois todos os seus eventos e os álbuns deles apagados, os passados também; sai das listas de convidados e leva as fotos que mandou. O endereço vai ao Nominatim num worker, uma vez por segundo para o Orkult inteiro, com o resultado guardado 30 dias pelo endereço; cada evento é reservado por um worker de cada vez. Um 403 ou 429 para tudo por uma hora, sem contar como falha; uma falha do Nominatim faz o evento esperar 1 minuto, depois 2, 4…, e após 8 falhas ele fica só como texto. Um endereço mudado é procurado de novo, por velho que seja o evento. Os dados de exemplo já põem o ponto nesse cache, então nunca perguntam ao Nominatim; nos testes, um Nominatim falso. O mapa é desenhado no navegador com o Leaflet e os quadros do OpenStreetMap, com o crédito sempre à vista; o endereço dos quadros é configurável. Cancelar pede para marcar "sim, quero cancelar". O fuso de um evento novo vem do navegador depois que a página carrega. Criar duas vezes o mesmo evento (duas abas) faz dois: o botão só impede o clique duplo. O evento não tem imagem própria: a página de nov/2008 mostra só o ícone de pessoas.
+
+**Sem fonte da época, deduzido:** os limites de 100 letras no título, 1.024 nos detalhes e 200 no endereço; 500 convidados, 100 de uma vez, 20 eventos por dia e até 2 anos à frente; o texto da privacidade "privado"; o lugar e o jeito do "Você vai?" e do "participar"; a caixa "eventos" do início e os textos dela; os textos dos e-mails; o mapa redondo em vez do alfinete do Google; o zoom do mapa.
 
 **Terceiro marco: tudo que uma pessoa comum fazia já funciona, menos os apps.**
 

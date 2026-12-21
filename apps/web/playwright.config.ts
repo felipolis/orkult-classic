@@ -13,6 +13,7 @@ const SERVICE_PORTS = {
   live: 4719,
   messages: 4720,
   chat: 4721,
+  events: 4722,
 };
 /** Where the site finds the services it talks to. */
 const ADDRESSES = {
@@ -26,8 +27,14 @@ const ADDRESSES = {
   NOTIFICATIONS_ADDRESS: `127.0.0.1:${SERVICE_PORTS.notifications}`,
   MESSAGES_ADDRESS: `127.0.0.1:${SERVICE_PORTS.messages}`,
   CHAT_ADDRESS: `127.0.0.1:${SERVICE_PORTS.chat}`,
+  EVENTS_ADDRESS: `127.0.0.1:${SERVICE_PORTS.events}`,
 };
-const SITE_URL = 'http://localhost:4700';
+/** What every copy of the site is started with. No test event has a point, so no map is drawn. */
+const SITE = {
+  ...ADDRESSES,
+  SITE_URL: 'http://localhost:4700',
+  MAP_TILES_URL: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+};
 const UNREACHABLE_ADDRESS = '127.0.0.1:4799';
 
 /** A second copy of the site, started with Contas out of reach. */
@@ -46,30 +53,32 @@ export default defineConfig({
   use: {
     // Edge, which every Windows has, so there is nothing else to download.
     channel: 'msedge',
-    baseURL: SITE_URL,
+    baseURL: SITE.SITE_URL,
     viewport: { width: 1280, height: 800 },
   },
   webServer: [
     ...Object.entries(SERVICE_PORTS).map(([service, port]) => ({
       command: 'node --env-file=.env.development dist/main.js',
       cwd: `../../services/${service}`,
+      // The tests never ask Nominatim: events keep their address as text.
+      env: { GEOCODING: 'off' },
       port,
       reuseExistingServer: true,
     })),
     {
       command: 'pnpm start',
-      env: { ...ADDRESSES, SITE_URL },
+      env: SITE,
       port: 4701,
       reuseExistingServer: true,
     },
     {
       command: 'pnpm exec next start --hostname 127.0.0.1 --port 4702',
-      env: { ...ADDRESSES, ACCOUNTS_ADDRESS: UNREACHABLE_ADDRESS, SITE_URL },
+      env: { ...SITE, ACCOUNTS_ADDRESS: UNREACHABLE_ADDRESS },
       port: 4702,
     },
     {
       command: 'pnpm exec next start --hostname 127.0.0.1 --port 4703',
-      env: { ...ADDRESSES, SEARCH_ADDRESS: UNREACHABLE_ADDRESS, SITE_URL },
+      env: { ...SITE, SEARCH_ADDRESS: UNREACHABLE_ADDRESS },
       port: 4703,
     },
   ],

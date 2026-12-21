@@ -1,7 +1,14 @@
 import { EmailKind } from '@orkult/contracts/notifications';
 
 type EmailLabel =
-  'scrap' | 'friendRequest' | 'friendAccepted' | 'testimonial' | 'photoTag' | 'crush' | 'teaser';
+  | 'scrap'
+  | 'friendRequest'
+  | 'friendAccepted'
+  | 'testimonial'
+  | 'photoTag'
+  | 'crush'
+  | 'teaser'
+  | 'events';
 
 const EMAIL_LABELS: Partial<Record<EmailKind, EmailLabel>> = {
   [EmailKind.EMAIL_KIND_SCRAP]: 'scrap',
@@ -11,6 +18,7 @@ const EMAIL_LABELS: Partial<Record<EmailKind, EmailLabel>> = {
   [EmailKind.EMAIL_KIND_PHOTO_TAG]: 'photoTag',
   [EmailKind.EMAIL_KIND_CRUSH]: 'crush',
   [EmailKind.EMAIL_KIND_TEASER]: 'teaser',
+  [EmailKind.EMAIL_KIND_EVENTS]: 'events',
 };
 
 /** The line of a kind of e-mail on "notificações", by its key in the messages. */

@@ -9,7 +9,7 @@ import { ErrorText, SmallButton } from '@orkult/ui';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { type FormEvent, useState } from 'react';
-import type { UploadError } from './actions.ts';
+import type { UploadError, UploadInto } from './actions.ts';
 import { sendPhoto } from './send-photo.ts';
 import styles from './upload-form.module.css';
 
@@ -24,7 +24,7 @@ const STATE_STYLES: Partial<Record<Sent['state'], string>> = {
  * "Adicionar mais fotos": up to 20 at once. Each file goes from the browser straight to the
  * bucket, through an address Mídia signed for it alone, and Mídia is told once it is there.
  */
-export function UploadForm({ albumId }: { albumId: string }) {
+export function UploadForm({ into }: { into: UploadInto }) {
   const t = useTranslations('Upload');
   const router = useRouter();
   const [sent, setSent] = useState<Sent[]>([]);
@@ -44,7 +44,7 @@ export function UploadForm({ albumId }: { albumId: string }) {
 
     await Promise.all(
       files.map(async (file, index) => {
-        const sent = await sendPhoto({ albumId }, file);
+        const sent = await sendPhoto(into, file);
         mark(index, 'error' in sent ? sent.error : 'sent');
       }),
     );

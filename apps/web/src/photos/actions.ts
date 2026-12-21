@@ -79,8 +79,11 @@ const UPLOAD_ERRORS: Record<UploadDenial, UploadError> = {
   [UploadDenial.UNRECOGNIZED]: 'noAlbum',
 };
 
-/** An album of one's own, or the album of scraps, which Mídia makes the first time. */
-export type UploadInto = { albumId: string } | { scrapsAlbum: true };
+/**
+ * An album of one's own, or one Mídia makes the first time: the album of scraps, or the album of
+ * an event, to which its guests add.
+ */
+export type UploadInto = { albumId: string } | { scrapsAlbum: true } | { eventId: string };
 
 /**
  * The first step of sending a photo: where the browser sends the file itself. The file goes
@@ -98,7 +101,9 @@ export async function startUpload(
       into:
         'albumId' in into
           ? { $case: 'albumId', value: into.albumId }
-          : { $case: 'scrapsAlbum', value: true },
+          : 'eventId' in into
+            ? { $case: 'eventId', value: into.eventId }
+            : { $case: 'scrapsAlbum', value: true },
       contentType,
       size,
     }),

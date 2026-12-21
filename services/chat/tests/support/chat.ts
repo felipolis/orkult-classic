@@ -51,7 +51,7 @@ export async function startChat() {
     startKafka('accounts', 'friends', 'scraps'),
     startFakeService<FriendsServer>(FriendsService, {
       allFriends: ({ userId }) => unlessDown(() => ({ userIds: friendsOf(userId) })),
-      chatPartners: ({ userId, among }) =>
+      closeFriends: ({ userId, among }) =>
         unlessDown(() => ({
           userIds: among.filter((id) => friendships.has(pair(userId, id)) && !ignored(userId, id)),
         })),

@@ -25,6 +25,8 @@ import {
   type FinishUploadResponse,
   type GetAlbumRequest,
   type GetAlbumResponse,
+  type GetEventAlbumRequest,
+  type GetEventAlbumResponse,
   type GetPhotoRequest,
   type GetPhotoResponse,
   type GetScrapPhotosRequest,
@@ -107,6 +109,7 @@ const startUploadRequest = z.object({
   into: z.discriminatedUnion('$case', [
     z.object({ $case: z.literal('albumId'), value: z.uuid() }),
     z.object({ $case: z.literal('scrapsAlbum'), value: z.literal(true) }),
+    z.object({ $case: z.literal('eventId'), value: z.uuid() }),
   ]),
   contentType: z.string().max(100),
   size: z.number().int().min(1),
@@ -166,6 +169,13 @@ const setVideosAudienceRequest = z.object({
   audience: z.enum(VideosAudience).refine((value) => value !== 0),
 });
 const summaryRequest = z.object({ ownerId: databaseId, viewerId: databaseId.optional() });
+/** The event page shows a few; "ver todas" opens the album. */
+const MAX_EVENT_PHOTOS = 20;
+const getEventAlbumRequest = z.object({
+  viewerId: databaseId,
+  eventId: z.uuid(),
+  photoCount: z.number().int().min(0).max(MAX_EVENT_PHOTOS),
+});
 const albumSeenByRequest = z.object({
   albumId: z.uuid(),
   userIds: z.array(databaseId).max(MAX_FRIENDS),
@@ -222,6 +232,12 @@ export class MediaController implements Calls<MediaServer> {
     return { albums: await this.albums.list(ownerId, seenBy) };
   }
 
+  @GrpcMethod('Media', 'getEventAlbum')
+  async getEventAlbum(request: GetEventAlbumRequest): Promise<GetEventAlbumResponse> {
+    const { viewerId, eventId, photoCount } = check(getEventAlbumRequest, request);
+    return this.albums.ofEvent(viewerId, eventId, photoCount);
+  }
+
   @GrpcMethod('Media', 'getAlbum')
   async getAlbum(request: GetAlbumRequest): Promise<GetAlbumResponse> {
     const { albumId, ...seenBy } = check(getAlbumRequest, request);
@@ -233,7 +249,11 @@ export class MediaController implements Calls<MediaServer> {
     const { ownerId, into, contentType, size } = check(startUploadRequest, request);
     const result = await this.uploads.start(
       ownerId,
-      into.$case === 'albumId' ? { albumId: into.value } : { scrapsAlbum: true },
+      into.$case === 'albumId'
+        ? { albumId: into.value }
+        : into.$case === 'eventId'
+          ? { eventId: into.value }
+          : { scrapsAlbum: true },
       contentType,
       size,
     );

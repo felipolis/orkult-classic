@@ -8,6 +8,7 @@ import { FileStore } from './files/file-store.js';
 import { Cleanup } from './lifecycle/cleanup.js';
 import { ErasePerson } from './lifecycle/erase-person.js';
 import { MediaController } from './media.controller.js';
+import { EventsClient } from './people/events.client.js';
 import { PeopleClient } from './people/people.client.js';
 import { PhotosService } from './photos/photos.service.js';
 import { UploadService } from './photos/upload.service.js';
@@ -22,6 +23,7 @@ import { YouTube } from './videos/youtube.js';
   controllers: [MediaController],
   providers: [
     PeopleClient,
+    EventsClient,
     FileStore,
     AlbumAccess,
     AlbumsService,

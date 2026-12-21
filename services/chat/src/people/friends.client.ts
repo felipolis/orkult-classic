@@ -26,7 +26,7 @@ export class FriendsClient implements OnApplicationShutdown {
     const found = new Set<string>();
     for (let from = 0; from < among.length; from += AT_ONCE) {
       const { userIds } = await this.ask(() =>
-        this.friends.calls.chatPartners({ userId, among: among.slice(from, from + AT_ONCE) }),
+        this.friends.calls.closeFriends({ userId, among: among.slice(from, from + AT_ONCE) }),
       );
       for (const id of userIds) found.add(id);
     }

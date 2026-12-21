@@ -3,6 +3,7 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { CommunitiesBox } from '../../communities/communities-box.tsx';
 import { CommunityNotices } from '../../communities/community-notices.tsx';
+import { EventsBox } from '../../events/events-box.tsx';
 import { LiveRedraw } from '../../live/use-live-redraw.ts';
 import { unreadMessages } from '../../messages/unread.ts';
 import { PageLayout } from '../../page/page-layout.tsx';
@@ -75,6 +76,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
         </div>
       </Frame>
       {requests.length > 0 && <RequestsBox requests={requests} groups={groups} />}
+      <EventsBox userId={userId} />
       <BirthdaysBox userId={userId} />
       <UpdatesBox userId={userId} />
     </PageLayout>

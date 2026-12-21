@@ -35,6 +35,7 @@ message Update {
     ProfileChanged profile = 6;
     StatusChanged status = 7;
     TestimonialAccepted testimonial = 8;
+    GoingToEvent going = 9;
   }
 }
 
@@ -67,6 +68,12 @@ message StatusChanged {
 
 message TestimonialAccepted {
   string author_id = 1;
+}
+
+// "vai a": a friend said yes to an open or public event.
+message GoingToEvent {
+  string event_id = 1;
+  string title = 2;
 }
 
 message ListUpdatesRequest {
@@ -110,6 +117,8 @@ enum EmailKind {
   EMAIL_KIND_PHOTO_TAG = 5;
   EMAIL_KIND_CRUSH = 6;
   EMAIL_KIND_TEASER = 7;
+  // Invitations to events, and their changes and cancellations: one choice for the three.
+  EMAIL_KIND_EVENTS = 8;
 }
 
 message EmailChoice {

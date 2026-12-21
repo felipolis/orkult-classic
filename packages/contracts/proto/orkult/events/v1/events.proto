@@ -1,0 +1,259 @@
+syntax = "proto3";
+
+package orkult.events.v1;
+
+// The events of a person, as orkut launched them in Oct–Nov 2008: a title, a date and time, a
+// place with a map, details, guests and photos. Served by Eventos, with its Postgres.
+service Events {
+  rpc CreateEvent(CreateEventRequest) returns (CreateEventResponse);
+  // Only the owner, and only while the event is on: cancelled ones stay as they were.
+  rpc EditEvent(EditEventRequest) returns (EditEventResponse);
+  // Nothing is deleted: the event shows "cancelado", with its guests and photos.
+  rpc CancelEvent(CancelEventRequest) returns (CancelEventResponse);
+  // Nothing for whoever may not see it, the same as for an id that never existed.
+  rpc GetEvent(GetEventRequest) returns (GetEventResponse);
+  // Only the owner, and only friends of theirs whom neither ignores.
+  rpc InviteGuests(InviteGuestsRequest) returns (InviteGuestsResponse);
+  rpc Answer(AnswerRequest) returns (AnswerResponse);
+  // "participar" in an open event: one comes in as going.
+  rpc Join(JoinRequest) returns (JoinResponse);
+  // The events of one person in a week, as the viewer may see them: those they own, and those
+  // they are going to or might go to.
+  rpc ListWeek(ListWeekRequest) returns (ListWeekResponse);
+  // The box "eventos" of the home: invitations not answered, and what happened since the
+  // person last opened each event: new answers to their own, changes and cancellations to
+  // those they were invited to. Opening an event takes it out of the box.
+  rpc EventsBox(EventsBoxRequest) returns (EventsBoxResponse);
+  // For Mídia, whose albums of events follow the event: who sees them, and who adds to them.
+  rpc EventAccess(EventAccessRequest) returns (EventAccessResponse);
+}
+
+enum Privacy {
+  PRIVACY_UNSPECIFIED = 0;
+  // "aberto": everyone sees it and may come in by themselves.
+  PRIVACY_OPEN = 1;
+  // "público": everyone sees it; only those invited come.
+  PRIVACY_PUBLIC = 2;
+  // "privado": only the owner and the guests know it exists.
+  PRIVACY_PRIVATE = 3;
+}
+
+enum GuestAnswer {
+  GUEST_ANSWER_UNSPECIFIED = 0;
+  // Invited, and has not answered yet.
+  GUEST_ANSWER_NONE = 1;
+  GUEST_ANSWER_YES = 2;
+  GUEST_ANSWER_MAYBE = 3;
+  GUEST_ANSWER_NO = 4;
+}
+
+// What the owner types, as the form sends it.
+message EventDraft {
+  string title = 1;
+  Privacy privacy = 2;
+  // The day of the event, where it happens: YYYY-MM-DD.
+  string date = 3;
+  // HH:MM, or empty when the time was left out.
+  string time = 4;
+  // The time zone of the page that wrote it, which is where the event happens almost always.
+  string time_zone = 5;
+  // As typed, never sent anywhere but to find it on the map.
+  string address = 6;
+  // As typed: shown with the colors and smileys of the scraps, never as HTML.
+  string details = 7;
+}
+
+enum DraftDenial {
+  DRAFT_DENIAL_UNSPECIFIED = 0;
+  DRAFT_DENIAL_NO_TITLE = 1;
+  DRAFT_DENIAL_TOO_LONG = 2;
+  DRAFT_DENIAL_BAD_DATE = 3;
+  // An event that has already passed.
+  DRAFT_DENIAL_PAST = 4;
+  // Too many events made in a day.
+  DRAFT_DENIAL_TOO_MANY = 5;
+}
+
+message CreateEventRequest {
+  string owner_id = 1;
+  EventDraft draft = 2;
+  // Friends to invite at once; any other id is left out.
+  repeated string guest_ids = 3;
+}
+
+message CreateEventResponse {
+  oneof outcome {
+    string event_id = 1;
+    DraftDenial denial = 2;
+  }
+}
+
+message EditEventRequest {
+  string owner_id = 1;
+  string event_id = 2;
+  EventDraft draft = 3;
+}
+
+message EditEventResponse {
+  // Absent when it was saved.
+  optional DraftDenial denial = 1;
+  // Not the owner's, cancelled or past: nothing changed.
+  bool refused = 2;
+}
+
+message CancelEventRequest {
+  string owner_id = 1;
+  string event_id = 2;
+}
+
+message CancelEventResponse {
+  bool cancelled = 1;
+}
+
+message GetEventRequest {
+  string viewer_id = 1;
+  string event_id = 2;
+  // The viewer opens the event's own page: what is new in it leaves their box. Its album, its
+  // photos and its edit page leave the box as it is.
+  bool opened = 3;
+}
+
+message Guest {
+  string user_id = 1;
+  GuestAnswer answer = 2;
+}
+
+// Where the map shows the event: found by Eventos once, when the address was saved.
+message Place {
+  double latitude = 1;
+  double longitude = 2;
+}
+
+message Event {
+  string id = 1;
+  string owner_id = 2;
+  string title = 3;
+  Privacy privacy = 4;
+  string date = 5;
+  string time = 6;
+  string time_zone = 7;
+  string address = 8;
+  // Absent while it is being looked for, when it was not found, or with the map turned off.
+  optional Place place = 9;
+  // Drawn already, with styles and smileys, as the scraps are drawn.
+  string details_html = 10;
+  string details = 11;
+  bool cancelled = 12;
+  // Its day is over, where it happens: answers are closed, photos are not.
+  bool past = 13;
+  // The owner first, then everyone invited, in the order they came.
+  repeated Guest guests = 14;
+}
+
+message GetEventResponse {
+  optional Event event = 1;
+  // The viewer's own answer, when they are among the guests.
+  optional GuestAnswer answer = 2;
+  bool may_answer = 3;
+  bool may_join = 4;
+  bool may_add_photos = 5;
+}
+
+message InviteGuestsRequest {
+  string owner_id = 1;
+  string event_id = 2;
+  repeated string user_ids = 3;
+}
+
+message InviteGuestsResponse {
+  // Those newly invited: friends not invited before.
+  repeated string invited_ids = 1;
+  // Not the owner's, cancelled or past.
+  bool refused = 2;
+  // More guests than an event takes.
+  bool too_many = 3;
+}
+
+message AnswerRequest {
+  string user_id = 1;
+  string event_id = 2;
+  GuestAnswer answer = 3;
+}
+
+message AnswerResponse {
+  bool answered = 1;
+}
+
+message JoinRequest {
+  string user_id = 1;
+  string event_id = 2;
+}
+
+message JoinResponse {
+  bool joined = 1;
+}
+
+message ListWeekRequest {
+  string viewer_id = 1;
+  string person_id = 2;
+  // The first of the seven days, YYYY-MM-DD.
+  string from = 3;
+}
+
+message EventInWeek {
+  string id = 1;
+  string title = 2;
+  string date = 3;
+  string time = 4;
+  Privacy privacy = 5;
+  bool cancelled = 6;
+}
+
+message ListWeekResponse {
+  // By day and time.
+  repeated EventInWeek events = 1;
+}
+
+message EventsBoxRequest {
+  string user_id = 1;
+}
+
+enum News {
+  NEWS_UNSPECIFIED = 0;
+  // Invited, and not answered yet.
+  NEWS_INVITED = 1;
+  // Answers to one's own event since one last opened it.
+  NEWS_ANSWERS = 2;
+  NEWS_CHANGED = 3;
+  NEWS_CANCELLED = 4;
+}
+
+message EventNews {
+  string event_id = 1;
+  string title = 2;
+  string owner_id = 3;
+  string date = 4;
+  string time = 5;
+  News news = 6;
+  // For NEWS_ANSWERS: how many.
+  uint32 answers = 7;
+}
+
+message EventsBoxResponse {
+  // The soonest event first.
+  repeated EventNews news = 1;
+}
+
+message EventAccessRequest {
+  string user_id = 1;
+  string event_id = 2;
+}
+
+message EventAccessResponse {
+  // Empty when there is no such event.
+  string owner_id = 1;
+  // Sees the event, and so its photos.
+  bool sees = 2;
+  // The owner and whoever is going add photos, also once the event is past.
+  bool adds = 3;
+}

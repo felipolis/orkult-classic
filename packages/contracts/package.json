@@ -34,7 +34,11 @@
     "./search": "./dist/generated/orkult/search/v1/search.js",
     "./search-rules": "./dist/search-rules.js",
     "./chat": "./dist/generated/orkult/chat/v1/chat.js",
-    "./chat-rules": "./dist/chat-rules.js"
+    "./chat-rules": "./dist/chat-rules.js",
+    "./events": "./dist/generated/orkult/events/v1/events.js",
+    "./events-announcements": "./dist/generated/orkult/events/v1/announcements.js",
+    "./event-rules": "./dist/event-rules.js",
+    "./event-places": "./dist/event-places.js"
   },
   "scripts": {
     "build": "buf generate && tsc"

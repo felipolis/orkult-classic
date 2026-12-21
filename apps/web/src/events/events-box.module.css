@@ -1,0 +1,21 @@
+/* One line for each event, its calendar first, on alternating light blue. */
+.news li {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  padding: 4px 4px;
+}
+
+.news li:nth-child(odd) {
+  background: #eff7ff;
+}
+
+.news img {
+  flex: none;
+  margin-top: 1px;
+}
+
+.day {
+  color: #8c8c8c;
+  white-space: nowrap;
+}

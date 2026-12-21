@@ -42,7 +42,8 @@ export class SharesService {
       await lockPeople(transaction, ownerId);
       if (await anyErased(transaction, ownerId)) return ShareDenial.SHARE_DENIAL_NO_ALBUM;
       const { rowCount: owned } = await transaction.query(
-        'SELECT FROM albums WHERE id = $1 AND owner_id = $2',
+        // The album of an event is seen as its event is, never through a link.
+        `SELECT FROM albums WHERE id = $1 AND owner_id = $2 AND kind <> 'event'`,
         [albumId, ownerId],
       );
       if (!owned) return ShareDenial.SHARE_DENIAL_NO_ALBUM;

@@ -64,7 +64,7 @@ export default defineFlow({
       to: 'friends',
       kind: 'request',
       chapter: 'As duas podem conversar?',
-      label: 'gRPC ChatPartners',
+      label: 'gRPC CloseFriends',
       detail: 'Só amigos conversam, e nunca se um dos dois ignora o outro. Quem sabe disso é o Amigos.',
       payload: { userId: 'uid:31402', among: ['uid:20871'] },
     },

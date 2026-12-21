@@ -155,7 +155,7 @@ async function mayGo(transaction: PoolClient, { kind, recipient, userId }: NewEm
   if (!chosen || !userId) return true;
   const { rows } = await transaction.query<{ wanted: boolean }>(
     'SELECT wanted FROM email_choices WHERE user_id = $1 AND kind = $2',
-    [userId, kind],
+    [userId, chosen.kind],
   );
   if (!(rows[0]?.wanted ?? chosen.wanted)) return false;
   // The row is locked until the end: a second e-mail of the kind waits, then finds it taken.

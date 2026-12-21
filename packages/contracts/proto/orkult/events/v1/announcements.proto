@@ -1,0 +1,56 @@
+syntax = "proto3";
+
+package orkult.events.v1;
+
+import "orkult/events/v1/events.proto";
+
+// Topic "events", keyed by the event, so what happens to one event reaches every reader in the
+// order it happened. Notificações sends the e-mails and the updates of friends from it. Each one
+// carries what its readers need, so none of them asks Eventos back.
+message EventsAnnouncement {
+  oneof announcement {
+    GuestsInvited invited = 1;
+    GuestAnswered answered = 2;
+    EventChanged changed = 3;
+    EventCancelled cancelled = 4;
+  }
+}
+
+// What every announcement tells of its event.
+message EventSummary {
+  string event_id = 1;
+  string owner_id = 2;
+  string title = 3;
+  Privacy privacy = 4;
+  string date = 5;
+  string time = 6;
+}
+
+message GuestsInvited {
+  EventSummary event = 1;
+  // Only those invited now.
+  repeated string guest_ids = 2;
+}
+
+message GuestAnswered {
+  EventSummary event = 1;
+  string user_id = 2;
+  GuestAnswer answer = 3;
+}
+
+// Both of these tell the guests who have not said they are not going, by e-mail. Those going
+// are named apart: their updates "vai a" go once the event is private or cancelled.
+message EventChanged {
+  EventSummary event = 1;
+  repeated string guest_ids = 2;
+  repeated string going_ids = 3;
+  // The date, time, place or details changed, which guests are told of; without it, only the
+  // title or the privacy did.
+  bool told = 4;
+}
+
+message EventCancelled {
+  EventSummary event = 1;
+  repeated string guest_ids = 2;
+  repeated string going_ids = 3;
+}

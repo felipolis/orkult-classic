@@ -17,7 +17,7 @@ import {
   SHARES_PER_DAY,
 } from '@orkult/contracts/media-rules';
 import sharp from 'sharp';
-import { afterAll, beforeAll, describe, expect, test } from 'vitest';
+import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { FileStore } from '../src/files/file-store.js';
 import { youtubeIdOf } from '../src/videos/youtube.js';
 import {
@@ -730,7 +730,105 @@ describe('the profile', () => {
   });
 });
 
+describe('the photos of an event', () => {
+  test('the owner and whoever is going add to one album, seen as the event is', async () => {
+    const [ana, bia, caio, duda] = people(4);
+    const eventId = crypto.randomUUID();
+    midia.event(eventId, ana, [bia, caio], [bia]);
+    const into = { eventId };
+
+    expect((await midia.getEventAlbum({ viewerId: bia, eventId, photoCount: 4 })).album).toBe(
+      undefined,
+    );
+    // Two first photos at once make one album.
+    const [first, second] = await Promise.all([midia.upload(ana, into), midia.upload(bia, into)]);
+    const { rows } = await midia.database.query(
+      `SELECT owner_id::text AS owner FROM albums WHERE event_id = $1`,
+      [eventId],
+    );
+    expect(rows).toEqual([{ owner: ana }]);
+
+    const shown = await midia.getEventAlbum({ viewerId: caio, eventId, photoCount: 4 });
+    expect(shown.album).toMatchObject({ kind: AlbumKind.ALBUM_KIND_EVENT, eventId, photoCount: 2 });
+    expect(shown.photos.map(({ id }) => id).sort()).toEqual([first, second].sort());
+    // Someone who does not see the event sees nothing of it, nor through the album's address.
+    const albumId = shown.album?.id ?? '';
+    expect(await midia.getEventAlbum({ viewerId: duda, eventId, photoCount: 4 })).toEqual({
+      photos: [],
+    });
+    expect((await midia.getAlbum({ albumId, viewerId: duda })).album).toBeUndefined();
+    expect((await midia.getPhoto({ photoId: first, viewerId: duda })).photo).toBeUndefined();
+    // Not among the owner's albums, and never shared by a link.
+    expect((await midia.listAlbums({ ownerId: ana, viewerId: ana })).albums).toEqual([]);
+    expect(
+      await midia.shareAlbum({ ownerId: ana, albumId, addresses: ['x@example.com'], message: '' }),
+    ).toEqual({ denial: ShareDenial.SHARE_DENIAL_NO_ALBUM });
+    await midia.deleteAlbum({ ownerId: ana, albumId });
+    expect((await midia.getAlbum({ albumId, viewerId: ana })).photos).toHaveLength(2);
+  });
+
+  test('only those Eventos lets in send photos, and the owner takes any away', async () => {
+    const [ana, bia, caio] = people(3);
+    const eventId = crypto.randomUUID();
+    midia.event(eventId, ana, 'all', [bia]);
+    const start = (ownerId: string) =>
+      midia.startUpload({
+        ownerId,
+        into: uploadInto({ eventId }),
+        contentType: 'image/jpeg',
+        size: 100,
+      });
+    expect((await start(caio)).outcome).toEqual({
+      $case: 'denial',
+      value: UploadDenial.UPLOAD_DENIAL_NO_ALBUM,
+    });
+    const anasPhoto = await midia.upload(ana, { eventId });
+    const biasPhoto = await midia.upload(bia, { eventId });
+    // Whoever sent a photo does not pick the album's cover.
+    await midia.editPhoto({ ownerId: bia, photoId: biasPhoto, caption: 'nós', cover: true });
+    const { rows } = await midia.database.query('SELECT cover_id FROM albums WHERE event_id = $1', [
+      eventId,
+    ]);
+    expect(rows[0].cover_id).toBe(anasPhoto);
+
+    await midia.deletePhoto({ ownerId: caio, photoId: biasPhoto });
+    expect((await midia.getPhoto({ photoId: biasPhoto, viewerId: caio })).photo).toBeDefined();
+    await midia.deletePhoto({ ownerId: ana, photoId: biasPhoto });
+    expect((await midia.getPhoto({ photoId: biasPhoto, viewerId: caio })).photo).toBeUndefined();
+  });
+});
+
 describe('leaving Orkult', () => {
+  test("a guest's photos leave an event's album; its owner takes the whole album", async () => {
+    const [ana, bia, caio] = people(3);
+    const eventId = crypto.randomUUID();
+    midia.event(eventId, ana, 'all', [bia, caio]);
+    const anasPhoto = await midia.upload(ana, { eventId });
+    const biasPhoto = await midia.upload(bia, { eventId });
+    const caiosPhoto = await midia.upload(caio, { eventId });
+    const erased = (userId: string) =>
+      vi.waitFor(async () => {
+        const { rowCount } = await midia.database.query(
+          'SELECT FROM erased_users WHERE user_id = $1',
+          [userId],
+        );
+        expect(rowCount).toBe(1);
+      }, 15_000);
+
+    await midia.deleteAccount(bia);
+    await erased(bia);
+    const { photos } = await midia.getEventAlbum({ viewerId: caio, eventId, photoCount: 4 });
+    expect(photos.map(({ id }) => id).sort()).toEqual([anasPhoto, caiosPhoto].sort());
+    expect((await midia.getPhoto({ photoId: biasPhoto, viewerId: caio })).photo).toBeUndefined();
+
+    await midia.deleteAccount(ana);
+    await erased(ana);
+    expect(await midia.getEventAlbum({ viewerId: caio, eventId, photoCount: 4 })).toEqual({
+      photos: [],
+    });
+    expect((await midia.getPhoto({ photoId: caiosPhoto, viewerId: caio })).photo).toBeUndefined();
+  });
+
   test('everything of theirs goes, and nothing of theirs can be written after', async () => {
     const [ana, bia] = people(2);
     midia.befriend(ana, bia);

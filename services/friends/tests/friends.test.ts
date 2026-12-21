@@ -193,7 +193,7 @@ describe('for the chat', () => {
     await amigos.ignore({ userId: caio, ignoredId: ana });
     await amigos.ignore({ userId: ana, ignoredId: duda });
 
-    const { userIds } = await amigos.chatPartners({ userId: ana, among: [bia, caio, duda, edu] });
+    const { userIds } = await amigos.closeFriends({ userId: ana, among: [bia, caio, duda, edu] });
     expect(userIds).toEqual([bia]);
   });
 

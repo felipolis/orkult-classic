@@ -1,7 +1,7 @@
 // Creates the fictional people of Orkult through the same calls the site makes: sign-up with the
 // e-mail link, profile, the other tabs, photo, status, friend requests, groups, fans, karma, crush
 // lists, scraps, testimonials, albums, favorite videos, communities, updates of friends, private
-// messages and chat lines.
+// messages, chat lines and events.
 // Running it again changes nothing, but for a new status a day for some friends, so the home has
 // updates.
 //   pnpm sample-people         (with pnpm dev or pnpm infra:up plus the services running)
@@ -12,6 +12,7 @@ import { keysOf } from '@orkult/contracts/profile-fields';
 import { Audience, CrushList, FeedDenial } from '@orkult/contracts/profiles';
 import { addCommunities } from './add-communities.ts';
 import { addChat } from './chat.ts';
+import { addEvents } from './events.ts';
 import { serveSampleFeeds } from './feeds.ts';
 import { signUpLinkFor } from './mailbox.ts';
 import { addMedia } from './media.ts';
@@ -165,6 +166,7 @@ await addCommunities(id);
 await addFreshUpdates(id);
 await addMessages(id);
 await addChat(id);
+await addEvents(id);
 
 closeAll();
 console.log(

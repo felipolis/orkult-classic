@@ -14,6 +14,7 @@
     "@grpc/grpc-js": "^1.14.7",
     "@orkult/contracts": "workspace:*",
     "@orkult/ui": "workspace:*",
+    "leaflet": "^1.9.4",
     "next": "^16.5.2",
     "next-intl": "^4.17.3",
     "react": "catalog:",
@@ -24,6 +25,7 @@
   "devDependencies": {
     "@orkult/tsconfig": "workspace:*",
     "@playwright/test": "^1.66.0",
+    "@types/leaflet": "^1.9.23",
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",

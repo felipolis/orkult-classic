@@ -133,11 +133,12 @@ export class PhotosService {
         [photoId, ownerId, caption],
       );
       const albumId = rows[0]?.albumId ?? refuse('no such photo of this owner');
+      // Only the album's owner picks its cover: in an event's album, not whoever sent a photo.
       if (cover) {
         await transaction.query(
-          `UPDATE albums SET cover_id = $2 WHERE id = $1 AND EXISTS
+          `UPDATE albums SET cover_id = $2 WHERE id = $1 AND owner_id = $3 AND EXISTS
              (SELECT FROM photos WHERE id = $2 AND state = 'ready' AND claimed)`,
-          [albumId, photoId],
+          [albumId, photoId, ownerId],
         );
       }
     });
@@ -167,11 +168,14 @@ export class PhotosService {
     });
   }
 
-  async delete(ownerId: string, photoId: string): Promise<void> {
+  /** By whoever sent it, or, in an event's album, by the owner of the event too. */
+  async delete(userId: string, photoId: string): Promise<void> {
     await inTransaction(this.pool, async (transaction) => {
       const { rowCount } = await transaction.query(
-        'DELETE FROM photos WHERE id = $1 AND owner_id = $2',
-        [photoId, ownerId],
+        `DELETE FROM photos p USING albums a
+         WHERE p.id = $1 AND a.id = p.album_id
+           AND (p.owner_id = $2 OR (a.kind = 'event' AND a.owner_id = $2))`,
+        [photoId, userId],
       );
       if (rowCount) await cleanUpLater(transaction, [photoId]);
     });

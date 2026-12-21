@@ -9,8 +9,8 @@ import type {
   AnswerRequestResponse,
   ChatCandidatesRequest,
   ChatCandidatesResponse,
-  ChatPartnersRequest,
-  ChatPartnersResponse,
+  CloseFriendsRequest,
+  CloseFriendsResponse,
   CreateGroupRequest,
   CreateGroupResponse,
   DeleteGroupRequest,
@@ -254,10 +254,10 @@ export class FriendsController implements Calls<FriendsServer> {
     return { userIds: await this.ignores.list(check(databaseId, request.userId)) };
   }
 
-  @GrpcMethod('Friends', 'chatPartners')
-  async chatPartners(request: ChatPartnersRequest): Promise<ChatPartnersResponse> {
+  @GrpcMethod('Friends', 'closeFriends')
+  async closeFriends(request: CloseFriendsRequest): Promise<CloseFriendsResponse> {
     const { userId, among } = check(whoIgnoresRequest, request);
-    return { userIds: await this.friendships.chatPartners(userId, among) };
+    return { userIds: await this.friendships.closeFriends(userId, among) };
   }
 
   @GrpcMethod('Friends', 'chatCandidates')

@@ -2,6 +2,8 @@ import { Frame, SmallButton, SmallButtonLink } from '@orkult/ui';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
+import { eventOfAlbum } from '../../events/event-album.ts';
+import { eventLink, eventsLink } from '../../events/links.ts';
 import { PageLayout } from '../../page/page-layout.tsx';
 import { fullName, profileLink } from '../../people/names.ts';
 import { cardsOf } from '../../people/person.ts';
@@ -39,7 +41,8 @@ export async function generateMetadata({ searchParams }: AlbumPageProps): Promis
 /**
  * An album (dez/2008): "Graduation! (1 fotos)", "compartilhar álbum" for its owner, and its photos
  * with their captions. Its owner also sends more photos here and sees the ones still being made.
- * Someone with a shared link sees it without signing in, and only it.
+ * Someone with a shared link sees it without signing in, and only it. The album of an event is
+ * filled by its guests: each takes away their own photos, and the owner of the event any of them.
  */
 export default async function AlbumPage({ searchParams }: AlbumPageProps) {
   const { person, viewerId, shareKey, album, photos } = await albumOf(await searchParams);
@@ -47,10 +50,21 @@ export default async function AlbumPage({ searchParams }: AlbumPageProps) {
   const t = await getTranslations('Album');
   const title = await albumTitleOf(album);
   const own = viewerId === album.ownerId;
+  const event = await eventOfAlbum(album, viewerId);
   const [card] = await cardsOf([album.ownerId]);
-  const side = person && (await ownerSeenBy(person, album.ownerId));
+  // An event's album is seen from one's own pages, as the event is.
+  const side = event
+    ? person && { owner: person.profile, relation: undefined }
+    : person && (await ownerSeenBy(person, album.ownerId));
   const ready = photos.filter((photo) => !photo.processing);
-  const trail = (
+  const removes = (ownerId: string) => own || (event !== undefined && viewerId === ownerId);
+  const edits = (ownerId: string) => (event ? viewerId === ownerId : own);
+  const trail = event ? (
+    <>
+      <a href="/home">{t('home')}</a> &gt; <a href={eventsLink()}>{t('events')}</a> &gt;{' '}
+      <a href={eventLink(event.id)}>{event.title}</a> &gt; {title}
+    </>
+  ) : (
     <>
       {person && (
         <>
@@ -86,7 +100,7 @@ export default async function AlbumPage({ searchParams }: AlbumPageProps) {
         {!person && card && (
           <p className={styles.sharedNote}>{t('sharedBy', { name: fullName(card) })}</p>
         )}
-        {own && (
+        {own && !event && (
           <div className={styles.share}>
             <BigButton href={shareAlbumLink(album.id)} small>
               {t('share')}
@@ -94,7 +108,7 @@ export default async function AlbumPage({ searchParams }: AlbumPageProps) {
           </div>
         )}
         {photos.length === 0 ? (
-          <p className={styles.empty}>{own ? t('emptyMine') : t('empty')}</p>
+          <p className={styles.empty}>{own || event?.mayAddPhotos ? t('emptyMine') : t('empty')}</p>
         ) : (
           <ul className={styles.photos}>
             {photos.map((photo) => (
@@ -107,9 +121,9 @@ export default async function AlbumPage({ searchParams }: AlbumPageProps) {
                   </a>
                 )}
                 {photo.caption && <p className={styles.caption}>{photo.caption}</p>}
-                {own && (
+                {removes(photo.ownerId) && (
                   <div className={styles.buttons}>
-                    {!photo.processing && (
+                    {!photo.processing && edits(photo.ownerId) && (
                       <SmallButtonLink href={`${photoLink(photo.id)}&edit=1`}>
                         {t('edit')}
                       </SmallButtonLink>
@@ -125,12 +139,19 @@ export default async function AlbumPage({ searchParams }: AlbumPageProps) {
             ))}
           </ul>
         )}
-        {own && <RefreshWhileProcessing waiting={photos.length - ready.length} />}
+        <RefreshWhileProcessing waiting={photos.length - ready.length} />
       </Frame>
-      {own && (
+      {event?.mayAddPhotos ? (
         <Frame title={t('upload')}>
-          <UploadForm albumId={album.id} />
+          <UploadForm into={{ eventId: event.id }} />
         </Frame>
+      ) : (
+        own &&
+        !event && (
+          <Frame title={t('upload')}>
+            <UploadForm into={{ albumId: album.id }} />
+          </Frame>
+        )
       )}
     </PageLayout>
   );

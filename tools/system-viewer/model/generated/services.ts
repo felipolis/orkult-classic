@@ -127,10 +127,10 @@ export const services = [
     "lines": [
       "banco: Cassandra (mensagens numeradas)",
       "mais: Postgres (lista do chat), Redis (presença)",
-      "job: nota diária da lista",
-      "escuta: Kafka (recados enviados)",
-      "publica: Redis pub/sub, Kafka (denúncia)",
-      "chama: Amigos (gRPC, relação e nível)",
+      "nota da lista: no primeiro aviso do dia",
+      "escuta: Kafka (contas, amizades, recados)",
+      "publica: Redis (avisos ao vivo)",
+      "chama: Amigos (gRPC, quem conversa e notas)",
       "atende: site (presença em lote)"
     ],
     "kind": "service"
@@ -176,12 +176,12 @@ export const services = [
     "group": "together",
     "lines": [
       "banco: Postgres (eventos, convidados)",
+      "mais: Redis (mapa guardado, 1 pedido/s)",
       "worker: endereço para mapa (Nominatim)",
-      "publica: Kafka (convite, resposta, mudança)",
+      "publica: Kafka (convite, resposta, mudança, cancelamento)",
       "escuta: Kafka (conta excluída)",
-      "chama: Amigos (gRPC, amigos e ignorados)",
-      "chama: Mídia (álbum e imagem)",
-      "atende: Mídia (quem vê o álbum)"
+      "chama: Amigos (gRPC, amigos próximos)",
+      "atende: site (caixa do início) e Mídia (álbum)"
     ],
     "kind": "service"
   },

@@ -96,7 +96,7 @@ export function ChatDock({ owner }: { owner: string }) {
 
   return (
     <>
-      {/* Room at the end of the page, so the bar never covers its last line. */}
+      {/* Room after the footer, so the bar never covers it. */}
       <div className={styles.room} />
       <div className={styles.dock}>
         <div className={styles.windows}>

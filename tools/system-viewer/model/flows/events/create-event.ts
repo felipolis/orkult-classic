@@ -1,7 +1,8 @@
 import { defineFlow } from '../../nodes.ts';
 
-const EVENT = 260_118;
+const EVENT = '0193d2a8-4c1e-7b52-9e0f-3a6d8b1c7e24';
 const ADDRESS = 'Av. Paulista, 1578, São Paulo';
+const PLACE_KEY = 'events:geo:9f3c…';
 
 export default defineFlow({
   id: 'create-event',
@@ -9,7 +10,7 @@ export default defineFlow({
   domain: 'events',
   teaser: 'Como o endereço que você digita vira um ponto no mapa do evento?',
   summary:
-    'A Ana cria o "Churrasco de fim de ano", aberto, com data e endereço. O evento é salvo na hora; em seguida, um worker do Eventos pergunta ao Nominatim onde fica o endereço, respeitando 1 pedido por segundo. Quando alguém abre a página, o navegador busca os quadradinhos do mapa no OpenStreetMap e mostra o ponto.',
+    'A Ana cria o "Churrasco de fim de ano", aberto, com data e endereço. O Eventos confere a data no fuso do lugar e salva na hora, com o mapa "a localizar". Um worker do Eventos pergunta ao Nominatim onde fica o endereço, no máximo 1 vez por segundo para o Orkult inteiro. Quando a Bia abre a página, o navegador dela busca os quadradinhos do mapa no OpenStreetMap.',
   steps: [
     {
       id: 'send',
@@ -17,15 +18,17 @@ export default defineFlow({
       to: 'envoy',
       kind: 'request',
       chapter: 'Criar o evento',
-      label: 'POST /events/create',
-      detail: 'A Ana preenche título, data, hora, endereço, detalhes e a privacidade: aberto, público ou privado. O campo de endereço não tem autocompletar, de propósito.',
+      label: 'POST /events · createEvent',
+      detail:
+        'Em "meus eventos", a Ana preenche título, data, hora, endereço e detalhes, e escolhe "aberto". O botão chama uma ação do servidor do site. O fuso vai escondido no formulário: é o da página, quase sempre o do lugar.',
       after: [],
       payload: {
         title: 'Churrasco de fim de ano',
+        privacy: 'open',
         date: '2026-12-27',
         time: '13:00',
-        where: ADDRESS,
-        privacy: 'aberto',
+        timeZone: 'America/Sao_Paulo',
+        address: ADDRESS,
         details: 'traz a sua [b]bebida[/b] e o seu [green]bom humor[/green]',
       },
     },
@@ -44,7 +47,7 @@ export default defineFlow({
       to: 'accounts',
       kind: 'request',
       label: 'de quem é o cookie?',
-      detail: 'A API pergunta às Contas de quem é o cookie de sessão.',
+      detail: 'A ação pergunta às Contas de quem é o cookie. A dona do evento é sempre quem está logado, nunca alguém que o formulário diga.',
       payload: { sessionHash: 'sha256:7c1e…' },
     },
     {
@@ -63,9 +66,30 @@ export default defineFlow({
       kind: 'request',
       label: 'gRPC CreateEvent',
       detail:
-        'A API chama o serviço de Eventos por gRPC. A hora é guardada como hora local mais o fuso do lugar. O fuso vem da cidade do perfil da Ana, e ela pode trocar.',
-      payload: { owner: 'uid:31402', startsLocal: '2026-12-27T13:00', tz: 'America/Sao_Paulo', privacy: 'open' },
-      effect: { type: 'checks', checks: ['título e data preenchidos', 'detalhes: tags de colchete, sem HTML', 'fuso do lugar definido'] },
+        'A ação chama o Eventos por gRPC com o rascunho. Sem amigos escolhidos desta vez: se houvesse, entrariam como convidados na mesma gravação.',
+      payload: { ownerId: '31402', draft: { title: 'Churrasco de fim de ano', date: '2026-12-27', time: '13:00', timeZone: 'America/Sao_Paulo' }, guestIds: [] },
+      effect: { type: 'checks', checks: ['título preenchido, até 100', 'endereço até 200', 'detalhes até 1.024, sem HTML', 'dia de verdade (não 30/02)'] },
+    },
+    {
+      id: 'today',
+      from: 'events',
+      to: 'postgres',
+      kind: 'read',
+      label: 'que dia é hoje lá?',
+      detail:
+        'A data é conferida no fuso do evento: o "hoje" de São Paulo pode ser o "amanhã" de Tóquio. O próprio Postgres diz se o fuso existe e que dia é lá. Nada no passado, nada além de 2 anos.',
+      effect: { type: 'row', table: 'pg_timezone_names', row: { name: 'America/Sao_Paulo', today: '2026-12-20', last: '2028-12-20' } },
+    },
+    {
+      id: 'count',
+      from: 'events',
+      to: 'postgres',
+      kind: 'read',
+      chapter: 'Salvar na hora',
+      label: 'eventos da Ana hoje',
+      detail:
+        'Numa transação, com a Ana travada para que dois cliques esperem a vez, o Eventos conta os eventos que ela criou nas últimas 24 h. O limite é 20 por dia, contra robôs.',
+      effect: { type: 'row', table: 'events.events', row: { owner_id: 31402, created_last_day: '2 de 20' } },
     },
     {
       id: 'store',
@@ -73,11 +97,12 @@ export default defineFlow({
       to: 'postgres',
       kind: 'write',
       label: 'novo evento',
-      detail: 'O evento entra no Postgres do Eventos. O ponto do mapa ainda não existe: o endereço fica marcado como "a localizar".',
+      detail:
+        'O evento entra com dia, hora e fuso do lugar. O ponto do mapa ainda não existe: o endereço fica "pending", a localizar. Sem endereço, ou com o mapa desligado, ficaria "none".',
       effect: {
         type: 'row',
         table: 'events.events',
-        row: { id: EVENT, owner_id: 31402, title: 'Churrasco de fim de ano', starts_local: '2026-12-27T13:00', tz: 'America/Sao_Paulo', privacy: 'open', geo: 'pending' },
+        row: { id: EVENT, owner_id: 31402, privacy: 'open', starts_on: '2026-12-27', starts_at: '13:00', time_zone: 'America/Sao_Paulo', geo: 'pending' },
       },
     },
     {
@@ -86,7 +111,7 @@ export default defineFlow({
       to: 'api',
       kind: 'response',
       label: 'evento criado',
-      detail: 'O Eventos responde na hora. A Ana não espera pelo mapa.',
+      detail: 'O Eventos responde com o id. A Ana não espera pelo mapa.',
       payload: { eventId: EVENT },
     },
     {
@@ -94,19 +119,41 @@ export default defineFlow({
       from: 'api',
       to: 'web',
       kind: 'response',
-      label: '200 · página do evento',
-      detail: 'A Ana vê a página do evento, pronta para convidar amigos.',
+      label: '303 · /event?id=…',
+      detail: 'A ação manda a Ana para a página do evento. Por enquanto, o endereço aparece só em texto.',
+      payload: { location: `/event?id=${EVENT}` },
+    },
+    {
+      id: 'pending',
+      from: 'events',
+      to: 'postgres',
+      kind: 'read',
+      chapter: 'O endereço vira um ponto',
+      label: 'o que espera há mais tempo',
+      detail:
+        'A cada segundo, o worker de endereços do Eventos pega o evento "pending" que espera há mais tempo e o reserva por 30 s (FOR UPDATE SKIP LOCKED): nenhuma outra cópia do Eventos pergunta o mesmo endereço ao mesmo tempo.',
+      after: ['store'],
+      effect: { type: 'row', table: 'events.events', row: { id: EVENT, address: ADDRESS, geo: 'pending', place_after: '+30 s' } },
     },
     {
       id: 'cache',
       from: 'events',
       to: 'redis',
       kind: 'read',
-      chapter: 'O endereço vira um ponto',
       label: 'endereço já localizado?',
-      detail: 'O worker de endereços do Eventos pega o endereço novo. Primeiro olha o cache no Redis: se alguém já usou o mesmo endereço, nem precisa perguntar lá fora. Desta vez, não achou.',
-      after: ['store'],
-      effect: { type: 'cache', key: 'geo:sha256(av. paulista, 1578…)', op: 'get', value: '(vazio)' },
+      detail:
+        'Primeiro, o cache: a chave é o hash do endereço, em minúsculas e sem espaços sobrando. Se alguém já usou o mesmo endereço, nem precisa perguntar lá fora. Desta vez, vazio.',
+      effect: { type: 'cache', key: PLACE_KEY, op: 'get', value: '(vazio)' },
+    },
+    {
+      id: 'turn',
+      from: 'events',
+      to: 'redis',
+      kind: 'write',
+      label: 'minha vez de perguntar?',
+      detail:
+        'O Nominatim aceita 1 pedido por segundo do Orkult inteiro. A vaga é uma chave que só um consegue criar e que some em 1 s. Se o Nominatim tiver bloqueado o Orkult, ninguém pergunta.',
+      effect: { type: 'cache', key: 'events:geocoding-turn', op: 'set', value: 'NX PX 1000 → OK' },
     },
     {
       id: 'nominatim',
@@ -115,9 +162,9 @@ export default defineFlow({
       kind: 'request',
       label: 'GET /search',
       detail:
-        'O worker pergunta ao Nominatim, do OpenStreetMap, com um User-Agent que identifica o Orkult. As regras dele: no máximo 1 pedido por segundo e nenhum dado pessoal, só o endereço. Uma opção da configuração desliga isso sem nova versão.',
+        'O worker pergunta ao Nominatim, do OpenStreetMap, com um User-Agent do Orkult. Vai só o endereço, nenhum dado da Ana. Uma vez por endereço, ao salvar: o campo não tem autocompletar.',
       work: 1_000,
-      payload: { q: ADDRESS, format: 'jsonv2', limit: 1, headers: { 'User-Agent': 'Orkult/0.1 (+repositório do projeto)' } },
+      payload: { q: ADDRESS, format: 'jsonv2', limit: 1, headers: { 'User-Agent': 'Orkult/0.1.0' } },
     },
     {
       id: 'point',
@@ -125,8 +172,17 @@ export default defineFlow({
       to: 'events',
       kind: 'response',
       label: 'latitude e longitude',
-      detail: 'O Nominatim devolve o ponto. Se não achasse nada, ou se o serviço estivesse desligado, a página mostraria só o endereço em texto.',
-      payload: { lat: -23.5614, lon: -46.6559, display_name: 'Avenida Paulista, 1578, Bela Vista, São Paulo' },
+      detail: 'O Nominatim devolve o ponto. Se não achasse nada, o evento ficaria "not_found" e a página mostraria só o endereço.',
+      payload: [{ lat: '-23.5614', lon: '-46.6559', display_name: 'Avenida Paulista, 1578, Bela Vista, São Paulo' }],
+    },
+    {
+      id: 'remember',
+      from: 'events',
+      to: 'redis',
+      kind: 'write',
+      label: 'guarda por 30 dias',
+      detail: 'O resultado fica no cache por 30 dias, como as regras do Nominatim pedem. O próximo evento no mesmo endereço não gera pedido nenhum.',
+      effect: { type: 'cache', key: PLACE_KEY, op: 'set', value: '-23.5614,-46.6559 · 30 dias' },
     },
     {
       id: 'geo',
@@ -134,17 +190,9 @@ export default defineFlow({
       to: 'postgres',
       kind: 'write',
       label: 'ponto do evento',
-      detail: 'O ponto é salvo no evento. O endereço é localizado uma vez só, ao salvar; só uma edição do endereço faz perguntar de novo.',
-      effect: { type: 'row', table: 'events.events', row: { id: EVENT, lat: -23.5614, lon: -46.6559, geo: 'found' } },
-    },
-    {
-      id: 'remember',
-      from: 'events',
-      to: 'redis',
-      kind: 'write',
-      label: 'guarda no cache',
-      detail: 'O resultado fica no cache do Redis, como as regras do Nominatim pedem. O próximo evento no mesmo endereço não gera pedido nenhum.',
-      effect: { type: 'cache', key: 'geo:sha256(av. paulista, 1578…)', op: 'set', value: '-23.5614,-46.6559' },
+      detail:
+        'O ponto é salvo só se o endereço ainda for o mesmo. Se a Ana tivesse editado o endereço nesse meio-tempo, o evento seguiria "pending" e o endereço novo seria localizado na volta seguinte.',
+      effect: { type: 'row', table: 'events.events', row: { id: EVENT, latitude: -23.5614, longitude: -46.6559, geo: 'found' } },
     },
     {
       id: 'open',
@@ -152,10 +200,10 @@ export default defineFlow({
       to: 'envoy',
       kind: 'request',
       chapter: 'Abrir a página com o mapa',
-      label: 'GET /events/view',
+      label: 'GET /event?id=…',
       detail: 'A Bia abre a página do evento. É aberto: qualquer pessoa logada pode ver.',
-      after: ['page', 'remember'],
-      payload: { eid: EVENT },
+      after: ['page', 'geo'],
+      payload: { id: EVENT },
     },
     {
       id: 'openroute',
@@ -163,7 +211,7 @@ export default defineFlow({
       to: 'api',
       kind: 'request',
       label: 'rota · sessão da Bia',
-      detail: 'O Gateway passa o pedido, e a API confirma nas Contas que o cookie é da Bia.',
+      detail: 'O Gateway passa o pedido, e o site confirma nas Contas que o cookie é da Bia.',
     },
     {
       id: 'get',
@@ -171,26 +219,27 @@ export default defineFlow({
       to: 'events',
       kind: 'request',
       label: 'gRPC GetEvent',
-      detail: 'A API pede o evento ao Eventos em nome da Bia. A privacidade é conferida em toda leitura.',
-      payload: { viewer: 'uid:20871', event: EVENT },
+      detail: 'O site pede o evento ao Eventos em nome da Bia. Quem pode ver é conferido em toda leitura.',
+      payload: { viewerId: '20871', eventId: EVENT },
     },
     {
       id: 'read',
       from: 'events',
       to: 'postgres',
       kind: 'read',
-      label: 'evento e ponto',
-      detail: 'O Eventos lê o evento, já com o ponto do mapa.',
-      effect: { type: 'row', table: 'events.events', row: { id: EVENT, privacy: 'open', lat: -23.5614, lon: -46.6559, status: 'active' } },
+      label: 'evento e convidados',
+      detail: 'O Eventos lê o evento, já com o ponto, e a lista de convidados. A Ana entra sempre na lista como "sim".',
+      effect: { type: 'row', table: 'events.events', row: { id: EVENT, privacy: 'open', geo: 'found', cancelled_at: null } },
     },
     {
       id: 'event',
       from: 'events',
       to: 'api',
       kind: 'response',
-      label: 'dados do evento',
-      detail: 'O Eventos devolve o evento com os detalhes já desenhados: tags de colchete viram negrito e cor, nada de HTML digitado.',
-      payload: { title: 'Churrasco de fim de ano', when: '27/12/2026 13:00 (America/Sao_Paulo)', lat: -23.5614, lon: -46.6559 },
+      label: 'evento · pode participar',
+      detail:
+        'Os detalhes vêm desenhados: tags de colchete viram negrito e cor, nada de HTML digitado. A Bia não foi convidada, mas o evento é aberto, então ela pode "participar".',
+      payload: { event: { title: 'Churrasco de fim de ano', place: { latitude: -23.5614, longitude: -46.6559 } }, mayJoin: true },
     },
     {
       id: 'html',
@@ -198,15 +247,16 @@ export default defineFlow({
       to: 'web',
       kind: 'response',
       label: '200 · evento',
-      detail: 'A página chega com um mapa Leaflet pequeno, centrado no ponto.',
+      detail: 'A página chega com o endereço e, embaixo, um mapa Leaflet pequeno, centrado no ponto.',
     },
     {
       id: 'tiles',
       from: 'web',
       to: 'osmtiles',
       kind: 'request',
-      label: 'GET /15/12137/18599.png',
-      detail: 'O navegador da Bia busca os quadradinhos do mapa direto no servidor de tiles do OpenStreetMap, por HTTPS e com Referer. O endereço dos tiles fica na configuração, para trocar de fornecedor se preciso.',
+      label: 'GET /16/24273/37198.png',
+      detail:
+        'O navegador da Bia busca os quadradinhos do mapa direto no OpenStreetMap. O servidor do Orkult não busca nada. O endereço dos tiles fica na configuração, para trocar de fornecedor se preciso.',
     },
     {
       id: 'map',
@@ -214,7 +264,7 @@ export default defineFlow({
       to: 'web',
       kind: 'response',
       label: 'tiles · © OpenStreetMap',
-      detail: 'Os quadradinhos chegam e o mapa aparece com o ponto do churrasco. O crédito "© OpenStreetMap contributors" fica sempre visível no canto.',
+      detail: 'Os quadradinhos chegam e o mapa mostra o ponto do churrasco. O crédito "© OpenStreetMap contributors" fica sempre visível no canto.',
     },
   ],
 });

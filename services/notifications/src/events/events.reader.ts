@@ -6,6 +6,12 @@ import {
 import { languages } from '@orkult/contracts/account-rules';
 import { AccountEmailRequested, AccountEvent } from '@orkult/contracts/accounts-events';
 import { ValidationAsked } from '@orkult/contracts/communities-events';
+import { GuestAnswer, Privacy } from '@orkult/contracts/events';
+import {
+  type EventSummary,
+  EventsAnnouncement,
+  type GuestAnswered,
+} from '@orkult/contracts/events-announcements';
 import {
   FriendsEvent,
   type FriendshipCreated,
@@ -21,9 +27,10 @@ import {
 } from '@orkult/contracts/profiles-events';
 import { type ScrapSent, ScrapsEvent } from '@orkult/contracts/scraps-events';
 import { TestimonialsEvent, type TestimonialWritten } from '@orkult/contracts/testimonials-events';
-import { type Repetition, readEvents } from '@orkult/service-kit';
+import { LiveNotices, type Repetition, readEvents } from '@orkult/service-kit';
 import { EmailsRepository, type NewEmail } from '../emails/emails.repository.js';
 import { onceFor } from '../emails/once.js';
+import type { EmailKind } from '../emails/texts.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { FanOut } from '../updates/fan-out.js';
 import { UpdateStore } from '../updates/update-store.js';
@@ -33,9 +40,9 @@ import { PeopleClient } from './people.client.js';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * Listens to what Contas, Amigos, Perfil, Recados (scraps and testimonials), Mídia and
- * Comunidades announce,
- * and turns it into e-mails and into the updates of friends.
+ * Listens to what Contas, Amigos, Perfil, Recados (scraps and testimonials), Mídia, Comunidades
+ * and Eventos announce, and turns it into e-mails, the updates of friends and notices to open
+ * pages.
  */
 @Injectable()
 export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdown {
@@ -48,6 +55,7 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
     private readonly updates: UpdatesRepository,
     private readonly store: UpdateStore,
     private readonly settings: SettingsService,
+    private readonly live: LiveNotices,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -128,6 +136,11 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
         handle: (asked: ValidationAsked, id) => this.validationAsked(asked, id),
       },
       {
+        topic: 'events',
+        decode: EventsAnnouncement.decode,
+        handle: ({ announcement }: EventsAnnouncement, id, at) => this.event(announcement, id, at),
+      },
+      {
         topic: 'testimonials',
         decode: TestimonialsEvent.decode,
         handle: async ({ event }: TestimonialsEvent, id, at) => {
@@ -143,6 +156,94 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
 
   async onApplicationShutdown(): Promise<void> {
     await this.reading?.stop();
+  }
+
+  /**
+   * Invitations, changes and cancellations go by e-mail; an answer only to the owner's box, which
+   * Eventos keeps. Whoever says yes to an event everyone may see is news to their friends, until
+   * they say otherwise, or the event goes private or is cancelled.
+   */
+  private async event(
+    announcement: EventsAnnouncement['announcement'],
+    id: string,
+    at: Date,
+  ): Promise<void> {
+    switch (announcement?.$case) {
+      case 'invited': {
+        const { event, guestIds } = announcement.value;
+        if (!event) return;
+        await this.eventEmails('eventInvite', event, guestIds, (userId) =>
+          onceFor('eventInvite', event.eventId, userId),
+        );
+        return this.live.tellAll(guestIds, { changed: 'events' });
+      }
+      case 'answered':
+        return this.answered(announcement.value, id, at);
+      case 'changed': {
+        const { event, guestIds, goingIds, told } = announcement.value;
+        if (!event) return;
+        if (event.privacy === Privacy.PRIVACY_PRIVATE) await this.notGoing(event, goingIds);
+        else await this.stillGoing(event, goingIds, id, at);
+        if (!told) return;
+        await this.eventEmails('eventChanged', event, guestIds, (userId) =>
+          onceFor('eventChanged', id, userId),
+        );
+        return this.live.tellAll(guestIds, { changed: 'events' });
+      }
+      case 'cancelled': {
+        const { event, guestIds, goingIds } = announcement.value;
+        if (!event) return;
+        await this.notGoing(event, goingIds);
+        await this.eventEmails('eventCancelled', event, guestIds, (userId) =>
+          onceFor('eventCancelled', event.eventId, userId),
+        );
+        return this.live.tellAll(guestIds, { changed: 'events' });
+      }
+    }
+  }
+
+  private async answered({ event, userId, answer }: GuestAnswered, id: string, at: Date) {
+    if (!event) return;
+    if (answer === GuestAnswer.GUEST_ANSWER_YES && event.privacy !== Privacy.PRIVACY_PRIVATE) {
+      await this.fanOut.going(userId, event.eventId, event.title, id, at);
+    } else {
+      await this.notGoing(event, [userId]);
+    }
+    await this.live.tellAll([event.ownerId], { changed: 'events' });
+  }
+
+  /** An event no longer private: who was already going shows as going, once. */
+  private async stillGoing(event: EventSummary, userIds: string[], id: string, at: Date) {
+    for (const userId of userIds) {
+      await this.fanOut.stillGoing(userId, event.eventId, event.title, `${id}:${userId}`, at);
+    }
+  }
+
+  private async notGoing(event: EventSummary, userIds: string[]) {
+    for (const userId of userIds) await this.fanOut.notGoing(userId, event.eventId);
+  }
+
+  /** In each guest's language, from the owner; nothing if the owner left. */
+  private async eventEmails(
+    kind: EmailKind,
+    { eventId, ownerId, title }: EventSummary,
+    guestIds: string[],
+    idOf: (userId: string) => string,
+  ) {
+    const sender = await this.people.sender(ownerId);
+    if (!sender) return;
+    for (const userId of guestIds) {
+      const mailbox = await this.people.mailbox(userId);
+      if (!mailbox) continue;
+      await this.emails.add(idOf(userId), {
+        ...mailbox,
+        kind,
+        token: eventId,
+        sender,
+        message: title,
+        expiresAt: new Date(Date.now() + DAY_MS),
+      });
+    }
   }
 
   /** Whoever left in the meantime, on either side, gets nothing and is named in nothing. */

@@ -44,9 +44,9 @@ service Friends {
   // to them is not delivered, and the sender never finds out.
   rpc WhoIgnores(WhoIgnoresRequest) returns (WhoIgnoresResponse);
 
-  // For the chat: who among these people, up to 1,000, is a friend of this one, with neither
-  // ignoring the other. Only they may talk.
-  rpc ChatPartners(ChatPartnersRequest) returns (ChatPartnersResponse);
+  // Who among these people, up to 1,000, is a friend of this one, with neither ignoring the
+  // other: only they talk in the chat, and only they are invited to one's events.
+  rpc CloseFriends(CloseFriendsRequest) returns (CloseFriendsResponse);
   // For the chat list: each friend, whether they are among the best friends, and how many
   // friends the two have in common.
   rpc ChatCandidates(ChatCandidatesRequest) returns (ChatCandidatesResponse);
@@ -296,11 +296,11 @@ message WhoIgnoresResponse {
   repeated string user_ids = 1;
 }
 
-message ChatPartnersRequest {
+message CloseFriendsRequest {
   string user_id = 1;
   repeated string among = 2;
 }
-message ChatPartnersResponse {
+message CloseFriendsResponse {
   repeated string user_ids = 1;
 }
 

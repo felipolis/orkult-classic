@@ -3,6 +3,8 @@ import { Frame, LinkButton, SmallButton, SmallButtonLink } from '@orkult/ui';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getFormatter, getTranslations } from 'next-intl/server';
+import { eventOfAlbum } from '../../events/event-album.ts';
+import { eventLink, eventsLink } from '../../events/links.ts';
 import { FormattedHtml } from '../../formatting/formatted-html.tsx';
 import { PageLayout } from '../../page/page-layout.tsx';
 import { fullName, profileLink } from '../../people/names.ts';
@@ -48,7 +50,9 @@ export async function generateMetadata({ searchParams }: PhotoPageProps): Promis
 /**
  * A photo of an album: "foto 2 de 5" with the one before and after, the people tagged on it,
  * its caption and its comments (mai/2008). The owner and their friends comment and tag; whoever
- * is tagged, whoever tagged them and the owner may take a tag away (jun/2008).
+ * is tagged, whoever tagged them and the owner may take a tag away (jun/2008). In the album of
+ * an event, the owner of the event also takes any photo away, and only they choose its cover and
+ * order.
  */
 export default async function PhotoPage({ searchParams }: PhotoPageProps) {
   const params = await searchParams;
@@ -60,6 +64,9 @@ export default async function PhotoPage({ searchParams }: PhotoPageProps) {
   const title = await albumTitleOf(album);
   const format = await getFormatter();
   const own = viewerId === photo.ownerId;
+  const holdsAlbum = viewerId === album.ownerId;
+  const event = await eventOfAlbum(album, viewerId);
+  const removes = own || (event !== undefined && holdsAlbum);
   const side = person && (await ownerSeenBy(person, photo.ownerId));
   const close = own || side?.relation?.relation === Relation.RELATION_FRIEND;
   const people = await cardsOf([
@@ -77,7 +84,12 @@ export default async function PhotoPage({ searchParams }: PhotoPageProps) {
     const card = cardOf.get(tag.personId);
     return card && tag.area ? [{ ...tag, area: tag.area, name: fullName(card) }] : [];
   });
-  const trail = (
+  const trail = event ? (
+    <>
+      <a href="/home">{t('home')}</a> &gt; <a href={eventsLink()}>{t('events')}</a> &gt;{' '}
+      <a href={eventLink(event.id)}>{event.title}</a> &gt; <a href={albumLink(album.id)}>{title}</a>
+    </>
+  ) : (
     <>
       {person && (
         <>
@@ -149,43 +161,53 @@ export default async function PhotoPage({ searchParams }: PhotoPageProps) {
             </ul>
           </div>
         )}
-        {own &&
+        {removes &&
           (editing ? (
             <div className={styles.edit}>
               <form className={styles.editRows} action={editPhoto}>
                 <input type="hidden" name="pid" value={photo.id} />
                 <label htmlFor="caption">{t('caption')}</label>
                 <input id="caption" name="caption" defaultValue={photo.caption} maxLength={300} />
-                <span />
-                <label className={styles.check}>
-                  <input type="checkbox" name="cover" /> {t('useAsCover')}
-                </label>
+                {holdsAlbum && (
+                  <>
+                    <span />
+                    <label className={styles.check}>
+                      <input type="checkbox" name="cover" /> {t('useAsCover')}
+                    </label>
+                  </>
+                )}
                 <span />
                 <div className={styles.buttons}>
                   <SmallButton>{t('save')}</SmallButton>
                   <SmallButtonLink href={photoLink(photo.id)}>{t('cancel')}</SmallButtonLink>
                 </div>
               </form>
-              <form className={styles.editRows} action={movePhoto}>
-                <input type="hidden" name="pid" value={photo.id} />
-                <input type="hidden" name="aid" value={album.id} />
-                <label htmlFor="to">{t('moveTo')}</label>
-                <div className={styles.buttons}>
-                  <input
-                    id="to"
-                    name="to"
-                    type="number"
-                    min={1}
-                    max={album.photoCount}
-                    defaultValue={answer.position}
-                  />
-                  <SmallButton>{t('move')}</SmallButton>
-                </div>
-              </form>
+              {holdsAlbum && (
+                <form className={styles.editRows} action={movePhoto}>
+                  <input type="hidden" name="pid" value={photo.id} />
+                  <input type="hidden" name="aid" value={album.id} />
+                  <label htmlFor="to">{t('moveTo')}</label>
+                  <div className={styles.buttons}>
+                    <input
+                      id="to"
+                      name="to"
+                      type="number"
+                      min={1}
+                      max={album.photoCount}
+                      defaultValue={answer.position}
+                    />
+                    <SmallButton>{t('move')}</SmallButton>
+                  </div>
+                </form>
+              )}
             </div>
           ) : (
             <div className={styles.buttons}>
-              <SmallButtonLink href={`${photoLink(photo.id)}&edit=1`}>{t('edit')}</SmallButtonLink>
+              {own && (
+                <SmallButtonLink href={`${photoLink(photo.id)}&edit=1`}>
+                  {t('edit')}
+                </SmallButtonLink>
+              )}
               <form action={deletePhoto}>
                 <input type="hidden" name="pid" value={photo.id} />
                 <input type="hidden" name="aid" value={album.id} />

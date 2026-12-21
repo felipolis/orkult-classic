@@ -68,6 +68,10 @@ service Media {
   // Of these friends of the owner, those who see an album, and its title: Notificações delivers
   // the update of new photos only to them.
   rpc AlbumSeenBy(AlbumSeenByRequest) returns (AlbumSeenByResponse);
+
+  // "fotos do evento": the album of an event, as this viewer may see it. Eventos decides who
+  // sees it and who adds to it; the album itself is made with its first photo.
+  rpc GetEventAlbum(GetEventAlbumRequest) returns (GetEventAlbumResponse);
 }
 
 // Who sees an album. Friends of friends never: the Help of 2008 offers it for testimonials,
@@ -87,6 +91,8 @@ enum AlbumKind {
   ALBUM_KIND_UNSPECIFIED = 0;
   ALBUM_KIND_OWN = 1;
   ALBUM_KIND_SCRAPS = 2;
+  // "fotos do evento": the owner of the event owns it, and each photo is its sender's.
+  ALBUM_KIND_EVENT = 3;
 }
 
 // Who sees the videos of a profile: one key for all of them, as in the settings of 2008.
@@ -113,6 +119,8 @@ message Album {
   optional AlbumAudience audience = 9;
   repeated string chosen_ids = 10;
   AlbumKind kind = 11;
+  // Only for an album of an event.
+  optional string event_id = 12;
 }
 
 // Signed addresses of a photo's two sizes, both without EXIF.
@@ -224,6 +232,8 @@ message StartUploadRequest {
     string album_id = 2;
     // The album "Fotos dos recados", made now if the owner has none yet.
     bool scraps_album = 5;
+    // The album of this event, made now if it has none yet.
+    string event_id = 6;
   }
   string content_type = 3;
   uint64 size = 4;
@@ -538,4 +548,17 @@ message AlbumSeenByResponse {
   // None when the album is gone.
   repeated string user_ids = 1;
   string title = 2;
+}
+
+message GetEventAlbumRequest {
+  string viewer_id = 1;
+  string event_id = 2;
+  // How many of its photos, the newest first.
+  uint32 photo_count = 3;
+}
+
+message GetEventAlbumResponse {
+  // Absent while the event has no photo, and for whoever does not see the event.
+  optional Album album = 1;
+  repeated Photo photos = 2;
 }

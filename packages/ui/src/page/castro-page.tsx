@@ -16,6 +16,8 @@ type CastroPageProps = {
   side: ReactNode;
   /** The column on the right, such as a box of friends. */
   end?: ReactNode;
+  /** What stays at the foot of the window, such as the chat bar, after everything else. */
+  dock?: ReactNode;
   children: ReactNode;
 };
 
@@ -24,7 +26,7 @@ type CastroPageProps = {
  * sometimes a column on the right, and the footer.
  */
 export function CastroPage(props: CastroPageProps) {
-  const { menu, menuEnd, search, footer, footerEnd, side, end, children } = props;
+  const { menu, menuEnd, search, footer, footerEnd, side, end, dock, children } = props;
   return (
     <div className={styles.page}>
       <header className={styles.header}>
@@ -51,6 +53,7 @@ export function CastroPage(props: CastroPageProps) {
           <Links links={footer} end={footerEnd} />
         </div>
       </footer>
+      {dock}
     </div>
   );
 }

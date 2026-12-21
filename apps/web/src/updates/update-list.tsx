@@ -4,6 +4,8 @@ import { SmallButton } from '@orkult/ui';
 import Image, { type StaticImageData } from 'next/image';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
+import eventsIcon from '../communities/icons/events.png';
+import { eventLink } from '../events/links.ts';
 import { FormattedHtml } from '../formatting/formatted-html.tsx';
 import photosIcon from '../people/icons/photos.png';
 import profileIcon from '../people/icons/profile.png';
@@ -27,6 +29,7 @@ const ICONS: Record<What['$case'], StaticImageData> = {
   profile: profileIcon,
   status: profileIcon,
   testimonial: testimonialsIcon,
+  going: eventsIcon,
 };
 
 type UpdateListProps = {
@@ -106,6 +109,14 @@ export async function UpdateList({ updates, hiding = false }: UpdateListProps) {
         });
         break;
       }
+      case 'going':
+        line = t.rich('going', {
+          name,
+          event: (text) => <a href={eventLink(what.value.eventId)}>{text}</a>,
+          person: fullName(actor),
+          title: what.value.title,
+        });
+        break;
     }
     return [{ id, at, icon: ICONS[what.$case], line, under }];
   });

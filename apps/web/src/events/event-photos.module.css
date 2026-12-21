@@ -1,0 +1,37 @@
+/* The photos of nov/2008: framed thumbs on light blue, the sender's name under each. */
+.photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 12px 8px;
+  padding: 10px 6px;
+  background: #eff7ff;
+}
+
+.photos > li {
+  display: grid;
+  justify-items: center;
+  align-content: start;
+  gap: 4px;
+  text-align: center;
+}
+
+.photos img {
+  max-width: 130px;
+  max-height: 100px;
+}
+
+.framed {
+  padding: 3px;
+  background: #fff;
+  border: 1px solid #c6c6c6;
+}
+
+.empty {
+  padding: 10px;
+  color: #666;
+  background: #eff7ff;
+}
+
+.all {
+  margin-left: auto;
+}

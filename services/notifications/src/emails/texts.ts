@@ -12,7 +12,10 @@ export type EmailKind =
   | 'teaser'
   | 'photoTag'
   | 'albumShared'
-  | 'communityValidation';
+  | 'communityValidation'
+  | 'eventInvite'
+  | 'eventChanged'
+  | 'eventCancelled';
 
 export type EmailText = {
   subject: string;
@@ -149,6 +152,35 @@ export const texts: Record<Language, Record<EmailKind, EmailText>> = {
       ],
       footnote:
         'Se não quiser aparecer nessa foto, abra a foto e clique em "excluir marcação" ao lado do seu nome.',
+    },
+    // The e-mails of events of Nov/2008 have no text left: these follow the others. {message} is
+    // the event's title, and {token} its id.
+    eventInvite: {
+      subject: '{name} convidou você para um evento',
+      body: [
+        'Olá,',
+        '{name} convidou você para o evento "{message}".',
+        'Para ver o evento e responder, [clique aqui](/event?id={token}).',
+      ],
+      footnote: 'Você recebeu este e-mail porque um amigo convidou você para um evento no orkult.',
+    },
+    eventChanged: {
+      subject: 'o evento "{message}" mudou',
+      body: [
+        'Olá,',
+        '{name} mudou o evento "{message}": a data, o lugar ou os detalhes.',
+        'Para ver como ficou, [clique aqui](/event?id={token}).',
+      ],
+      footnote: 'Você recebeu este e-mail porque foi convidado para este evento no orkult.',
+    },
+    eventCancelled: {
+      subject: 'o evento "{message}" foi cancelado',
+      body: [
+        'Olá,',
+        '{name} cancelou o evento "{message}".',
+        'Para ver o evento, [clique aqui](/event?id={token}).',
+      ],
+      footnote: 'Você recebeu este e-mail porque foi convidado para este evento no orkult.',
     },
     albumShared: {
       // Sent to any address, as an invitation is: the name stays out of the subject.
@@ -303,6 +335,33 @@ export const texts: Record<Language, Record<EmailKind, EmailText>> = {
       ],
       footnote:
         'If you do not want to be in this photo, open it and click "remove tag" next to your name.',
+    },
+    eventInvite: {
+      subject: '{name} has invited you to an event',
+      body: [
+        'Hello,',
+        '{name} has invited you to the event "{message}".',
+        'To see the event and answer, [click here](/event?id={token}).',
+      ],
+      footnote: 'You received this e-mail because a friend invited you to an event on orkult.',
+    },
+    eventChanged: {
+      subject: 'the event "{message}" has changed',
+      body: [
+        'Hello,',
+        '{name} has changed the event "{message}": its date, place or details.',
+        'To see how it is now, [click here](/event?id={token}).',
+      ],
+      footnote: 'You received this e-mail because you were invited to this event on orkult.',
+    },
+    eventCancelled: {
+      subject: 'the event "{message}" was cancelled',
+      body: [
+        'Hello,',
+        '{name} has cancelled the event "{message}".',
+        'To see the event, [click here](/event?id={token}).',
+      ],
+      footnote: 'You received this e-mail because you were invited to this event on orkult.',
     },
     albumShared: {
       subject: 'A photo album was shared with you',

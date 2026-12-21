@@ -6,6 +6,8 @@ import { setTimeout as wait } from 'node:timers/promises';
 import { languages } from '@orkult/contracts/account-rules';
 import { AccountEmailRequested, AccountEvent } from '@orkult/contracts/accounts-events';
 import { ValidationAsked } from '@orkult/contracts/communities-events';
+import { Privacy } from '@orkult/contracts/events';
+import { EventsAnnouncement } from '@orkult/contracts/events-announcements';
 import { FriendsEvent } from '@orkult/contracts/friends-events';
 import { AlbumShared, MediaEvent } from '@orkult/contracts/media-events';
 import { EmailKind } from '@orkult/contracts/notifications';
@@ -553,12 +555,91 @@ function stopTokenOf(text: string): string {
   return decodeURIComponent(found);
 }
 
+test('an invitation to an event goes to each guest, once, in their language; a cancellation too', async () => {
+  const eventId = randomUUID();
+  const event = {
+    eventId,
+    ownerId: '501',
+    title: 'Churrasco <i>',
+    privacy: Privacy.PRIVACY_OPEN,
+    date: '2026-12-27',
+    time: '13:00',
+  };
+  const announce = (announcement: NonNullable<EventsAnnouncement['announcement']>) =>
+    kafka.send(
+      'events',
+      EventsAnnouncement.encode({ announcement }).finish(),
+      randomUUID(),
+      `event:${eventId}`,
+    );
+  await announce({ $case: 'invited', value: { event, guestIds: ['502', '505'] } });
+  await announce({ $case: 'invited', value: { event, guestIds: ['502'] } });
+
+  const [toBia] = await vi.waitFor(async () => {
+    const found = (await mail.receivedBy('bia@example.com')).filter(({ Subject }) =>
+      Subject.includes('invited you to an event'),
+    );
+    expect(found).not.toEqual([]);
+    return found;
+  }, 20_000);
+  expect(toBia?.Subject).toBe('orkult - Ana Souza <b> has invited you to an event');
+  expect(toBia?.Text).toContain('"Churrasco <i>"');
+  expect(toBia?.HTML).not.toContain('<i>');
+  expect(toBia?.Text).toContain(`http://orkult.test/event?id=${eventId}`);
+  const [toDani] = await vi.waitFor(async () => {
+    const found = (await mail.receivedBy('dani@example.com')).filter(({ Subject }) =>
+      Subject.includes('convidou você para um evento'),
+    );
+    expect(found).not.toEqual([]);
+    return found;
+  }, 20_000);
+  expect(toDani?.Text).toContain('para não receber mais este tipo de e-mail');
+
+  // Dani turns event e-mails off with the link: the cancellation reaches Bia only.
+  await notificacoes.unsubscribe({ token: stopTokenOf(toDani?.Text ?? '') });
+  const { settings } = await notificacoes.getSettings({ userId: '505' });
+  expect(settings?.emails.find(({ kind }) => kind === EmailKind.EMAIL_KIND_EVENTS)?.wanted).toBe(
+    false,
+  );
+  // Only the privacy changed: nothing for guests to be told of.
+  await announce({
+    $case: 'changed',
+    value: { event, guestIds: ['502', '505'], goingIds: [], told: false },
+  });
+  await announce({
+    $case: 'cancelled',
+    value: { event, guestIds: ['502', '505'], goingIds: [] },
+  });
+  await vi.waitFor(async () => {
+    const found = (await mail.receivedBy('bia@example.com')).filter(({ Subject }) =>
+      Subject.includes('was cancelled'),
+    );
+    expect(found.map(({ Subject }) => Subject)).toEqual([
+      'orkult - the event "Churrasco <i>" was cancelled',
+    ]);
+  }, 20_000);
+  await everythingSent();
+  const toDaniNow = await mail.receivedBy('dani@example.com');
+  expect(toDaniNow.filter(({ Subject }) => Subject.includes('evento'))).toHaveLength(1);
+  expect(
+    (await mail.receivedBy('bia@example.com')).filter(({ Subject }) =>
+      Subject.includes('invited you to an event'),
+    ),
+  ).toHaveLength(1);
+  expect(
+    (await mail.receivedBy('bia@example.com')).filter(({ Subject }) =>
+      Subject.includes('has changed'),
+    ),
+  ).toEqual([]);
+});
+
 test('a new account gets every e-mail but "amizade aprovada", until it chooses', async () => {
   const { settings } = await notificacoes.getSettings({ userId: '507' });
   expect(settings?.emails.map(({ wanted }) => wanted)).toEqual([
     true,
     true,
     false,
+    true,
     true,
     true,
     true,

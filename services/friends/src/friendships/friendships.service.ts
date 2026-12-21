@@ -59,7 +59,7 @@ export class FriendshipsService {
   }
 
   /** Who among these people is a friend of this one, with neither ignoring the other. */
-  async chatPartners(userId: string, among: string[]): Promise<string[]> {
+  async closeFriends(userId: string, among: string[]): Promise<string[]> {
     const { rows } = await this.pool.query<{ id: string }>(
       `SELECT f.friend_id::text AS id FROM friendships f
        WHERE f.user_id = $1 AND f.friend_id = ANY($2::bigint[])

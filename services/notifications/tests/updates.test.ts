@@ -1,6 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { setTimeout as wait } from 'node:timers/promises';
 import { AccountEvent } from '@orkult/contracts/accounts-events';
+import { GuestAnswer, Privacy } from '@orkult/contracts/events';
+import { type EventSummary, EventsAnnouncement } from '@orkult/contracts/events-announcements';
 import { MediaEvent } from '@orkult/contracts/media-events';
 import type { Update } from '@orkult/contracts/notifications';
 import { ProfileEvent } from '@orkult/contracts/profiles-events';
@@ -399,4 +401,70 @@ test('a thousand friends get their copy', async () => {
     );
     expect(boxes.map(({ updates }) => updates.length)).toEqual([1, 1, 1]);
   }, 30_000);
+});
+
+test('"vai a" reaches friends for an event they may see, and leaves once the person is not going', async () => {
+  const [owner = ''] = newPeople(1);
+  const event = (privacy: Privacy): EventSummary => ({
+    eventId: randomUUID(),
+    ownerId: owner,
+    title: 'Churrasco',
+    privacy,
+    date: '2026-12-27',
+    time: '',
+  });
+  const announce = (
+    summary: EventSummary,
+    announcement: NonNullable<EventsAnnouncement['announcement']>,
+  ) =>
+    notificacoes.kafka.send(
+      'events',
+      EventsAnnouncement.encode({ announcement }).finish(),
+      randomUUID(),
+      `event:${summary.eventId}`,
+    );
+  const answer = (summary: EventSummary, value: GuestAnswer) =>
+    announce(summary, { $case: 'answered', value: { event: summary, userId: bia, answer: value } });
+  const open = event(Privacy.PRIVACY_OPEN);
+  const secret = event(Privacy.PRIVACY_PRIVATE);
+
+  await answer(secret, GuestAnswer.GUEST_ANSWER_YES);
+  await answer(open, GuestAnswer.GUEST_ANSWER_YES);
+  const [going] = await boxWith(ana, 1);
+  expect(going?.what).toEqual({
+    $case: 'going',
+    value: { eventId: open.eventId, title: 'Churrasco' },
+  });
+  // The owner's open pages are told of each answer.
+  await vi.waitFor(async () => expect(await notificacoes.liveNotices(owner)).toBe(2), 20_000);
+
+  await answer(open, GuestAnswer.GUEST_ANSWER_MAYBE);
+  await boxWith(ana, 0);
+  await answer(open, GuestAnswer.GUEST_ANSWER_YES);
+  await boxWith(ana, 1);
+  await announce(open, {
+    $case: 'cancelled',
+    value: { event: { ...open }, guestIds: [bia], goingIds: [bia] },
+  });
+  await boxWith(ana, 0);
+  await settle(bia);
+  expect((await box(ana)).updates.map(({ what }) => what?.$case)).toEqual(['status']);
+
+  // Made private, those going stop showing; open again, they show once, however often it is said.
+  // (The status above, which marked the moment, stays in the box.)
+  const party = event(Privacy.PRIVACY_PUBLIC);
+  await answer(party, GuestAnswer.GUEST_ANSWER_YES);
+  await boxWith(ana, 2);
+  const changed = (privacy: Privacy) =>
+    announce(party, {
+      $case: 'changed',
+      value: { event: { ...party, privacy }, guestIds: [bia], goingIds: [bia], told: false },
+    });
+  await changed(Privacy.PRIVACY_PRIVATE);
+  await boxWith(ana, 1);
+  await changed(Privacy.PRIVACY_OPEN);
+  await changed(Privacy.PRIVACY_OPEN);
+  await boxWith(ana, 2);
+  await settle(bia);
+  expect((await box(ana)).updates.filter(({ what }) => what?.$case === 'going')).toHaveLength(1);
 });

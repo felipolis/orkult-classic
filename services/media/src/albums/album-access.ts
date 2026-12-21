@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { AlbumAudience, AlbumKind } from '@orkult/contracts/media';
 import { Pool, type PoolClient } from 'pg';
+import { EventsClient } from '../people/events.client.js';
 import { PeopleClient, Relation } from '../people/people.client.js';
 
 export type AudienceName = 'everyone' | 'friends' | 'chosen';
@@ -12,11 +13,12 @@ export const audiences: Record<AudienceName, AlbumAudience> = {
   chosen: AlbumAudience.ALBUM_AUDIENCE_CHOSEN,
 };
 
-export type KindName = 'own' | 'scraps';
+export type KindName = 'own' | 'scraps' | 'event';
 
 export const kinds: Record<KindName, AlbumKind> = {
   own: AlbumKind.ALBUM_KIND_OWN,
   scraps: AlbumKind.ALBUM_KIND_SCRAPS,
+  event: AlbumKind.ALBUM_KIND_EVENT,
 };
 
 export type AlbumRow = {
@@ -26,13 +28,15 @@ export type AlbumRow = {
   title: string;
   description: string;
   audience: AudienceName;
+  /** Only for the album of an event. */
+  eventId: string | null;
   coverId: string | null;
   createdAt: Date;
   updatedAt: Date;
 };
 
 export const ALBUM_COLUMNS = `a.id, a.owner_id::text AS "ownerId", a.kind, a.title, a.description,
-  a.audience, a.cover_id AS "coverId", a.created_at AS "createdAt", a.updated_at AS "updatedAt"`;
+  a.audience, a.event_id AS "eventId", a.cover_id AS "coverId", a.created_at AS "createdAt", a.updated_at AS "updatedAt"`;
 
 /** Who may look: the viewer signed in, or someone holding the secret of a shared link. */
 export type Viewer = { viewerId?: string | undefined; shareKey?: string | undefined };
@@ -45,16 +49,19 @@ export function shareKeyHash(key: string): Buffer {
 /**
  * Who sees an album, as the page "Fotos" of dez/2008 lets its owner choose: everyone, friends,
  * or friends chosen one by one, who stop seeing it when they stop being friends. A shared link
- * opens that album alone, until it is revoked.
+ * opens that album alone, until it is revoked. The album of an event is seen by whoever sees
+ * the event, as Eventos says, and never through a link.
  */
 @Injectable()
 export class AlbumAccess {
   constructor(
     private readonly pool: Pool,
     private readonly people: PeopleClient,
+    private readonly events: EventsClient,
   ) {}
 
   async canSee(album: AlbumRow, viewer: Viewer, client: Pool | PoolClient = this.pool) {
+    if (album.eventId) return !!viewer.viewerId && this.events.sees(viewer.viewerId, album.eventId);
     if (viewer.viewerId === album.ownerId) return true;
     const opens = async () =>
       viewer.shareKey !== undefined && (await this.opensWith(album.id, viewer.shareKey, client));
@@ -76,7 +83,9 @@ export class AlbumAccess {
    * The albums of one owner this viewer sees, without asking Amigos once per album: the
    * relation is the same for all of them. A shared link lists nothing: it opens one album.
    */
-  async seenOf(rows: AlbumRow[], ownerId: string, viewer: Viewer): Promise<AlbumRow[]> {
+  async seenOf(all: AlbumRow[], ownerId: string, viewer: Viewer): Promise<AlbumRow[]> {
+    // The albums of events are seen from their events, not among one's albums.
+    const rows = all.filter(({ kind }) => kind !== 'event');
     if (!viewer.viewerId) return [];
     if (viewer.viewerId === ownerId) return rows;
     const relation = await this.people.relation(ownerId, viewer.viewerId);

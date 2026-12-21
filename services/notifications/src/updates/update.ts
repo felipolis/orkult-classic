@@ -26,6 +26,10 @@ const whatSchema: z.ZodType<What> = z.discriminatedUnion('$case', [
   }),
   z.object({ $case: z.literal('status'), value: z.object({ html: z.string() }) }),
   z.object({ $case: z.literal('testimonial'), value: z.object({ authorId: z.string() }) }),
+  z.object({
+    $case: z.literal('going'),
+    value: z.object({ eventId: z.string(), title: z.string() }),
+  }),
 ]);
 
 export function writeWhat(what: What): string {

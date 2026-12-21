@@ -59,6 +59,11 @@ O Orkult é construído em [15 etapas](docs/plan/roadmap.md). Prontas: **1. Base
 - **Mensagem aos membros** de uma comunidade, como em 2008: só o dono e os moderadores, só numa comunidade moderada com menos de 1.000 membros, e só se o dono ligar a opção.
 - **Bate-papo** ao vivo, na barra do pé de toda página: "bate-papo (N)" abre os amigos on-line, com a bolinha verde (disponível), laranja (ausente, depois de 10 minutos parado) ou vermelha (ocupado). As janelas ficam no canto e seguem abertas de uma página para outra, com as carinhas e os links. Embaixo do nome você escolhe disponível, ocupado ou off-line. Só amigos conversam, e quem chega depois recebe o que foi escrito enquanto estava fora. Quem vê você on-line é a sua lista do bate-papo, montada uma vez por dia com os amigos mais próximos, e você muda quem fica nela nas configurações.
 
+- **Eventos**: em "eventos", no menu do perfil, a semana de domingo a sábado, com as setas para ir e voltar, como em 2008, e em cima o formulário para criar um evento ou convidar aquele amigo. Cada evento tem data, hora, local, detalhes com a formatação dos recados e uma de três privacidades: aberto (todos veem e podem entrar), público (todos veem, só os convidados participam) e privado (quem não foi convidado nem sabe que existe). Só amigos podem ser convidados, até 500. Cada um responde sim, talvez ou não, e os amigos de quem vai veem "vai a" nas atualizações, menos em eventos privados.
+- **Mapa do local**: o endereço vira um ponto no mapa do [OpenStreetMap](https://www.openstreetmap.org/copyright), procurado no Nominatim no máximo uma vez por segundo e guardado por 30 dias. Com `GEOCODING=off` no serviço Eventos, o endereço aparece só como texto.
+- **Fotos do evento**: o dono e quem vai enviam fotos para um álbum do evento; o dono do evento pode apagar qualquer uma.
+- **Avisos**: um convite, uma mudança ou um cancelamento chega por e-mail e na caixa "eventos" da página inicial, que também mostra ao dono as respostas novas. Só o dono edita e cancela; cancelado, o evento continua no ar, marcado. Depois do dia, as respostas fecham, mas as fotos continuam.
+
 Os links de páginas futuras abrem "Página não encontrada".
 
 ## Como rodar
@@ -101,6 +106,7 @@ services/communities/   Comunidades: membros, moderadores, fórum, enquetes e ev
 services/search/        Busca: os índices de pessoas, comunidades e tópicos no OpenSearch, e a pesquisa
 services/messages/      Mensagens: as mensagens privadas, uma cópia para cada pessoa
 services/chat/          Chat: o bate-papo, a presença e a lista do bate-papo
+services/events/        Eventos: eventos de pessoa, convidados, respostas e o endereço no mapa
 services/live/          Tempo real: avisa as páginas abertas, por Server-Sent Events
 services/notifications/ Notificações: atualizações dos amigos, e-mails e as opções de cada um
 packages/contracts/     o que os serviços dizem uns aos outros (gRPC e eventos)

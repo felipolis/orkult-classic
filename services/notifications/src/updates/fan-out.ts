@@ -93,6 +93,36 @@ export class FanOut {
     });
   }
 
+  /** "vai a": friends hear that someone is going to an event they may all see. */
+  async going(userId: string, eventId: string, title: string, id: string, at: Date) {
+    await this.toFriends(userId, `event:${eventId}:${userId}`, id, at, {
+      $case: 'going',
+      value: { eventId, title },
+    });
+  }
+
+  /** Going already, as an update of its own; told only if no update says so yet. */
+  async stillGoing(userId: string, eventId: string, title: string, id: string, at: Date) {
+    const told = (await this.store.allOwnOf(userId, 'going')).some(
+      ({ what }) => what.value.eventId === eventId,
+    );
+    if (!told) await this.going(userId, eventId, title, id, at);
+  }
+
+  /**
+   * Taken back once the person is not going, or the event is private or cancelled. Each "yes"
+   * is an update of its own, so saying yes again later is news again.
+   */
+  async notGoing(userId: string, eventId: string) {
+    const stale = (await this.store.allOwnOf(userId, 'going')).filter(
+      ({ what }) => what.value.eventId === eventId,
+    );
+    for (const { updateId } of stale) {
+      await this.repository.withdraw(`update:${updateId}`);
+      await this.store.forgetOwn(userId, updateId);
+    }
+  }
+
   private async takeBackStale(userId: string, tab: string, shared: FieldsUpdated['fields']) {
     const now = new Map(shared.map(({ name, values }) => [name, values.join('\n')]));
     const stale = (await this.store.allOwnOf(userId, 'profile')).filter(

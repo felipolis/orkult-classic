@@ -6,7 +6,9 @@ import type { ReactNode } from 'react';
 import { OpenChat } from '../chat/open-chat.tsx';
 import { chatPersonOf, chatsWith } from '../chat/presence.ts';
 import { PresenceChoice } from '../chat/presence-choice.tsx';
+import eventsIcon from '../communities/icons/events.png';
 import { CrushMenu, crushMenuOf } from '../crushes/crush-menu.tsx';
+import { eventsLink } from '../events/links.ts';
 import feedIcon from '../feeds/feed.png';
 import { feedLink } from '../feeds/links.ts';
 import { messagesLink, writeMessageLink } from '../messages/links.ts';
@@ -81,6 +83,9 @@ export async function PersonColumn({ owner, relation }: PersonColumnProps) {
           </Item>
           <Item icon={testimonialsIcon}>
             <a href={testimonialsLink(own ? undefined : card.userId)}>{t('testimonials')}</a>
+          </Item>
+          <Item icon={eventsIcon}>
+            <a href={eventsLink(own ? undefined : card.userId)}>{t('events')}</a>
           </Item>
           {own ? (
             <>

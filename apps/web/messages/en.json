@@ -128,7 +128,8 @@
     "video": "<name>{person}</name> added the video <video>{title}</video> to favorite videos",
     "profile": "<name>{person}</name> updated profile:",
     "status": "<name>{person}</name> changed status:",
-    "testimonial": "<name>{person}</name> accepted a <testimonials>testimonial</testimonials> from <author>{authorName}</author>"
+    "testimonial": "<name>{person}</name> accepted a <testimonials>testimonial</testimonials> from <author>{authorName}</author>",
+    "going": "<name>{person}</name> is going to <event>{title}</event>"
   },
   "Settings": {
     "title": "settings",
@@ -157,9 +158,10 @@
       "testimonial": "someone writes a testimonial about me",
       "photoTag": "someone tags me in a photo",
       "crush": "someone and I have each other in our crushes",
-      "teaser": "someone sends me a teaser"
+      "teaser": "someone sends me a teaser",
+      "events": "someone invites me to an event, or an event I am invited to changes or is cancelled"
     },
-    "whatFriendsSee": "Show updates for photos, videos, testimonials, status and profile changes to my friends. Scraps will not be shown.",
+    "whatFriendsSee": "Show updates for photos, videos, testimonials, events, status and profile changes to my friends. Scraps will not be shown.",
     "chatWhoSees": "who sees when I am online",
     "chatAudienceList": "only the friends on my chat list",
     "chatAudienceAll": "all my friends",
@@ -278,7 +280,8 @@
     "messages": "messages",
     "messagesUnread": "messages ({count})",
     "sendMessage": "send message",
-    "chat": "chat"
+    "chat": "chat",
+    "events": "events"
   },
   "InviteBox": {
     "title": "invite friends",
@@ -1044,7 +1047,8 @@
     "noneOf": "No photos to see here.",
     "removeTag": "remove tag",
     "scrapsAlbum": "Scrap photos",
-    "untitled": "untitled photo"
+    "untitled": "untitled photo",
+    "eventAlbum": "event photos"
   },
   "Album": {
     "home": "Home",
@@ -1061,7 +1065,8 @@
     "editTitle": "Edit album",
     "deleteAlbum": "delete album",
     "cancel": "cancel",
-    "confirmDelete": "Delete the album <b>{title}</b> and {count, plural, =0 {no photos} one {its photo} other {its # photos}}? Their comments and tags go too, and this cannot be undone."
+    "confirmDelete": "Delete the album <b>{title}</b> and {count, plural, =0 {no photos} one {its photo} other {its # photos}}? Their comments and tags go too, and this cannot be undone.",
+    "events": "Events"
   },
   "Upload": {
     "hint": "Up to {count} photos at a time, in JPG, PNG or GIF, up to {megabytes} MB each.",
@@ -1150,7 +1155,8 @@
       "notFriends": "You can only tag your friends.",
       "alreadyTagged": "That person is already tagged.",
       "notAllowed": "You cannot tag people in this photo."
-    }
+    },
+    "events": "Events"
   },
   "Videos": {
     "title": "Favorite videos",
@@ -1697,5 +1703,112 @@
       "busy": "busy",
       "offline": "offline"
     }
+  },
+  "EventFields": {
+    "title": "title",
+    "privacy": "privacy",
+    "change": "change",
+    "privacies": {
+      "open": "open, anyone can see and join",
+      "public": "public, anyone can see but only invited guests can join",
+      "private": "private, only invited guests can see and join"
+    },
+    "date": "date",
+    "time": "time",
+    "where": "where",
+    "addressHint": "address, city",
+    "details": "details",
+    "guests": "guests",
+    "nobody": "nobody yet",
+    "chooseGuests": "choose guests",
+    "noFriends": "You have no friends to invite yet.",
+    "create": "create event",
+    "save": "save",
+    "cancel": "cancel",
+    "moreDetails": "add more details",
+    "errors": {
+      "noTitle": "Give the event a title.",
+      "tooLong": "A field is longer than it may be.",
+      "badDate": "Check the date: it must exist and be within the next 2 years.",
+      "past": "That date has passed.",
+      "tooMany": "You have created too many events today. Try tomorrow.",
+      "tooManyGuests": "The event was saved, but it cannot take that many guests.",
+      "refused": "This event could not be saved."
+    }
+  },
+  "Events": {
+    "mine": "my events",
+    "theirs": "{name}'s events",
+    "home": "Home",
+    "create": "create event",
+    "invite": "Invite {name} to an event",
+    "before": "previous week",
+    "after": "next week",
+    "thisWeek": "back to this week",
+    "cancelled": "cancelled"
+  },
+  "Event": {
+    "home": "Home",
+    "events": "Events",
+    "edit": "edit",
+    "editTitle": "edit event",
+    "owner": "owner",
+    "privacy": "privacy",
+    "privacies": {
+      "open": "open, anyone can see and join",
+      "public": "public, anyone can see but only invited guests can join",
+      "private": "private, only invited guests can see and join"
+    },
+    "date": "date",
+    "time": "time",
+    "where": "where",
+    "details": "details",
+    "map": "Map of {address}",
+    "cancelledNotice": "This event was cancelled.",
+    "pastNotice": "This event has already happened.",
+    "going": "Are you going?",
+    "answers": {
+      "yes": "yes",
+      "maybe": "maybe",
+      "no": "no"
+    },
+    "openToAll": "This event is open: anyone can join.",
+    "join": "join",
+    "cancelTitle": "cancel event",
+    "cancelNote": "The event stays here, marked as cancelled, with its guests and photos. Guests who did not say no are told.",
+    "cancelEvent": "cancel event",
+    "cancelSure": "Yes, cancel this event. This cannot be undone."
+  },
+  "Guests": {
+    "title": "guests",
+    "me": "me",
+    "answers": {
+      "yes": "yes",
+      "maybe": "maybe",
+      "no": "no",
+      "none": "haven't responded"
+    },
+    "sections": {
+      "yes": "confirmed",
+      "maybe": "maybe",
+      "no": "not going",
+      "none": "haven't responded"
+    }
+  },
+  "EventPhotos": {
+    "title": "event photos",
+    "upload": "upload photos",
+    "seeAll": "view all",
+    "noneYet": "This event has no photos yet.",
+    "noneYetAdd": "This event has no photos yet. Upload the first ones."
+  },
+  "EventsBox": {
+    "title": "events",
+    "seeMine": "my events",
+    "someone": "Someone",
+    "invited": "{name} has invited you to <event>{title}</event>.",
+    "answers": "{count, plural, one {# new response} other {# new responses}} to <event>{title}</event>.",
+    "changed": "{name} has changed <event>{title}</event>.",
+    "cancelled": "{name} has cancelled <event>{title}</event>."
   }
 }

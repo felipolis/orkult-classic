@@ -128,7 +128,8 @@
     "video": "<name>{person}</name> adicionou o vídeo <video>{title}</video> aos favoritos",
     "profile": "<name>{person}</name> atualizou o perfil:",
     "status": "<name>{person}</name> mudou o status:",
-    "testimonial": "<name>{person}</name> aceitou um <testimonials>depoimento</testimonials> de <author>{authorName}</author>"
+    "testimonial": "<name>{person}</name> aceitou um <testimonials>depoimento</testimonials> de <author>{authorName}</author>",
+    "going": "<name>{person}</name> vai a <event>{title}</event>"
   },
   "Settings": {
     "title": "configurações",
@@ -157,9 +158,10 @@
       "testimonial": "alguém escrever um depoimento sobre mim",
       "photoTag": "alguém me marcar em uma foto",
       "crush": "eu e alguém estivermos nas paqueras um do outro",
-      "teaser": "alguém me mandar uma cantada"
+      "teaser": "alguém me mandar uma cantada",
+      "events": "alguém me convidar para um evento, ou um evento meu mudar ou for cancelado"
     },
-    "whatFriendsSee": "Mostrar aos meus amigos as atualizações de fotos, vídeos, depoimentos, status e mudanças no perfil. Os recados não são mostrados.",
+    "whatFriendsSee": "Mostrar aos meus amigos as atualizações de fotos, vídeos, depoimentos, eventos, status e mudanças no perfil. Os recados não são mostrados.",
     "chatWhoSees": "quem vê quando estou on-line",
     "chatAudienceList": "só os amigos da minha lista do bate-papo",
     "chatAudienceAll": "todos os meus amigos",
@@ -278,7 +280,8 @@
     "messages": "mensagens",
     "messagesUnread": "mensagens ({count})",
     "sendMessage": "enviar mensagem",
-    "chat": "chat"
+    "chat": "chat",
+    "events": "eventos"
   },
   "InviteBox": {
     "title": "convidar amigos",
@@ -1044,7 +1047,8 @@
     "noneOf": "Nenhuma foto para ver aqui.",
     "removeTag": "excluir marcação",
     "scrapsAlbum": "Fotos dos recados",
-    "untitled": "foto sem legenda"
+    "untitled": "foto sem legenda",
+    "eventAlbum": "fotos do evento"
   },
   "Album": {
     "home": "Início",
@@ -1061,7 +1065,8 @@
     "editTitle": "Editar álbum",
     "deleteAlbum": "excluir álbum",
     "cancel": "cancelar",
-    "confirmDelete": "Excluir o álbum <b>{title}</b> e {count, plural, =0 {nenhuma foto} one {sua foto} other {suas # fotos}}? Os comentários e marcações vão junto, e não dá para desfazer."
+    "confirmDelete": "Excluir o álbum <b>{title}</b> e {count, plural, =0 {nenhuma foto} one {sua foto} other {suas # fotos}}? Os comentários e marcações vão junto, e não dá para desfazer.",
+    "events": "Eventos"
   },
   "Upload": {
     "hint": "Até {count} fotos por vez, em JPG, PNG ou GIF, de até {megabytes} MB cada.",
@@ -1150,7 +1155,8 @@
       "notFriends": "Só dá para marcar seus amigos.",
       "alreadyTagged": "Essa pessoa já está marcada.",
       "notAllowed": "Você não pode marcar pessoas nesta foto."
-    }
+    },
+    "events": "Eventos"
   },
   "Videos": {
     "title": "Vídeos favoritos",
@@ -1697,5 +1703,112 @@
       "busy": "ocupado",
       "offline": "off-line"
     }
+  },
+  "EventFields": {
+    "title": "título",
+    "privacy": "privacidade",
+    "change": "mudar",
+    "privacies": {
+      "open": "aberto, todos podem ver e participar",
+      "public": "público, todos podem ver, mas só os convidados participam",
+      "private": "privado, só os convidados podem ver e participar"
+    },
+    "date": "data",
+    "time": "hora",
+    "where": "onde",
+    "addressHint": "endereço, cidade",
+    "details": "detalhes",
+    "guests": "convidados",
+    "nobody": "ninguém ainda",
+    "chooseGuests": "escolher convidados",
+    "noFriends": "Você ainda não tem amigos para convidar.",
+    "create": "criar evento",
+    "save": "salvar",
+    "cancel": "cancelar",
+    "moreDetails": "mais detalhes",
+    "errors": {
+      "noTitle": "Dê um título ao evento.",
+      "tooLong": "Algum campo passou do tamanho máximo.",
+      "badDate": "Confira a data: ela precisa existir e estar nos próximos 2 anos.",
+      "past": "Essa data já passou.",
+      "tooMany": "Você já criou eventos demais hoje. Tente amanhã.",
+      "tooManyGuests": "O evento salvo, mas não cabem tantos convidados.",
+      "refused": "Não foi possível salvar este evento."
+    }
+  },
+  "Events": {
+    "mine": "meus eventos",
+    "theirs": "eventos de {name}",
+    "home": "Início",
+    "create": "criar evento",
+    "invite": "convidar {name} para um evento",
+    "before": "semana anterior",
+    "after": "próxima semana",
+    "thisWeek": "voltar para esta semana",
+    "cancelled": "cancelado"
+  },
+  "Event": {
+    "home": "Início",
+    "events": "Eventos",
+    "edit": "editar",
+    "editTitle": "editar evento",
+    "owner": "proprietário",
+    "privacy": "privacidade",
+    "privacies": {
+      "open": "aberto, todos podem ver e participar",
+      "public": "público, todos podem ver, mas só os convidados participam",
+      "private": "privado, só os convidados podem ver e participar"
+    },
+    "date": "data",
+    "time": "hora",
+    "where": "onde",
+    "details": "detalhes",
+    "map": "Mapa de {address}",
+    "cancelledNotice": "Este evento foi cancelado.",
+    "pastNotice": "Este evento já aconteceu.",
+    "going": "Você vai?",
+    "answers": {
+      "yes": "sim",
+      "maybe": "talvez",
+      "no": "não"
+    },
+    "openToAll": "Este evento é aberto: qualquer um pode participar.",
+    "join": "participar",
+    "cancelTitle": "cancelar evento",
+    "cancelNote": "O evento continua aqui, marcado como cancelado, com os convidados e as fotos. Quem foi convidado e não disse que não ia fica sabendo.",
+    "cancelEvent": "cancelar evento",
+    "cancelSure": "Sim, quero cancelar este evento. Não dá para desfazer."
+  },
+  "Guests": {
+    "title": "convidados",
+    "me": "eu",
+    "answers": {
+      "yes": "sim",
+      "maybe": "talvez",
+      "no": "não",
+      "none": "ainda não respondi"
+    },
+    "sections": {
+      "yes": "confirmados",
+      "maybe": "talvez",
+      "no": "não vão",
+      "none": "não responderam"
+    }
+  },
+  "EventPhotos": {
+    "title": "fotos do evento",
+    "upload": "enviar fotos",
+    "seeAll": "ver todas",
+    "noneYet": "Este evento ainda não tem fotos.",
+    "noneYetAdd": "Este evento ainda não tem fotos. Envie as primeiras."
+  },
+  "EventsBox": {
+    "title": "eventos",
+    "seeMine": "meus eventos",
+    "someone": "Alguém",
+    "invited": "{name} convidou você para <event>{title}</event>.",
+    "answers": "{count, plural, one {# nova resposta} other {# novas respostas}} em <event>{title}</event>.",
+    "changed": "{name} mudou <event>{title}</event>.",
+    "cancelled": "{name} cancelou <event>{title}</event>."
   }
 }
