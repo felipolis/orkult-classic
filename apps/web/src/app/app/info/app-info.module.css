@@ -1,0 +1,170 @@
+.state {
+  margin: 0 5px 8px;
+  padding: 4px 6px;
+  background: #ffffe0;
+}
+
+/* What the app is at the left; at the right, where one adds it (the right of 2008's page). */
+.columns {
+  display: grid;
+  grid-template-columns: 1fr 230px;
+  gap: 16px;
+  padding: 0 5px 6px;
+}
+
+.about {
+  display: grid;
+  align-content: start;
+  gap: 8px;
+  min-width: 0;
+}
+
+.head {
+  display: flex;
+  gap: 10px;
+}
+
+.facts {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+}
+
+.author,
+.count {
+  color: #8c8c8c;
+  font-size: 11px;
+}
+
+.description {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}
+
+.screenshot {
+  max-width: 100%;
+  border: 1px solid #d4e1ee;
+}
+
+.add {
+  display: grid;
+  align-content: start;
+  padding: 8px;
+  font-size: 11px;
+  background: #eff7ff;
+  border: 1px solid #d9e6f7;
+}
+
+.add form {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+}
+
+.consentTitle {
+  font-weight: 700;
+}
+
+.consent {
+  display: grid;
+  gap: 2px;
+  padding-left: 14px;
+  list-style: disc;
+}
+
+.private {
+  color: #8c8c8c;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.added {
+  display: grid;
+  gap: 4px;
+}
+
+/* Small at the bottom of the right column, as on a community. */
+.report {
+  margin: 10px 0 0;
+  font-size: 11px;
+}
+
+/* One's own rating, above everyone's comments. */
+.rate {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  margin: 0 5px 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #d4e1ee;
+}
+
+.choose {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  padding: 0;
+  border: 0;
+}
+
+.choose legend {
+  margin-bottom: 4px;
+  padding: 0;
+  font-weight: 700;
+}
+
+.option {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  cursor: pointer;
+}
+
+.optionStars {
+  display: inline-flex;
+  gap: 1px;
+}
+
+.comment {
+  width: 100%;
+  height: 54px;
+  resize: vertical;
+}
+
+.none {
+  padding: 4px 5px 6px;
+  color: #8c8c8c;
+}
+
+.reviews > li {
+  display: grid;
+  grid-template-columns: 50px 1fr;
+  gap: 8px;
+  padding: 6px 5px;
+  border-top: 1px solid #d4e1ee;
+}
+
+.reviews > li:nth-child(odd) {
+  background: #eff7ff;
+}
+
+.review {
+  display: grid;
+  gap: 2px;
+  min-width: 0;
+}
+
+.reviewTop {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.reviewText {
+  overflow-wrap: anywhere;
+  white-space: pre-line;
+}

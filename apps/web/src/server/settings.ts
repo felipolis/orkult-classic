@@ -13,6 +13,7 @@ const settings = z.object({
   MESSAGES_ADDRESS: z.string().min(1),
   CHAT_ADDRESS: z.string().min(1),
   EVENTS_ADDRESS: z.string().min(1),
+  APPS_ADDRESS: z.string().min(1),
   /** The squares of the map, as "https://tile.example/{z}/{x}/{y}.png". */
   MAP_TILES_URL: z.url({ protocol: /^https$/ }).refine((url) => /\{z\}.*\{x\}.*\{y\}/.test(url)),
   /** What people type to get here, such as "https://orkult.example". */

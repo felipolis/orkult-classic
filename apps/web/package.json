@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "@grpc/grpc-js": "^1.14.7",
+    "@orkult/app-sdk": "workspace:*",
     "@orkult/contracts": "workspace:*",
     "@orkult/ui": "workspace:*",
     "leaflet": "^1.9.4",

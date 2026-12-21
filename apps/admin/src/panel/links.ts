@@ -20,3 +20,9 @@ export function caseLink(caseId: string): string {
 export function auditLink(after?: string): string {
   return after ? `${PANEL_PATH}/audit?depois=${after}` : `${PANEL_PATH}/audit`;
 }
+
+/** The apps waiting for the staff; with what was just done, or what went wrong. */
+export function appsLink(answer?: { feito?: string; erro?: string; app?: string }): string {
+  const search = new URLSearchParams(answer);
+  return search.size ? `${PANEL_PATH}/apps?${search}` : `${PANEL_PATH}/apps`;
+}

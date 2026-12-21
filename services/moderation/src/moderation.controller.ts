@@ -13,10 +13,14 @@ import {
   type ListAuditResponse,
   type ListCasesRequest,
   type ListCasesResponse,
+  type ListPendingAppsRequest,
+  type ListPendingAppsResponse,
   type ModerationServer,
   Queue,
   type ReleaseCaseRequest,
   type ReleaseCaseResponse,
+  type ReviewAppRequest,
+  type ReviewAppResponse,
   type TakeCaseRequest,
   type TakeCaseResponse,
 } from '@orkult/contracts/moderation';
@@ -26,6 +30,7 @@ import { Audit } from './audit/audit.js';
 import { CasesService } from './cases/cases.service.js';
 import { DecisionsService } from './decisions/decisions.service.js';
 import { AccountsClient } from './people/accounts.client.js';
+import { AppsClient } from './people/apps.client.js';
 
 const MAX_NOTE_LENGTH = 1000;
 const LONGEST_SUSPENSION_MS = 5 * 365 * 24 * 60 * 60 * 1000;
@@ -62,8 +67,18 @@ const decideRequest = z
         suspendUntil.getTime() < Date.now() + LONGEST_SUSPENSION_MS),
     'A suspension needs a day to come, within five years',
   );
+const staffOnly = z.object({ staffId });
 const holdCaseRequest = z.object({ staffId, caseId, held: z.boolean() });
 const listAuditRequest = z.object({ staffId, after: z.union([z.literal(''), databaseId]) });
+const reviewAppRequest = z
+  .object({
+    staffId,
+    appId: z.uuid(),
+    approved: z.boolean(),
+    refusal: z.string().trim().max(MAX_NOTE_LENGTH),
+    sentAt: z.number().int().positive(),
+  })
+  .refine(({ approved, refusal }) => approved || refusal, 'A refusal says why');
 
 /** The panel's calls. Each one first makes sure the caller really is one of the staff. */
 @Controller()
@@ -73,6 +88,7 @@ export class ModerationController implements Calls<ModerationServer> {
     private readonly cases: CasesService,
     private readonly decisions: DecisionsService,
     private readonly audit: Audit,
+    private readonly apps: AppsClient,
   ) {}
 
   @GrpcMethod('Moderation', 'listCases')
@@ -124,5 +140,30 @@ export class ModerationController implements Calls<ModerationServer> {
     const { staffId, after } = check(listAuditRequest, request);
     await this.accounts.mustBeStaff(staffId);
     return this.audit.list(after);
+  }
+
+  @GrpcMethod('Moderation', 'listPendingApps')
+  async listPendingApps(request: ListPendingAppsRequest): Promise<ListPendingAppsResponse> {
+    const { staffId } = check(staffOnly, request);
+    await this.accounts.mustBeStaff(staffId);
+    return { apps: await this.apps.pending() };
+  }
+
+  /**
+   * Apps decides on the card the staff saw, and tells it in the same transaction: the record
+   * is written from that event, so it holds every decision, and only decisions that happened.
+   */
+  @GrpcMethod('Moderation', 'reviewApp')
+  async reviewApp(request: ReviewAppRequest): Promise<ReviewAppResponse> {
+    const { staffId, appId, approved, refusal, sentAt } = check(reviewAppRequest, request);
+    await this.accounts.mustBeStaff(staffId);
+    const outcome = await this.apps.review({
+      staffId,
+      appId,
+      approved,
+      refusal: approved ? '' : refusal,
+      sentAt,
+    });
+    return { outcome };
   }
 }

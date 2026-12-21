@@ -9,12 +9,14 @@ import { ErasePerson } from './lifecycle/erase-person.js';
 import { Retention } from './lifecycle/retention.js';
 import { ModerationController } from './moderation.controller.js';
 import { AccountsClient } from './people/accounts.client.js';
+import { AppsClient } from './people/apps.client.js';
 
 @Module({
   imports: [PostgresModule, RedisModule],
   controllers: [ModerationController],
   providers: [
     AccountsClient,
+    AppsClient,
     Audit,
     Intake,
     CasesService,

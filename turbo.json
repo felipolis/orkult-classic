@@ -1,7 +1,7 @@
 {
   "$schema": "https://turborepo.com/schema.json",
   "ui": "stream",
-  "concurrency": "32",
+  "concurrency": "40",
   "tasks": {
     "build": {
       "dependsOn": ["^build"],
@@ -67,6 +67,10 @@
       "cache": false
     },
     "@orkult/events#migrate": {
+      "dependsOn": ["^build", "build"],
+      "cache": false
+    },
+    "@orkult/apps#migrate": {
       "dependsOn": ["^build", "build"],
       "cache": false
     },

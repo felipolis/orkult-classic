@@ -11,6 +11,7 @@ export const REPORTED: Record<Language, Record<ReportableKind, string>> = {
     [ContentKind.CONTENT_KIND_SCRAP]: 'um recado como spam',
     [ContentKind.CONTENT_KIND_TOPIC]: 'um tópico como spam',
     [ContentKind.CONTENT_KIND_CONVERSATION]: 'uma conversa no bate-papo',
+    [ContentKind.CONTENT_KIND_APP]: 'um aplicativo',
   },
   en: {
     [ContentKind.CONTENT_KIND_PROFILE]: 'a profile',
@@ -19,5 +20,6 @@ export const REPORTED: Record<Language, Record<ReportableKind, string>> = {
     [ContentKind.CONTENT_KIND_SCRAP]: 'a scrap as spam',
     [ContentKind.CONTENT_KIND_TOPIC]: 'a topic as spam',
     [ContentKind.CONTENT_KIND_CONVERSATION]: 'a chat conversation',
+    [ContentKind.CONTENT_KIND_APP]: 'an application',
   },
 };

@@ -131,7 +131,9 @@
     "profile": "<name>{person}</name> atualizou o perfil:",
     "status": "<name>{person}</name> mudou o status:",
     "testimonial": "<name>{person}</name> aceitou um <testimonials>depoimento</testimonials> de <author>{authorName}</author>",
-    "going": "<name>{person}</name> vai a <event>{title}</event>"
+    "going": "<name>{person}</name> vai a <event>{title}</event>",
+    "app": "<name>{person}</name> {title}",
+    "appVia": "pelo aplicativo <app>{appTitle}</app>"
   },
   "Settings": {
     "title": "configurações",
@@ -1862,7 +1864,8 @@
       "profile": "O que há de errado com este perfil?",
       "community": "O que há de errado com esta comunidade?",
       "photo": "O que há de errado com esta foto?",
-      "chat": "O que aconteceu nesta conversa?"
+      "chat": "O que aconteceu nesta conversa?",
+      "app": "O que há de errado com este aplicativo?"
     },
     "reasons": {
       "profile": {
@@ -1901,6 +1904,15 @@
         "offensive": "esta pessoa me ofendeu",
         "spam": "esta pessoa está mandando spam",
         "other": "outro (dê detalhes a seguir)"
+      },
+      "app": {
+        "nudity": "o aplicativo mostra nudez",
+        "illegal": "o aplicativo possui conteúdo ilegal",
+        "childAbuse": "o aplicativo contém pornografia infantil",
+        "hate": "o aplicativo apresenta conteúdo racista ou que incita ao ódio",
+        "violence": "o aplicativo contém sérias ameaças de violência",
+        "spam": "o aplicativo manda spam ou pede minha senha",
+        "other": "outro (dê detalhes a seguir)"
       }
     },
     "impersonationHint": "O seu perfil será indicado como o verdadeiro.",
@@ -1917,7 +1929,8 @@
       "profile": "Uma cópia do nome, do \"quem sou eu\" e da foto vai junto com a denúncia.",
       "community": "Uma cópia do nome, da descrição e da foto vai junto com a denúncia.",
       "photo": "Uma cópia da foto e da legenda vai junto com a denúncia.",
-      "chat": "As últimas 20 falas da conversa vão junto com a denúncia."
+      "chat": "As últimas 20 falas da conversa vão junto com a denúncia.",
+      "app": "Uma cópia do nome, da descrição e do endereço do aplicativo vai junto com a denúncia."
     },
     "thanks": "Obrigado. Sua denúncia foi enviada.",
     "next": "A equipe do orkult vai analisar e, quando decidir, você recebe um e-mail.",
@@ -2030,6 +2043,157 @@
     "nobodyElse": {
       "title": "Ninguém mais",
       "text": "O orkult é um projeto de estudo: não vende nem compartilha os seus dados com ninguém."
+    }
+  },
+  "AppFrame": {
+    "frame": "Aplicativo {title}"
+  },
+  "AppMessage": {
+    "title": "Enviar mensagem",
+    "note": "O aplicativo {app} quer enviar esta mensagem em seu nome. Você pode mudar o texto antes de enviar.",
+    "to": "Para:",
+    "subject": "Assunto:",
+    "body": "Mensagem",
+    "loading": "Carregando…",
+    "send": "enviar",
+    "cancel": "cancelar",
+    "wait": "Você enviou muitas mensagens nesta hora. Tente de novo mais tarde.",
+    "failed": "Não deu para enviar agora. Tente de novo."
+  },
+  "Apps": {
+    "menu": "Apps",
+    "edit": "editar",
+    "more": "mais",
+    "add": "adicionar apps",
+    "by": "Por {author}",
+    "rating": "nota {stars} de 5"
+  },
+  "AppsNotes": {
+    "saved": "Suas escolhas foram salvas.",
+    "removed": "O aplicativo foi removido.",
+    "rated": "Sua avaliação foi salva.",
+    "tooMany": "Você já tem 25 aplicativos. Remova um para adicionar outro.",
+    "noStars": "Escolha de 1 a 5 estrelas.",
+    "notRated": "Só quem adicionou o aplicativo pode avaliá-lo."
+  },
+  "Directory": {
+    "title": "diretório de aplicativos",
+    "home": "Início",
+    "pages": "páginas",
+    "previous": "anterior",
+    "next": "próxima",
+    "popular": "mais popular",
+    "fromFriends": "aplicativos dos meus amigos",
+    "newest": "adições mais recentes",
+    "none": "Ainda não há aplicativos no diretório.",
+    "developers": "Você faz aplicativos? Envie o seu em <link>desenvolvedores</link>.",
+    "search": "pesquisar aplicativos",
+    "results": "pesquisa",
+    "resultsTitle": "aplicativos: {words}",
+    "resultsFor": "resultados para <q>{words}</q>",
+    "count": "({count, plural, one {# aplicativo} other {# aplicativos}})",
+    "countMore": "(mais de {count, number})",
+    "pastTheEnd": "Esta página não tem resultados. Volte para a <link>última página</link>.",
+    "notFound": "Nenhum aplicativo encontrado para “{words}”. Veja os <link>mais populares</link>.",
+    "down": "A pesquisa de aplicativos não está funcionando agora. Tente de novo daqui a pouco."
+  },
+  "AppInfo": {
+    "home": "Início",
+    "directory": "diretório de aplicativos",
+    "by": "Por {author}",
+    "ratings": "{count, plural, =0 {nenhuma avaliação} one {# avaliação} other {# avaliações}}",
+    "users": "{count, plural, =0 {nenhum usuário} one {# usuário} other {# usuários}}",
+    "screenshot": "Tela do aplicativo",
+    "pending": "Este aplicativo está aguardando a aprovação da equipe do orkult. Até lá, só você o vê e pode testá-lo.",
+    "refused": "Este aplicativo foi recusado: {reason}",
+    "takenDown": "Este aplicativo foi retirado do orkult.",
+    "added": "Você já adicionou este aplicativo.",
+    "open": "abrir",
+    "settings": "configurações",
+    "consent": {
+      "title": "Ao adicionar este aplicativo, você permite que ele:",
+      "profile": "acesse as informações do seu perfil e a sua lista de amigos;",
+      "menu": "ganhe um link na sua barra da esquerda;",
+      "box": "coloque um quadro no seu perfil;",
+      "updates": "poste nas atualizações dos seus amigos, se você quiser.",
+      "never": "Ele nunca recebe o seu e-mail, telefone, aniversário ou endereço."
+    },
+    "onProfile": "Adicionar ao meu perfil",
+    "postsUpdates": "Postar atualizações para os meus amigos",
+    "add": "adicionar aplicativo",
+    "reviews": "avaliações",
+    "rate": "Avalie este aplicativo",
+    "yourRating": "Sua avaliação",
+    "stars": "{count, plural, one {# estrela} other {# estrelas}}",
+    "comment": "comentário",
+    "commentHint": "Conte o que você achou (opcional)",
+    "save": "salvar",
+    "noReviews": "Ninguém comentou este aplicativo ainda.",
+    "report": "denunciar este aplicativo"
+  },
+  "Canvas": {
+    "home": "Início",
+    "settings": "configurações do aplicativo",
+    "remove": "remover aplicativo"
+  },
+  "MyApps": {
+    "title": "meus aplicativos",
+    "home": "Início",
+    "intro": "Os {open} primeiros abrem no seu perfil; os outros ficam recolhidos. Use as setas para mudar a ordem.",
+    "more": "adicionar mais aplicativos",
+    "none": "Você ainda não adicionou nenhum aplicativo.",
+    "up": "subir",
+    "down": "descer",
+    "onProfile": "mostrar no perfil",
+    "postsUpdates": "postar atualizações",
+    "save": "salvar",
+    "remove": "remover"
+  },
+  "ProfileApps": {
+    "expand": "abrir {title}",
+    "collapse": "recolher {title}",
+    "opening": "abrindo…",
+    "unavailable": "Não foi possível abrir este aplicativo agora.",
+    "settings": "configurações do aplicativo",
+    "menu": "opções",
+    "hide": "esconder do perfil",
+    "remove": "remover aplicativo",
+    "report": "denunciar"
+  },
+  "Developers": {
+    "title": "desenvolvedores",
+    "home": "Início",
+    "directory": "diretório de aplicativos",
+    "how": {
+      "lives": "Um aplicativo mora no seu próprio site, escrito com o OpenSocial 0.8. O orkult guarda só o cartão dele: um arquivo XML com o nome, a descrição, a imagem e as páginas que ele mostra.",
+      "alone": "Enquanto a equipe não aprova, só você vê o aplicativo. Você pode adicioná-lo e testá-lo à vontade, mas ele não posta atualizações nem manda mensagens para ninguém.",
+      "staff": "Aprovado, ele entra no diretório para todos. Se você mudar o cartão depois, clique em \"ler o cartão de novo\": a equipe confere a mudança antes de ela aparecer."
+    },
+    "proof": "Para mostrar que o aplicativo é seu, ponha esta linha no cartão, dentro de ModulePrefs. O orkult só aceita um cartão que traga o seu código:",
+    "card": "Endereço do cartão:",
+    "cardHint": "Por exemplo, https://seusite.com.br/meu-app/card.xml. Precisa ser https.",
+    "send": "enviar aplicativo",
+    "sentTitle": "aplicativos que você enviou ({count})",
+    "none": "Você ainda não enviou nenhum aplicativo.",
+    "states": {
+      "pending": "esperando a equipe",
+      "approved": "no diretório",
+      "refused": "recusado",
+      "takenDown": "retirado do orkult"
+    },
+    "refusal": "Motivo: {reason}",
+    "try": "testar",
+    "refresh": "ler o cartão de novo",
+    "notes": {
+      "sent": "Aplicativo enviado. Ele já aparece abaixo para você testar, e a equipe vai avaliá-lo.",
+      "refreshed": "Cartão lido de novo. A equipe vai conferir a mudança.",
+      "noCard": "Escreva o endereço do cartão.",
+      "unreachable": "Não foi possível ler o cartão nesse endereço. Confira se ele começa com https e se o site responde.",
+      "invalid": "Esse arquivo não é um cartão do OpenSocial 0.8 com título e página do aplicativo.",
+      "notOwner": "Esse cartão não traz o seu código de desenvolvedor. Ponha no cartão a linha abaixo e envie de novo.",
+      "already": "Esse cartão já foi enviado.",
+      "tooMany": "Você já enviou o máximo de aplicativos.",
+      "takenDown": "Esse aplicativo foi retirado do orkult e não pode ser lido de novo."
     }
   }
 }

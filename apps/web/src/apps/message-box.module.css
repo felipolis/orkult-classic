@@ -1,0 +1,67 @@
+/* The page's own box over the app, white like the other boxes over a page of 2008. */
+.dialog {
+  width: 480px;
+  max-width: calc(100vw - 20px);
+  padding: 10px 14px 12px;
+  border: 0;
+  border-radius: 6px;
+  box-shadow: 0 2px 12px rgb(0 0 0 / 35%);
+}
+
+.dialog::backdrop {
+  background: rgb(0 0 0 / 20%);
+}
+
+.title {
+  font-family: Tahoma, Verdana, Arial, sans-serif;
+  font-size: 22px;
+  font-weight: 400;
+  line-height: 28px;
+}
+
+.note {
+  margin: 2px 0 10px;
+  color: #666;
+  font-size: 11px;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 8px;
+  margin-bottom: 8px;
+}
+
+.fields dt {
+  font-weight: 700;
+  text-align: right;
+}
+
+.subject {
+  font-weight: 700;
+}
+
+.label {
+  display: block;
+  margin-bottom: 2px;
+  font-weight: 700;
+}
+
+.body {
+  width: 100%;
+  box-sizing: border-box;
+  resize: vertical;
+  font: inherit;
+}
+
+.problem {
+  margin-top: 6px;
+  color: #c00;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 10px;
+}

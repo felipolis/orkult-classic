@@ -1,0 +1,511 @@
+syntax = "proto3";
+
+package orkult.apps.v1;
+
+import "orkult/apps/v1/events.proto";
+import "orkult/moderation/v1/reports.proto";
+
+// The applications of other companies, as orkut opened to them in 2008 with OpenSocial 0.8: a
+// directory, "adicionar aplicativo", a link in the left column and a box on the profile. An app
+// lives on its developer's own site; Orkult keeps only its card, who added it, its ratings and
+// the little data each person keeps in it. Served by Apps, with its Postgres and Cassandra.
+service Apps {
+  // "diretório de aplicativos": the most popular a page at a time, the latest additions and
+  // three apps the viewer's friends added. Only approved apps, and those taken down never.
+  rpc Directory(DirectoryRequest) returns (DirectoryResponse);
+  // The page of an app before and after adding it: what it reads, its ratings and comments.
+  // An app not approved exists only for its developer.
+  rpc GetApp(GetAppRequest) returns (GetAppResponse);
+  rpc AddApp(AddAppRequest) returns (AddAppResponse);
+  // Its data in the app goes with it.
+  rpc RemoveApp(RemoveAppRequest) returns (RemoveAppResponse);
+  // "Adicionar ao meu perfil" and "Postar atualizações para os meus amigos", changed later.
+  rpc SetAppSettings(SetAppSettingsRequest) returns (SetAppSettingsResponse);
+  // The order of the left column and of the boxes on the profile: the apps in the order given.
+  rpc ArrangeApps(ArrangeAppsRequest) returns (ArrangeAppsResponse);
+  // Someone's apps, in their order, as the viewer may see them.
+  rpc ListAdded(ListAddedRequest) returns (ListAddedResponse);
+  // One rating a person: a second one takes the place of the first.
+  rpc RateApp(RateAppRequest) returns (RateAppResponse);
+  // What the page needs to show an app: the address of its view, with a token for one hour.
+  rpc OpenApp(OpenAppRequest) returns (OpenAppResponse);
+
+  // What an app asks, each with the token its view was opened with: through the page, which
+  // also says who is signed in, or from the app's own server, with the token alone. An app sees
+  // only what the person using it sees, and of others only their name and photo.
+  rpc FetchPeople(FetchPeopleRequest) returns (FetchPeopleResponse);
+  rpc GetAppData(GetAppDataRequest) returns (GetAppDataResponse);
+  // Only the viewer's own data, up to 10 KB an app.
+  rpc UpdateAppData(UpdateAppDataRequest) returns (UpdateAppDataResponse);
+  rpc PostActivity(PostActivityRequest) returns (PostActivityResponse);
+  // After the person wrote and sent it in the page's own box: the app never sends alone.
+  rpc SendAppMessage(SendAppMessageRequest) returns (SendAppMessageResponse);
+
+  // "Desenvolvedores": a person sends the address of an app's XML card. The app waits for the
+  // staff, seen only by its developer.
+  rpc RegisterApp(RegisterAppRequest) returns (RegisterAppResponse);
+  rpc DeveloperApps(DeveloperAppsRequest) returns (DeveloperAppsResponse);
+  // Its card read again from the developer's site; it waits for the staff once more.
+  rpc RefreshApp(RefreshAppRequest) returns (RefreshAppResponse);
+
+  // For the staff, through Moderação.
+  rpc PendingApps(PendingAppsRequest) returns (PendingAppsResponse);
+  // Approved, it enters the directory; refused, only its developer sees it, with the refusal.
+  rpc ReviewApp(ReviewAppRequest) returns (ReviewAppResponse);
+  // Off the air for everyone, its people's data with it.
+  rpc TakeDownApp(TakeDownAppRequest) returns (TakeDownAppResponse);
+  // Every approved app, a page at a time, for Busca to build its index again.
+  rpc ListApprovedApps(ListApprovedAppsRequest) returns (ListApprovedAppsResponse);
+
+  // "denunciar" on an app, by anyone who sees it but its developer: the app stays until the
+  // staff decide.
+  rpc ReportApp(ReportAppRequest) returns (ReportAppResponse);
+
+  // The cards of these apps, in the order asked, for the results of a search of the directory:
+  // those no longer in it are left out.
+  rpc GetCards(GetCardsRequest) returns (GetCardsResponse);
+}
+
+enum AppState {
+  APP_STATE_UNSPECIFIED = 0;
+  APP_STATE_PENDING = 1;
+  APP_STATE_APPROVED = 2;
+  APP_STATE_REFUSED = 3;
+  // Taken down by the staff after a report.
+  APP_STATE_TAKEN_DOWN = 4;
+}
+
+enum View {
+  VIEW_UNSPECIFIED = 0;
+  // The whole page: "ver o aplicativo inteiro".
+  VIEW_CANVAS = 1;
+  // The box on the profile.
+  VIEW_PROFILE = 2;
+}
+
+// The card of an app, as its XML says it and the directory shows it.
+message AppCard {
+  string app_id = 1;
+  string title = 2;
+  // "Por <autor>".
+  string author = 3;
+  // Up to 300 characters.
+  string description = 4;
+  // 120 × 60, on the developer's site.
+  string thumbnail_url = 5;
+  // Bigger, on the app's page. Empty when it has none.
+  string screenshot_url = 6;
+  // Tenths of a star, 0 to 50; 0 before anyone rated it.
+  uint32 rating = 7;
+  uint32 ratings = 8;
+  uint32 users = 9;
+  string developer_id = 10;
+  AppState state = 11;
+  reserved 12;
+}
+
+message DirectoryRequest {
+  string viewer_id = 1;
+  // 0 is the first page of "mais popular".
+  uint32 page = 2;
+}
+
+message DirectoryResponse {
+  repeated AppCard popular = 1;
+  bool has_next = 2;
+  repeated AppCard newest = 3;
+  // Added by friends of the viewer and not by the viewer.
+  repeated AppCard from_friends = 4;
+}
+
+// How someone has one app.
+message Addition {
+  bool on_profile = 1;
+  bool posts_updates = 2;
+  uint32 position = 3;
+}
+
+message Review {
+  string user_id = 1;
+  // 1 to 5.
+  uint32 stars = 2;
+  string comment = 3;
+  // Unix milliseconds.
+  int64 rated_at = 4;
+}
+
+message GetAppRequest {
+  string viewer_id = 1;
+  string app_id = 2;
+}
+
+message GetAppResponse {
+  // Absent for an id that never existed, an app taken down, or one not approved seen by anyone
+  // but its developer.
+  optional AppCard card = 1;
+  // When the viewer has it.
+  optional Addition addition = 2;
+  // The latest comments, newest first.
+  repeated Review reviews = 3;
+  optional Review own_review = 4;
+  // Why the staff refused it: only for its developer.
+  string refusal = 5;
+}
+
+enum AddDenial {
+  ADD_DENIAL_UNSPECIFIED = 0;
+  ADD_DENIAL_NO_SUCH_APP = 1;
+  // 25 already.
+  ADD_DENIAL_TOO_MANY = 2;
+}
+
+message AddAppRequest {
+  string user_id = 1;
+  string app_id = 2;
+  bool on_profile = 3;
+  bool posts_updates = 4;
+}
+
+message AddAppResponse {
+  // Absent when added, or already there.
+  optional AddDenial denial = 1;
+}
+
+message RemoveAppRequest {
+  string user_id = 1;
+  string app_id = 2;
+}
+
+message RemoveAppResponse {}
+
+message SetAppSettingsRequest {
+  string user_id = 1;
+  string app_id = 2;
+  bool on_profile = 3;
+  bool posts_updates = 4;
+}
+
+message SetAppSettingsResponse {}
+
+message ArrangeAppsRequest {
+  string user_id = 1;
+  // All of the person's apps; any other list changes nothing.
+  repeated string app_ids = 2;
+}
+
+message ArrangeAppsResponse {}
+
+message AddedApp {
+  AppCard card = 1;
+  Addition addition = 2;
+}
+
+message ListAddedRequest {
+  string owner_id = 1;
+  string viewer_id = 2;
+}
+
+message ListAddedResponse {
+  repeated AddedApp apps = 1;
+}
+
+message RateAppRequest {
+  string user_id = 1;
+  string app_id = 2;
+  uint32 stars = 3;
+  string comment = 4;
+}
+
+enum RateDenial {
+  RATE_DENIAL_UNSPECIFIED = 0;
+  RATE_DENIAL_NO_SUCH_APP = 1;
+  // Only who added it rates it.
+  RATE_DENIAL_NOT_ADDED = 2;
+  // Its developer does not rate their own app.
+  RATE_DENIAL_OWN_APP = 3;
+}
+
+message RateAppResponse {
+  optional RateDenial denial = 1;
+}
+
+message OpenAppRequest {
+  string viewer_id = 1;
+  // Whose app it is: the owner of the profile it is on, or the viewer on its whole page.
+  string owner_id = 2;
+  string app_id = 3;
+  View view = 4;
+}
+
+message OpenAppResponse {
+  // Absent when the owner does not have the app, or the viewer may not see it.
+  optional OpenedApp opened = 1;
+}
+
+message OpenedApp {
+  // The view's address on the developer's site; after "#", the token and the site's origin,
+  // where the app sends its messages.
+  string frame_url = 1;
+  // Where the page accepts the app's messages from: the scheme, host and port of frame_url.
+  string origin = 2;
+  // The token in frame_url: the page calls with it, never with one a message brings.
+  string token = 3;
+}
+
+// Who an app asks about, as OpenSocial 0.8 names them.
+enum Group {
+  GROUP_UNSPECIFIED = 0;
+  GROUP_VIEWER = 1;
+  GROUP_OWNER = 2;
+  GROUP_VIEWER_FRIENDS = 3;
+  GROUP_OWNER_FRIENDS = 4;
+}
+
+// What an app learns of a person: never an e-mail, phone, birthday or address.
+message Person {
+  string user_id = 1;
+  string name = 2;
+  // Empty when there is none.
+  string photo_url = 3;
+  string profile_url = 4;
+  bool has_app = 5;
+}
+
+message FetchPeopleRequest {
+  string token = 1;
+  // Whoever is signed in on the page that asks, who must be the token's viewer. Empty from the
+  // app's own server.
+  string viewer_id = 15;
+  Group group = 2;
+}
+
+message FetchPeopleResponse {
+  repeated Person people = 1;
+}
+
+message GetAppDataRequest {
+  string token = 1;
+  // Whoever is signed in on the page that asks, who must be the token's viewer. Empty from the
+  // app's own server.
+  string viewer_id = 15;
+  Group group = 2;
+  // Empty for every key.
+  repeated string keys = 3;
+}
+
+message PersonData {
+  string user_id = 1;
+  map<string, string> values = 2;
+}
+
+message GetAppDataResponse {
+  repeated PersonData people = 1;
+}
+
+message UpdateAppDataRequest {
+  string token = 1;
+  // Whoever is signed in on the page that asks, who must be the token's viewer. Empty from the
+  // app's own server.
+  string viewer_id = 15;
+  string key = 2;
+  // Empty deletes the key.
+  string value = 3;
+}
+
+enum DataDenial {
+  DATA_DENIAL_UNSPECIFIED = 0;
+  // The app keeps 10 KB of each person.
+  DATA_DENIAL_TOO_BIG = 1;
+  // Only someone who has the app keeps data in it.
+  DATA_DENIAL_NOT_ADDED = 2;
+}
+
+message UpdateAppDataResponse {
+  optional DataDenial denial = 1;
+}
+
+message PostActivityRequest {
+  string token = 1;
+  // Whoever is signed in on the page that asks, who must be the token's viewer. Empty from the
+  // app's own server.
+  string viewer_id = 15;
+  string title = 2;
+}
+
+enum ActivityDenial {
+  ACTIVITY_DENIAL_UNSPECIFIED = 0;
+  // Only the owner, using the app as their own: never on a visit.
+  ACTIVITY_DENIAL_NOT_OWNER = 1;
+  // The person unchecked "Postar atualizações para os meus amigos".
+  ACTIVITY_DENIAL_TURNED_OFF = 2;
+  // Three an app, a person, a day.
+  ACTIVITY_DENIAL_TOO_MANY = 3;
+  // Not approved yet: tried by its developer alone, it reaches nobody else.
+  ACTIVITY_DENIAL_NOT_APPROVED = 4;
+}
+
+message PostActivityResponse {
+  optional ActivityDenial denial = 1;
+}
+
+message SendAppMessageRequest {
+  string token = 1;
+  // Whoever is signed in on the page that asks, who must be the token's viewer. Empty from the
+  // app's own server.
+  string viewer_id = 15;
+  // Friends of the viewer, who are told by a message of Orkult.
+  repeated string recipient_ids = 2;
+  string title = 3;
+  // What the app suggested and the person wrote over.
+  string body = 4;
+  // Made by the page once per sending, and sent again with it on every try.
+  string send_key = 5;
+}
+
+enum MessageDenial {
+  MESSAGE_DENIAL_UNSPECIFIED = 0;
+  // Ten a person a day, all apps together.
+  MESSAGE_DENIAL_TOO_MANY = 1;
+  // A recipient who is not a friend.
+  MESSAGE_DENIAL_NOT_FRIENDS = 2;
+  // Mensagens holds the person's messages for a while: too many in an hour.
+  MESSAGE_DENIAL_WAIT = 3;
+  // Not approved yet: tried by its developer alone, it reaches nobody else.
+  MESSAGE_DENIAL_NOT_APPROVED = 4;
+}
+
+message SendAppMessageResponse {
+  optional MessageDenial denial = 1;
+}
+
+message RegisterAppRequest {
+  string developer_id = 1;
+  // The address of the app's XML card, on the developer's site.
+  string card_url = 2;
+}
+
+enum CardDenial {
+  CARD_DENIAL_UNSPECIFIED = 0;
+  // Not an address Orkult reads cards from, or it did not answer.
+  CARD_DENIAL_UNREACHABLE = 1;
+  // Not a gadget of OpenSocial 0.8 with a title and a canvas view.
+  CARD_DENIAL_INVALID = 2;
+  CARD_DENIAL_ALREADY_REGISTERED = 3;
+  // A developer keeps so many apps.
+  CARD_DENIAL_TOO_MANY = 4;
+  // Taken down by the staff: its card is not read again.
+  CARD_DENIAL_TAKEN_DOWN = 5;
+  // The card does not name whoever sends it as its developer: only the one who can change the
+  // card, on its site, sends it.
+  CARD_DENIAL_NOT_OWNER = 6;
+}
+
+message RegisterAppResponse {
+  oneof outcome {
+    string app_id = 1;
+    CardDenial denial = 2;
+  }
+}
+
+message DeveloperAppsRequest {
+  string developer_id = 1;
+}
+
+message DeveloperApp {
+  AppCard card = 1;
+  string card_url = 2;
+  string refusal = 3;
+}
+
+message DeveloperAppsResponse {
+  repeated DeveloperApp apps = 1;
+}
+
+message RefreshAppRequest {
+  string developer_id = 1;
+  string app_id = 2;
+}
+
+message RefreshAppResponse {
+  optional CardDenial denial = 1;
+}
+
+message PendingAppsRequest {}
+
+message PendingApp {
+  AppCard card = 1;
+  string card_url = 2;
+  // What the card says it shows on each view.
+  string canvas_url = 3;
+  string profile_url = 4;
+  // Unix milliseconds.
+  int64 sent_at = 5;
+}
+
+message PendingAppsResponse {
+  repeated PendingApp apps = 1;
+}
+
+message ReviewAppRequest {
+  string app_id = 1;
+  bool approved = 2;
+  // Told to the developer when refused.
+  string refusal = 3;
+  // Who decided, for the record of Moderação.
+  string staff_id = 4;
+  // The sent_at of the card the staff saw: a card sent again since is looked at again.
+  int64 sent_at = 5;
+}
+
+enum ReviewOutcome {
+  REVIEW_OUTCOME_UNSPECIFIED = 0;
+  REVIEW_OUTCOME_REVIEWED = 1;
+  // No longer waiting: someone else decided first.
+  REVIEW_OUTCOME_ALREADY_DECIDED = 2;
+  // The developer sent the card again after the staff opened it.
+  REVIEW_OUTCOME_CHANGED = 3;
+}
+
+message ReviewAppResponse {
+  ReviewOutcome outcome = 1;
+}
+
+message TakeDownAppRequest {
+  string app_id = 1;
+}
+
+message TakeDownAppResponse {}
+
+message ListApprovedAppsRequest {
+  // Empty for the first page.
+  string after = 1;
+}
+
+message ListApprovedAppsResponse {
+  // As the events tell them, with their versions.
+  repeated AppListed apps = 1;
+  // Empty after the last page.
+  string next = 2;
+}
+
+message ReportAppRequest {
+  string reporter_id = 1;
+  string app_id = 2;
+  // One of moderation-rules' reasons for an app.
+  orkult.moderation.v1.Reason reason = 3;
+  string details = 4;
+}
+
+message ReportAppResponse {
+  // False when there is no such app for the reporter, or it is their own.
+  bool reported = 1;
+}
+
+message GetCardsRequest {
+  // At most one page of the directory.
+  repeated string app_ids = 1;
+}
+
+message GetCardsResponse {
+  repeated AppCard cards = 1;
+}

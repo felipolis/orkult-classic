@@ -3,6 +3,7 @@ import { Frame, SmallButtonLink } from '@orkult/ui';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
+import { ProfileApps } from '../../apps/profile-apps.tsx';
 import { CommunitiesBox } from '../../communities/communities-box.tsx';
 import { hidesUnsafe } from '../../moderation/safety-filter.ts';
 import { pastWarning, UnsafeWarning, WARNED } from '../../moderation/unsafe-warning.tsx';
@@ -123,6 +124,8 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
           firstName={profile.card.firstName}
         />
       )}
+      {/* Inferred: the boxes of apps under the profile, before the testimonials. */}
+      <ProfileApps ownerId={ownerId} viewerId={viewerId} own={own} />
       <ProfileTestimonials owner={profile.card} viewerId={viewerId} own={own} />
     </PageLayout>
   );

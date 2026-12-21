@@ -1,3 +1,4 @@
+import type { AppListed } from '@orkult/contracts/apps-events';
 import type { CommunitySearchable, TopicSearchable } from '@orkult/contracts/communities-events';
 import type { ProfileSearchable } from '@orkult/contracts/profiles-events';
 import { GONE_VERSION, type Kind } from '../indexes/kinds.js';
@@ -62,6 +63,15 @@ export function topicOf(topic: TopicSearchable): Versioned {
       shown: topic.shown,
       unsafe: topic.unsafe,
     },
+  };
+}
+
+export function appOf(app: AppListed): Versioned {
+  return {
+    kind: 'apps',
+    id: app.appId,
+    version: app.version,
+    document: { title: app.title, author: app.author, description: app.description },
   };
 }
 

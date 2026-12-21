@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { setTimeout as wait } from 'node:timers/promises';
 import { AccountEvent } from '@orkult/contracts/accounts-events';
+import { AppsAnnouncement } from '@orkult/contracts/apps-events';
 import { GuestAnswer, Privacy } from '@orkult/contracts/events';
 import { type EventSummary, EventsAnnouncement } from '@orkult/contracts/events-announcements';
 import { MediaEvent } from '@orkult/contracts/media-events';
@@ -467,4 +468,34 @@ test('"vai a" reaches friends for an event they may see, and leaves once the per
   await boxWith(ana, 2);
   await settle(bia);
   expect((await box(ana)).updates.filter(({ what }) => what?.$case === 'going')).toHaveLength(1);
+});
+
+test("an app's updates reach friends in its words, and go when the app is removed or taken down", async () => {
+  const apps = (key: string, announcement: NonNullable<AppsAnnouncement['announcement']>) =>
+    notificacoes.kafka.send(
+      'apps',
+      AppsAnnouncement.encode({ announcement }).finish(),
+      randomUUID(),
+      key,
+    );
+  const activity = (appId: string, title: string) =>
+    apps(bia, { $case: 'activity', value: { userId: bia, appId, appTitle: 'Xis ou Bola', title } });
+  const game = randomUUID();
+  const quiz = randomUUID();
+
+  await activity(game, 'venceu Ana no Xis ou Bola');
+  await activity(quiz, 'fez um quiz: quanto você me conhece?');
+  const updates = await boxWith(caio, 2);
+  expect(updates.map(({ what }) => what)).toContainEqual({
+    $case: 'app',
+    value: { appId: game, appTitle: 'Xis ou Bola', title: 'venceu Ana no Xis ou Bola' },
+  });
+
+  // Removed by Bia: that app's updates go, the other app's stay.
+  await apps(bia, { $case: 'removed', value: { userId: bia, appId: quiz } });
+  await boxWith(caio, 1);
+  // Taken down for everyone.
+  await apps(game, { $case: 'unlisted', value: { appId: game } });
+  await boxWith(caio, 0);
+  await boxWith(ana, 0);
 });

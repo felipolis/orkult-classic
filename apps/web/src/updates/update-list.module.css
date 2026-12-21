@@ -68,3 +68,10 @@
 .hide {
   align-self: center;
 }
+
+/* Which app wrote an app's update, small under it. */
+.via {
+  margin: 0;
+  font-size: 11px;
+  color: #8c8c8c;
+}

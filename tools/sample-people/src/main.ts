@@ -1,7 +1,7 @@
 // Creates the fictional people of Orkult through the same calls the site makes: sign-up with the
 // e-mail link, profile, the other tabs, photo, status, friend requests, groups, fans, karma, crush
 // lists, scraps, testimonials, albums, favorite videos, communities, updates of friends, private
-// messages, chat lines, events and a few reports. One of them, Lu, is made one of the staff.
+// messages, chat lines, events, the four sample apps and a few reports. One of them, Lu, is made one of the staff.
 // Running it again changes nothing, but for a new status a day for some friends, so the home has
 // updates.
 //   pnpm sample-people         (with pnpm dev or pnpm infra:up plus the services running)
@@ -13,6 +13,7 @@ import { AnswerOutcome, RequestOutcome } from '@orkult/contracts/friends';
 import { keysOf } from '@orkult/contracts/profile-fields';
 import { Audience, CrushList, FeedDenial } from '@orkult/contracts/profiles';
 import { addCommunities } from './add-communities.ts';
+import { addApps } from './apps.ts';
 import { addChat } from './chat.ts';
 import { addEvents } from './events.ts';
 import { serveSampleFeeds } from './feeds.ts';
@@ -171,6 +172,7 @@ await addFreshUpdates(id);
 await addMessages(id);
 await addChat(id);
 await addEvents(id);
+await addApps(id);
 await addReports(id);
 grantStaff(`${STAFF}@example.com`);
 

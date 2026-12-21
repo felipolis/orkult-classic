@@ -1,0 +1,80 @@
+.intro {
+  padding: 0 5px 8px;
+}
+
+.none {
+  padding: 4px 5px 8px;
+  color: #8c8c8c;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list > li {
+  display: grid;
+  grid-template-columns: 16px 60px 1fr auto;
+  gap: 10px;
+  align-items: start;
+  padding: 6px 5px;
+  font-size: 11px;
+  border-top: 1px solid #d4e1ee;
+}
+
+.list > li:nth-child(odd) {
+  background: #eff7ff;
+}
+
+/* The first three open on the profile; a line closes them off from the rest. */
+.list > li:nth-child(3):not(:last-child) {
+  border-bottom: 2px solid #bfd0ea;
+}
+
+.arrows {
+  display: grid;
+  gap: 2px;
+}
+
+.arrow {
+  display: block;
+  width: 16px;
+  height: 14px;
+  padding: 0;
+  color: var(--link);
+  font-size: 9px;
+  line-height: 14px;
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.arrow:hover {
+  color: var(--link-hover);
+}
+
+.about {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.name {
+  font-size: 12px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.settings {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 12px;
+}
+
+.settings label {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}

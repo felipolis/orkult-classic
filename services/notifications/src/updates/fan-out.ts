@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import type { AppActivity, AppRemoved } from '@orkult/contracts/apps-events';
 import type { PhotosAdded, VideoAdded } from '@orkult/contracts/media-events';
 import type { FieldsUpdated, StatusSet } from '@orkult/contracts/profiles-events';
 import type { TestimonialAccepted } from '@orkult/contracts/testimonials-events';
@@ -118,6 +119,28 @@ export class FanOut {
       ({ what }) => what.value.eventId === eventId,
     );
     for (const { updateId } of stale) {
+      await this.repository.withdraw(`update:${updateId}`);
+      await this.store.forgetOwn(userId, updateId);
+    }
+  }
+
+  /**
+   * What an app says its owner did, in the app's words. Apps lets it through only from the owner's
+   * own use, three an app a day, and only while they let the app post updates.
+   */
+  async app({ userId, appId, appTitle, title }: AppActivity, eventId: string, at: Date) {
+    await this.toFriends(userId, `app:${appId}`, eventId, at, {
+      $case: 'app',
+      value: { appId, appTitle, title },
+    });
+  }
+
+  /** Inferred: an app removed takes back what it posted for that person, as its data goes. */
+  async appRemoved({ userId, appId }: AppRemoved) {
+    const posted = (await this.store.allOwnOf(userId, 'app')).filter(
+      ({ what }) => what.value.appId === appId,
+    );
+    for (const { updateId } of posted) {
       await this.repository.withdraw(`update:${updateId}`);
       await this.store.forgetOwn(userId, updateId);
     }

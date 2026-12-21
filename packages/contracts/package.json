@@ -44,7 +44,10 @@
     "./reports": "./dist/generated/orkult/moderation/v1/reports.js",
     "./moderation-rules": "./dist/moderation-rules.js",
     "./moderation-actions": "./dist/moderation-actions.js",
-    "./reach-rules": "./dist/reach-rules.js"
+    "./reach-rules": "./dist/reach-rules.js",
+    "./apps": "./dist/generated/orkult/apps/v1/apps.js",
+    "./apps-events": "./dist/generated/orkult/apps/v1/events.js",
+    "./app-rules": "./dist/app-rules.js"
   },
   "scripts": {
     "build": "buf generate && tsc"

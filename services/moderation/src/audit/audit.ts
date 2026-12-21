@@ -19,6 +19,22 @@ export class Audit {
     );
   }
 
+  /**
+   * A step done in another service, as its event tells it, outside any case: an app the staff
+   * reviewed in Apps. Once, however often the event is read, at the time it was done.
+   */
+  async fromEvent(
+    eventId: string,
+    at: Date,
+    entry: { staffId: string; what: string; note: string },
+  ): Promise<void> {
+    await this.pool.query(
+      `INSERT INTO audit (staff_id, what, note, done_at, event_id) VALUES ($1, $2, $3, $4, $5)
+       ON CONFLICT (event_id) DO NOTHING`,
+      [entry.staffId, entry.what, entry.note, at, eventId],
+    );
+  }
+
   async ofCase(caseId: string): Promise<AuditEntry[]> {
     const { rows } = await this.pool.query<AuditEntry>(
       `${SELECT_ENTRY} WHERE case_id = $1 ORDER BY id`,

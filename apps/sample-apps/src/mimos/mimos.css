@@ -1,0 +1,79 @@
+:root {
+  --accent: #c0306a;
+}
+
+.sender {
+  margin-bottom: 4px;
+}
+
+.sender h2 {
+  margin-top: 0;
+}
+
+/* The gifts to choose from: one row of pictures, the chosen one framed. */
+.gifts {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(88px, 1fr));
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.gift {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 6px 2px;
+  font-size: 11px;
+  text-align: center;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.gift input {
+  position: absolute;
+  opacity: 0;
+}
+
+.gift:has(input:checked) {
+  background: #fdeef4;
+  border-color: var(--accent);
+}
+
+.gift:has(input:focus-visible) {
+  outline: 2px solid var(--accent);
+}
+
+.step {
+  margin-bottom: 4px;
+  font-weight: 700;
+}
+
+.received {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(120px, 1fr));
+  gap: 8px;
+}
+
+.received li {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  padding: 6px;
+  text-align: center;
+  background: #fff8fb;
+  border: 1px solid #f3d3e1;
+  border-radius: 4px;
+}
+
+.received q {
+  font-size: 11px;
+  font-style: italic;
+  overflow-wrap: anywhere;
+}
+
+.shelf {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}

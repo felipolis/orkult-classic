@@ -82,3 +82,12 @@ export async function befriend(
     .click();
   await expect(answering.getByText('novos pedidos de amizade')).toBeHidden();
 }
+
+/** A first name no other run has, made of letters only, to find what is about this one person. */
+export function uniqueName(start: string): string {
+  const letters = Date.now()
+    .toString(26)
+    .replace(/\d/g, (digit) => String.fromCharCode(97 + Number(digit)))
+    .slice(-6);
+  return `${start}${letters}`;
+}

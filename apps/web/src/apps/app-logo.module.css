@@ -1,0 +1,19 @@
+.logo,
+.empty {
+  display: block;
+  object-fit: cover;
+}
+
+.large {
+  width: 120px;
+  height: 60px;
+}
+
+.small {
+  width: 60px;
+  height: 30px;
+}
+
+.empty {
+  border: 1px solid #bfd0ea;
+}

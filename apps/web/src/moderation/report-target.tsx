@@ -1,5 +1,8 @@
 import 'server-only';
+import { AppState } from '@orkult/contracts/apps';
 import type { ReactNode } from 'react';
+import { AppLogo } from '../apps/app-logo.tsx';
+import { appInfoLink } from '../apps/links.ts';
 import { communityView } from '../communities/community.ts';
 import { CommunityColumn } from '../communities/community-column.tsx';
 import { CommunityPhoto } from '../communities/community-photo.tsx';
@@ -11,6 +14,7 @@ import { PersonPhoto } from '../people/person-photo.tsx';
 import { photoLink } from '../photos/links.ts';
 import { Thumb } from '../photos/thumb.tsx';
 import { ownerSeenBy } from '../photos/viewing.ts';
+import { apps } from '../server/apps.ts';
 import { unlessInvalid } from '../server/connect.ts';
 import { media } from '../server/media.ts';
 import type { ReportedKind } from './reasons.ts';
@@ -76,6 +80,19 @@ export async function reportTargetOf(
           />
         ),
         side: seen && <PersonColumn owner={seen.owner} relation={seen.relation} />,
+      };
+    }
+    // Only an app in the directory, and never by its own developer.
+    case 'app': {
+      const card = (await unlessInvalid(apps().getApp({ viewerId, appId: id }), undefined))?.card;
+      if (!card || card.state !== AppState.APP_STATE_APPROVED || card.developerId === viewerId) {
+        return undefined;
+      }
+      return {
+        name: card.title,
+        link: appInfoLink(card.appId),
+        picture: <AppLogo url={card.thumbnailUrl} small />,
+        side: <PersonColumn owner={person.profile} />,
       };
     }
   }

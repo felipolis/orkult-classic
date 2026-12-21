@@ -4,6 +4,8 @@ import { SmallButton } from '@orkult/ui';
 import Image, { type StaticImageData } from 'next/image';
 import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
+import appIcon from '../apps/icons/app.png';
+import { appInfoLink } from '../apps/links.ts';
 import eventsIcon from '../communities/icons/events.png';
 import { eventLink } from '../events/links.ts';
 import { FormattedHtml } from '../formatting/formatted-html.tsx';
@@ -30,6 +32,7 @@ const ICONS: Record<What['$case'], StaticImageData> = {
   status: profileIcon,
   testimonial: testimonialsIcon,
   going: eventsIcon,
+  app: appIcon,
 };
 
 type UpdateListProps = {
@@ -116,6 +119,19 @@ export async function UpdateList({ updates, hiding = false }: UpdateListProps) {
           person: fullName(actor),
           title: what.value.title,
         });
+        break;
+      // The app's own words after the name, and which app said them under it, so no app can
+      // pass for Orkult.
+      case 'app':
+        line = t.rich('app', { name, person: fullName(actor), title: what.value.title });
+        under = (
+          <p className={styles.via}>
+            {t.rich('appVia', {
+              app: (text) => <a href={appInfoLink(what.value.appId)}>{text}</a>,
+              appTitle: what.value.appTitle,
+            })}
+          </p>
+        );
         break;
     }
     return [{ id, at, icon: ICONS[what.$case], line, under }];

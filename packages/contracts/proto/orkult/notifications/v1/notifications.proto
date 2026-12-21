@@ -36,6 +36,7 @@ message Update {
     StatusChanged status = 7;
     TestimonialAccepted testimonial = 8;
     GoingToEvent going = 9;
+    AppActivityPosted app = 10;
   }
 }
 
@@ -74,6 +75,13 @@ message TestimonialAccepted {
 message GoingToEvent {
   string event_id = 1;
   string title = 2;
+}
+
+// What an app said its owner did, in the app's own words: "venceu Ben no Xis ou Bola".
+message AppActivityPosted {
+  string app_id = 1;
+  string app_title = 2;
+  string title = 3;
 }
 
 message ListUpdatesRequest {

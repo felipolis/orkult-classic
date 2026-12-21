@@ -70,6 +70,10 @@ O Orkult é construído em [15 etapas](docs/plan/roadmap.md). Prontas: **1. Base
 - **Excluir a conta**, com a senha: perfil, amigos, recados, depoimentos, fotos, vídeos, comunidades e eventos somem de todos os serviços. Só os registros de acesso (quem entrou, de onde e quando) ficam, até completarem 6 meses.
 - **Centro de segurança** e **Privacidade**, no rodapé: dicas, conselhos para os pais, como denunciar e o que o Orkult guarda.
 
+- **Aplicativos**, no menu da esquerda: o diretório com os mais populares, os mais novos e os que os amigos adicionaram, a pesquisa de aplicativos, a página de cada um com as avaliações, e até 25 no seu perfil, que você põe em ordem e escolhe se aparecem para os outros. Cada app roda numa janela do site dele, separada do Orkult, e pode postar até 3 atualizações por dia para os amigos e mandar mensagens, se você deixar.
+- **Os 4 apps de exemplo**: Pipoca (a sua lista de filmes), Mimos (presentes para os amigos), Quem Me Conhece? (um teste sobre você) e Xis ou Bola (o jogo da velha contra um amigo). Moram num site à parte, em `apps/sample-apps`, como um desenvolvedor de 2008 faria.
+- **Modo desenvolvedor**: em <http://localhost:4700/apps/developers>, qualquer pessoa manda o endereço do cartão XML de um app, que traz o código dela para provar que é dona, testa sozinha e espera a equipe aprovar no painel ("aplicativos"). Quem usa pode denunciar um app, e a equipe o tira do ar.
+
 Os links de páginas futuras abrem "Página não encontrada".
 
 ## Como rodar
@@ -83,40 +87,45 @@ pnpm dev
 
 Abra **<http://localhost:4700>**. Nenhum e-mail sai do seu computador: todos caem numa caixa de correio de mentira, em **<http://localhost:4725>**. É lá que está o link para confirmar a conta.
 
-Para ter gente com quem conversar, rode `pnpm sample-people` com o `pnpm dev` no ar: ele cria 13 pessoas de mentira, com fotos, amizades, recados, depoimentos, abas preenchidas, feeds, álbuns, vídeos favoritos, seis comunidades, mensagens, conversas, eventos, algumas denúncias e atualizações das últimas 24 horas, pelos mesmos caminhos do site. A Lu (`lu@example.com`) é da equipe e abre o painel. Entre como `alice@example.com` (ou `ben@`, `chloe@`…), com a senha `orkult-sample`. Rodar de novo não muda nada.
+Para ter gente com quem conversar, rode `pnpm sample-people` com o `pnpm dev` no ar: ele cria 13 pessoas de mentira, com fotos, amizades, recados, depoimentos, abas preenchidas, feeds, álbuns, vídeos favoritos, seis comunidades, mensagens, conversas, eventos, os 4 apps de exemplo (da Alice, já aprovados), algumas denúncias e atualizações das últimas 24 horas, pelos mesmos caminhos do site. A Lu (`lu@example.com`) é da equipe e abre o painel. Entre como `alice@example.com` (ou `ben@`, `chloe@`…), com a senha `orkult-sample`. Rodar de novo não muda nada.
 
 O Docker usa cerca de 5 GB de memória (o Cassandra e o OpenSearch ficam com cerca de 1,5 GB cada). Em <http://localhost:4700/api/health>, `{"status":"ok"}` quer dizer que o caminho até o banco responde.
 
 O Envoy aceita 120 formulários por minuto de cada endereço. No seu computador ele só conta e não bloqueia, porque todos os testes saem do mesmo endereço: quem desliga o bloqueio é `infra/envoy/local-runtime/`. Fora dele, o limite vale.
 
-| Comando                                               | O que faz                                                                                                                    |
-| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm dev`                                            | sobe o Docker, o site e os serviços, e recarrega quando o código muda (os contratos gRPC pedem reiniciar)                    |
-| `pnpm check`                                          | confere estilo, tipos e testes                                                                                               |
-| `pnpm test:e2e`                                       | abre o site no Edge, passando pelo Envoy, e testa como uma pessoa usaria                                                     |
-| `pnpm format`                                         | arruma o estilo do código                                                                                                    |
-| `pnpm sample-people`                                  | cria as pessoas de exemplo (com o `pnpm dev` no ar)                                                                          |
-| `pnpm --filter @orkult/accounts grant-staff <e-mail>` | põe alguém na equipe, que abre o painel; nenhuma tela nem serviço faz isso                                                   |
-| `pnpm search:rebuild`                                 | refaz os índices da pesquisa a partir dos serviços donos, sem tirá-la do ar (`people`, `communities` ou `topics` para só um) |
-| `pnpm infra:down`                                     | desliga o Docker, sem apagar os dados                                                                                        |
+| Comando                                               | O que faz                                                                                                                            |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm dev`                                            | sobe o Docker, o site e os serviços, e recarrega quando o código muda (os contratos gRPC pedem reiniciar)                            |
+| `pnpm check`                                          | confere estilo, tipos e testes                                                                                                       |
+| `pnpm test:e2e`                                       | abre o site no Edge, passando pelo Envoy, e testa como uma pessoa usaria                                                             |
+| `pnpm format`                                         | arruma o estilo do código                                                                                                            |
+| `pnpm sample-people`                                  | cria as pessoas de exemplo (com o `pnpm dev` no ar)                                                                                  |
+| `pnpm --filter @orkult/accounts grant-staff <e-mail>` | põe alguém na equipe, que abre o painel; nenhuma tela nem serviço faz isso                                                           |
+| `pnpm search:rebuild`                                 | refaz os índices da pesquisa a partir dos serviços donos, sem tirá-la do ar (`people`, `communities`, `topics` ou `apps` para só um) |
+| `pnpm infra:down`                                     | desliga o Docker, sem apagar os dados                                                                                                |
 
 ## Onde está cada coisa
 
 ```text
 apps/web/               o site (Next.js), única parte que fala com o navegador
+apps/admin/             o painel da equipe (Next.js), em /painel
+apps/sample-apps/       os 4 apps de exemplo, num site à parte, e o servidor do Xis ou Bola
 services/accounts/      Contas: e-mail, senha e sessões
 services/profiles/      Perfil: dados, foto, quem vê o quê, status, fãs, carma, visitas, paquera e feeds
 services/friends/       Amigos: pedidos, amizades, grupos e quem você ignora
 services/scraps/        Recados: recados e depoimentos
 services/media/         Mídia: álbuns, fotos, marcações, comentários das fotos e vídeos favoritos
 services/communities/   Comunidades: membros, moderadores, fórum, enquetes e eventos
-services/search/        Busca: os índices de pessoas, comunidades e tópicos no OpenSearch, e a pesquisa
+services/search/        Busca: os índices de pessoas, comunidades, tópicos e apps no OpenSearch, e a pesquisa
 services/messages/      Mensagens: as mensagens privadas, uma cópia para cada pessoa
 services/chat/          Chat: o bate-papo, a presença e a lista do bate-papo
 services/events/        Eventos: eventos de pessoa, convidados, respostas e o endereço no mapa
 services/live/          Tempo real: avisa as páginas abertas, por Server-Sent Events
 services/notifications/ Notificações: atualizações dos amigos, e-mails e as opções de cada um
+services/moderation/    Moderação: denúncias, casos, decisões da equipe e o registro delas
+services/apps/          Apps: os cartões, quem tem cada app, os dados dos apps e a ponte com eles
 packages/contracts/     o que os serviços dizem uns aos outros (gRPC e eventos)
+packages/app-sdk/       o que um app usa para falar com o Orkult de dentro da janela
 packages/service-kit/   o que todo serviço repete: início, banco, eventos e saúde
 packages/test-kit/      Postgres, Cassandra, Kafka e OpenSearch descartáveis para os testes
 packages/ui/            as peças do castro, o layout de 2007 a 2009, refeitas em CSS

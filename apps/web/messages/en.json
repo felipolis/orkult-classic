@@ -131,7 +131,9 @@
     "profile": "<name>{person}</name> updated profile:",
     "status": "<name>{person}</name> changed status:",
     "testimonial": "<name>{person}</name> accepted a <testimonials>testimonial</testimonials> from <author>{authorName}</author>",
-    "going": "<name>{person}</name> is going to <event>{title}</event>"
+    "going": "<name>{person}</name> is going to <event>{title}</event>",
+    "app": "<name>{person}</name> {title}",
+    "appVia": "via the app <app>{appTitle}</app>"
   },
   "Settings": {
     "title": "settings",
@@ -1862,7 +1864,8 @@
       "profile": "What is wrong with this profile?",
       "community": "What is wrong with this community?",
       "photo": "What is wrong with this photo?",
-      "chat": "What happened in this conversation?"
+      "chat": "What happened in this conversation?",
+      "app": "What is wrong with this application?"
     },
     "reasons": {
       "profile": {
@@ -1901,6 +1904,15 @@
         "offensive": "this person insulted me",
         "spam": "this person is sending spam",
         "other": "other (give details below)"
+      },
+      "app": {
+        "nudity": "the application shows nudity",
+        "illegal": "the application has illegal content",
+        "childAbuse": "the application contains child pornography",
+        "hate": "the application has racist or hateful content",
+        "violence": "the application contains serious threats of violence",
+        "spam": "the application sends spam or asks for my password",
+        "other": "other (give details below)"
       }
     },
     "impersonationHint": "Your profile will be named as the true one.",
@@ -1917,7 +1929,8 @@
       "profile": "A copy of the name, the \"about me\" and the photo goes with the report.",
       "community": "A copy of the name, the description and the photo goes with the report.",
       "photo": "A copy of the photo and its caption goes with the report.",
-      "chat": "The last 20 lines of the conversation go with the report."
+      "chat": "The last 20 lines of the conversation go with the report.",
+      "app": "A copy of the name, the description and the address of the application goes with the report."
     },
     "thanks": "Thank you. Your report was sent.",
     "next": "The orkult team will review it and, once they decide, you get an e-mail.",
@@ -2030,6 +2043,157 @@
     "nobodyElse": {
       "title": "No one else",
       "text": "orkult is a study project: it neither sells nor shares your data with anyone."
+    }
+  },
+  "AppFrame": {
+    "frame": "{title} application"
+  },
+  "AppMessage": {
+    "title": "Send message",
+    "note": "The application {app} wants to send this message on your behalf. You can change the text before sending it.",
+    "to": "To:",
+    "subject": "Subject:",
+    "body": "Message",
+    "loading": "Loading…",
+    "send": "send",
+    "cancel": "cancel",
+    "wait": "You sent too many messages this hour. Try again later.",
+    "failed": "It could not be sent now. Try again."
+  },
+  "Apps": {
+    "menu": "Apps",
+    "edit": "edit",
+    "more": "more",
+    "add": "add apps",
+    "by": "By {author}",
+    "rating": "rated {stars} out of 5"
+  },
+  "AppsNotes": {
+    "saved": "Your choices were saved.",
+    "removed": "The application was removed.",
+    "rated": "Your rating was saved.",
+    "tooMany": "You already have 25 applications. Remove one to add another.",
+    "noStars": "Choose from 1 to 5 stars.",
+    "notRated": "Only those who added the application can rate it."
+  },
+  "Directory": {
+    "title": "application directory",
+    "home": "Home",
+    "pages": "pages",
+    "previous": "previous",
+    "next": "next",
+    "popular": "most popular",
+    "fromFriends": "my friends' applications",
+    "newest": "newest additions",
+    "none": "There are no applications in the directory yet.",
+    "developers": "Do you make applications? Send yours in <link>developers</link>.",
+    "search": "search applications",
+    "results": "search",
+    "resultsTitle": "applications: {words}",
+    "resultsFor": "results for <q>{words}</q>",
+    "count": "({count, plural, one {# application} other {# applications}})",
+    "countMore": "(more than {count, number})",
+    "pastTheEnd": "This page has no results. Go back to the <link>last page</link>.",
+    "notFound": "No applications found for “{words}”. See the <link>most popular</link> ones.",
+    "down": "Searching applications is not working right now. Try again in a little while."
+  },
+  "AppInfo": {
+    "home": "Home",
+    "directory": "application directory",
+    "by": "By {author}",
+    "ratings": "{count, plural, =0 {no ratings} one {# rating} other {# ratings}}",
+    "users": "{count, plural, =0 {no users} one {# user} other {# users}}",
+    "screenshot": "Screenshot of the application",
+    "pending": "This application is waiting for the approval of the orkult staff. Until then, only you see it and can try it.",
+    "refused": "This application was refused: {reason}",
+    "takenDown": "This application was taken down from orkult.",
+    "added": "You have already added this application.",
+    "open": "open",
+    "settings": "settings",
+    "consent": {
+      "title": "By adding this application, you allow it to:",
+      "profile": "access your profile information and your friends list;",
+      "menu": "get a link in your left bar;",
+      "box": "put a box on your profile;",
+      "updates": "post to your friends' updates, if you wish.",
+      "never": "It never receives your e-mail, phone, birthday or address."
+    },
+    "onProfile": "Add to my profile",
+    "postsUpdates": "Post updates to my friends",
+    "add": "add application",
+    "reviews": "reviews",
+    "rate": "Rate this application",
+    "yourRating": "Your rating",
+    "stars": "{count, plural, one {# star} other {# stars}}",
+    "comment": "comment",
+    "commentHint": "Tell what you thought (optional)",
+    "save": "save",
+    "noReviews": "Nobody has commented on this application yet.",
+    "report": "report this application"
+  },
+  "Canvas": {
+    "home": "Home",
+    "settings": "application settings",
+    "remove": "remove application"
+  },
+  "MyApps": {
+    "title": "my applications",
+    "home": "Home",
+    "intro": "The first {open} open on your profile; the others are collapsed. Use the arrows to change the order.",
+    "more": "add more applications",
+    "none": "You have not added any application yet.",
+    "up": "move up",
+    "down": "move down",
+    "onProfile": "show on profile",
+    "postsUpdates": "post updates",
+    "save": "save",
+    "remove": "remove"
+  },
+  "ProfileApps": {
+    "expand": "open {title}",
+    "collapse": "collapse {title}",
+    "opening": "opening…",
+    "unavailable": "This application cannot be opened right now.",
+    "settings": "application settings",
+    "menu": "options",
+    "hide": "hide from profile",
+    "remove": "remove application",
+    "report": "report"
+  },
+  "Developers": {
+    "title": "developers",
+    "home": "Home",
+    "directory": "application directory",
+    "how": {
+      "lives": "An application lives on your own site, written with OpenSocial 0.8. orkult keeps only its card: an XML file with its name, description, picture and the pages it shows.",
+      "alone": "Until the staff approve it, only you see the application. You can add it and try it as you like, but it posts no updates and sends no messages to anyone.",
+      "staff": "Once approved, it enters the directory for everyone. If you change the card later, click \"read the card again\": the staff check the change before it shows."
+    },
+    "proof": "To show the application is yours, put this line in its card, inside ModulePrefs. Orkult only takes a card that carries your code:",
+    "card": "Address of the card:",
+    "cardHint": "For example, https://yoursite.com/my-app/card.xml. It must be https.",
+    "send": "send application",
+    "sentTitle": "applications you sent ({count})",
+    "none": "You have not sent any application yet.",
+    "states": {
+      "pending": "waiting for the staff",
+      "approved": "in the directory",
+      "refused": "refused",
+      "takenDown": "taken off orkult"
+    },
+    "refusal": "Reason: {reason}",
+    "try": "try",
+    "refresh": "read the card again",
+    "notes": {
+      "sent": "Application sent. It shows below for you to try, and the staff will look at it.",
+      "refreshed": "Card read again. The staff will check the change.",
+      "noCard": "Write the address of the card.",
+      "unreachable": "The card could not be read at that address. Check that it starts with https and that the site answers.",
+      "invalid": "That file is not an OpenSocial 0.8 card with a title and an application page.",
+      "notOwner": "That card does not carry your developer code. Put the line below in the card and send it again.",
+      "already": "That card was already sent.",
+      "tooMany": "You already sent the most applications you can.",
+      "takenDown": "That application was taken off orkult and cannot be read again."
     }
   }
 }

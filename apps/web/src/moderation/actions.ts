@@ -5,6 +5,7 @@ import { MAX_REPORT_DETAILS_LENGTH } from '@orkult/contracts/moderation-rules';
 import { redirect } from 'next/navigation';
 import { read } from '../forms/read.ts';
 import { requirePerson } from '../people/person.ts';
+import { apps } from '../server/apps.ts';
 import { chat } from '../server/chat.ts';
 import { communities } from '../server/communities.ts';
 import { media } from '../server/media.ts';
@@ -40,6 +41,8 @@ export async function sendReport(_: ReportFormState, form: FormData): Promise<Re
           return media().reportPhoto({ reporterId, photoId: id, ...report });
         case 'chat':
           return chat().reportConversation({ reporterId, withId: id, ...report });
+        case 'app':
+          return apps().reportApp({ reporterId, appId: id, ...report });
       }
     })());
   } catch (error) {

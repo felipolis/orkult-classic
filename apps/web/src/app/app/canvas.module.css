@@ -1,0 +1,17 @@
+.title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: 10px;
+}
+
+/* The wrench and the trash of 2008, side by side at the top right. */
+.tools {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.tools img {
+  display: block;
+}

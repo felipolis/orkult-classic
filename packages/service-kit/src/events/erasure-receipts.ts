@@ -1,6 +1,6 @@
-import { createHash } from 'node:crypto';
 import { PersonErased } from '@orkult/contracts/accounts-events';
 import { ERASURES_TOPIC, type ErasingService } from '@orkult/contracts/erasures';
+import { uuidFrom } from '../ids/uuid-from.js';
 import { sendEvents } from './send-events.js';
 
 /**
@@ -17,7 +17,7 @@ export function erasureReceipts(service: ErasingService) {
       await sender.send({
         topic: ERASURES_TOPIC,
         key: userId,
-        id: sameIdEachTime(`${service}/${userId}`),
+        id: uuidFrom(`${service}/${userId}`),
         payload: PersonErased.encode({ userId, service }).finish(),
       });
     },
@@ -26,9 +26,3 @@ export function erasureReceipts(service: ErasingService) {
 }
 
 export type ErasureReceipts = ReturnType<typeof erasureReceipts>;
-
-/** A uuid made from the text, so the same receipt always carries the same id. */
-function sameIdEachTime(text: string): string {
-  const hex = createHash('sha256').update(text).digest('hex');
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
-}

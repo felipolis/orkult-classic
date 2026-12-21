@@ -1,0 +1,35 @@
+.menu {
+  position: relative;
+}
+
+.menu summary {
+  color: var(--link);
+  cursor: pointer;
+  list-style: none;
+}
+
+.menu summary::after {
+  content: " ▾";
+  font-size: 9px;
+}
+
+.menu summary::-webkit-details-marker {
+  display: none;
+}
+
+/* The menu opens under its name, over the box. */
+.choices {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 2;
+  display: grid;
+  gap: 4px;
+  min-width: 130px;
+  margin-top: 3px;
+  padding: 6px 8px;
+  white-space: nowrap;
+  background: #fff;
+  border: 1px solid #bfd0ea;
+  box-shadow: 0 2px 4px rgb(0 0 0 / 15%);
+}

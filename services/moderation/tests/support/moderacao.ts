@@ -1,6 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import { type AccountsServer, AccountsService } from '@orkult/contracts/accounts';
 import { AccountEvent, PersonErased } from '@orkult/contracts/accounts-events';
+import {
+  type AppsServer,
+  AppsService,
+  type PendingApp,
+  type ReviewAppRequest,
+  ReviewOutcome,
+} from '@orkult/contracts/apps';
+import { type AppReviewed, AppsAnnouncement } from '@orkult/contracts/apps-events';
 import { connectTo } from '@orkult/contracts/calls';
 import {
   ModerationEvent,
@@ -26,18 +34,21 @@ const IN_ORDER = 'tests';
 
 /**
  * The real service, with a Postgres, a Redis and a Kafka of its own. Contas is played by the
- * test: it knows who is of the staff and keeps what Moderação asked of each account.
+ * test: it knows who is of the staff and keeps what Moderação asked of each account. So is Apps:
+ * it keeps the apps waiting, and what the staff decided of each.
  */
 export async function startModeracao() {
   const staff = new Set<string>();
   const asked: { call: 'suspend' | 'remove'; userId: string; until?: Date }[] = [];
   // Accounts Contas no longer has.
   const gone = new Set<string>();
+  const waiting = new Map<string, PendingApp>();
+  const reviewed: ReviewAppRequest[] = [];
 
-  const [postgres, redis, kafka, contas] = await Promise.all([
+  const [postgres, redis, kafka, contas, apps] = await Promise.all([
     startPostgres(),
     startContainer('redis:8.12.2-alpine', [REDIS_PORT]),
-    startKafka('reports', 'accounts', 'accounts.erasures'),
+    startKafka('reports', 'accounts', 'accounts.erasures', 'apps'),
     startFakeService<AccountsServer>(AccountsService, {
       getAccount: async ({ userId }) => ({
         account: {
@@ -57,6 +68,18 @@ export async function startModeracao() {
         return { removed: !gone.has(userId) };
       },
     }),
+    startFakeService<AppsServer>(AppsService, {
+      pendingApps: async () => ({ apps: [...waiting.values()] }),
+      reviewApp: async (decision) => {
+        const app = waiting.get(decision.appId);
+        if (!app) return { outcome: ReviewOutcome.REVIEW_OUTCOME_ALREADY_DECIDED };
+        if (app.sentAt !== decision.sentAt)
+          return { outcome: ReviewOutcome.REVIEW_OUTCOME_CHANGED };
+        waiting.delete(decision.appId);
+        reviewed.push(decision);
+        return { outcome: ReviewOutcome.REVIEW_OUTCOME_REVIEWED };
+      },
+    }),
   ]);
   const database = postgres.pool;
   const outbox = await watchOutbox(database);
@@ -67,6 +90,7 @@ export async function startModeracao() {
     KAFKA_BROKERS: kafka.address,
     GRPC_ADDRESS: address,
     ACCOUNTS_ADDRESS: contas.address,
+    APPS_ADDRESS: apps.address,
   });
 
   const service = await runService(ModerationModule, [ModerationService]);
@@ -79,6 +103,32 @@ export async function startModeracao() {
     ...moderation.calls,
     asked,
     gone,
+    reviewed,
+
+    /** An app sent by a developer, waiting for the staff. */
+    newApp(title: string): string {
+      const appId = randomUUID();
+      waiting.set(appId, {
+        card: {
+          appId,
+          title,
+          author: 'Estúdio Jabuticaba',
+          description: '',
+          thumbnailUrl: '',
+          screenshotUrl: '',
+          rating: 0,
+          ratings: 0,
+          users: 0,
+          developerId: '1',
+          state: 1,
+        },
+        cardUrl: `https://apps.example.com/${appId}.xml`,
+        canvasUrl: '',
+        profileUrl: '',
+        sentAt: Date.now(),
+      });
+      return appId;
+    },
 
     newPerson(): string {
       lastId += 1;
@@ -120,6 +170,17 @@ export async function startModeracao() {
       const id = randomUUID();
       await kafka.send('reports', Report.encode(report).finish(), id, IN_ORDER);
       return report.content?.id ?? '';
+    },
+
+    /** Apps tells what the staff decided, as an event with this id. */
+    async appReviewed(review: AppReviewed, id = randomUUID()) {
+      await kafka.send(
+        'apps',
+        AppsAnnouncement.encode({ announcement: { $case: 'reviewed', value: review } }).finish(),
+        id,
+        review.appId,
+      );
+      return id;
     },
 
     /** Waits until Moderação has read every report sent so far, by one sent after them. */
@@ -174,7 +235,7 @@ export async function startModeracao() {
     async stop() {
       moderation.close();
       await service.close();
-      await Promise.all([postgres.stop(), redis.stop(), kafka.stop(), contas.stop()]);
+      await Promise.all([postgres.stop(), redis.stop(), kafka.stop(), contas.stop(), apps.stop()]);
     },
   };
 }

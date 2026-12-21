@@ -15,6 +15,7 @@ const SERVICE_PORTS = {
   chat: 4721,
   events: 4722,
   moderation: 4723,
+  apps: 4724,
 };
 /** Where the site finds the services it talks to. */
 const ADDRESSES = {
@@ -29,6 +30,7 @@ const ADDRESSES = {
   MESSAGES_ADDRESS: `127.0.0.1:${SERVICE_PORTS.messages}`,
   CHAT_ADDRESS: `127.0.0.1:${SERVICE_PORTS.chat}`,
   EVENTS_ADDRESS: `127.0.0.1:${SERVICE_PORTS.events}`,
+  APPS_ADDRESS: `127.0.0.1:${SERVICE_PORTS.apps}`,
 };
 /** What every copy of the site is started with. No test event has a point, so no map is drawn. */
 const SITE = {
@@ -41,7 +43,7 @@ const UNREACHABLE_ADDRESS = '127.0.0.1:4799';
 /** A second copy of the site, started with Contas out of reach. */
 export const SITE_WITHOUT_ACCOUNTS = 'http://127.0.0.1:4704';
 /** A third, with Busca out of reach; on localhost, so the session of the first goes along. */
-export const SITE_WITHOUT_SEARCH = 'http://localhost:4703';
+export const SITE_WITHOUT_SEARCH = 'http://localhost:4706';
 
 // The tests come in through Envoy, as a browser does. The pieces of
 // infra are already up (pnpm test:e2e starts them); a running "pnpm dev" is reused.
@@ -86,9 +88,16 @@ export default defineConfig({
       port: 4704,
     },
     {
-      command: 'pnpm exec next start --hostname 127.0.0.1 --port 4703',
+      command: 'pnpm exec next start --hostname 127.0.0.1 --port 4706',
       env: { ...SITE, SEARCH_ADDRESS: UNREACHABLE_ADDRESS },
+      port: 4706,
+    },
+    // The site of the sample apps and the server of Xis ou Bola, as pnpm dev runs them.
+    {
+      command: 'pnpm dev',
+      cwd: '../sample-apps',
       port: 4703,
+      reuseExistingServer: true,
     },
   ],
 });

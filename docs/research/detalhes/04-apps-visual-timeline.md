@@ -85,7 +85,23 @@ Método. Li os HTML/CSS brutos do Wayback com o sufixo `id_` (bytes originais, s
 - **RockYou / Slide:** NÃO CONFIRMADO no orkut até 2008. Só achei a RockYou dizendo em mar/2008 que gastava "90%" dos recursos em OpenSocial (Fortune), sem citar apps no orkut.
 - **Ranking oficial dos apps mais populares em 2008:** NÃO CONFIRMADO, não encontrado.
 
-### 2.4 Fora do escopo (2009+)
+### 2.4 Detalhes de uso (pesquisa de dez/2026)
+
+Lidos no Arquivo.pt. "DG out/2008" é o Developer's Guide capturado em 26/10/2008 (`http://code.google.com/apis/orkut/docs/orkutdevguide.html`, ts 20081026073103). "DG 0.8" é a versão 0.8 capturada em 26/05/2009 e pode descrever um estado posterior.
+
+- **Página do app antes de adicionar** [oficial, DG out/2008]: mostra avaliações e comentários de outros usuários e o botão "add application". O DG 0.8 acrescenta nome, descrição, screenshot e os privilégios. A mesma página serve de página de instalação.
+- **Rótulos pt-BR** [reportado, tapanacara.com.br, jul/2008]: "+ adicionar apps" leva ao diretório. Na página do app, à direita, há duas caixas já marcadas, **"Adicionar ao meu perfil"** e **"Postar atualizações para os meus amigos"**, e o botão **"adicionar aplicativo"**. Depois de adicionar, abre o canvas (DG 0.8).
+- **Consentimento** [oficial, DG out/2008, inglês]: (1) o app acessa as informações do perfil e a lista de amigos; (2) ganha um link na barra esquerda; (3) pode pôr um gadget no perfil; (4) OPCIONAL, pode postar nas atualizações. O texto pt-BR: NÃO CONFIRMADO.
+- **Dados repassados** [oficial]: nada de telefone, e-mail, aniversário ou endereço (DG out/2008). Quando um amigo adiciona um app, nome, endereço do perfil e foto vão ao desenvolvedor (política de privacidade de 21/05/2008).
+- **Avaliações** [oficial]: havia notas e comentários na página do app. Escala e formulário: NÃO CONFIRMADO. O diretório mostra 5 estrelas (captura 041).
+- **Gerenciar** [oficial, DG out/2008]: página "My applications" (MyApps.aspx) para remover e reordenar com setas. Só os 3 primeiros aparecem no perfil. No DG 0.8, os 3 primeiros ficam abertos e os outros recolhidos; o box tem uma **chave inglesa** (página de info e configurações) e um menu para esconder do perfil ou remover, mais "denunciar". A página de info permite esconder do perfil e impedir as atualizações.
+- **Atividades** [oficial, DG out/2008]: só quando o dono usa o app; aparecem nas atualizações dos amigos; instalar ou remover não gera atualização na home. Limite: **3 por app, por pessoa, por dia**. As diretrizes proíbem "fulano está usando o app" e postagem automática ao instalar (05/08/2008).
+- **Mensagens de app** [oficial, 14/05 e 26/06/2008]: `requestSendMessage` abre um diálogo com título, corpo, destinatário e um botão "send"; limite de 10 por pessoa por dia, somando todos os apps. `requestShareApp` em 2008: NÃO CONFIRMADO.
+- **Tamanhos**: box de perfil com 280 px de altura, expansível até 500 [diretrizes de abr/2008, cópia de terceiros]. Largura do canvas: NÃO CONFIRMADO.
+- **Limites** [oficial]: 25 apps por pessoa (10/07/2008, pt); AppData de **10 KB por pessoa por app** (mar/2008).
+- **Ao remover**: o app não podia guardar dados vindos do orkut por mais de 7 dias [diretrizes]. Se o orkut apagava o AppData: NÃO CONFIRMADO.
+
+### 2.5 Fora do escopo (2009+)
 
 | Jogo                                                 | O que achei                                                                                                                             | Marca                                                                                                    |
 | ---------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |

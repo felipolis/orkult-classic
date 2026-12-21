@@ -1,11 +1,13 @@
 import type { API, Types } from '@opensearch-project/opensearch';
 
 /**
- * The three indexes of the search. Each is reached by an alias of its kind's name, over an
- * index named after the time it was built: building one again swaps the alias in one step.
+ * The indexes of the search. Each is reached by an alias of its kind's name, over an index named
+ * after the time it was built: building one again swaps the alias in one step.
  */
-export const KINDS = ['people', 'communities', 'topics'] as const;
+export const KINDS = ['people', 'communities', 'topics', 'apps'] as const;
 export type Kind = (typeof KINDS)[number];
+/** What "pesquisa do orkut" finds. Apps are found only from their directory, as in 2008. */
+export type SiteKind = Exclude<Kind, 'apps'>;
 
 /** Above any version an owner service gives: whatever arrives later loses to "gone". */
 export const GONE_VERSION = 2 ** 62;
@@ -104,6 +106,20 @@ const MAPPINGS: Record<Kind, Types.Common_Mapping.TypeMapping> = {
       shown: { type: 'boolean' },
       unsafe: UNSAFE,
       suggest: SUGGEST,
+    },
+  },
+  // Only the apps in the directory: those waiting for the staff are never told.
+  apps: {
+    dynamic: 'strict',
+    properties: {
+      gone: GONE,
+      title: {
+        type: 'text',
+        analyzer: 'folded',
+        fields: { words: { type: 'text', analyzer: 'words' } },
+      },
+      author: { type: 'text', analyzer: 'folded' },
+      description: { type: 'text', analyzer: 'words' },
     },
   },
 };

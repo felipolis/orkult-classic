@@ -7,6 +7,9 @@ package orkult.search.v1;
 // Perfil and Comunidades keep up to date.
 service Search {
   rpc Search(SearchRequest) returns (SearchResponse);
+  // The search box of the directory of applications: only approved apps, by their title, author
+  // and description. Apps are not in the search of the site, as in 2008.
+  rpc SearchApps(SearchAppsRequest) returns (SearchAppsResponse);
 }
 
 enum Tab {
@@ -101,4 +104,18 @@ message TopicResult {
   uint32 post_count = 5;
   // Milliseconds since 1970.
   int64 last_post_at = 6;
+}
+
+message SearchAppsRequest {
+  string query = 1;
+  // From 1. Only the first 1,000 results have pages.
+  uint32 page = 2;
+}
+
+message SearchAppsResponse {
+  // The cards, ratings and users come from Apps.
+  repeated string app_ids = 1;
+  // How many there are, counted up to 1,000.
+  uint32 total = 2;
+  bool more = 3;
 }

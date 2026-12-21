@@ -1,0 +1,134 @@
+.how {
+  display: grid;
+  gap: 6px;
+  padding: 0 5px 10px;
+}
+
+.how p {
+  margin: 0;
+}
+
+/* The address of the card, on one line with its button, as the search of the site. */
+.send {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 4px 8px;
+  align-items: center;
+  margin: 0 5px 6px;
+  padding: 8px 10px;
+  background: #eff7ff;
+  border: 1px solid #d4e1ee;
+}
+
+.send label {
+  font-weight: 700;
+}
+
+.send input {
+  min-width: 0;
+  font: inherit;
+  font-size: 12px;
+}
+
+/* The line that names the developer, to be copied into the card. */
+.proof {
+  margin: 0 5px 8px;
+}
+
+.proof p {
+  margin: 0 0 4px;
+}
+
+.proof code {
+  display: block;
+  padding: 6px 8px;
+  overflow-x: auto;
+  font-size: 11px;
+  white-space: nowrap;
+  background: #f5f5f5;
+  border: 1px solid #d4e1ee;
+  user-select: all;
+}
+
+.hint {
+  grid-column: 2 / 4;
+  margin: 0;
+  color: #8c8c8c;
+  font-size: 11px;
+}
+
+.none {
+  padding: 4px 5px 8px;
+  color: #8c8c8c;
+}
+
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.list > li {
+  display: grid;
+  grid-template-columns: 60px 1fr auto;
+  gap: 10px;
+  align-items: start;
+  padding: 6px 5px;
+  font-size: 11px;
+  border-top: 1px solid #d4e1ee;
+}
+
+.list > li:nth-child(odd) {
+  background: #eff7ff;
+}
+
+.about {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+}
+
+.title {
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.state {
+  justify-self: start;
+  padding: 0 5px;
+  border-radius: 3px;
+  font-size: 10px;
+  line-height: 15px;
+}
+
+.pending {
+  color: #7a5200;
+  background: #fff1c2;
+}
+
+.approved {
+  color: #2d5f1e;
+  background: #e3f3dc;
+}
+
+.refused,
+.takenDown {
+  color: #a11;
+  background: #fff1f1;
+}
+
+.refusal {
+  color: #555;
+  white-space: pre-wrap;
+}
+
+.url {
+  color: #8c8c8c;
+  overflow-wrap: anywhere;
+}
+
+.actions {
+  display: grid;
+  gap: 4px;
+  justify-items: end;
+}

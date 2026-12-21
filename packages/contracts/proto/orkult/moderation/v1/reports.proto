@@ -37,6 +37,7 @@ enum ContentKind {
   CONTENT_KIND_SCRAP = 4;
   CONTENT_KIND_TOPIC = 5;
   CONTENT_KIND_CONVERSATION = 6;
+  CONTENT_KIND_APP = 7;
 }
 
 // The reasons of the 2008 forms. Which ones each kind offers is in moderation-rules.

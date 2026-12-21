@@ -1,6 +1,6 @@
 import type { Types } from '@opensearch-project/opensearch';
 import type { Filters } from '@orkult/contracts/search';
-import type { Kind } from '../indexes/kinds.js';
+import type { SiteKind } from '../indexes/kinds.js';
 
 /** Where the viewer lives, as everyone sees it: people nearby come before the others. */
 export type Place = { city?: string; state?: string; country?: string };
@@ -21,7 +21,7 @@ const PEOPLE_ONLY = [
  * filter of people leaves communities and topics out, the category people and topics, and the
  * place and language topics, which have neither.
  */
-export function filtersOf(kind: Kind, filters: Filters, thisYear: number): Query[] | undefined {
+export function filtersOf(kind: SiteKind, filters: Filters, thisYear: number): Query[] | undefined {
   const chosen = (key: keyof Filters) => filters[key] !== undefined;
   const term = (field: string, value: string | boolean): Query => ({
     term: { [field]: { value } },
@@ -63,7 +63,7 @@ export function filtersOf(kind: Kind, filters: Filters, thisYear: number): Query
 }
 
 /** The query of a kind: its words, its filters, and what puts some before others. */
-export function queryOf(kind: Kind, words: string, filters: Query[], place: Place): Query {
+export function queryOf(kind: SiteKind, words: string, filters: Query[], place: Place): Query {
   const gone = [{ term: { gone: true } }];
   const all = (field: string, boost = 1): Query => ({
     match: { [field]: { query: words, operator: 'and', boost } },
@@ -123,6 +123,20 @@ export function queryOf(kind: Kind, words: string, filters: Query[], place: Plac
         },
       };
   }
+}
+
+/** The search box of the directory: the title counts most, then the author, then the text. */
+export function appQueryOf(words: string): Query {
+  const all = (field: string, boost = 1): Query => ({
+    match: { [field]: { query: words, operator: 'and', boost } },
+  });
+  return {
+    bool: {
+      should: [all('title', 3), all('title.words', 2), all('author', 2), all('description')],
+      minimum_should_match: 1,
+      must_not: [{ term: { gone: true } }],
+    },
+  };
 }
 
 /**

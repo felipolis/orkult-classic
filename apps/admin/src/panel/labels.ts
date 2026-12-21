@@ -11,6 +11,7 @@ export const KIND_NAMES: Record<ContentKind, string> = {
   [ContentKind.CONTENT_KIND_SCRAP]: 'recado',
   [ContentKind.CONTENT_KIND_TOPIC]: 'tópico',
   [ContentKind.CONTENT_KIND_CONVERSATION]: 'bate-papo',
+  [ContentKind.CONTENT_KIND_APP]: 'aplicativo',
   [ContentKind.UNRECOGNIZED]: '—',
 };
 
@@ -69,6 +70,8 @@ const AUDIT_NAMES: Record<string, string> = {
   suspended: 'suspendeu a conta',
   'removed the account': 'excluiu a conta',
   dismissed: 'arquivou',
+  'approved app': 'aprovou o aplicativo',
+  'refused app': 'recusou o aplicativo',
 };
 
 const UNTIL = / until (\S+)$/;

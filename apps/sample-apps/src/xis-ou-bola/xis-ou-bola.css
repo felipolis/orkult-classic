@@ -1,0 +1,118 @@
+:root {
+  --accent: #2f7d32;
+  --x: #d32f2f;
+  --o: #1e63c4;
+}
+
+.top {
+  margin: 8px 0;
+}
+
+.challenge:not(:empty) {
+  margin-bottom: 8px;
+  padding: 8px;
+  background: #f0f8f0;
+  border: 1px solid #cfe5cf;
+}
+
+.score-line .wins,
+.tally .wins {
+  color: var(--accent);
+}
+
+.x {
+  color: var(--x);
+  font-weight: 700;
+}
+
+.o {
+  color: var(--o);
+  font-weight: 700;
+}
+
+.games .who {
+  flex: 1;
+  min-width: 0;
+}
+
+/* A small board in each row of the list. */
+.mini {
+  display: grid;
+  flex: none;
+  grid-template-columns: repeat(3, 12px);
+  grid-template-rows: repeat(3, 12px);
+  gap: 1px;
+  background: #b9c8b9;
+  border: 1px solid #b9c8b9;
+}
+
+.mini span {
+  display: grid;
+  place-items: center;
+  font:
+    700 9px / 1 Tahoma,
+    sans-serif;
+  background: #fff;
+}
+
+.players {
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+
+/* The board: nine big cells, the three that won lit up. */
+.board {
+  display: grid;
+  grid-template-columns: repeat(3, 72px);
+  grid-template-rows: repeat(3, 72px);
+  gap: 4px;
+  width: max-content;
+  margin-bottom: 10px;
+  padding: 4px;
+  background: #3f7d43;
+  border-radius: 6px;
+}
+
+.cell {
+  font:
+    700 44px / 1 Tahoma,
+    Verdana,
+    sans-serif;
+  background: #fbfdf7;
+  border: 0;
+  border-radius: 3px;
+}
+
+.cell:focus-visible {
+  outline: 3px solid #f5c518;
+}
+
+.cell:not(:disabled) {
+  cursor: pointer;
+}
+
+.cell:not(:disabled):hover {
+  background: #e6f2dc;
+}
+
+.cell.x {
+  color: var(--x);
+}
+
+.cell.o {
+  color: var(--o);
+}
+
+.cell.won {
+  background: #fff3b0;
+}
+
+.turn {
+  margin-bottom: 8px;
+  font-weight: 700;
+}
+
+.tally {
+  display: flex;
+  gap: 10px;
+}

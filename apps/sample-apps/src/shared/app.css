@@ -1,0 +1,219 @@
+/* The look the apps of 2008 shared with the site around them: Verdana, blue links, light rows. */
+:root {
+  --link: #3b6ac0;
+  --line: #d4e1ee;
+  --light: #eff7ff;
+  --muted: #8c8c8c;
+  --accent: #3b6ac0;
+  color: #222;
+  font:
+    12px / 1.4 Verdana,
+    Arial,
+    sans-serif;
+  background: #fff;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  padding: 8px;
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol {
+  margin: 0;
+}
+
+ul,
+ol {
+  padding: 0;
+  list-style: none;
+}
+
+a {
+  color: var(--link);
+  text-decoration: none;
+}
+
+a:hover {
+  text-decoration: underline;
+}
+
+h1 {
+  margin-bottom: 8px;
+  color: var(--accent);
+  font:
+    700 18px / 1.2 Tahoma,
+    Verdana,
+    sans-serif;
+}
+
+h2 {
+  margin: 12px 0 6px;
+  padding-bottom: 3px;
+  font:
+    700 13px / 1.2 Tahoma,
+    Verdana,
+    sans-serif;
+  border-bottom: 1px solid var(--line);
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+/* The small grey-blue buttons of the site. */
+.button {
+  padding: 2px 9px;
+  color: #1a3e78;
+  font-weight: 700;
+  font-size: 11px;
+  background: linear-gradient(#fff, #dfe8f5);
+  border: 1px solid #a4b8d8;
+  border-radius: 3px;
+  cursor: pointer;
+}
+
+.button:hover {
+  border-color: #6d8bc0;
+}
+
+.button:disabled {
+  color: var(--muted);
+  cursor: default;
+}
+
+.link-button {
+  padding: 0;
+  color: var(--link);
+  background: none;
+  border: 0;
+  cursor: pointer;
+}
+
+.link-button:hover {
+  text-decoration: underline;
+}
+
+.muted {
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.note {
+  margin-bottom: 8px;
+  padding: 4px 6px;
+  background: #ffffe0;
+}
+
+.note.problem {
+  color: #c00;
+  background: #fff0f0;
+}
+
+.photo,
+.no-photo {
+  display: block;
+  flex: none;
+  object-fit: cover;
+  border: 1px solid var(--line);
+}
+
+.no-photo {
+  background: #e4eaf3;
+}
+
+/* Rows light blue and white in turn, as the lists of the site. */
+.rows > li {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  padding: 5px;
+  border-top: 1px solid var(--line);
+}
+
+.rows > li:nth-child(odd) {
+  background: var(--light);
+}
+
+.field {
+  display: grid;
+  gap: 3px;
+  margin-bottom: 8px;
+}
+
+.field input[type="text"],
+.field select,
+.field textarea {
+  width: 100%;
+  padding: 3px;
+  border: 1px solid #a4b8d8;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+/* A profile box: the app's picture, and beside it a few lines and a button. */
+.box {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  padding: 4px;
+}
+
+.box-text {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  min-width: 0;
+}
+
+/* Choosing friends: a grid of small cards with their photos. */
+.picker-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 4px;
+  max-height: 260px;
+  margin-bottom: 8px;
+  overflow-y: auto;
+}
+
+.picker-list label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  padding: 3px;
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+
+.picker-list label:has(input:checked) {
+  background: var(--light);
+  border-color: #a4b8d8;
+}
+
+/* The app's own picture, 120×60 as in the directory. */
+.logo {
+  display: block;
+  flex: none;
+  width: 120px;
+  height: 60px;
+  object-fit: cover;
+  border-radius: 3px;
+}

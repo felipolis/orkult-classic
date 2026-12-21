@@ -334,6 +334,75 @@ describe('all the results', () => {
   });
 });
 
+describe('"pesquisar aplicativos"', () => {
+  const appsFound = async (query: string, page = 1) => busca.searchApps({ query, page });
+
+  test('by title, author or words of the description, the title first', async () => {
+    const byTitle = await busca.app({ title: 'Quintal Mágico', description: 'Plante e colha.' });
+    const byText = await busca.app({
+      title: 'Horta',
+      description: 'Seu quintal magico, com amigos.',
+    });
+    const byAuthor = await busca.app({ title: 'Regador', author: 'Quintal Mágico Ltda.' });
+    expect((await appsFound('quintal magico')).appIds).toEqual([
+      byTitle.appId,
+      byAuthor.appId,
+      byText.appId,
+    ]);
+    // The description is read as words: "plantes" finds "Plante".
+    expect((await appsFound('plantes')).appIds).toEqual([byTitle.appId]);
+    // Apps are never in "pesquisa do orkut".
+    expect((await search('quintal magico')).total).toBe(0);
+  });
+
+  test('ten a page, counted', async () => {
+    const all = [];
+    for (let made = 0; made < 12; made++) all.push(await busca.app({ title: 'Xadrez Veloz' }));
+    const first = await appsFound('xadrez veloz');
+    const second = await appsFound('xadrez veloz', 2);
+    expect(first.total).toBe(12);
+    expect(first.appIds).toHaveLength(10);
+    expect([...first.appIds, ...second.appIds].toSorted()).toEqual(
+      all.map(({ appId }) => appId).toSorted(),
+    );
+  });
+
+  test('changed, gone, and an old copy arriving late changes nothing', async () => {
+    const app = await busca.app({ title: 'Bichinho Virtual' });
+    const renamed = await busca.app({ appId: app.appId, title: 'Mascote Virtual' });
+    await busca.appsSay(app.appId, { $case: 'listed', value: app });
+    const gone = await busca.app({ title: 'Mascote Virtual' });
+    await busca.appGone(gone.appId);
+    await busca.refresh();
+    expect((await appsFound('bichinho virtual')).appIds).toEqual([]);
+    expect((await appsFound('mascote virtual')).appIds).toEqual([renamed.appId]);
+  });
+
+  test('built again from the directory, a page at a time', async () => {
+    const kept = [
+      await busca.app({ title: 'Caça-Palavras' }),
+      await busca.app({ title: 'Caça-Palavras' }),
+      await busca.app({ title: 'Caça-Palavras' }),
+    ];
+    expect(await busca.rebuild('apps')).toBe('built');
+    await busca.refresh();
+    expect((await appsFound('caça-palavras')).appIds.toSorted()).toEqual(
+      kept.map(({ appId }) => appId).toSorted(),
+    );
+  });
+
+  test('refuses an empty search, or a page past the thousandth result', async () => {
+    const refused = (query: string, page: number) =>
+      appsFound(query, page).then(
+        () => 'answered',
+        (error: { code: number }) => error.code,
+      );
+    expect(await refused('  ', 1)).toBe(status.INVALID_ARGUMENT);
+    expect(await refused('x', MOST_RESULTS / 10 + 1)).toBe(status.INVALID_ARGUMENT);
+    expect(await refused('x', MOST_RESULTS / 10)).toBe('answered');
+  });
+});
+
 describe('the indexes', () => {
   test('built twice at once, by two Buscas: one builds, the other leaves it', async () => {
     const kept = await busca.profile({ firstName: 'Isembard', lastName: 'Quarrie' });

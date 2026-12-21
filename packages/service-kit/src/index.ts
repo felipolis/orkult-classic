@@ -11,9 +11,11 @@ export {
 } from './events/send-events.js';
 export { check, databaseId, refuse } from './grpc/check.js';
 export { type DatabaseModule, DatabaseProbe } from './health/database-probe.js';
+export { uuidFrom } from './ids/uuid-from.js';
 export { LiveNotices } from './live/live-notices.js';
 export { PostgresModule } from './postgres/postgres.module.js';
 export { inTransaction, lockPeople } from './postgres/transaction.js';
 export { Redis, RedisModule } from './redis/redis.module.js';
 export { runService } from './run-service.js';
 export { readSettings } from './settings.js';
+export { OutsideFetcher, type OutsideFetcherOptions, Refused } from './web/outside-fetcher.js';

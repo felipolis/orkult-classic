@@ -16,6 +16,8 @@ export function contentLink({ kind, id, placeId }: Content): string | undefined 
       return `/community/topic?tid=${id}`;
     case ContentKind.CONTENT_KIND_SCRAP:
       return `/scraps?uid=${placeId}`;
+    case ContentKind.CONTENT_KIND_APP:
+      return `/app/info?id=${id}`;
     default:
       return undefined;
   }

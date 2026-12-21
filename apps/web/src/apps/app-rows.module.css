@@ -1,0 +1,40 @@
+/* Measured on the directory of oct/2008: rows of the picture, then 10px, then the text. */
+.rows > li {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 10px;
+  padding: 5px;
+  border-top: 1px solid #d4e1ee;
+}
+
+.rows > li:nth-child(odd) {
+  background: #eff7ff;
+}
+
+.about {
+  display: grid;
+  align-content: start;
+  gap: 1px;
+  min-width: 0;
+}
+
+.top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.name {
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+.author {
+  color: #8c8c8c;
+  font-size: 11px;
+}
+
+.description {
+  overflow-wrap: anywhere;
+}

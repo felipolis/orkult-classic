@@ -4,15 +4,17 @@ import {
   type OnApplicationShutdown,
 } from '@nestjs/common';
 import { AccountEvent } from '@orkult/contracts/accounts-events';
+import { AppsAnnouncement } from '@orkult/contracts/apps-events';
 import { CommunityEvent } from '@orkult/contracts/communities-events';
 import { ProfileEvent } from '@orkult/contracts/profiles-events';
 import { erasureReceipts, type Repetition, readEvents } from '@orkult/service-kit';
-import { communityOf, goneOf, personOf, topicOf } from './documents.js';
+import { appOf, communityOf, goneOf, personOf, topicOf } from './documents.js';
 import { Indexer } from './indexer.js';
 
 /**
  * Keeps the indexes up to date: Perfil tells what of each profile everyone sees, Contas who
- * left, and Comunidades each community and topic, in order, keyed by the community.
+ * left, Comunidades each community and topic, in order, keyed by the community, and Apps what
+ * enters and leaves the directory.
  */
 @Injectable()
 export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdown {
@@ -44,6 +46,17 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
         topic: 'communities',
         decode: CommunityEvent.decode,
         handle: ({ event }: CommunityEvent) => this.community(event),
+      },
+      {
+        topic: 'apps',
+        decode: AppsAnnouncement.decode,
+        handle: async ({ announcement }: AppsAnnouncement) => {
+          if (announcement?.$case === 'listed') await this.indexer.put(appOf(announcement.value));
+          // Taken down, or its developer left: out of the directory for good.
+          if (announcement?.$case === 'unlisted') {
+            await this.indexer.put(goneOf('apps', announcement.value.appId));
+          }
+        },
       },
     ]);
   }

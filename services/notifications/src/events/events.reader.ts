@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { languages } from '@orkult/contracts/account-rules';
 import { AccountEmailRequested, AccountEvent } from '@orkult/contracts/accounts-events';
+import { AppsAnnouncement } from '@orkult/contracts/apps-events';
 import { ValidationAsked } from '@orkult/contracts/communities-events';
 import { GuestAnswer, Privacy } from '@orkult/contracts/events';
 import {
@@ -44,7 +45,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Listens to what Contas, Amigos, Perfil, Recados (scraps and testimonials), Mídia, Comunidades,
- * Eventos and Moderação announce, and turns it into e-mails, the updates of friends and notices to
+ * Eventos, Moderação and Apps announce, and turns it into e-mails, the updates of friends and notices to
  * open pages.
  */
 @Injectable()
@@ -150,6 +151,21 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
         decode: ModerationEvent.decode,
         handle: async ({ event }: ModerationEvent, id) => {
           if (event?.$case === 'closed') await this.caseClosed(event.value, id);
+        },
+      },
+      {
+        topic: 'apps',
+        decode: AppsAnnouncement.decode,
+        handle: async ({ announcement }: AppsAnnouncement, id, at) => {
+          switch (announcement?.$case) {
+            case 'activity':
+              return this.fanOut.app(announcement.value, id, at);
+            case 'removed':
+              return this.fanOut.appRemoved(announcement.value);
+            // Taken down by the staff, or its developer left: gone from everyone's updates.
+            case 'unlisted':
+              return this.updates.withdraw(`app:${announcement.value.appId}`);
+          }
         },
       },
       {

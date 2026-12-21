@@ -1,10 +1,13 @@
 import { Controller } from '@nestjs/common';
 import { GrpcMethod } from '@nestjs/microservices';
+import { DIRECTORY_PAGE } from '@orkult/contracts/app-rules';
 import type { Calls } from '@orkult/contracts/calls';
 import { CATEGORIES } from '@orkult/contracts/community-rules';
 import { countries } from '@orkult/contracts/people-rules';
 import { LANGUAGES } from '@orkult/contracts/profile-fields';
 import {
+  type SearchAppsRequest,
+  type SearchAppsResponse,
   type SearchRequest,
   type SearchResponse,
   type SearchServer,
@@ -13,6 +16,7 @@ import {
 import {
   LAST_PAGE,
   MAX_QUERY_LENGTH,
+  MOST_RESULTS,
   OLDEST_AGE,
   SEARCHABLE_RELATIONSHIPS,
   searchableAnswers,
@@ -53,6 +57,15 @@ const searchRequest = z.object({
   hideUnsafe: z.boolean(),
 });
 
+const searchAppsRequest = z.object({
+  query: z.string().trim().min(1).max(MAX_QUERY_LENGTH),
+  page: z
+    .number()
+    .int()
+    .min(1)
+    .max(Math.ceil(MOST_RESULTS / DIRECTORY_PAGE)),
+});
+
 /** Receives the gRPC calls of Busca, refuses the malformed ones and hands the rest over. */
 @Controller()
 export class SearchController implements Calls<SearchServer> {
@@ -62,5 +75,11 @@ export class SearchController implements Calls<SearchServer> {
   async search(request: SearchRequest): Promise<SearchResponse> {
     const { viewerId, query, tab, page, filters, hideUnsafe } = check(searchRequest, request);
     return this.searching.search(viewerId, query, tab, page, filters, hideUnsafe);
+  }
+
+  @GrpcMethod('Search', 'searchApps')
+  async searchApps(request: SearchAppsRequest): Promise<SearchAppsResponse> {
+    const { query, page } = check(searchAppsRequest, request);
+    return this.searching.searchApps(query, page);
   }
 }

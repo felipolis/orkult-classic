@@ -41,11 +41,15 @@ static_resources:
                 route_config:
                   request_headers_to_remove: [x-forwarded-host]
                   response_headers_to_add:
-                    # No other site may show Orkult inside a frame or receive its forms. The only
-                    # frames Orkult shows are the YouTube videos of rich scraps.
+                    # No other site may show Orkult inside a frame or receive its forms. The frames
+                    # Orkult shows are the YouTube videos of rich scraps and the apps, each on its
+                    # developer's HTTPS site; on a developer's computer, the sample apps are the one
+                    # address without HTTPS. One policy for every page: after a form, Next moves to
+                    # the next page without loading it, keeping the policy of the page the form was
+                    # on. Only the site's own components draw frames, each sandboxed.
                     - header:
                         key: Content-Security-Policy
-                        value: "frame-ancestors 'none'; form-action 'self'; base-uri 'self'; object-src 'none'; frame-src https://www.youtube-nocookie.com"
+                        value: "frame-ancestors 'none'; form-action 'self'; base-uri 'self'; object-src 'none'; frame-src https: http://127.0.0.1:4703"
                       append_action: OVERWRITE_IF_EXISTS_OR_ADD
                     - header: { key: X-Content-Type-Options, value: nosniff }
                       append_action: OVERWRITE_IF_EXISTS_OR_ADD
@@ -108,6 +112,33 @@ static_resources:
                             cluster: live
                             timeout: 0s
                             idle_timeout: 0s
+                        # The REST API of OpenSocial, for the apps' own servers, which show the
+                        # token of an app's view. Each address may ask 600 times a minute, as the
+                        # chat; Apps checks the token and the person's own limits.
+                        - match: { prefix: /opensocial/ }
+                          route: { cluster: apps_api, timeout: 15s }
+                          typed_per_filter_config:
+                            envoy.filters.http.local_ratelimit:
+                              "@type": type.googleapis.com/envoy.extensions.filters.http.local_ratelimit.v3.LocalRateLimit
+                              stat_prefix: opensocial
+                              filter_enabled: { default_value: { numerator: 100 } }
+                              filter_enforced:
+                                default_value: { numerator: 100 }
+                                runtime_key: forms.enforced
+                              enable_retry_after_header: true
+                              token_bucket:
+                                &api_per_minute {
+                                  max_tokens: 600,
+                                  tokens_per_fill: 600,
+                                  fill_interval: 60s,
+                                }
+                              always_consume_default_token_bucket: false
+                              max_dynamic_descriptors: 10000
+                              rate_limits:
+                                - actions: [{ remote_address: {} }]
+                              descriptors:
+                                - entries: [{ key: remote_address }]
+                                  token_bucket: *api_per_minute
                         # The staff's panel, an app of its own at the site's address, so it reads
                         # the same session. Only the staff get past its first page, and they are
                         # few: it has no limit of its own.
@@ -242,3 +273,15 @@ static_resources:
               - endpoint:
                   address:
                     socket_address: { address: host.docker.internal, port_value: 4719 }
+
+    - name: apps_api
+      type: STRICT_DNS
+      dns_lookup_family: V4_ONLY
+      connect_timeout: 2s
+      load_assignment:
+        cluster_name: apps_api
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address: { address: host.docker.internal, port_value: 4727 }

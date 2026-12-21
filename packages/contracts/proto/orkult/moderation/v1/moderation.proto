@@ -3,6 +3,7 @@ syntax = "proto3";
 package orkult.moderation.v1;
 
 import "google/protobuf/timestamp.proto";
+import "orkult/apps/v1/apps.proto";
 import "orkult/moderation/v1/reports.proto";
 
 // The cases and what the staff decide about them. Only the panel calls it, and every call
@@ -19,6 +20,12 @@ service Moderation {
   rpc HoldCase(HoldCaseRequest) returns (HoldCaseResponse);
   // Everything the staff did and looked at, newest first.
   rpc ListAudit(ListAuditRequest) returns (ListAuditResponse);
+
+  // The apps waiting for the staff, asked of Apps: new ones and changed cards, oldest first.
+  rpc ListPendingApps(ListPendingAppsRequest) returns (ListPendingAppsResponse);
+  // Approved, the app enters the directory; refused, its developer reads why. Written down in
+  // the record, as every decision.
+  rpc ReviewApp(ReviewAppRequest) returns (ReviewAppResponse);
 }
 
 enum Queue {
@@ -193,4 +200,26 @@ message CaseClosed {
   repeated string reporter_ids = 2;
   // Something was done; false when nothing broke the rules.
   bool acted = 3;
+}
+
+message ListPendingAppsRequest {
+  string staff_id = 1;
+}
+
+message ListPendingAppsResponse {
+  repeated orkult.apps.v1.PendingApp apps = 1;
+}
+
+message ReviewAppRequest {
+  string staff_id = 1;
+  string app_id = 2;
+  bool approved = 3;
+  // Told to the developer when refused; needed then.
+  string refusal = 4;
+  // The sent_at of the card the staff saw.
+  int64 sent_at = 5;
+}
+
+message ReviewAppResponse {
+  orkult.apps.v1.ReviewOutcome outcome = 1;
 }

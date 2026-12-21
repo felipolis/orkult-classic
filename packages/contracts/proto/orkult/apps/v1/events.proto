@@ -1,0 +1,57 @@
+syntax = "proto3";
+
+package orkult.apps.v1;
+
+// Topic "apps". An activity is keyed by its person, so one person's arrive in order; the
+// directory's changes are keyed by the app. Each carries what its readers need, so none of them
+// asks Apps back.
+message AppsAnnouncement {
+  oneof announcement {
+    AppActivity activity = 1;
+    AppListed listed = 2;
+    AppUnlisted unlisted = 3;
+    AppRemoved removed = 4;
+    AppReviewed reviewed = 5;
+  }
+}
+
+// "Caio ganhou uma partida de Xis ou Bola": for Notificações, an update to the person's friends.
+message AppActivity {
+  string user_id = 1;
+  string app_id = 2;
+  string app_title = 3;
+  string title = 4;
+}
+
+// Someone removed an app: what it posted for them goes from their friends' updates, as its data
+// goes from Apps.
+message AppRemoved {
+  string user_id = 1;
+  string app_id = 2;
+}
+
+// Approved, or its card read again: for Busca, which indexes it.
+message AppListed {
+  string app_id = 1;
+  string title = 2;
+  string author = 3;
+  string description = 4;
+  string thumbnail_url = 5;
+  // Higher for each newer copy: Busca keeps only the newest.
+  uint64 version = 6;
+}
+
+// Taken down, or its developer left Orkult: out of the index.
+message AppUnlisted {
+  string app_id = 1;
+}
+
+// The staff decided on a card, in the same transaction: Moderação writes it in its record.
+message AppReviewed {
+  string app_id = 1;
+  string staff_id = 2;
+  bool approved = 3;
+  // The title of the card decided on.
+  string title = 4;
+  string refusal = 5;
+}

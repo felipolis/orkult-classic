@@ -1,6 +1,6 @@
 import { CastroPage, Frame } from '@orkult/ui';
 import type { ReactNode } from 'react';
-import { auditLink, queueLink } from './links.ts';
+import { appsLink, auditLink, queueLink } from './links.ts';
 import styles from './panel-page.module.css';
 
 type PanelPageProps = { signedInAs: string; children: ReactNode };
@@ -16,6 +16,7 @@ export function PanelPage({ signedInAs, children }: PanelPageProps) {
         { label: 'Casos abertos', href: queueLink('abertos') },
         { label: 'Meus casos', href: queueLink('meus') },
         { label: 'Decididos', href: queueLink('decididos') },
+        { label: 'Aplicativos', href: appsLink() },
         { label: 'Registro', href: auditLink() },
       ]}
       menuEnd={

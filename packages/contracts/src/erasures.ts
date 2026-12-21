@@ -14,6 +14,7 @@ export const ERASING_SERVICES = [
   'chat',
   'events',
   'moderation',
+  'apps',
 ] as const;
 
 export type ErasingService = (typeof ERASING_SERVICES)[number];

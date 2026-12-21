@@ -1,0 +1,11 @@
+.header {
+  font-weight: 700;
+}
+
+/* A long name ends in an ellipsis, as "Traveler IQ C .." did; the whole name shows on hover. */
+.app {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

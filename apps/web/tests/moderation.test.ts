@@ -1,7 +1,7 @@
-import { spawnSync } from 'node:child_process';
-import { expect, type Page, test } from '@playwright/test';
+import { expect, test } from '@playwright/test';
 import { receivedBy } from './mailbox.ts';
-import { befriend, logIn, newMember, PASSWORD, secondPerson } from './member.ts';
+import { befriend, logIn, newMember, PASSWORD, secondPerson, uniqueName } from './member.ts';
+import { grantStaff, openCaseOf } from './staff.ts';
 
 test.use({ locale: 'pt-BR' });
 
@@ -9,7 +9,7 @@ test('a report reaches the staff, who remove the account; only the reporter hear
   page,
   browser,
 }) => {
-  const name = uniqueName();
+  const name = uniqueName('Ana');
   const ana = await newMember(page, name);
   const bia = await secondPerson(browser, 'Bia');
   const lia = await secondPerson(browser, 'Lia');
@@ -103,38 +103,3 @@ test('the safety center opens from the footer, signed out too', async ({ page })
 });
 
 /** A first name no other run used, so the queue of the staff shows this person once. */
-function uniqueName(): string {
-  const letters = Date.now()
-    .toString(26)
-    .replace(/\d/g, (digit) => String.fromCharCode(97 + Number(digit)))
-    .slice(-6);
-  return `Ana${letters}`;
-}
-
-/** Only the command of Contas makes someone one of the staff, as for Lu in the sample people. */
-function grantStaff(email: string): void {
-  const run = spawnSync(
-    process.execPath,
-    ['--env-file=.env.development', 'dist/staff/grant-staff.js', email],
-    { cwd: '../../services/accounts', encoding: 'utf8' },
-  );
-  if (run.status !== 0) throw new Error(`could not make ${email} staff: ${run.stderr}`);
-}
-
-/**
- * Goes through the open cases, page by page, to the one about this person. The report comes by
- * Kafka, so it may take a moment to be there.
- */
-async function openCaseOf(staff: Page, author: string): Promise<void> {
-  await expect(async () => {
-    await staff.goto('/painel');
-    for (;;) {
-      const row = staff.getByRole('row').filter({ hasText: author });
-      if (await row.count()) break;
-      const more = staff.getByRole('link', { name: 'mais casos »' });
-      if (!(await more.count())) throw new Error(`no case of ${author} yet`);
-      await more.click();
-    }
-  }).toPass({ timeout: 20_000 });
-  await staff.getByRole('row').filter({ hasText: author }).getByRole('link').first().click();
-}

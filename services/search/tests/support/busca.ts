@@ -1,4 +1,6 @@
 import { AccountEvent } from '@orkult/contracts/accounts-events';
+import { type AppsServer, AppsService } from '@orkult/contracts/apps';
+import { type AppListed, AppsAnnouncement } from '@orkult/contracts/apps-events';
 import { connectTo } from '@orkult/contracts/calls';
 import { type CommunitiesServer, CommunitiesService } from '@orkult/contracts/communities';
 import {
@@ -20,6 +22,8 @@ import { Sources } from '../../src/sources/sources.js';
 
 const DEADLINE_MS = 10_000;
 const INDEXED_WITHIN_MS = 20_000;
+/** Small, so building the index of apps again goes through several pages. */
+const APPS_PAGE = 2;
 
 /** Ids grow as Postgres gives them, so the pages for building an index again go in order. */
 const byId = (one: { id: string }, other: { id: string }) =>
@@ -33,21 +37,22 @@ const after = <Row>(rows: Map<string, Row>, id: string, limit: number) =>
     .map(({ row }) => row);
 
 /**
- * The real service, with its own OpenSearch and Kafka. Perfil, Comunidades and Amigos are played
- * by the test, from what it last announced: their rows are what an index is built again from.
+ * The real service, with its own OpenSearch and Kafka. Perfil, Comunidades, Apps and Amigos are
+ * played by the test, from what it last announced: their rows are what an index is built again from.
  */
 export async function startBusca() {
   const profiles = new Map<string, ProfileSearchable>();
   const communities = new Map<string, CommunitySearchable>();
   const topics = new Map<string, TopicSearchable>();
+  const apps = new Map<string, AppListed>();
   const friendsOf = new Map<string, { friends: Set<string>; theirs: Set<string> }>();
   let friendsDown = false;
   let version = 0;
   let lastId = 7_000;
 
-  const [openSearch, kafka, perfil, comunidades, amigos] = await Promise.all([
+  const [openSearch, kafka, perfil, comunidades, amigos, appsService] = await Promise.all([
     startOpenSearch(),
-    startKafka('accounts', 'accounts.erasures', 'profiles', 'communities'),
+    startKafka('accounts', 'accounts.erasures', 'profiles', 'communities', 'apps'),
     startFakeService<ProfilesServer>(ProfilesService, {
       listSearchable: async ({ afterUserId, limit }) => ({
         profiles: after(profiles, afterUserId, limit),
@@ -75,6 +80,15 @@ export async function startBusca() {
         };
       },
     }),
+    startFakeService<AppsServer>(AppsService, {
+      listApprovedApps: async ({ after: afterId }) => {
+        const page = after(apps, afterId, APPS_PAGE + 1);
+        return {
+          apps: page.slice(0, APPS_PAGE),
+          next: page.length > APPS_PAGE ? (page[APPS_PAGE - 1]?.appId ?? '') : '',
+        };
+      },
+    }),
   ]);
   const address = `127.0.0.1:${await freePort()}`;
   Object.assign(process.env, {
@@ -84,6 +98,7 @@ export async function startBusca() {
     PROFILES_ADDRESS: perfil.address,
     COMMUNITIES_ADDRESS: comunidades.address,
     FRIENDS_ADDRESS: amigos.address,
+    APPS_ADDRESS: appsService.address,
   });
   const client = connectToOpenSearch();
   const service = await runService(SearchModule, [SearchService], [OpenSearchModule]);
@@ -229,9 +244,42 @@ export async function startBusca() {
       );
     },
 
+    /** Apps tells an app entered the directory, or changed in it. */
+    async app(changes: Partial<AppListed> = {}) {
+      version += 1;
+      const app: AppListed = {
+        appId: busca.newId(),
+        title: 'Pipoca',
+        author: 'Estúdio Jabuticaba',
+        description: 'Anote os filmes que você viu.',
+        thumbnailUrl: '',
+        ...changes,
+        version,
+      };
+      apps.set(app.appId, app);
+      await busca.appsSay(app.appId, { $case: 'listed', value: app });
+      await indexed('apps', app.appId, version);
+      return app;
+    },
+
+    async appGone(appId: string) {
+      apps.delete(appId);
+      await busca.appsSay(appId, { $case: 'unlisted', value: { appId } });
+      await indexed('apps', appId, 2 ** 62);
+    },
+
+    async appsSay(appId: string, announcement: NonNullable<AppsAnnouncement['announcement']>) {
+      await kafka.send(
+        'apps',
+        AppsAnnouncement.encode({ announcement }).finish(),
+        undefined,
+        appId,
+      );
+    },
+
     /** Searches see every write made so far. */
     async refresh() {
-      await client.indices.refresh({ index: 'people,communities,topics' });
+      await client.indices.refresh({ index: 'people,communities,topics,apps' });
     },
 
     befriend(viewerId: string, friends: string[], theirs: string[] = []) {
@@ -262,6 +310,7 @@ export async function startBusca() {
         perfil.stop(),
         comunidades.stop(),
         amigos.stop(),
+        appsService.stop(),
       ]);
     },
   };
@@ -269,7 +318,7 @@ export async function startBusca() {
   // The indexes are built on starting; until then, nothing is written.
   const until = Date.now() + 60_000;
   while (
-    (await client.indices.existsAlias({ name: 'topics' }).catch(() => ({ body: false }))).body !==
+    (await client.indices.existsAlias({ name: 'apps' }).catch(() => ({ body: false }))).body !==
     true
   ) {
     if (Date.now() > until) throw new Error('The indexes were never built');

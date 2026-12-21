@@ -1,8 +1,7 @@
 import { type GetRelationResponse, PendingRequest, Relation } from '@orkult/contracts/friends';
 import { Frame, LinkButton } from '@orkult/ui';
-import Image, { type StaticImageData } from 'next/image';
 import { getTranslations } from 'next-intl/server';
-import type { ReactNode } from 'react';
+import { AppsMenu } from '../apps/apps-menu.tsx';
 import { OpenChat } from '../chat/open-chat.tsx';
 import { chatPersonOf, chatsWith } from '../chat/presence.ts';
 import { PresenceChoice } from '../chat/presence-choice.tsx';
@@ -31,6 +30,7 @@ import updatesIcon from './icons/updates.png';
 import videosIcon from './icons/videos.png';
 import wrenchIcon from './icons/wrench.png';
 import { InviteBox } from './invite-box.tsx';
+import { MenuItem } from './menu-item.tsx';
 import { fullName, profileLink } from './names.ts';
 import type { FullProfile } from './person.ts';
 import styles from './person-column.module.css';
@@ -71,56 +71,57 @@ export async function PersonColumn({ owner, relation }: PersonColumnProps) {
           </p>
         </div>
         <ul className={styles.buttons}>
-          <Item icon={profileIcon} aux={own && <a href="/profile/edit">{t('edit')}</a>}>
+          <MenuItem icon={profileIcon} aux={own && <a href="/profile/edit">{t('edit')}</a>}>
             <a href={profileLink(card.userId)}>{t('profile')}</a>
-          </Item>
-          <Item icon={scrapsIcon}>
+          </MenuItem>
+          <MenuItem icon={scrapsIcon}>
             <a href={scrapsLink(own ? undefined : card.userId)}>{t('scraps')}</a>
-          </Item>
-          <Item icon={photosIcon}>
+          </MenuItem>
+          <MenuItem icon={photosIcon}>
             <a href={photosLink(own ? undefined : card.userId)}>{t('photos')}</a>
-          </Item>
-          <Item icon={videosIcon}>
+          </MenuItem>
+          <MenuItem icon={videosIcon}>
             <a href={videosLink(own ? undefined : card.userId)}>{t('videos')}</a>
-          </Item>
-          <Item icon={testimonialsIcon}>
+          </MenuItem>
+          <MenuItem icon={testimonialsIcon}>
             <a href={testimonialsLink(own ? undefined : card.userId)}>{t('testimonials')}</a>
-          </Item>
-          <Item icon={eventsIcon}>
+          </MenuItem>
+          <MenuItem icon={eventsIcon}>
             <a href={eventsLink(own ? undefined : card.userId)}>{t('events')}</a>
-          </Item>
+          </MenuItem>
+          <AppsMenu ownerId={card.userId} own={own} />
           {own ? (
             <>
-              <Item icon={messagesIcon}>
+              <MenuItem icon={messagesIcon}>
                 <a href={messagesLink()}>
                   {unread ? t('messagesUnread', { count: unread }) : t('messages')}
                 </a>
-              </Item>
-              <Item icon={updatesIcon}>
+              </MenuItem>
+              <MenuItem icon={updatesIcon}>
                 <a href={updatesLink()}>{t('updates')}</a>
-              </Item>
-              <Item icon={wrenchIcon}>
+              </MenuItem>
+              <MenuItem icon={wrenchIcon}>
                 <a href={settingsLink()}>{t('settings')}</a>
-              </Item>
-              <Item icon={listIcon}>
+              </MenuItem>
+              <MenuItem icon={listIcon}>
                 <a href="/lists">{t('lists')}</a>
-              </Item>
+              </MenuItem>
             </>
           ) : (
             <OtherActions owner={owner} relation={relation} />
           )}
           {/* Each feed is a button of its own, as in 2007 and the Help of 2008. */}
           {owner.feeds.map((feed) => (
-            <Item key={feed.id} icon={feedIcon}>
+            <MenuItem key={feed.id} icon={feedIcon}>
               <a className={styles.feed} href={feedLink(card.userId, feed.id)} title={feed.title}>
                 {feed.title}
               </a>
-            </Item>
+            </MenuItem>
           ))}
           {own && (
-            <Item icon={owner.feeds.length === 0 ? feedIcon : undefined}>
+            <MenuItem icon={owner.feeds.length === 0 ? feedIcon : undefined}>
               <a href="/feeds">{t('editFeeds')}</a>
-            </Item>
+            </MenuItem>
           )}
         </ul>
       </Frame>
@@ -155,54 +156,37 @@ async function OtherActions({ owner, relation }: OtherActionsProps) {
   return (
     <>
       {chats && (
-        <Item>
+        <MenuItem>
           <OpenChat person={chatPersonOf(owner.card)} label={t('chat')} />
-        </Item>
+        </MenuItem>
       )}
-      {friendship && <Item>{friendship}</Item>}
+      {friendship && <MenuItem>{friendship}</MenuItem>}
       {!relation.viewerIgnoresOwner && (
-        <Item>
+        <MenuItem>
           <a href={writeMessageLink({ uid })}>{t('sendMessage')}</a>
-        </Item>
+        </MenuItem>
       )}
       {writes && (
-        <Item>
+        <MenuItem>
           <a href={writeTestimonialLink(uid)}>{t('writeTestimonial')}</a>
-        </Item>
+        </MenuItem>
       )}
       {/* "chat · write testimonial · report abuse · more »", as a capture of Oct 2008 shows. */}
-      <Item>
+      <MenuItem>
         <a href={reportLink('profile', uid)}>{t('report')}</a>
-      </Item>
+      </MenuItem>
       {lists && (
-        <Item>
+        <MenuItem>
           <CrushMenu uid={uid} {...lists} />
-        </Item>
+        </MenuItem>
       )}
-      <Item>
+      <MenuItem>
         <form action={relation.viewerIgnoresOwner ? stopIgnoring : ignore}>
           <input type="hidden" name="uid" value={uid} />
           <input type="hidden" name="back" value="profile" />
           <LinkButton>{t(relation.viewerIgnoresOwner ? 'stopIgnoring' : 'ignore')}</LinkButton>
         </form>
-      </Item>
+      </MenuItem>
     </>
-  );
-}
-
-type ItemProps = { icon?: StaticImageData; aux?: ReactNode; children: ReactNode };
-
-/** A light blue row of the menu, with its icon and, at the right end, a link such as "editar". */
-function Item({ icon, aux, children }: ItemProps) {
-  return (
-    <li className={styles.button}>
-      {icon ? (
-        <Image src={icon} width={16} height={16} alt="" />
-      ) : (
-        <span className={styles.noIcon} />
-      )}
-      {children}
-      {aux && <span className={styles.aux}>{aux}</span>}
-    </li>
   );
 }

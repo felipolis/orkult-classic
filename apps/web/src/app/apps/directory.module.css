@@ -1,0 +1,42 @@
+.listTitle {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-right: 10px;
+}
+
+/* "< anterior | próxima >": grey where there is nowhere to go. */
+.pages {
+  display: flex;
+  gap: 8px;
+  font-family: Verdana, Arial, sans-serif;
+  font-size: 12px;
+  font-weight: 400;
+  color: #8c8c8c;
+}
+
+.bar {
+  color: #bfd0ea;
+}
+
+/* The words searched, in bold, and how many were found, in grey. */
+.words {
+  font-weight: 700;
+}
+
+.count {
+  font-size: 12px;
+  color: #8c8c8c;
+}
+
+.empty {
+  padding: 8px 5px;
+  color: #8c8c8c;
+}
+
+.developers {
+  margin: 0;
+  padding: 0 5px 4px;
+  font-size: 11px;
+  color: #555;
+}

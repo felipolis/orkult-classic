@@ -1,0 +1,101 @@
+:root {
+  --accent: #7a3fb8;
+}
+
+.top {
+  margin: 8px 0;
+}
+
+.invite:not(:empty) {
+  margin-bottom: 8px;
+  padding: 8px;
+  background: #f6f0fc;
+  border: 1px solid #e0d0f2;
+}
+
+.ranking .place {
+  width: 26px;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.ranking .who {
+  flex: 1;
+  min-width: 0;
+}
+
+.ranking .score {
+  font-weight: 700;
+}
+
+.questions {
+  display: grid;
+  gap: 4px;
+  padding-left: 20px;
+  list-style: decimal;
+}
+
+.intro {
+  margin-bottom: 10px;
+}
+
+.question {
+  margin: 0 0 8px;
+  padding: 6px 8px 8px;
+  border: 1px solid #e0d0f2;
+  border-radius: 4px;
+}
+
+.question legend {
+  padding: 0 4px;
+  color: var(--accent);
+  font-weight: 700;
+}
+
+.answers {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.answer {
+  display: grid;
+  gap: 2px;
+  font-size: 11px;
+}
+
+.answer input {
+  padding: 3px;
+  border: 1px solid #a4b8d8;
+}
+
+.answer:first-child span {
+  color: #2a7a2a;
+  font-weight: 700;
+}
+
+.answer:not(:first-child) span {
+  color: #b33;
+}
+
+.choice {
+  display: block;
+  padding: 2px 0;
+  cursor: pointer;
+}
+
+.result {
+  padding: 12px;
+  text-align: center;
+  background: #f6f0fc;
+  border: 1px solid #e0d0f2;
+}
+
+.big {
+  margin-bottom: 4px;
+  color: var(--accent);
+  font:
+    700 16px / 1.2 Tahoma,
+    Verdana,
+    sans-serif;
+}

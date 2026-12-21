@@ -35,6 +35,8 @@ export const ACTIONS_OF: Record<ReportableKind, readonly Action[]> = {
     Action.ACTION_REMOVE_ACCOUNT,
   ],
   [ContentKind.CONTENT_KIND_CONVERSATION]: [Action.ACTION_SUSPEND, Action.ACTION_REMOVE_ACCOUNT],
+  // Removing an app takes it off the air for everyone.
+  [ContentKind.CONTENT_KIND_APP]: [Action.ACTION_REMOVE],
 };
 
 /** What falls on the author, not on the content: a case without an author cannot have it. */

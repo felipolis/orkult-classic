@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { status } from '@grpc/grpc-js';
+import { ReviewOutcome } from '@orkult/contracts/apps';
 import { Action, DecideDenial, Queue } from '@orkult/contracts/moderation';
 import { REPORTS_PER_DAY } from '@orkult/contracts/moderation-rules';
 import { ContentKind, Reason } from '@orkult/contracts/reports';
@@ -441,3 +442,76 @@ async function openCase(changes: Parameters<Moderacao['report']>[0] = {}): Promi
 function decide(staffId: string, caseId: string, action: Action, suspendUntil?: Date, note = '') {
   return moderacao.decide({ staffId, caseId, action, suspendUntil, note });
 }
+
+describe('apps waiting for the staff', () => {
+  test('approved or refused once, by the staff only, and written down with the title', async () => {
+    const staffId = moderacao.newStaff();
+    const someone = moderacao.newPerson();
+    const pipoca = moderacao.newApp('Pipoca');
+    const spam = moderacao.newApp('Ganhe Seguidores');
+
+    await expect(moderacao.listPendingApps({ staffId: someone })).rejects.toMatchObject({
+      code: status.PERMISSION_DENIED,
+    });
+    const { apps } = await moderacao.listPendingApps({ staffId });
+    expect(apps.map(({ card }) => card?.title)).toEqual(['Pipoca', 'Ganhe Seguidores']);
+
+    const sentAt = (appId: string) => apps.find(({ card }) => card?.appId === appId)?.sentAt ?? 0;
+    const review = (appId: string, approved: boolean, refusal = '', seen = sentAt(appId)) =>
+      moderacao.reviewApp({ staffId, appId, approved, refusal, sentAt: seen });
+
+    // A refusal says why; someone outside the staff decides nothing.
+    await expect(review(spam, false)).rejects.toMatchObject({ code: status.INVALID_ARGUMENT });
+    await expect(
+      moderacao.reviewApp({
+        staffId: someone,
+        appId: spam,
+        approved: true,
+        refusal: '',
+        sentAt: sentAt(spam),
+      }),
+    ).rejects.toMatchObject({ code: status.PERMISSION_DENIED });
+    // A card sent again since the staff saw it is looked at again.
+    expect(await review(pipoca, true, '', sentAt(pipoca) - 1)).toEqual({
+      outcome: ReviewOutcome.REVIEW_OUTCOME_CHANGED,
+    });
+    expect(await review(pipoca, true)).toEqual({ outcome: ReviewOutcome.REVIEW_OUTCOME_REVIEWED });
+    expect(await review(pipoca, false, 'Tarde')).toEqual({
+      outcome: ReviewOutcome.REVIEW_OUTCOME_ALREADY_DECIDED,
+    });
+    expect(moderacao.reviewed).toEqual([
+      { staffId, appId: pipoca, approved: true, refusal: '', sentAt: sentAt(pipoca) },
+    ]);
+
+    // The record is written from what Apps tells, once however often it is read.
+    const told = await moderacao.appReviewed({
+      appId: pipoca,
+      staffId,
+      approved: true,
+      title: 'Pipoca',
+      refusal: '',
+    });
+    await moderacao.appReviewed(
+      { appId: pipoca, staffId, approved: true, title: 'Pipoca', refusal: '' },
+      told,
+    );
+    await moderacao.appReviewed({
+      appId: spam,
+      staffId,
+      approved: false,
+      title: 'Ganhe Seguidores',
+      refusal: 'É spam',
+    });
+    await vi.waitFor(
+      async () => {
+        const { entries } = await moderacao.listAudit({ staffId, after: '' });
+        const ours = entries.filter((entry) => entry.staffId === staffId);
+        expect(ours.map(({ what, note, caseId }) => ({ what, note, caseId }))).toEqual([
+          { what: 'refused app', note: `Ganhe Seguidores (${spam}): É spam`, caseId: '' },
+          { what: 'approved app', note: `Pipoca (${pipoca})`, caseId: '' },
+        ]);
+      },
+      { timeout: 20_000, interval: 200 },
+    );
+  });
+});

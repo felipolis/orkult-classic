@@ -1,0 +1,129 @@
+.intro,
+.empty {
+  margin: 4px 6px 8px;
+  color: #555;
+}
+
+.empty {
+  padding: 8px 0;
+  color: #7b7b7b;
+}
+
+.done,
+.error {
+  margin: 4px 6px 8px;
+  padding: 5px 8px;
+  border-radius: 4px;
+}
+
+.done {
+  border: 1px solid #a9cf9c;
+  color: #2d5f1e;
+  background: #f0f9ec;
+}
+
+.error {
+  margin: 0;
+  border: 1px solid #e3a5a5;
+  color: #a11;
+  background: #fff1f1;
+}
+
+.list {
+  display: grid;
+  gap: 8px;
+  margin: 0 6px 8px;
+  padding: 0;
+  list-style: none;
+}
+
+/* One app: its picture at the left, as in the directory, and all about it beside. */
+.app {
+  display: grid;
+  grid-template-columns: 120px 1fr;
+  gap: 12px;
+  padding: 8px;
+  border-radius: 4px;
+  background: #f6f9fe;
+}
+
+.logo {
+  display: block;
+  width: 120px;
+  height: 60px;
+  border: 1px solid #c9d7ea;
+  background: #fff;
+  object-fit: cover;
+}
+
+.about {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+
+.about p {
+  margin: 0;
+}
+
+.title {
+  font-weight: 700;
+}
+
+.changed {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 3px;
+  color: #7a5200;
+  background: #fff1c2;
+  font-size: 10px;
+  font-weight: 400;
+  line-height: 15px;
+}
+
+.author {
+  color: #7b7b7b;
+  font-size: 11px;
+}
+
+.facts {
+  display: grid;
+  grid-template-columns: 110px 1fr;
+  gap: 3px 10px;
+  margin: 4px 0;
+  font-size: 11px;
+}
+
+.facts dt {
+  color: #7b7b7b;
+}
+
+.facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.decide {
+  display: grid;
+  gap: 6px;
+  padding-top: 6px;
+  border-top: 1px solid #e2eaf5;
+}
+
+.refusal {
+  display: grid;
+  gap: 4px;
+  font-size: 11px;
+}
+
+.refusal textarea {
+  max-width: 520px;
+  font: inherit;
+  font-size: 12px;
+}
+
+.buttons {
+  display: flex;
+  gap: 6px;
+}

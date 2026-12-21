@@ -1,11 +1,12 @@
 'use server';
 
+import { ReviewOutcome } from '@orkult/contracts/apps';
 import { Action, DecideDenial } from '@orkult/contracts/moderation';
 import { redirect } from 'next/navigation';
 import { moderation } from '../server/services.ts';
 import { readSettings } from '../server/settings.ts';
 import { unlessInvalid } from '../server/unless-invalid.ts';
-import { caseLink } from './links.ts';
+import { appsLink, caseLink } from './links.ts';
 import { requireStaff } from './staff.ts';
 import { SUSPENSION_DAYS } from './suspension.ts';
 
@@ -74,5 +75,38 @@ function denialName(denial: DecideDenial): string {
       return 'decidido';
     default:
       return 'nao-cabe';
+  }
+}
+
+/**
+ * "aprovar" or "recusar" an app. A refusal says why: its developer reads it. Answered with the
+ * whole address of the page, as the case's forms are.
+ */
+export async function reviewApp(form: FormData): Promise<void> {
+  const staff = await requireStaff();
+  const appId = String(form.get('app') ?? '');
+  const sentAt = Number(form.get('sent'));
+  const approved = form.get('decision') === 'aprovar';
+  const refusal = String(form.get('refusal') ?? '')
+    .trim()
+    .slice(0, 1000);
+  const page = (answer: Parameters<typeof appsLink>[0]) =>
+    redirect(readSettings().SITE_URL + appsLink(answer));
+  if (!approved && !refusal) page({ erro: 'motivo', app: appId });
+  const answer = await unlessInvalid(
+    moderation().reviewApp({ staffId: staff.userId, appId, approved, refusal, sentAt }),
+  );
+  page({ feito: doneOf(answer?.outcome, approved) });
+}
+
+/** What the page says of a review, as Apps answered it. */
+function doneOf(outcome: ReviewOutcome | undefined, approved: boolean): string {
+  switch (outcome) {
+    case ReviewOutcome.REVIEW_OUTCOME_REVIEWED:
+      return approved ? 'aprovado' : 'recusado';
+    case ReviewOutcome.REVIEW_OUTCOME_CHANGED:
+      return 'mudou';
+    default:
+      return 'ja-decidido';
   }
 }

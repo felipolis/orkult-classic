@@ -7,6 +7,7 @@ export const REPORTED_KINDS = {
   community: ContentKind.CONTENT_KIND_COMMUNITY,
   photo: ContentKind.CONTENT_KIND_PHOTO,
   chat: ContentKind.CONTENT_KIND_CONVERSATION,
+  app: ContentKind.CONTENT_KIND_APP,
 } as const;
 
 export type ReportedKind = keyof typeof REPORTED_KINDS;

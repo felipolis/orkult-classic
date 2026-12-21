@@ -1,17 +1,19 @@
 import { Injectable } from '@nestjs/common';
 import type { Types } from '@opensearch-project/opensearch';
+import { DIRECTORY_PAGE } from '@orkult/contracts/app-rules';
 import {
   Closeness,
   type Filters,
   type Result,
+  type SearchAppsResponse,
   type SearchResponse,
   Tab,
 } from '@orkult/contracts/search';
 import { MOST_RESULTS, RESULTS_PER_PAGE } from '@orkult/contracts/search-rules';
-import type { Kind } from '../indexes/kinds.js';
+import type { SiteKind } from '../indexes/kinds.js';
 import { OpenSearch } from '../opensearch/opensearch.module.js';
 import { FriendsClient } from '../sources/friends.client.js';
-import { filtersOf, type Place, queryOf, suggestionOf } from './queries.js';
+import { appQueryOf, filtersOf, type Place, queryOf, suggestionOf } from './queries.js';
 
 /** The first people found that Amigos is asked about, to put friends and their friends first. */
 const FRIENDS_WINDOW = 192;
@@ -20,7 +22,7 @@ const SUGGEST_BELOW = 3;
 const EXCERPT_LENGTH = 200;
 const FACETS = 20;
 
-const TAB_KINDS: Record<Exclude<Tab, Tab.TAB_UNSPECIFIED | Tab.UNRECOGNIZED>, Kind[]> = {
+const TAB_KINDS: Record<Exclude<Tab, Tab.TAB_UNSPECIFIED | Tab.UNRECOGNIZED>, SiteKind[]> = {
   [Tab.TAB_ALL]: ['people', 'communities', 'topics'],
   [Tab.TAB_PEOPLE]: ['people'],
   [Tab.TAB_COMMUNITIES]: ['communities'],
@@ -31,7 +33,7 @@ type Hit = { _id: string; _source: Record<string, unknown> };
 type Bucket = { key: string };
 /** How many of a kind there are, and their countries and languages. */
 type Summary = {
-  kind: Kind;
+  kind: SiteKind;
   total: number;
   more: boolean;
   countries: string[];
@@ -47,11 +49,11 @@ class Searching {
     private readonly friends: FriendsClient,
     private readonly viewerId: string,
     private readonly words: string,
-    private readonly filters: Map<Kind, Record<string, unknown>[]>,
+    private readonly filters: Map<SiteKind, Record<string, unknown>[]>,
     private readonly place: Place,
   ) {}
 
-  async summary(kind: Kind): Promise<Summary> {
+  async summary(kind: SiteKind): Promise<Summary> {
     const { body } = await this.openSearch.client.search({
       index: kind,
       body: {
@@ -82,7 +84,7 @@ class Searching {
   }
 
   /** Some results of a kind, from the offset in its own order. */
-  async slice(kind: Kind, offset: number, size: number): Promise<Result[]> {
+  async slice(kind: SiteKind, offset: number, size: number): Promise<Result[]> {
     if (kind !== 'people') {
       return (await this.hits(kind, offset, size)).map((hit) => resultOf(kind, hit));
     }
@@ -140,7 +142,7 @@ class Searching {
     return this.window;
   }
 
-  private async hits(kind: Kind, from: number, size: number): Promise<Hit[]> {
+  private async hits(kind: SiteKind, from: number, size: number): Promise<Hit[]> {
     if (size <= 0 || from >= MOST_RESULTS) return [];
     const { body } = await this.openSearch.client.search({
       index: kind,
@@ -156,7 +158,7 @@ class Searching {
     return body.hits.hits as Hit[];
   }
 
-  private query(kind: Kind) {
+  private query(kind: SiteKind) {
     return queryOf(kind, this.words, this.filters.get(kind) ?? [], this.place);
   }
 }
@@ -199,7 +201,7 @@ function personOf({ _id, _source: source }: Hit, closeness: Closeness): Result {
   };
 }
 
-function resultOf(kind: Exclude<Kind, 'people'>, { _id, _source: source }: Hit): Result {
+function resultOf(kind: Exclude<SiteKind, 'people'>, { _id, _source: source }: Hit): Result {
   if (kind === 'communities') {
     return {
       result: {
@@ -247,7 +249,7 @@ export class SearchService {
     hideUnsafe: boolean,
   ): Promise<SearchResponse> {
     const thisYear = new Date().getUTCFullYear();
-    const filtering = new Map<Kind, Record<string, unknown>[]>();
+    const filtering = new Map<SiteKind, Record<string, unknown>[]>();
     for (const kind of TAB_KINDS[tab]) {
       const clauses = filtersOf(kind, filters, thisYear);
       if (clauses) filtering.set(kind, hideUnsafe ? [...clauses, SAFE_ONLY] : clauses);
@@ -292,12 +294,35 @@ export class SearchService {
     };
   }
 
+  /** "pesquisar aplicativos": a page of the directory, the likeliest first. */
+  async searchApps(words: string, page: number): Promise<SearchAppsResponse> {
+    const from = (page - 1) * DIRECTORY_PAGE;
+    if (from >= MOST_RESULTS) return { appIds: [], total: 0, more: false };
+    const { body } = await this.openSearch.client.search({
+      index: 'apps',
+      body: {
+        from,
+        size: Math.min(DIRECTORY_PAGE, MOST_RESULTS - from),
+        track_total_hits: MOST_RESULTS,
+        _source: false,
+        query: appQueryOf(words),
+        sort: ['_score', { _id: 'asc' }],
+      },
+    });
+    const { value, relation } = body.hits.total as { value: number; relation: string };
+    return {
+      appIds: body.hits.hits.flatMap(({ _id }) => (_id ? [_id] : [])),
+      total: Math.min(value, MOST_RESULTS),
+      more: relation === 'gte',
+    };
+  }
+
   /**
    * In "todos os resultados", people come first when a friend or a friend of one is among them:
    * whom one knows is whom one looks for. Otherwise communities first; topics always last.
    */
   private async orderOf(searching: Searching, summaries: Summary[]): Promise<Summary[]> {
-    const of = (kind: Kind) => summaries.filter((summary) => summary.kind === kind);
+    const of = (kind: SiteKind) => summaries.filter((summary) => summary.kind === kind);
     const people = of('people');
     const peopleFirst = people.some(({ total }) => total > 0) && (await searching.friendFound());
     return peopleFirst

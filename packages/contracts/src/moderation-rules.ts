@@ -45,6 +45,16 @@ export const REASONS_OF: Record<ReportableKind, readonly Reason[]> = {
     Reason.REASON_SPAM,
     Reason.REASON_OTHER,
   ],
+  // The 2008 form of "denunciar app" was never seen: the reasons of a community, and spam.
+  [ContentKind.CONTENT_KIND_APP]: [
+    Reason.REASON_NUDITY,
+    Reason.REASON_ILLEGAL,
+    Reason.REASON_CHILD_ABUSE,
+    Reason.REASON_HATE,
+    Reason.REASON_VIOLENCE,
+    Reason.REASON_SPAM,
+    Reason.REASON_OTHER,
+  ],
 };
 
 export type ReportableKind = Exclude<

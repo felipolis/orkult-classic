@@ -50,6 +50,7 @@ export async function startNotificacoes(people: Record<string, Person>) {
       'accounts',
       'accounts.emails',
       'accounts.erasures',
+      'apps',
       'communities.validations',
       'events',
       'friends',

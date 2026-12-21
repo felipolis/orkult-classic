@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- What Orkult reads to list the app; the views and the picture are on this same site. The
+     site adds the line that names the developer, from the address's "?developer=". -->
+<Module>
+  <ModulePrefs
+    title="Pipoca"
+    author="Estúdio Jabuticaba"
+    description="Anote os filmes que você viu e os que quer ver, dê de 1 a 5 estrelas e descubra o que os seus amigos andam assistindo."
+    thumbnail="logo.png">
+    <Require feature="opensocial-0.8" />
+  </ModulePrefs>
+  <Content type="url" view="canvas" href="canvas.html" />
+  <Content type="url" view="profile" href="profile.html" />
+</Module>
