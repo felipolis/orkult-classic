@@ -591,5 +591,8 @@ describe('someone leaving Orkult', () => {
       (await eventos.inviteGuests({ ownerId: ana, eventId: invitedTo, userIds: [bia as string] }))
         .invitedIds,
     ).toEqual([]);
+    await vi.waitFor(() => {
+      expect(eventos.receipts()).toEqual([{ userId: bia, service: 'events' }]);
+    }, 10_000);
   });
 });

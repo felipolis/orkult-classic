@@ -22,7 +22,9 @@ import {
   POSTS_PER_MINUTE,
   POSTS_PER_PAGE,
 } from '@orkult/contracts/community-rules';
-import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
+import { ContentKind, Reason } from '@orkult/contracts/reports';
+import sharp from 'sharp';
+import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { type Comunidades, draft, photo, startComunidades } from './support/comunidades.js';
 
 let comunidades: Comunidades;
@@ -911,6 +913,7 @@ describe('what the search may know', () => {
         language: 'pt-BR',
         country: 'BR',
         memberCount: 1,
+        unsafe: false,
       },
     });
     const topic = await comunidades.newTopic(communityId, ana);
@@ -1016,6 +1019,7 @@ describe('what the search may know', () => {
         postCount: 1,
         lastPostAt: expect.any(Number),
         shown: true,
+        unsafe: false,
       },
     });
 
@@ -1160,6 +1164,165 @@ describe('events', () => {
     const eventId = outcome.value.events[0]?.id as string;
     expect((await comunidades.deleteEvent({ eventId, viewerId: bia })).deleted).toBe(false);
     expect((await comunidades.deleteEvent({ eventId, viewerId: ana })).deleted).toBe(true);
+  });
+});
+
+describe('denúncias', () => {
+  test('a community goes to the staff with its name, description and photo as they are now', async () => {
+    const [ana, bia] = [comunidades.newPerson(), comunidades.newPerson()];
+    const communityId = await comunidades.newCommunity(ana);
+    await comunidades.setPhoto({ ownerId: ana, communityId, image: await photo() });
+    await comunidades.reports();
+
+    const { reported } = await comunidades.reportCommunity({
+      reporterId: bia,
+      communityId,
+      reason: Reason.REASON_HATE,
+      details: 'ataca um grupo',
+    });
+
+    expect(reported).toBe(true);
+    const [report, ...more] = await comunidades.reports();
+    expect(more).toEqual([]);
+    expect(report).toMatchObject({
+      content: { kind: ContentKind.CONTENT_KIND_COMMUNITY, id: communityId, authorId: ana },
+      reporterId: bia,
+      reason: Reason.REASON_HATE,
+      details: 'ataca um grupo',
+      evidence: { title: draft().name },
+    });
+    expect(await sharp(report?.evidence?.image).metadata()).toMatchObject({ format: 'jpeg' });
+  });
+
+  test('a community: only the reasons of a community, and only one that exists', async () => {
+    const ana = comunidades.newPerson();
+    const report = (communityId: string, reason: Reason) =>
+      comunidades.reportCommunity({ reporterId: ana, communityId, reason, details: '' });
+
+    expect((await report('999999', Reason.REASON_OTHER)).reported).toBe(false);
+    await expect(
+      report(await comunidades.newCommunity(ana), Reason.REASON_SPAM),
+    ).rejects.toMatchObject({ code: status.INVALID_ARGUMENT });
+  });
+
+  test('any member reports a topic as spam; it stays until the staff decide', async () => {
+    const ana = comunidades.newPerson();
+    const communityId = await comunidades.newCommunity(ana);
+    const [bia, caio] = (await comunidades.members(communityId, 2)) as [string, string];
+    const outsider = comunidades.newPerson();
+    const topic = await comunidades.newTopic(communityId, caio, 'Ganhe dinheiro');
+    await comunidades.reports();
+
+    const answers = await Promise.all(
+      [bia, outsider, caio].map(
+        async (reporterId) =>
+          (await comunidades.reportTopic({ reporterId, topicId: topic.id })).reported,
+      ),
+    );
+
+    expect(answers).toEqual([true, false, false]);
+    expect(await comunidades.reports()).toMatchObject([
+      {
+        content: {
+          kind: ContentKind.CONTENT_KIND_TOPIC,
+          id: topic.id,
+          authorId: caio,
+          placeId: communityId,
+        },
+        reporterId: bia,
+        reason: Reason.REASON_SPAM,
+        evidence: { title: 'Ganhe dinheiro' },
+      },
+    ]);
+    const kept = await comunidades.getTopic({
+      topicId: topic.id,
+      viewerId: bia,
+      cursor: undefined,
+    });
+    expect(kept.outcome?.$case).toBe('topic');
+  });
+
+  test('the staff remove a topic or a community, as their owners would', async () => {
+    const ana = comunidades.newPerson();
+    const communityId = await comunidades.newCommunity(ana);
+    const other = await comunidades.newCommunity(ana);
+    const topic = await comunidades.newTopic(communityId, ana, 'Spam');
+    await comunidades.searchable();
+
+    await comunidades.staffSay({
+      $case: 'removed',
+      value: {
+        content: {
+          kind: ContentKind.CONTENT_KIND_TOPIC,
+          id: topic.id,
+          authorId: ana,
+          placeId: communityId,
+        },
+      },
+    });
+    await comunidades.staffSay({
+      $case: 'removed',
+      value: {
+        content: {
+          kind: ContentKind.CONTENT_KIND_COMMUNITY,
+          id: other,
+          authorId: ana,
+          placeId: '',
+        },
+      },
+    });
+
+    await vi.waitFor(
+      async () => {
+        const gone = await comunidades.getTopic({
+          topicId: topic.id,
+          viewerId: ana,
+          cursor: undefined,
+        });
+        expect(gone.outcome).toEqual({
+          $case: 'denial',
+          value: ContentDenial.CONTENT_DENIAL_NOT_FOUND,
+        });
+        expect((await comunidades.getCards({ communityIds: [other] })).cards).toEqual([]);
+      },
+      { timeout: 20_000, interval: 200 },
+    );
+    expect((await comunidades.searchable()).map((event) => event?.$case)).toEqual(
+      expect.arrayContaining(['topicGone', 'communityGone']),
+    );
+  });
+
+  test('a community marked unsafe says so, and the search learns it of the community and its topics', async () => {
+    const ana = comunidades.newPerson();
+    const communityId = await comunidades.newCommunity(ana);
+    await comunidades.newTopic(communityId, ana, 'Um tópico');
+    await comunidades.searchable();
+    const content = {
+      kind: ContentKind.CONTENT_KIND_COMMUNITY,
+      id: communityId,
+      authorId: ana,
+      placeId: '',
+    };
+
+    await comunidades.staffSay({ $case: 'marked', value: { content, unsafe: true } });
+
+    await vi.waitFor(
+      async () => {
+        expect((await comunidades.getCards({ communityIds: [communityId] })).cards[0]?.unsafe).toBe(
+          true,
+        );
+      },
+      { timeout: 20_000, interval: 200 },
+    );
+    const told = await comunidades.searchable();
+    expect(
+      told.map((event) =>
+        event?.$case === 'community' || event?.$case === 'topic' ? event.value.unsafe : undefined,
+      ),
+    ).toEqual([true, true]);
+    expect((await comunidades.getCommunity({ communityId, viewerId: ana })).community?.unsafe).toBe(
+      true,
+    );
   });
 });
 

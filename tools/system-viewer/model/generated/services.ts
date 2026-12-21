@@ -32,7 +32,8 @@ export const services = [
     "lang": "ts",
     "group": "people",
     "lines": [
-      "banco: Postgres (e-mail, senha, sessões)",
+      "banco: Postgres (e-mail, senha, sessões,",
+      "acessos por 6 meses)",
       "publica: Kafka (conta excluída, removida,",
       "e-mails de conta e senha)",
       "escuta: Kafka (\"apagado em X\")",
@@ -240,7 +241,7 @@ export const services = [
     "group": "care",
     "lines": [
       "banco: Postgres (casos, ações)",
-      "mais: Redis (limites), S3 (acessos, 6 meses)",
+      "mais: Redis (limites)",
       "escuta: Kafka (denúncias de todos)",
       "publica: Kafka (removido, inseguro)",
       "chama: Contas (gRPC, suspender, remover)",

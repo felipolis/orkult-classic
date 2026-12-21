@@ -38,7 +38,13 @@
     "./events": "./dist/generated/orkult/events/v1/events.js",
     "./events-announcements": "./dist/generated/orkult/events/v1/announcements.js",
     "./event-rules": "./dist/event-rules.js",
-    "./event-places": "./dist/event-places.js"
+    "./event-places": "./dist/event-places.js",
+    "./erasures": "./dist/erasures.js",
+    "./moderation": "./dist/generated/orkult/moderation/v1/moderation.js",
+    "./reports": "./dist/generated/orkult/moderation/v1/reports.js",
+    "./moderation-rules": "./dist/moderation-rules.js",
+    "./moderation-actions": "./dist/moderation-actions.js",
+    "./reach-rules": "./dist/reach-rules.js"
   },
   "scripts": {
     "build": "buf generate && tsc"

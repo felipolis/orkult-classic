@@ -1,6 +1,7 @@
 import { Controller } from '@nestjs/common';
 import { GrpcMethod } from '@nestjs/microservices';
 import type { Calls } from '@orkult/contracts/calls';
+import { Reach } from '@orkult/contracts/friends';
 import {
   type AddVideoRequest,
   type AddVideoResponse,
@@ -29,6 +30,8 @@ import {
   type GetEventAlbumResponse,
   type GetPhotoRequest,
   type GetPhotoResponse,
+  type GetPhotoSettingsRequest,
+  type GetPhotoSettingsResponse,
   type GetScrapPhotosRequest,
   type GetScrapPhotosResponse,
   type GetSummaryRequest,
@@ -50,8 +53,12 @@ import {
   type RemoveTagResponse,
   type RemoveVideoRequest,
   type RemoveVideoResponse,
+  type ReportPhotoRequest,
+  type ReportPhotoResponse,
   type RevokeShareRequest,
   type RevokeShareResponse,
+  type SetPhotoSettingsRequest,
+  type SetPhotoSettingsResponse,
   type SetVideosAudienceRequest,
   type SetVideosAudienceResponse,
   type ShareAlbumRequest,
@@ -64,12 +71,16 @@ import {
   type UpdateAlbumResponse,
   VideosAudience,
 } from '@orkult/contracts/media';
+import { MAX_REPORT_DETAILS_LENGTH, REASONS_OF } from '@orkult/contracts/moderation-rules';
 import { MAX_FRIENDS } from '@orkult/contracts/people-rules';
+import { ContentKind, Reason } from '@orkult/contracts/reports';
 import { check, databaseId } from '@orkult/service-kit';
 import { z } from 'zod';
 import { AlbumAccess } from './albums/album-access.js';
 import { AlbumsService } from './albums/albums.service.js';
+import { ReportPhoto } from './moderation/report-photo.js';
 import { PeopleClient } from './people/people.client.js';
+import { PhotoSettingsService } from './photos/photo-settings.service.js';
 import { PhotosService } from './photos/photos.service.js';
 import { UploadService } from './photos/upload.service.js';
 import { SharesService } from './shares/shares.service.js';
@@ -113,6 +124,14 @@ const startUploadRequest = z.object({
   ]),
   contentType: z.string().max(100),
   size: z.number().int().min(1),
+});
+const reportPhotoRequest = z.object({
+  reporterId: databaseId,
+  photoId: z.uuid(),
+  reason: z
+    .enum(Reason)
+    .refine((reason) => REASONS_OF[ContentKind.CONTENT_KIND_PHOTO].includes(reason)),
+  details: z.string().trim().max(MAX_REPORT_DETAILS_LENGTH),
 });
 const ownPhotoRequest = z.object({ ownerId: databaseId, photoId: z.uuid() });
 const getPhotoRequest = z.object({ photoId: z.uuid(), ...viewer });
@@ -168,6 +187,18 @@ const setVideosAudienceRequest = z.object({
   ownerId: databaseId,
   audience: z.enum(VideosAudience).refine((value) => value !== 0),
 });
+const getPhotoSettingsRequest = z.object({ userId: databaseId });
+const setPhotoSettingsRequest = z.object({
+  userId: databaseId,
+  settings: z.object({
+    commenters: z.literal([
+      Reach.REACH_FRIENDS,
+      Reach.REACH_FRIENDS_OF_FRIENDS,
+      Reach.REACH_EVERYONE,
+    ]),
+    taggable: z.boolean(),
+  }),
+});
 const summaryRequest = z.object({ ownerId: databaseId, viewerId: databaseId.optional() });
 /** The event page shows a few; "ver todas" opens the album. */
 const MAX_EVENT_PHOTOS = 20;
@@ -188,11 +219,13 @@ export class MediaController implements Calls<MediaServer> {
     private readonly albums: AlbumsService,
     private readonly uploads: UploadService,
     private readonly photos: PhotosService,
+    private readonly reports: ReportPhoto,
     private readonly shares: SharesService,
     private readonly videos: VideosService,
     private readonly summary: SummaryService,
     private readonly access: AlbumAccess,
     private readonly people: PeopleClient,
+    private readonly photoSettings: PhotoSettingsService,
   ) {}
 
   @GrpcMethod('Media', 'createAlbum')
@@ -304,6 +337,12 @@ export class MediaController implements Calls<MediaServer> {
     return {};
   }
 
+  @GrpcMethod('Media', 'reportPhoto')
+  async reportPhoto(request: ReportPhotoRequest): Promise<ReportPhotoResponse> {
+    const { reporterId, photoId, reason, details } = check(reportPhotoRequest, request);
+    return { reported: await this.reports.report(reporterId, photoId, reason, details) };
+  }
+
   @GrpcMethod('Media', 'deletePhoto')
   async deletePhoto(request: DeletePhotoRequest): Promise<DeletePhotoResponse> {
     const { ownerId, photoId } = check(ownPhotoRequest, request);
@@ -409,6 +448,19 @@ export class MediaController implements Calls<MediaServer> {
     const { ownerId, audience } = check(setVideosAudienceRequest, request);
     const name = videosAudienceNames.get(audience);
     if (name) await this.videos.setAudience(ownerId, name);
+    return {};
+  }
+
+  @GrpcMethod('Media', 'getPhotoSettings')
+  async getPhotoSettings(request: GetPhotoSettingsRequest): Promise<GetPhotoSettingsResponse> {
+    const { userId } = check(getPhotoSettingsRequest, request);
+    return { settings: await this.photoSettings.of(userId) };
+  }
+
+  @GrpcMethod('Media', 'setPhotoSettings')
+  async setPhotoSettings(request: SetPhotoSettingsRequest): Promise<SetPhotoSettingsResponse> {
+    const { userId, settings } = check(setPhotoSettingsRequest, request);
+    await this.photoSettings.set(userId, settings);
     return {};
   }
 

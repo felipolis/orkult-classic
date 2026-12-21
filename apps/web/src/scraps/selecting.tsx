@@ -3,7 +3,8 @@
 import { LinkButton, SmallButton } from '@orkult/ui';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { deleteScraps } from './actions.ts';
+import { deleteScraps, reportSpam } from './actions.ts';
+import styles from './selecting.module.css';
 
 /**
  * The form that deletes. It holds no fields: the boxes and the "apagar" buttons of the scraps
@@ -17,7 +18,7 @@ function checkboxes(): HTMLInputElement[] {
   ];
 }
 
-/** Deleting is for good: it is asked first. */
+/** Deleting is for good, and a report goes to the staff: either is asked first. */
 export function DeleteForm({ ownerId }: { ownerId: string }) {
   const t = useTranslations('Scraps');
   const back = `${usePathname()}?${useSearchParams()}`;
@@ -29,7 +30,9 @@ export function DeleteForm({ ownerId }: { ownerId: string }) {
         const submitter = (event.nativeEvent as SubmitEvent).submitter;
         const one = submitter?.getAttribute('name') === 'only';
         const count = one ? 1 : checkboxes().filter(({ checked }) => checked).length;
-        if (count === 0 || !window.confirm(t('confirmDelete', { count }))) event.preventDefault();
+        // React names a button with an action of its own: "denunciar spam" is told by a mark.
+        const question = submitter?.hasAttribute('data-spam') ? 'confirmSpam' : 'confirmDelete';
+        if (count === 0 || !window.confirm(t(question, { count }))) event.preventDefault();
       }}
     >
       <input type="hidden" name="owner" value={ownerId} />
@@ -38,9 +41,17 @@ export function DeleteForm({ ownerId }: { ownerId: string }) {
   );
 }
 
+/** "excluir recados selecionados" and, beside it, "denunciar spam" (2008). */
 export function DeleteSelected() {
   const t = useTranslations('Scraps');
-  return <SmallButton form={DELETE_FORM}>{t('deleteSelected')}</SmallButton>;
+  return (
+    <span className={styles.buttons}>
+      <SmallButton form={DELETE_FORM}>{t('deleteSelected')}</SmallButton>
+      <SmallButton form={DELETE_FORM} formAction={reportSpam} data-spam>
+        {t('reportSpam')}
+      </SmallButton>
+    </span>
+  );
 }
 
 /** "Selecionar: Todos, Nenhum". */

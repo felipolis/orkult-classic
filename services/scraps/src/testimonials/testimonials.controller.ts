@@ -18,6 +18,7 @@ import type {
 } from '@orkult/contracts/testimonials';
 import { check, databaseId } from '@orkult/service-kit';
 import { z } from 'zod';
+import { PrivacyService } from '../privacy/privacy.service.js';
 import { TestimonialsService } from './testimonials.service.js';
 
 /** Generous: the length rule itself is a denial the site shows, not a malformed call. */
@@ -36,7 +37,10 @@ const countRequest = z.object({ ownerId: databaseId });
 /** Receives the gRPC calls about testimonials, refuses the malformed ones and hands the rest over. */
 @Controller()
 export class TestimonialsController implements Calls<TestimonialsServer> {
-  constructor(private readonly testimonials: TestimonialsService) {}
+  constructor(
+    private readonly testimonials: TestimonialsService,
+    private readonly privacy: PrivacyService,
+  ) {}
 
   @GrpcMethod('Testimonials', 'writeTestimonial')
   async writeTestimonial(request: WriteTestimonialRequest): Promise<WriteTestimonialResponse> {
@@ -67,7 +71,9 @@ export class TestimonialsController implements Calls<TestimonialsServer> {
   @GrpcMethod('Testimonials', 'listTestimonials')
   async listTestimonials(request: ListTestimonialsRequest): Promise<ListTestimonialsResponse> {
     const { ownerId, viewerId } = check(listRequest, request);
-    return this.testimonials.list(ownerId, viewerId);
+    if (!(await this.privacy.allows(viewerId, ownerId, 'testimonialReaders')))
+      return { accepted: [], waiting: [], closed: true };
+    return { ...(await this.testimonials.list(ownerId, viewerId)), closed: false };
   }
 
   @GrpcMethod('Testimonials', 'listWritten')

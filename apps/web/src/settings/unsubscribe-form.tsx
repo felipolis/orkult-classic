@@ -3,7 +3,7 @@
 import { SmallButton } from '@orkult/ui';
 import { useTranslations } from 'next-intl';
 import { useActionState } from 'react';
-import { settingsLink } from '../updates/links.ts';
+import { settingsLink } from './links.ts';
 import { type UnsubscribeState, unsubscribe } from './unsubscribe-actions.ts';
 import styles from './unsubscribe-form.module.css';
 

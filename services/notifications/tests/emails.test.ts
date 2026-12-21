@@ -10,8 +10,10 @@ import { Privacy } from '@orkult/contracts/events';
 import { EventsAnnouncement } from '@orkult/contracts/events-announcements';
 import { FriendsEvent } from '@orkult/contracts/friends-events';
 import { AlbumShared, MediaEvent } from '@orkult/contracts/media-events';
+import { ModerationEvent } from '@orkult/contracts/moderation';
 import { EmailKind } from '@orkult/contracts/notifications';
 import { CrushEvent } from '@orkult/contracts/profiles-events';
+import { ContentKind } from '@orkult/contracts/reports';
 import { ScrapsEvent } from '@orkult/contracts/scraps-events';
 import { TestimonialsEvent } from '@orkult/contracts/testimonials-events';
 import { freePort, type startKafka, type startPostgres } from '@orkult/test-kit';
@@ -38,6 +40,8 @@ const people: Record<string, Person> = {
   '505': { email: 'dani@example.com', language: 'pt-BR', name: ['Dani', 'Moura'] },
   '506': { email: 'gus@example.com', language: 'en', name: ['Gus', 'Hart'] },
   '507': { email: 'hal@example.com', language: 'en', name: ['Hal', 'Diaz'] },
+  '508': { email: 'ivy@example.com', language: 'en', name: ['Ivy', 'Cole'] },
+  '509': { email: 'joao@example.com', language: 'pt-BR', name: ['João', 'Prado'] },
 };
 
 beforeAll(async () => {
@@ -444,6 +448,48 @@ test('the link into a validated community goes to the address typed, once, namin
   expect(email?.Text).toContain('http://orkult.test/community/validate?t=secret-of-ana');
   expect(email?.Text).not.toContain('Ana');
   expect(email?.HTML).not.toContain('<b>2008');
+});
+
+test('each reporter hears that the staff decided, once, in their language, never what was done', async () => {
+  const closed = (acted: boolean) =>
+    ModerationEvent.encode({
+      event: {
+        $case: 'closed',
+        value: {
+          kind: ContentKind.CONTENT_KIND_COMMUNITY,
+          reporterIds: ['508', '509', '508'],
+          acted,
+        },
+      },
+    }).finish();
+  const id = randomUUID();
+  await kafka.send('moderation', closed(true), id);
+  await kafka.send('moderation', closed(true), id);
+  await kafka.send('moderation', closed(false));
+
+  const [ivy, joao] = await Promise.all([
+    received('ivy@example.com', 2),
+    received('joao@example.com', 2),
+  ]);
+  await everythingSent();
+  expect(await mail.receivedBy('ivy@example.com')).toHaveLength(2);
+  expect(ivy.map(({ Subject }) => Subject)).toEqual([
+    'orkult - your report was reviewed',
+    'orkult - your report was reviewed',
+  ]);
+  const english = ivy.map(({ Text }) => Text).join('\n');
+  expect(english).toContain(
+    'We reviewed your report of a community and took the appropriate action',
+  );
+  expect(english).toContain('We reviewed your report of a community and found nothing');
+  expect(english).toContain('http://orkult.test/safety');
+  const portuguese = joao.map(({ Text }) => Text).join('\n');
+  expect(portuguese).toContain(
+    'Analisamos a sua denúncia de uma comunidade e tomamos as medidas cabíveis',
+  );
+  expect(portuguese).toContain(
+    'Analisamos a sua denúncia de uma comunidade e não encontramos nada',
+  );
 });
 
 test('a paragraph of the message alone is left out when there is none', () => {

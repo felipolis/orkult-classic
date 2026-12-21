@@ -1,9 +1,9 @@
 'use client';
 
+import { TIME_ZONE_COOKIE } from '@orkult/contracts/account-rules';
 import { useRouter } from 'next/navigation';
 import { useTimeZone } from 'next-intl';
 import { useEffect } from 'react';
-import { TIME_ZONE_COOKIE } from './time-zone-rules';
 
 const ONE_YEAR_MS = 365 * 24 * 60 * 60 * 1_000;
 

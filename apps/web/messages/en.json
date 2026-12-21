@@ -60,7 +60,9 @@
     "tooManyEmails": "Too many emails were asked for. Wait an hour and use the last link that arrived.",
     "invalidEmail": "Check the email: it must be complete.",
     "invalidPassword": "The password must have {min} to {max} characters.",
-    "alreadyMember": "This email already has an account, with another password."
+    "alreadyMember": "This email already has an account, with another password.",
+    "suspended": "Your account is suspended until {until, date, long}, at {until, time, short}, for breaking the orkult Terms of Use.",
+    "removed": "Your profile has been deleted. Your profile violated our Terms of Use."
   },
   "EmailSent": {
     "to": "We sent an email to <b>{email}</b>.",
@@ -136,6 +138,7 @@
     "home": "Home",
     "tabs": "Tabs of the settings",
     "tab": {
+      "general": "general",
       "privacy": "privacy",
       "notifications": "notifications",
       "chat": "chat"
@@ -171,7 +174,33 @@
     "chatOnEmpty": "Nobody on the list.",
     "chatOffEmpty": "All your friends are on the list.",
     "chatRemove": "remove from list",
-    "chatAdd": "add to list"
+    "chatAdd": "add to list",
+    "language": "language",
+    "safetyFilter": "safety filter",
+    "filterOn": "do not show inappropriate content",
+    "filterOff": "show all content",
+    "filterHint": "Profiles, communities and photos the orkult team marked as inappropriate show as an icon, and opening them asks first. You always see what is yours.",
+    "account": "account",
+    "deleteAccount": "delete my orkult account",
+    "reach": {
+      "friends": "friends",
+      "friendsOfFriends": "friends of friends",
+      "everyone": "everyone"
+    },
+    "scrapWriters": "allow scraps to be written by",
+    "scrapReaders": "who sees my scraps",
+    "testimonialReaders": "who sees my testimonials",
+    "photoCommenters": "who comments on my photos",
+    "videoViewers": "who sees my videos",
+    "feedReaders": "who sees my feeds",
+    "photoTags": "photo tagging",
+    "noTags": "do not allow others to tag me in photos",
+    "noTagsHint": "Tags already made stay, and you can still tag yourself.",
+    "visits": "profile visits",
+    "hideVisits": "hide my visits",
+    "hideVisitsHint": "While hidden, you do not show among the recent visitors of the profiles you visit, and you do not see who visited yours.",
+    "whoCan": "scraps, testimonials, photos, videos and feeds",
+    "languageOfSite": "show orkult and send e-mails in"
   },
   "Unsubscribe": {
     "title": "stop this email",
@@ -281,7 +310,8 @@
     "messagesUnread": "messages ({count})",
     "sendMessage": "send message",
     "chat": "chat",
-    "events": "events"
+    "events": "events",
+    "report": "report abuse"
   },
   "InviteBox": {
     "title": "invite friends",
@@ -430,7 +460,12 @@
     "confirmDelete": "{count, plural, one {Delete this scrap?} other {Delete the # selected scraps?}} This cannot be undone.",
     "noneMine": "You have no scraps yet.",
     "noneTheirs": "{name} has no scraps yet. Why not leave the first one?",
-    "replyWithChat": "Reply with chat"
+    "replyWithChat": "Reply with chat",
+    "reportSpam": "report spam",
+    "confirmSpam": "{count, plural, one {Report this scrap as spam? It leaves your page right away.} other {Report the # selected scraps as spam? They leave your page right away.}}",
+    "spamReported": "{count, plural, =0 {No scrap was reported.} one {The scrap was reported as spam and left your page.} other {The # scraps were reported as spam and left your page.}}",
+    "spamFolder": "spam folder",
+    "closed": "{name}'s scraps are not open to you."
   },
   "ScrapForm": {
     "label": "Scrap",
@@ -451,7 +486,8 @@
       "tooLong": "A scrap can have at most {max} characters.",
       "richOnlyForFriends": "This scrap with rich content was not posted. HTML for friends only: take the HTML out of the text or add {name} as a friend.",
       "noProfile": "This person is no longer on orkult.",
-      "noPhoto": "The photo did not arrive. Remove it and add it again."
+      "noPhoto": "The photo did not arrive. Remove it and add it again.",
+      "notAllowed": "{name} only takes scraps from some people. Add {name} as a friend or send a message instead."
     },
     "addPhoto": "add photo",
     "photo": "Photo: {name}",
@@ -534,7 +570,8 @@
   },
   "Visitors": {
     "views": "Profile views:",
-    "recent": "Your recent visitors:"
+    "recent": "Your recent visitors:",
+    "hidden": "You hid your visits, so you do not see who visited your profile. <link>change</link>"
   },
   "Testimonials": {
     "home": "Home",
@@ -554,7 +591,8 @@
     "noneMine": "You have no testimonials yet.",
     "noneTheirs": "{name} has no testimonials yet.",
     "noneWritten": "You have not written any testimonials yet.",
-    "writtenTitle": "Testimonials I Wrote"
+    "writtenTitle": "Testimonials I Wrote",
+    "closed": "{name}'s testimonials are not open to you."
   },
   "WriteTestimonial": {
     "home": "Home",
@@ -1154,9 +1192,11 @@
     "tagErrors": {
       "notFriends": "You can only tag your friends.",
       "alreadyTagged": "That person is already tagged.",
-      "notAllowed": "You cannot tag people in this photo."
+      "notAllowed": "You cannot tag people in this photo.",
+      "turnedOff": "This person does not allow being tagged in photos."
     },
-    "events": "Events"
+    "events": "Events",
+    "report": "report abuse"
   },
   "Videos": {
     "title": "Favorite videos",
@@ -1224,7 +1264,8 @@
     "requested": "request sent",
     "leave": "leave community",
     "news": "see news",
-    "messageMembers": "send message to members"
+    "messageMembers": "send message to members",
+    "report": "report abuse"
   },
   "CommunitiesBox": {
     "mine": "my communities",
@@ -1464,7 +1505,9 @@
     "last": "last",
     "deleteTopic": "delete topic",
     "deletePost": "delete",
-    "reply": "reply"
+    "reply": "reply",
+    "reportSpam": "report spam",
+    "spamReported": "Thank you. The topic was reported as spam and the orkult team will review it."
   },
   "PostForm": {
     "title": "title",
@@ -1702,7 +1745,8 @@
       "available": "available",
       "busy": "busy",
       "offline": "offline"
-    }
+    },
+    "report": "report"
   },
   "EventFields": {
     "title": "title",
@@ -1810,5 +1854,182 @@
     "answers": "{count, plural, one {# new response} other {# new responses}} to <event>{title}</event>.",
     "changed": "{name} has changed <event>{title}</event>.",
     "cancelled": "{name} has cancelled <event>{title}</event>."
+  },
+  "Report": {
+    "title": "report abuse",
+    "home": "Home",
+    "legend": {
+      "profile": "What is wrong with this profile?",
+      "community": "What is wrong with this community?",
+      "photo": "What is wrong with this photo?",
+      "chat": "What happened in this conversation?"
+    },
+    "reasons": {
+      "profile": {
+        "fake": "this profile is fake",
+        "nudity": "the photo contains nudity",
+        "inappropriatePhoto": "the photo is inappropriate",
+        "illegal": "this page has illegal content",
+        "offensive": "this profile is offensive",
+        "impersonation": "this profile is pretending to be me",
+        "childAbuse": "the profile contains child pornography",
+        "hate": "the profile has racist or hateful content",
+        "violence": "the profile contains serious threats of violence",
+        "other": "other (give details below)"
+      },
+      "community": {
+        "defamation": "this community defames or insults someone",
+        "nudity": "the photo contains nudity",
+        "inappropriatePhoto": "the photo is inappropriate",
+        "illegal": "this page has illegal content",
+        "childAbuse": "the community contains child pornography",
+        "hate": "the community has racist or hateful content",
+        "violence": "the community contains serious threats of violence",
+        "other": "other (give details below)"
+      },
+      "photo": {
+        "nudity": "the photo contains nudity",
+        "inappropriatePhoto": "the photo is inappropriate",
+        "illegal": "the photo shows something illegal",
+        "childAbuse": "the photo contains child pornography",
+        "hate": "the photo is racist or hateful",
+        "violence": "the photo contains serious threats of violence",
+        "other": "other (give details below)"
+      },
+      "chat": {
+        "harassment": "this person is stalking or harassing me",
+        "offensive": "this person insulted me",
+        "spam": "this person is sending spam",
+        "other": "other (give details below)"
+      }
+    },
+    "impersonationHint": "Your profile will be named as the true one.",
+    "details": "Details (optional):",
+    "secret": "Your report is confidential: whoever you report does not learn it was you.",
+    "send": "send",
+    "cancel": "cancel",
+    "errors": {
+      "noReason": "Choose a reason.",
+      "notReported": "This cannot be reported: it may have been removed already.",
+      "tryAgain": "It could not be sent now. Try again in a moment."
+    },
+    "copy": {
+      "profile": "A copy of the name, the \"about me\" and the photo goes with the report.",
+      "community": "A copy of the name, the description and the photo goes with the report.",
+      "photo": "A copy of the photo and its caption goes with the report.",
+      "chat": "The last 20 lines of the conversation go with the report."
+    },
+    "thanks": "Thank you. Your report was sent.",
+    "next": "The orkult team will review it and, once they decide, you get an e-mail.",
+    "back": "back to {name}",
+    "keepClean": "Keep orkult clean.",
+    "crime": "Sending illegal content to the Internet is a crime, and orkult works with the authorities.",
+    "safernet": "Learn about organizations that fight crime on the Internet."
+  },
+  "Spam": {
+    "title": "spam",
+    "home": "Home",
+    "scraps": "My scrapbook",
+    "about": "The scraps you reported as spam stay here for 30 days and are then deleted. The orkult team already has your report.",
+    "empty": "There are no scraps in the spam folder.",
+    "selectOne": "Select {name}'s scrap",
+    "delete": "delete selected scraps"
+  },
+  "Unsafe": {
+    "title": {
+      "profile": "This profile may have inappropriate content",
+      "community": "This community may have inappropriate content",
+      "photo": "This photo may have inappropriate content"
+    },
+    "explanation": "Your safety filter is on, so we warn you before showing what the orkult staff marked as inappropriate.",
+    "onward": "continue anyway",
+    "back": "back to home",
+    "setting": "To stop seeing this warning, turn the safety filter off in your <link>settings</link>."
+  },
+  "DeleteAccount": {
+    "title": "delete my orkult account",
+    "home": "Home",
+    "settings": "settings",
+    "whatGoes": "Your profile, friends, scraps, testimonials, photos, videos and events stop existing on orkult.",
+    "noWayBack": "This cannot be undone: nothing is restored or moved to another account. To come back, you will need a new account.",
+    "dontLogIn": "Deleting may take up to 48 hours. Do not try to log in to orkult again for at least 24 hours.",
+    "password": "password",
+    "passwordHint": "Type your password to confirm.",
+    "submit": "delete my account",
+    "cancel": "cancel",
+    "wrongPassword": "Wrong password.",
+    "tooManyAttempts": "Too many wrong tries. Wait a while and try again.",
+    "doneTitle": "account deleted",
+    "done": "Your orkult account was deleted."
+  },
+  "Safety": {
+    "title": "Safety center",
+    "clean": "Keep orkult clean.",
+    "crime": "Posting illegal content on the Internet is a crime. If you find something like that here, report it with the \"report abuse\" link; if you find it elsewhere, turn to the <link>organizations that fight crime on the Internet</link>.",
+    "policies": {
+      "title": "orkult policies",
+      "text": "By using orkult you accept the <terms>terms of use</terms>. The <privacy>privacy</privacy> page tells what we keep about you and for how long."
+    },
+    "privacy": {
+      "title": "Privacy features",
+      "privacyTab": "In the <privacy>privacy tab of the settings</privacy> you choose who writes and reads your scraps and testimonials, who comments on your photos, who sees your videos and updates, and whether you show up in profile visits.",
+      "ignore": "If someone bothers you, go to their profile and click \"ignore\": their scraps, testimonials, messages and friend requests stop reaching you, and they never find out.",
+      "seenAs": "Each piece of your profile has its own lock: only me, friends, friends of friends or everyone.",
+      "filter": "The <general>safety filter</general> hides photos and profiles the staff marked as unsuitable. It starts on."
+    },
+    "reporting": {
+      "title": "How to report",
+      "where": "Profiles, communities, topics, photos, scraps and chat conversations have a \"report abuse\" link. Pick the reason and, if you like, tell us more.",
+      "spam": "An advertising scrap can be marked as spam right on the scrapbook: it leaves at once.",
+      "impersonation": "If someone made a profile pretending to be you, report it and give the address of your real profile.",
+      "answer": "The staff read every report and let you know by e-mail when they decide. Whoever was reported never learns who reported them."
+    },
+    "tips": {
+      "title": "Safety tips",
+      "password": "No one on the staff will ever ask for your password, by scrap or by e-mail. Never type it on another site that looks like orkult.",
+      "publicComputer": "On a public computer, such as one in an Internet café, don't tick \"remember me on this computer\" and click \"log out\" when you finish: whoever comes next would be in your account.",
+      "hoaxes": "Distrust chain messages: scraps saying orkult will start charging, will close, or will delete whoever does not pass them on are hoaxes. Don't pass them on.",
+      "strangers": "Think before accepting a friend you don't know: friends see more of your profile.",
+      "address": "Don't post your address, phone number or your children's school where everyone can read it."
+    },
+    "parents": {
+      "title": "Advice for parents",
+      "text": "orkult is for people 18 and over. Talk with your children about what they post, show them the privacy settings and the \"report abuse\" link, and keep the computer in a room everyone walks through."
+    },
+    "authorities": {
+      "title": "Working with the authorities",
+      "text": "Reported illegal content is kept by the staff for the authorities, who may ask for it through the courts. Access logs (who logged in, from where and when) are kept for six months."
+    },
+    "outside": {
+      "title": "Reporting outside orkult",
+      "text": "Crimes such as child abuse images, racism and incitement to violence can also be reported, even anonymously, on <link>SaferNet's reporting channel</link>."
+    }
+  },
+  "PrivacyPolicy": {
+    "title": "Privacy",
+    "kept": {
+      "title": "What we keep",
+      "text": "Your e-mail, your password (scrambled, never readable), your profile and everything you post: scraps, testimonials, photos, videos, communities, events and messages."
+    },
+    "shown": {
+      "title": "Who sees it",
+      "text": "You decide, field by field on your profile and in the <privacy>privacy tab of the settings</privacy>. What is set to \"only me\" shows to no one else, not even in search."
+    },
+    "law": {
+      "title": "What the law asks",
+      "text": "We keep access logs for six months: when you logged in and from which Internet address. They only leave here by court order. Content the staff take down for being illegal is also kept for the authorities."
+    },
+    "leaving": {
+      "title": "When you leave",
+      "text": "When you <delete>delete your account</delete>, everything of yours is erased in every part of orkult; only the access logs stay, until they are six months old."
+    },
+    "cookies": {
+      "title": "Cookies",
+      "text": "We use two: one that keeps you logged in and one that remembers your language. The chat also keeps in your browser which windows were open. No advertising or tracking."
+    },
+    "nobodyElse": {
+      "title": "No one else",
+      "text": "orkult is a study project: it neither sells nor shares your data with anyone."
+    }
   }
 }

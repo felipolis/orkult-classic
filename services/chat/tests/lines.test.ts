@@ -6,8 +6,14 @@ import {
   CHAT_LINES_SHOWN,
   MAX_CHAT_LINE,
 } from '@orkult/contracts/chat-rules';
+import { REPORTED_CHAT_LINES } from '@orkult/contracts/moderation-rules';
+import { ContentKind, Reason } from '@orkult/contracts/reports';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { type Chat, startChat } from './support/chat.js';
+
+function fail(message: string): never {
+  throw new Error(message);
+}
 
 /** The first event waits for Kafka to hand the topics to the service. */
 const READ_WITHIN_MS = 30_000;
@@ -223,6 +229,59 @@ describe('what is unread', () => {
     await chat.markRead({ userId: theo, withId: bia, upTo: 1 });
     await chat.markRead({ userId: theo, withId: bia, upTo: 1 });
     expect(await chat.liveNotices(theo)).toEqual([{ changed: 'chat', with: bia }]);
+  });
+});
+
+describe('denunciar', () => {
+  test(`the report takes the last ${REPORTED_CHAT_LINES} lines, the oldest first`, async () => {
+    const [bia, theo] = chat.friends(2);
+    // Each one writes half: within the limit of a minute.
+    for (let index = 1; index <= REPORTED_CHAT_LINES + 2; index += 1) {
+      await sent(index % 2 ? theo : bia, index % 2 ? bia : theo, `linha ${index}`);
+    }
+    chat.reports();
+
+    const { reported } = await chat.reportConversation({
+      reporterId: bia,
+      withId: theo,
+      reason: Reason.REASON_HARASSMENT,
+      details: 'não para',
+    });
+
+    expect(reported).toBe(true);
+    const received: ReturnType<Chat['reports']> = [];
+    await vi.waitFor(() => {
+      received.push(...chat.reports());
+      expect(received).toHaveLength(1);
+    }, READ_WITHIN_MS);
+    const [{ key, report } = fail('no report')] = received;
+    const kind = ContentKind.CONTENT_KIND_CONVERSATION;
+    const conversation = BigInt(bia) < BigInt(theo) ? `${bia}:${theo}` : `${theo}:${bia}`;
+    expect(key).toBe(`${kind}:${conversation}/${theo}`);
+    expect(report).toMatchObject({
+      content: { kind, authorId: theo },
+      reporterId: bia,
+      reason: Reason.REASON_HARASSMENT,
+      details: 'não para',
+    });
+    const lines = report.evidence?.lines ?? [];
+    expect(lines.map(({ text }) => text)).toEqual(
+      Array.from({ length: REPORTED_CHAT_LINES }, (_, index) => `linha ${index + 3}`),
+    );
+    expect(lines[0]).toMatchObject({ authorId: theo, saidAt: expect.any(Date) });
+  });
+
+  test('only when the other one wrote something, and only the reasons of a conversation', async () => {
+    const [bia, theo, caio] = chat.friends(3);
+    await sent(bia, theo, 'oi');
+    const report = (withId: string, reason = Reason.REASON_OFFENSIVE) =>
+      chat.reportConversation({ reporterId: bia, withId, reason, details: '' });
+
+    expect((await report(theo)).reported).toBe(false);
+    expect((await report(caio)).reported).toBe(false);
+    await expect(report(theo, Reason.REASON_FAKE)).rejects.toMatchObject({
+      code: status.INVALID_ARGUMENT,
+    });
   });
 });
 

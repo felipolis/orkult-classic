@@ -117,7 +117,12 @@ export default async function AlbumPage({ searchParams }: AlbumPageProps) {
                   <span className={styles.processing}>{t('processing')}</span>
                 ) : (
                   <a className={styles.framed} href={photoLink(photo.id, shareKey)}>
-                    <Thumb files={photo.files} alt={photo.caption || title} />
+                    <Thumb
+                      files={photo.files}
+                      alt={photo.caption || title}
+                      unsafe={photo.unsafe}
+                      ownerId={photo.ownerId}
+                    />
                   </a>
                 )}
                 {photo.caption && <p className={styles.caption}>{photo.caption}</p>}

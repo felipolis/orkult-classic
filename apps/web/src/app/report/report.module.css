@@ -1,0 +1,41 @@
+/* What is reported, at the top: its picture and its name. */
+.target {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin: 4px 8px 10px;
+  padding: 8px;
+  border-radius: 6px;
+  background: #fff;
+}
+
+.name {
+  font-weight: 700;
+}
+
+.copy {
+  margin-top: 4px;
+  color: #7b7b7b;
+  font-size: 11px;
+}
+
+.sent {
+  display: grid;
+  gap: 8px;
+  padding: 4px 8px 12px;
+}
+
+.thanks {
+  font-weight: 700;
+}
+
+/* "Mantenha o orkult limpo": the notice of the TAC, under every report form. */
+.law {
+  margin: 4px 8px 10px;
+  padding: 7px 9px;
+  border: 1px solid #e3c463;
+  border-radius: 6px;
+  background: #fff8d6;
+  font-size: 11px;
+  line-height: 1.45;
+}

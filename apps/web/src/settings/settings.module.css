@@ -40,6 +40,15 @@
   margin: 0;
 }
 
+/* A feature and its select: the labels in one column, the selects lined up beside them. */
+.choice {
+  display: grid;
+  grid-template-columns: 260px auto;
+  align-items: center;
+  justify-items: start;
+  gap: 12px;
+}
+
 .hint {
   font-size: 11px;
   color: #666;

@@ -192,13 +192,14 @@ export async function removeComment(form: FormData): Promise<void> {
   redirect(photoLink(photoId));
 }
 
-export type TagError = 'notFriends' | 'alreadyTagged' | 'notAllowed';
+export type TagError = 'notFriends' | 'alreadyTagged' | 'notAllowed' | 'turnedOff';
 
 const TAG_ERRORS: Record<TagDenial, TagError> = {
   [TagDenial.TAG_DENIAL_UNSPECIFIED]: 'notAllowed',
   [TagDenial.TAG_DENIAL_NOT_FRIENDS]: 'notFriends',
   [TagDenial.TAG_DENIAL_ALREADY_TAGGED]: 'alreadyTagged',
   [TagDenial.TAG_DENIAL_NOT_ALLOWED]: 'notAllowed',
+  [TagDenial.TAG_DENIAL_TURNED_OFF]: 'turnedOff',
   [TagDenial.UNRECOGNIZED]: 'notAllowed',
 };
 

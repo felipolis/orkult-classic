@@ -82,12 +82,14 @@ export type CommunityRow = {
   memberCount: number;
   photo: string | null;
   createdAt: Date;
+  unsafe: boolean;
 };
 
 export const COMMUNITY_COLUMNS = `
   id::text, name, description, category, language, country, access,
   email_domain AS "emailDomain", content, forum, polls, events, news,
-  members_message AS "membersMessage", member_count AS "memberCount", photo, created_at AS "createdAt"`;
+  members_message AS "membersMessage", member_count AS "memberCount", photo, created_at AS "createdAt",
+  unsafe`;
 
 export type SectionKey = 'forum' | 'polls' | 'events';
 
@@ -128,13 +130,14 @@ export function communityOf(
     memberCount: row.memberCount,
     photo: photoOf(row.photo),
     createdAt: row.createdAt.getTime(),
+    unsafe: row.unsafe,
   };
 }
 
-export type CardRow = Pick<CommunityRow, 'id' | 'name' | 'memberCount' | 'photo'>;
+export type CardRow = Pick<CommunityRow, 'id' | 'name' | 'memberCount' | 'photo' | 'unsafe'>;
 
-export const CARD_COLUMNS = `c.id::text, c.name, c.member_count AS "memberCount", c.photo`;
+export const CARD_COLUMNS = `c.id::text, c.name, c.member_count AS "memberCount", c.photo, c.unsafe`;
 
-export function cardOf({ id, name, memberCount, photo }: CardRow): Card {
-  return { id, name, memberCount, photo: photoOf(photo) };
+export function cardOf({ id, name, memberCount, photo, unsafe }: CardRow): Card {
+  return { id, name, memberCount, photo: photoOf(photo), unsafe };
 }

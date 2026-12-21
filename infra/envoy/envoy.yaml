@@ -108,6 +108,11 @@ static_resources:
                             cluster: live
                             timeout: 0s
                             idle_timeout: 0s
+                        # The staff's panel, an app of its own at the site's address, so it reads
+                        # the same session. Only the staff get past its first page, and they are
+                        # few: it has no limit of its own.
+                        - match: { path_separated_prefix: /painel }
+                          route: { cluster: admin, timeout: 15s }
                         # The chat: each open page says it is there once a minute, and every
                         # line sent or seen, and every look at who is on line, is a request, so
                         # it has a bucket of its own, larger than the forms', with the same
@@ -213,6 +218,18 @@ static_resources:
               - endpoint:
                   address:
                     socket_address: { address: host.docker.internal, port_value: 4701 }
+
+    - name: admin
+      type: STRICT_DNS
+      dns_lookup_family: V4_ONLY
+      connect_timeout: 2s
+      load_assignment:
+        cluster_name: admin
+        endpoints:
+          - lb_endpoints:
+              - endpoint:
+                  address:
+                    socket_address: { address: host.docker.internal, port_value: 4702 }
 
     - name: live
       type: STRICT_DNS

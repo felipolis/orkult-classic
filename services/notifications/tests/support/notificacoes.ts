@@ -49,11 +49,13 @@ export async function startNotificacoes(people: Record<string, Person>) {
     startKafka(
       'accounts',
       'accounts.emails',
+      'accounts.erasures',
       'communities.validations',
       'events',
       'friends',
       'media',
       'media.shares',
+      'moderation',
       'profiles',
       'profiles.crushes',
       'scraps',
@@ -65,14 +67,15 @@ export async function startNotificacoes(people: Record<string, Person>) {
     startFakeService<AccountsServer>(AccountsService, {
       getAccount: async ({ userId }) => {
         const person = people[userId];
-        return { account: person && { userId, email: person.email, language: person.language } };
+        const account = person && { userId, email: person.email, language: person.language };
+        return { account: account && { ...account, staff: false, safetyFilter: true } };
       },
     }),
     startFakeService<ProfilesServer>(ProfilesService, {
       getCards: async ({ userIds }) => ({
         cards: userIds.flatMap((userId) => {
           const name = people[userId]?.name;
-          return name ? [{ userId, firstName: name[0], lastName: name[1] }] : [];
+          return name ? [{ userId, firstName: name[0], lastName: name[1], unsafe: false }] : [];
         }),
       }),
     }),

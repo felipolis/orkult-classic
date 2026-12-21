@@ -8,12 +8,26 @@ import "google/protobuf/timestamp.proto";
 message AccountEvent {
   oneof event {
     AccountDeleted deleted = 1;
+    AccountRemoved removed = 2;
   }
 }
 
-// Every service erases what it keeps about this person.
+// Every service erases what it keeps about this person, then says so on "accounts.erasures".
 message AccountDeleted {
   string user_id = 1;
+}
+
+// Removed by the staff: the person no longer shows to anyone, as if gone. What they left is
+// kept six months, for the law, and then erased as for a deleted account.
+message AccountRemoved {
+  string user_id = 1;
+}
+
+// Topic "accounts.erasures", keyed by user: one service has erased what it kept about someone.
+message PersonErased {
+  string user_id = 1;
+  // As in ERASING_SERVICES.
+  string service = 2;
 }
 
 // Topic "accounts.emails": an e-mail to be sent. Kept for one day only, because of the links.

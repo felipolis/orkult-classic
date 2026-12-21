@@ -27,17 +27,22 @@ import {
   type MarkReadResponse,
   type PresenceAmongRequest,
   type PresenceAmongResponse,
+  type ReportConversationRequest,
+  type ReportConversationResponse,
   type SaveChatSettingsRequest,
   type SaveChatSettingsResponse,
   type SendLineRequest,
   type SendLineResponse,
 } from '@orkult/contracts/chat';
 import { MAX_CHAT_LINE } from '@orkult/contracts/chat-rules';
+import { MAX_REPORT_DETAILS_LENGTH, REASONS_OF } from '@orkult/contracts/moderation-rules';
+import { ContentKind, Reason } from '@orkult/contracts/reports';
 import { check, databaseId, refuse } from '@orkult/service-kit';
 import { z } from 'zod';
 import { LinesService } from './lines/lines.service.js';
 import { ChatListService } from './list/chat-list.service.js';
 import { type AudienceName, ChatSettings, type ChoiceName } from './list/chat-settings.js';
+import { ReportConversation } from './moderation/report-conversation.js';
 import { CHOICE_OF, PresenceService } from './presence/presence.service.js';
 
 /** A line number, which JavaScript keeps exactly up to 2^53. */
@@ -67,6 +72,14 @@ const sendLineRequest = z.object({
 const conversationRequest = z.object({ userId: databaseId, withId: databaseId });
 const listLinesRequest = conversationRequest.extend({ before: lineNumber.optional() });
 const linesAfterRequest = conversationRequest.extend({ after: lineNumber });
+const reportConversationRequest = z.object({
+  reporterId: databaseId,
+  withId: databaseId,
+  reason: z
+    .enum(Reason)
+    .refine((reason) => REASONS_OF[ContentKind.CONTENT_KIND_CONVERSATION].includes(reason)),
+  details: z.string().trim().max(MAX_REPORT_DETAILS_LENGTH),
+});
 const markReadRequest = conversationRequest.extend({ upTo: lineNumber });
 const changeChatListRequest = z.object({
   userId: databaseId,
@@ -94,6 +107,7 @@ export class ChatController implements Calls<ChatServer> {
     private readonly lines: LinesService,
     private readonly list: ChatListService,
     private readonly settings: ChatSettings,
+    private readonly reports: ReportConversation,
   ) {}
 
   @GrpcMethod('Chat', 'keepOnline')
@@ -136,6 +150,14 @@ export class ChatController implements Calls<ChatServer> {
   async listLines(request: ListLinesRequest): Promise<ListLinesResponse> {
     const { userId, withId, before } = check(listLinesRequest, request);
     return this.lines.list(userId, withId, before === undefined ? undefined : BigInt(before));
+  }
+
+  @GrpcMethod('Chat', 'reportConversation')
+  async reportConversation(
+    request: ReportConversationRequest,
+  ): Promise<ReportConversationResponse> {
+    const { reporterId, withId, reason, details } = check(reportConversationRequest, request);
+    return { reported: await this.reports.report(reporterId, withId, reason, details) };
   }
 
   @GrpcMethod('Chat', 'linesAfter')

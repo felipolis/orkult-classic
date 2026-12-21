@@ -2,6 +2,7 @@ import { Controller } from '@nestjs/common';
 import { GrpcMethod } from '@nestjs/microservices';
 import type { Calls } from '@orkult/contracts/calls';
 import { Relation } from '@orkult/contracts/friends';
+import { MAX_REPORT_DETAILS_LENGTH, REASONS_OF } from '@orkult/contracts/moderation-rules';
 import { MAX_KARMA } from '@orkult/contracts/people-rules';
 import { FIELDS, MAX_ABOUT_LENGTH } from '@orkult/contracts/profile-fields';
 import {
@@ -36,12 +37,16 @@ import {
   type RemoveFeedResponse,
   type RemovePhotoRequest,
   type RemovePhotoResponse,
+  type ReportProfileRequest,
+  type ReportProfileResponse,
   type SendTeaserRequest,
   type SendTeaserResponse,
   type SetFanRequest,
   type SetFanResponse,
   type SetFeedsAudienceRequest,
   type SetFeedsAudienceResponse,
+  type SetHidesVisitsRequest,
+  type SetHidesVisitsResponse,
   type SetOnListRequest,
   type SetOnListResponse,
   type SetPhotoRequest,
@@ -55,6 +60,7 @@ import {
   type UpdateGeneralRequest,
   type UpdateGeneralResponse,
 } from '@orkult/contracts/profiles';
+import { ContentKind, Reason } from '@orkult/contracts/reports';
 import { check, databaseId, refuse } from '@orkult/service-kit';
 import { z } from 'zod';
 import { BirthdaysService } from './birthdays/birthdays.service.js';
@@ -63,6 +69,7 @@ import { type FeedsAudience, FeedsService } from './feeds/feeds.service.js';
 import { FieldsService } from './fields/fields.service.js';
 import { general } from './general/fields.js';
 import { ProfilesService } from './general/profiles.service.js';
+import { ReportProfile } from './moderation/report-profile.js';
 import { PhotosService } from './photos/photos.service.js';
 import { RatingsService } from './ratings/ratings.service.js';
 import { StatusService } from './status/status.service.js';
@@ -83,6 +90,14 @@ const getProfileRequest = z.object({
   ownerId: databaseId,
   viewerId: databaseId.optional(),
   seenAs: z.enum(Audience).optional(),
+});
+const reportProfileRequest = z.object({
+  reporterId: databaseId,
+  profileId: databaseId,
+  reason: z
+    .enum(Reason)
+    .refine((reason) => REASONS_OF[ContentKind.CONTENT_KIND_PROFILE].includes(reason)),
+  details: z.string().trim().max(MAX_REPORT_DETAILS_LENGTH),
 });
 const getCardsRequest = z.object({ userIds: z.array(databaseId).max(MOST_CARDS) });
 const listSearchableRequest = z.object({
@@ -111,6 +126,7 @@ const getGivenRequest = z.object({
 });
 const recordVisitRequest = z.object({ ownerId: databaseId, visitorId: databaseId });
 const getVisitorsRequest = z.object({ ownerId: databaseId });
+const setHidesVisitsRequest = z.object({ userId: databaseId, hides: z.boolean() });
 const setOnListRequest = z.object({
   ownerId: databaseId,
   personId: databaseId,
@@ -176,7 +192,14 @@ export class ProfilesController implements Calls<ProfilesServer> {
     private readonly crushes: CrushesService,
     private readonly feeds: FeedsService,
     private readonly birthdays: BirthdaysService,
+    private readonly reports: ReportProfile,
   ) {}
+
+  @GrpcMethod('Profiles', 'reportProfile')
+  async reportProfile(request: ReportProfileRequest): Promise<ReportProfileResponse> {
+    const { reporterId, profileId, reason, details } = check(reportProfileRequest, request);
+    return { reported: await this.reports.report(reporterId, profileId, reason, details) };
+  }
 
   @GrpcMethod('Profiles', 'createProfile')
   async createProfile(request: CreateProfileRequest): Promise<CreateProfileResponse> {
@@ -247,6 +270,13 @@ export class ProfilesController implements Calls<ProfilesServer> {
   async getVisitors(request: GetVisitorsRequest): Promise<GetVisitorsResponse> {
     const { ownerId } = check(getVisitorsRequest, request);
     return this.visits.recent(ownerId);
+  }
+
+  @GrpcMethod('Profiles', 'setHidesVisits')
+  async setHidesVisits(request: SetHidesVisitsRequest): Promise<SetHidesVisitsResponse> {
+    const { userId, hides } = check(setHidesVisitsRequest, request);
+    await this.visits.setHides(userId, hides);
+    return {};
   }
 
   @GrpcMethod('Profiles', 'getGiven')

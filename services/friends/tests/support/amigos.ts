@@ -18,7 +18,7 @@ export async function startAmigos() {
   const [postgres, redis, kafka] = await Promise.all([
     startPostgres(),
     startContainer('redis:8.12.2-alpine', [REDIS_PORT]),
-    startKafka('accounts', 'profiles'),
+    startKafka('accounts', 'accounts.erasures', 'profiles'),
   ]);
   const database = postgres.pool;
   const outbox = await watchOutbox(database);

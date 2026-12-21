@@ -57,7 +57,12 @@ export async function EventPhotos({ eventId, viewerId, mayAdd, uploading }: Even
             return (
               <li key={photo.id}>
                 <a className={styles.framed} href={photoLink(photo.id)}>
-                  <Thumb files={photo.files} alt={photo.caption || t('title')} />
+                  <Thumb
+                    files={photo.files}
+                    alt={photo.caption || t('title')}
+                    unsafe={photo.unsafe}
+                    ownerId={photo.ownerId}
+                  />
                 </a>
                 {sender && <a href={profileLink(sender.userId)}>{fullName(sender)}</a>}
               </li>

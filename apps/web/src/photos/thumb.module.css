@@ -17,3 +17,10 @@
   height: 120px;
   background: #e5ecf4;
 }
+
+/* The special icon of a photo marked unsafe: square, as tall as a thumb may be. */
+.icon {
+  display: block;
+  width: 150px;
+  height: 150px;
+}

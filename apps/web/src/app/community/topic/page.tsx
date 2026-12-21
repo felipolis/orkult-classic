@@ -3,8 +3,8 @@ import { Frame, LinkButton } from '@orkult/ui';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getFormatter, getTranslations } from 'next-intl/server';
-import { deletePost, deleteTopic } from '../../../communities/actions.ts';
-import { communityView } from '../../../communities/community.ts';
+import { deletePost, deleteTopic, reportTopicSpam } from '../../../communities/actions.ts';
+import { communityView, isMember } from '../../../communities/community.ts';
 import { CommunityColumn } from '../../../communities/community-column.tsx';
 import { DeniedPage } from '../../../communities/content-denied.tsx';
 import { communityLink, forumLink, topicLink } from '../../../communities/links.ts';
@@ -19,7 +19,14 @@ import { unlessInvalid } from '../../../server/connect.ts';
 import styles from './topic.module.css';
 
 type TopicPageProps = {
-  searchParams: Promise<{ tid?: string; at?: string; after?: string; before?: string }>;
+  searchParams: Promise<{
+    tid?: string;
+    at?: string;
+    after?: string;
+    before?: string;
+    /** "denunciar spam" was just sent. */
+    reported?: string;
+  }>;
 };
 
 function cursorOf({ at, after, before }: Awaited<TopicPageProps['searchParams']>): PostCursor {
@@ -128,13 +135,26 @@ export default async function TopicPage({ searchParams }: TopicPageProps) {
       <Frame title={topic.title} heading="h1" trail={trail}>
         <div className={styles.top}>
           {nav}
-          {(moderates || topic.authorId === viewerId) && (
-            <form action={deleteTopic}>
-              <input type="hidden" name="tid" value={topic.id} />
-              <LinkButton>{t('deleteTopic')}</LinkButton>
-            </form>
-          )}
+          <span className={styles.tools}>
+            {isMember(view.standing) && topic.authorId !== viewerId && (
+              <form action={reportTopicSpam}>
+                <input type="hidden" name="tid" value={topic.id} />
+                <LinkButton>{t('reportSpam')}</LinkButton>
+              </form>
+            )}
+            {(moderates || topic.authorId === viewerId) && (
+              <form action={deleteTopic}>
+                <input type="hidden" name="tid" value={topic.id} />
+                <LinkButton>{t('deleteTopic')}</LinkButton>
+              </form>
+            )}
+          </span>
         </div>
+        {params.reported !== undefined && (
+          <p className={styles.notice} role="status">
+            {t('spamReported')}
+          </p>
+        )}
         <ol className={styles.posts}>
           {posts.map((post) => {
             const author = cardOf.get(post.authorId);

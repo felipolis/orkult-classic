@@ -47,6 +47,7 @@ describe('writing a testimonial', () => {
     expect(await recados.testimonials.listTestimonials({ ownerId: bia, viewerId: ana })).toEqual({
       accepted: [],
       waiting: [],
+      closed: false,
     });
     const own = await recados.testimonials.listTestimonials({ ownerId: bia, viewerId: bia });
     expect(own.waiting.map(({ id }) => id)).toEqual([testimonial.id]);
@@ -88,7 +89,7 @@ describe('writing a testimonial', () => {
     if (outcome?.$case !== 'written') return;
 
     const seen = await recados.testimonials.listTestimonials({ ownerId: bia, viewerId: bia });
-    expect(seen).toEqual({ accepted: [], waiting: [] });
+    expect(seen).toEqual({ accepted: [], waiting: [], closed: false });
     expect((await recados.testimonials.countWaiting({ ownerId: bia })).total).toBe(0);
     const { written } = await recados.testimonials.listWritten({ authorId: ana });
     expect(written.map(({ id, accepted }) => ({ id, accepted }))).toEqual([

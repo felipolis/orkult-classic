@@ -42,7 +42,7 @@ export default async function TransfersPage() {
               return (
                 <li key={community.id}>
                   <a className={styles.photo} href={communityLink(community.id)}>
-                    <CommunityPhoto photo={community.photo} name={community.name} size="small" />
+                    <CommunityPhoto community={community} size="small" />
                   </a>
                   <div className={styles.about}>
                     <a className={styles.name} href={communityLink(community.id)}>

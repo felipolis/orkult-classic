@@ -1,0 +1,25 @@
+.warning {
+  display: flex;
+  gap: 16px;
+  align-items: flex-start;
+  padding: 8px 4px 4px;
+}
+
+.icon {
+  flex: none;
+}
+
+.warning p {
+  margin: 0 0 10px;
+}
+
+.choices {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.setting {
+  color: #666;
+  font-size: 11px;
+}

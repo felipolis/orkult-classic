@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package orkult.chat.v1;
 
+import "orkult/moderation/v1/reports.proto";
+
 // The chat of November 2008: who is on line, and talking live between friends, in windows that
 // stay open from page to page. Each conversation numbers its lines, so a page that missed some
 // asks for what came after the last one it has.
@@ -23,6 +25,9 @@ service Chat {
   rpc ListLines(ListLinesRequest) returns (ListLinesResponse);
   // What came after the last line a page has.
   rpc LinesAfter(LinesAfterRequest) returns (LinesAfterResponse);
+  // "denunciar" in a chat window: the report goes to the staff with the last lines of the
+  // conversation, as they are now.
+  rpc ReportConversation(ReportConversationRequest) returns (ReportConversationResponse);
   // The person has seen the conversation up to this line.
   rpc MarkRead(MarkReadRequest) returns (MarkReadResponse);
   // The conversations with lines the person has not seen: their windows open when they come back.
@@ -199,3 +204,17 @@ message SaveChatSettingsRequest {
   Audience audience = 2;
 }
 message SaveChatSettingsResponse {}
+
+message ReportConversationRequest {
+  string reporter_id = 1;
+  // The other one of the conversation: the one reported.
+  string with_id = 2;
+  // One of moderation-rules' reasons for a conversation.
+  orkult.moderation.v1.Reason reason = 3;
+  string details = 4;
+}
+
+message ReportConversationResponse {
+  // False when the other one wrote nothing in the lines kept.
+  bool reported = 1;
+}

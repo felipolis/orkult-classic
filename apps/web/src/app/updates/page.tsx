@@ -7,9 +7,10 @@ import { requirePerson } from '../../people/person.ts';
 import { PersonColumn } from '../../people/person-column.tsx';
 import { unlessInvalid } from '../../server/connect.ts';
 import { notifications } from '../../server/notifications.ts';
+import { settingsLink } from '../../settings/links.ts';
 import { GroupFilter } from '../../updates/group-filter.tsx';
 import { groupChoicesOf } from '../../updates/groups.ts';
-import { myUpdatesLink, settingsLink, updatesLink } from '../../updates/links.ts';
+import { myUpdatesLink, updatesLink } from '../../updates/links.ts';
 import { Pager } from '../../updates/pager.tsx';
 import { UpdateList } from '../../updates/update-list.tsx';
 import styles from './updates.module.css';
@@ -51,7 +52,7 @@ export default async function UpdatesPage({ searchParams }: UpdatesPageProps) {
       >
         <div className={styles.toolbar}>
           <a href={myUpdatesLink()}>{t('mine')}</a>
-          <a href={settingsLink()}>{t('settings')}</a>
+          <a href={settingsLink('privacy')}>{t('settings')}</a>
         </div>
         {settings?.hideFriendsUpdates && <p className={styles.note}>{t('hiddenOnHome')}</p>}
         <GroupFilter groups={groups} chosen={settings?.updatesGroupId} />

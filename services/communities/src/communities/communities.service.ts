@@ -20,7 +20,11 @@ import { inTransaction, lockPeople } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
 import { dropTopics } from '../forum/forum.service.js';
 import { ProfilesClient } from '../people/profiles.client.js';
-import { announceCommunity, announceCommunityGone } from '../search/searchable.js';
+import {
+  announceAllTopics,
+  announceCommunity,
+  announceCommunityGone,
+} from '../search/searchable.js';
 import { moderates, placeOf, seesContent, standingOf } from './place.js';
 import {
   ACCESS_NAMES,
@@ -227,10 +231,7 @@ export class CommunitiesService {
     });
   }
 
-  /**
-   * Only the owner. The rows go now, members included; the topics' posts and the photo are
-   * written down for the cleanup, in the same transaction.
-   */
+  /** Only the owner. */
   async delete(ownerId: string, communityId: string): Promise<boolean> {
     return inTransaction(this.pool, async (transaction) => {
       const { rows } = await transaction.query<{ photo: string | null }>(
@@ -241,24 +242,36 @@ export class CommunitiesService {
       );
       const community = rows[0];
       if (!community) return false;
-      // Each topic goes as one deleted on its own would, the search told of each.
-      const { rows: topics } = await transaction.query<{ id: string }>(
-        'SELECT id::text FROM topics WHERE community_id = $1',
+      await drop(transaction, communityId, community.photo);
+      return true;
+    });
+  }
+
+  /** The staff removed it: it goes as when its owner deletes it. Gone already is no error. */
+  async removeByStaff(communityId: string): Promise<void> {
+    await inTransaction(this.pool, async (transaction) => {
+      const { rows } = await transaction.query<{ photo: string | null }>(
+        'SELECT photo FROM communities WHERE id = $1 FOR UPDATE',
         [communityId],
       );
-      await dropTopics(
-        transaction,
-        topics.map(({ id }) => id),
+      const community = rows[0];
+      if (community) await drop(transaction, communityId, community.photo);
+    });
+  }
+
+  /**
+   * Marked unsafe by the staff, or no longer. The search is told of the community and of each of
+   * its topics, which it hides along with it.
+   */
+  async mark(communityId: string, unsafe: boolean): Promise<void> {
+    await inTransaction(this.pool, async (transaction) => {
+      const { rowCount } = await transaction.query(
+        'UPDATE communities SET unsafe = $2 WHERE id = $1 AND unsafe <> $2',
+        [communityId, unsafe],
       );
-      if (community.photo) {
-        await transaction.query(
-          `INSERT INTO cleanups (kind, target) VALUES ('photo', $1) ON CONFLICT DO NOTHING`,
-          [community.photo],
-        );
-      }
-      await transaction.query('DELETE FROM communities WHERE id = $1', [communityId]);
-      await announceCommunityGone(transaction, communityId);
-      return true;
+      if (!rowCount) return;
+      await announceCommunity(transaction, communityId);
+      await announceAllTopics(transaction, communityId);
     });
   }
 
@@ -370,4 +383,31 @@ function draftValues(row: DraftRow): unknown[] {
     row.news,
     row.membersMessage,
   ];
+}
+
+/**
+ * The rows go now, members included. Each topic goes as one deleted on its own would, the search
+ * told of each; the topics' posts and the photo are written down for the cleanup.
+ */
+async function drop(
+  transaction: PoolClient,
+  communityId: string,
+  photo: string | null,
+): Promise<void> {
+  const { rows: topics } = await transaction.query<{ id: string }>(
+    'SELECT id::text FROM topics WHERE community_id = $1',
+    [communityId],
+  );
+  await dropTopics(
+    transaction,
+    topics.map(({ id }) => id),
+  );
+  if (photo) {
+    await transaction.query(
+      `INSERT INTO cleanups (kind, target) VALUES ('photo', $1) ON CONFLICT DO NOTHING`,
+      [photo],
+    );
+  }
+  await transaction.query('DELETE FROM communities WHERE id = $1', [communityId]);
+  await announceCommunityGone(transaction, communityId);
 }

@@ -3,6 +3,7 @@ syntax = "proto3";
 package orkult.communities.v1;
 
 import "orkult/communities/v1/events.proto";
+import "orkult/moderation/v1/reports.proto";
 
 // Communities as of dez/2008: their page, members, owner and moderators, the forum, polls and
 // events. Served by Comunidades: communities, members, topics, polls and events in its Postgres,
@@ -86,6 +87,12 @@ service Communities {
   // for building its indexes again.
   rpc ListSearchableCommunities(ListSearchableRequest) returns (ListSearchableCommunitiesResponse);
   rpc ListSearchableTopics(ListSearchableRequest) returns (ListSearchableTopicsResponse);
+
+  // "denunciar abuso" on a community, by anyone who can see it: the report goes to the staff with
+  // a copy of the community as it is now.
+  rpc ReportCommunity(ReportCommunityRequest) returns (ReportResponse);
+  // "denunciar spam" on a topic, by any member: the topic stays until the staff decide.
+  rpc ReportTopic(ReportTopicRequest) returns (ReportResponse);
 }
 
 // "tipo" (blog, 05/06/2008: "validated - email validation required").
@@ -151,6 +158,8 @@ message Card {
   string name = 2;
   uint32 member_count = 3;
   optional Photo photo = 4;
+  // Marked unsafe by the staff: whoever keeps the safety filter on sees an icon instead.
+  bool unsafe = 5;
 }
 
 message Community {
@@ -178,6 +187,8 @@ message Community {
   int64 created_at = 16;
   // The owner lets the owner and moderators write to every member, as help 11723 of 2008 says.
   bool members_message = 17;
+  // Marked unsafe by the staff: whoever keeps the safety filter on is warned before it opens.
+  bool unsafe = 18;
 }
 
 // What the form "criar comunidade" and "editar comunidade" send.
@@ -865,4 +876,22 @@ message ListSearchableCommunitiesResponse {
 
 message ListSearchableTopicsResponse {
   repeated TopicSearchable topics = 1;
+}
+
+message ReportCommunityRequest {
+  string reporter_id = 1;
+  string community_id = 2;
+  // One of moderation-rules' reasons for a community.
+  orkult.moderation.v1.Reason reason = 3;
+  string details = 4;
+}
+
+message ReportTopicRequest {
+  string reporter_id = 1;
+  string topic_id = 2;
+}
+
+message ReportResponse {
+  // False when there is no such community or topic, or the reporter may not report it.
+  bool reported = 1;
 }

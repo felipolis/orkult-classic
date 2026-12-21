@@ -228,6 +228,9 @@ function resultOf(kind: Exclude<Kind, 'people'>, { _id, _source: source }: Hit):
   };
 }
 
+/** For whoever keeps the safety filter on: what the staff marked unsafe stays out. */
+const SAFE_ONLY = { bool: { must_not: { term: { unsafe: true } } } };
+
 @Injectable()
 export class SearchService {
   constructor(
@@ -241,12 +244,13 @@ export class SearchService {
     tab: keyof typeof TAB_KINDS,
     page: number,
     filters: Filters,
+    hideUnsafe: boolean,
   ): Promise<SearchResponse> {
     const thisYear = new Date().getUTCFullYear();
     const filtering = new Map<Kind, Record<string, unknown>[]>();
     for (const kind of TAB_KINDS[tab]) {
       const clauses = filtersOf(kind, filters, thisYear);
-      if (clauses) filtering.set(kind, clauses);
+      if (clauses) filtering.set(kind, hideUnsafe ? [...clauses, SAFE_ONLY] : clauses);
     }
     const searching = new Searching(
       this.openSearch,

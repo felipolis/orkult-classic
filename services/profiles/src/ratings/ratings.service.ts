@@ -149,7 +149,7 @@ export class RatingsService {
     return inTransaction(this.pool, async (transaction) => {
       const [low, high] = await lockBoth(transaction, giverId, receiverId);
       const { rows } = await transaction.query<{ allowed: boolean }>(
-        `SELECT (SELECT count(*) FROM general WHERE user_id IN ($1, $2)) = 2
+        `SELECT (SELECT count(*) FROM general WHERE user_id IN ($1, $2) AND NOT removed) = 2
             AND NOT EXISTS (SELECT FROM friendship_ends WHERE low_id = $1 AND high_id = $2)
             AS allowed`,
         [low, high],

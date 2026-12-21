@@ -43,6 +43,7 @@ export class ErasePerson {
       await transaction.query('DELETE FROM videos WHERE owner_id = $1', [userId]);
       await transaction.query('DELETE FROM share_tries WHERE owner_id = $1', [userId]);
       await transaction.query('DELETE FROM video_settings WHERE user_id = $1', [userId]);
+      await transaction.query('DELETE FROM photo_settings WHERE user_id = $1', [userId]);
       await transaction.query('DELETE FROM album_viewers WHERE user_id = $1', [userId]);
       await transaction.query('DELETE FROM tags WHERE person_id = $1 OR tagger_id = $1', [userId]);
     });

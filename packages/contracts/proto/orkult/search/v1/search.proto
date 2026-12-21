@@ -25,6 +25,8 @@ message SearchRequest {
   // From 1. Only the first 1,000 results have pages.
   uint32 page = 4;
   Filters filters = 5;
+  // The viewer keeps the safety filter on: what the staff marked unsafe is left out.
+  bool hide_unsafe = 6;
 }
 
 // Each one absent when not chosen. A filter of people leaves communities and topics out, and the

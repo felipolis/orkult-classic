@@ -15,7 +15,9 @@ export type EmailKind =
   | 'communityValidation'
   | 'eventInvite'
   | 'eventChanged'
-  | 'eventCancelled';
+  | 'eventCancelled'
+  | 'reportActed'
+  | 'reportDismissed';
 
 export type EmailText = {
   subject: string;
@@ -215,6 +217,26 @@ export const texts: Record<Language, Record<EmailKind, EmailText>> = {
       ],
       footnote: 'Se não foi você, ignore este e-mail. Nada vai acontecer.',
     },
+    // To whoever reported, once the staff decide [brazil 2008: the reporter heard of the result;
+    // the wording of the e-mail is not known]. Which measure, and against whom, is never said.
+    reportActed: {
+      subject: 'sua denúncia foi analisada',
+      body: [
+        'Olá,',
+        'Analisamos a sua denúncia de {message} e tomamos as medidas cabíveis, de acordo com os Termos de Uso do orkult.',
+        'Obrigado por ajudar a manter o orkult um lugar seguro. Veja também as dicas do [Centro de segurança](/safety).',
+      ],
+      footnote: 'Por respeito a todos, não contamos qual medida foi tomada.',
+    },
+    reportDismissed: {
+      subject: 'sua denúncia foi analisada',
+      body: [
+        'Olá,',
+        'Analisamos a sua denúncia de {message} e não encontramos nada contra os Termos de Uso do orkult.',
+        'Se algo mudar, você pode denunciar de novo. Veja também as dicas do [Centro de segurança](/safety).',
+      ],
+      footnote: 'Obrigado por ajudar a manter o orkult um lugar seguro.',
+    },
   },
   en: {
     confirmSignUp: {
@@ -392,6 +414,24 @@ export const texts: Record<Language, Record<EmailKind, EmailText>> = {
         'The link works for 24 hours, and only for whoever asked.',
       ],
       footnote: 'If it was not you, ignore this email. Nothing will happen.',
+    },
+    reportActed: {
+      subject: 'your report was reviewed',
+      body: [
+        'Hello,',
+        'We reviewed your report of {message} and took the appropriate action, under the orkult Terms of Use.',
+        'Thank you for helping keep orkult a safe place. See also the tips of the [Safety center](/safety).',
+      ],
+      footnote: 'Out of respect for everyone, we do not say what action was taken.',
+    },
+    reportDismissed: {
+      subject: 'your report was reviewed',
+      body: [
+        'Hello,',
+        'We reviewed your report of {message} and found nothing against the orkult Terms of Use.',
+        'If something changes, you may report it again. See also the tips of the [Safety center](/safety).',
+      ],
+      footnote: 'Thank you for helping keep orkult a safe place.',
     },
   },
 };

@@ -26,6 +26,7 @@ export function personOf(profile: ProfileSearchable): Versioned {
       languages: profile.languages,
       children: profile.children,
       sexual_orientation: profile.sexualOrientation,
+      unsafe: profile.unsafe,
     },
   };
 }
@@ -42,6 +43,7 @@ export function communityOf(community: CommunitySearchable): Versioned {
       language: community.language,
       country: community.country,
       member_count: community.memberCount,
+      unsafe: community.unsafe,
     },
   };
 }
@@ -58,6 +60,7 @@ export function topicOf(topic: TopicSearchable): Versioned {
       post_count: topic.postCount,
       last_post_at: topic.lastPostAt,
       shown: topic.shown,
+      unsafe: topic.unsafe,
     },
   };
 }

@@ -1,6 +1,7 @@
 export { type Repetition, repeat } from './background/repeat.js';
 export { Cassandra, CassandraModule } from './cassandra/cassandra.module.js';
 export { migrateCassandra } from './cassandra/migrate.js';
+export { type ErasureReceipts, erasureReceipts } from './events/erasure-receipts.js';
 export { announce } from './events/outbox.js';
 export { readEvents } from './events/read-events.js';
 export {

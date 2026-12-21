@@ -8,8 +8,11 @@ import { FileStore } from './files/file-store.js';
 import { Cleanup } from './lifecycle/cleanup.js';
 import { ErasePerson } from './lifecycle/erase-person.js';
 import { MediaController } from './media.controller.js';
+import { ImageScreening } from './moderation/image-screening.js';
+import { ReportPhoto } from './moderation/report-photo.js';
 import { EventsClient } from './people/events.client.js';
 import { PeopleClient } from './people/people.client.js';
+import { PhotoSettingsService } from './photos/photo-settings.service.js';
 import { PhotosService } from './photos/photos.service.js';
 import { UploadService } from './photos/upload.service.js';
 import { SharesService } from './shares/shares.service.js';
@@ -23,6 +26,7 @@ import { YouTube } from './videos/youtube.js';
   controllers: [MediaController],
   providers: [
     PeopleClient,
+    PhotoSettingsService,
     EventsClient,
     FileStore,
     AlbumAccess,
@@ -31,6 +35,8 @@ import { YouTube } from './videos/youtube.js';
     TagsService,
     CommentsService,
     PhotosService,
+    ReportPhoto,
+    ImageScreening,
     SharesService,
     YouTube,
     VideosService,

@@ -86,7 +86,7 @@ export default async function EditCommunityPage({ searchParams }: EditPageProps)
       {community.photo && (
         <Frame title={t('currentPhoto')}>
           <div className={styles.photo}>
-            <CommunityPhoto photo={community.photo} name={community.name} size="small" />
+            <CommunityPhoto community={community} size="small" />
             <form action={removeCommunityPhoto}>
               <input type="hidden" name="cmm" value={community.id} />
               <SmallButton>{t('removePhoto')}</SmallButton>

@@ -73,6 +73,9 @@ import {
   type OfferOwnershipResponse,
   type ReplyRequest,
   type ReplyResponse,
+  type ReportCommunityRequest,
+  type ReportResponse,
+  type ReportTopicRequest,
   SectionMode,
   type SetModeratorRequest,
   type SetModeratorResponse,
@@ -84,8 +87,10 @@ import {
   type VoteResponse,
 } from '@orkult/contracts/communities';
 import { CATEGORIES, MAX_POLL_OPTIONS, PER_PAGE } from '@orkult/contracts/community-rules';
+import { MAX_REPORT_DETAILS_LENGTH, REASONS_OF } from '@orkult/contracts/moderation-rules';
 import { countries } from '@orkult/contracts/people-rules';
 import { LANGUAGES } from '@orkult/contracts/profile-fields';
+import { ContentKind, Reason } from '@orkult/contracts/reports';
 import { check, databaseId } from '@orkult/service-kit';
 import { z } from 'zod';
 import { CommunitiesService } from './communities/communities.service.js';
@@ -93,6 +98,7 @@ import { CommunityEventsService } from './community-events/community-events.serv
 import { ForumService } from './forum/forum.service.js';
 import { MembersService } from './members/members.service.js';
 import { ValidationsService } from './members/validations.service.js';
+import { Reports } from './moderation/reports.js';
 import { PhotosService } from './photos/photos.service.js';
 import { PollsService } from './polls/polls.service.js';
 import { RolesService } from './roles/roles.service.js';
@@ -182,6 +188,15 @@ const getTopicRequest = z.object({
   viewerId: databaseId,
   cursor: z.object({ at: cursor }).optional(),
 });
+const reportCommunityRequest = z.object({
+  reporterId: databaseId,
+  ...community,
+  reason: z
+    .enum(Reason)
+    .refine((reason) => REASONS_OF[ContentKind.CONTENT_KIND_COMMUNITY].includes(reason)),
+  details: z.string().trim().max(MAX_REPORT_DETAILS_LENGTH),
+});
+const reportTopicRequest = z.object({ reporterId: databaseId, topicId: z.uuid() });
 const replyRequest = z.object({ topicId: z.uuid(), authorId: databaseId, body: text });
 const deletePostRequest = z.object({ topicId: z.uuid(), postId: z.uuid(), viewerId: databaseId });
 const topicRequest = z.object({ topicId: z.uuid(), viewerId: databaseId });
@@ -236,7 +251,20 @@ export class CommunitiesController implements Calls<CommunitiesServer> {
     private readonly polls: PollsService,
     private readonly events: CommunityEventsService,
     private readonly searchable: SearchableService,
+    private readonly reports: Reports,
   ) {}
+
+  @GrpcMethod('Communities', 'reportCommunity')
+  async reportCommunity(request: ReportCommunityRequest): Promise<ReportResponse> {
+    const { reporterId, communityId, reason, details } = check(reportCommunityRequest, request);
+    return { reported: await this.reports.community(reporterId, communityId, reason, details) };
+  }
+
+  @GrpcMethod('Communities', 'reportTopic')
+  async reportTopic(request: ReportTopicRequest): Promise<ReportResponse> {
+    const { reporterId, topicId } = check(reportTopicRequest, request);
+    return { reported: await this.reports.topic(reporterId, topicId) };
+  }
 
   @GrpcMethod('Communities', 'createCommunity')
   async createCommunity(request: CreateCommunityRequest): Promise<CreateCommunityResponse> {

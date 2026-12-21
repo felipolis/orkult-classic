@@ -19,6 +19,8 @@ import {
   type RequestSent,
 } from '@orkult/contracts/friends-events';
 import { AlbumShared, MediaEvent, type PhotoTagged } from '@orkult/contracts/media-events';
+import { type CaseClosed, ModerationEvent } from '@orkult/contracts/moderation';
+import type { ReportableKind } from '@orkult/contracts/moderation-rules';
 import {
   CrushEvent,
   type CrushMatched,
@@ -27,10 +29,11 @@ import {
 } from '@orkult/contracts/profiles-events';
 import { type ScrapSent, ScrapsEvent } from '@orkult/contracts/scraps-events';
 import { TestimonialsEvent, type TestimonialWritten } from '@orkult/contracts/testimonials-events';
-import { LiveNotices, type Repetition, readEvents } from '@orkult/service-kit';
+import { erasureReceipts, LiveNotices, type Repetition, readEvents } from '@orkult/service-kit';
 import { EmailsRepository, type NewEmail } from '../emails/emails.repository.js';
 import { onceFor } from '../emails/once.js';
 import type { EmailKind } from '../emails/texts.js';
+import { REPORTED } from '../moderation/reported-kinds.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { FanOut } from '../updates/fan-out.js';
 import { UpdateStore } from '../updates/update-store.js';
@@ -40,13 +43,14 @@ import { PeopleClient } from './people.client.js';
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
- * Listens to what Contas, Amigos, Perfil, Recados (scraps and testimonials), Mídia, Comunidades
- * and Eventos announce, and turns it into e-mails, the updates of friends and notices to open
- * pages.
+ * Listens to what Contas, Amigos, Perfil, Recados (scraps and testimonials), Mídia, Comunidades,
+ * Eventos and Moderação announce, and turns it into e-mails, the updates of friends and notices to
+ * open pages.
  */
 @Injectable()
 export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdown {
   private reading?: Repetition;
+  private readonly receipts = erasureReceipts('notifications');
 
   constructor(
     private readonly emails: EmailsRepository,
@@ -73,6 +77,7 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
           const { userId } = event.value;
           await this.emails.eraseOf(userId);
           await Promise.all([this.store.erase(userId), this.settings.erase(userId)]);
+          await this.receipts.confirm(userId);
         },
       },
       {
@@ -141,6 +146,13 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
         handle: ({ announcement }: EventsAnnouncement, id, at) => this.event(announcement, id, at),
       },
       {
+        topic: 'moderation',
+        decode: ModerationEvent.decode,
+        handle: async ({ event }: ModerationEvent, id) => {
+          if (event?.$case === 'closed') await this.caseClosed(event.value, id);
+        },
+      },
+      {
         topic: 'testimonials',
         decode: TestimonialsEvent.decode,
         handle: async ({ event }: TestimonialsEvent, id, at) => {
@@ -156,6 +168,7 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
 
   async onApplicationShutdown(): Promise<void> {
     await this.reading?.stop();
+    await this.receipts.close();
   }
 
   /**
@@ -340,6 +353,27 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
       message: text,
       expiresAt: new Date(Date.now() + DAY_MS),
     });
+  }
+
+  /**
+   * Each reporter hears that the staff decided, in their language: whether something was done,
+   * never what nor against whom. Whoever left meanwhile gets nothing.
+   */
+  private async caseClosed({ kind, reporterIds, acted }: CaseClosed, id: string) {
+    const emailKind = acted ? 'reportActed' : 'reportDismissed';
+    for (const userId of new Set(reporterIds)) {
+      const mailbox = await this.people.mailbox(userId);
+      const reported = mailbox && REPORTED[mailbox.language][kind as ReportableKind];
+      if (!mailbox || !reported) continue;
+      await this.emails.add(onceFor(emailKind, id, userId), {
+        ...mailbox,
+        kind: emailKind,
+        token: undefined,
+        sender: undefined,
+        message: reported,
+        expiresAt: new Date(Date.now() + DAY_MS),
+      });
+    }
   }
 
   /** Once per photo and person: tagging, untagging and tagging again sends nothing more. */

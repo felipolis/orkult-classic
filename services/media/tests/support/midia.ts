@@ -17,7 +17,9 @@ import {
   type StartUploadRequest,
 } from '@orkult/contracts/media';
 import { AlbumShared, MediaEvent } from '@orkult/contracts/media-events';
+import { ModerationEvent } from '@orkult/contracts/moderation';
 import { type ProfilesServer, ProfilesService } from '@orkult/contracts/profiles';
+import { Report } from '@orkult/contracts/reports';
 import { CassandraModule, migrateCassandra, PostgresModule, runService } from '@orkult/service-kit';
 import {
   freePort,
@@ -80,13 +82,13 @@ export async function startMidia() {
   const [cassandra, postgres, kafka, files, perfil, amigos, eventos] = await Promise.all([
     startCassandra(),
     startPostgres(),
-    startKafka('accounts', 'media', 'media.shares'),
+    startKafka('accounts', 'accounts.erasures', 'media', 'media.shares', 'reports', 'moderation'),
     startSeaweedfs('media', 'private'),
     startFakeService<ProfilesServer>(ProfilesService, {
       getCards: async ({ userIds }) => ({
         cards: userIds
           .filter((id) => withProfile.has(id))
-          .map((userId) => ({ userId, firstName: 'Pessoa', lastName: userId })),
+          .map((userId) => ({ userId, firstName: 'Pessoa', lastName: userId, unsafe: false })),
       }),
     }),
     startFakeService<FriendsServer>(FriendsService, {
@@ -198,7 +200,15 @@ export async function startMidia() {
         shares: all
           .filter(({ topic }) => topic === 'media.shares')
           .map(({ key, payload }) => ({ key, event: AlbumShared.decode(payload) })),
+        reports: all
+          .filter(({ topic }) => topic === 'reports')
+          .map(({ key, payload }) => ({ key, report: Report.decode(payload) })),
       };
+    },
+
+    /** As Moderação announces what the staff decided. */
+    async staffSay(event: NonNullable<ModerationEvent['event']>): Promise<void> {
+      await kafka.send('moderation', ModerationEvent.encode({ event }).finish());
     },
 
     async newAlbum(

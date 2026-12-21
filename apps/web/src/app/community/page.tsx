@@ -22,13 +22,17 @@ import {
 import { MembersBox } from '../../communities/members-box.tsx';
 import { PollList } from '../../communities/poll-list.tsx';
 import { TopicTable } from '../../communities/topic-table.tsx';
+import { hidesUnsafe } from '../../moderation/safety-filter.ts';
+import { pastWarning, UnsafeWarning, WARNED } from '../../moderation/unsafe-warning.tsx';
 import { PageLayout } from '../../page/page-layout.tsx';
 import { fullName, profileLink } from '../../people/names.ts';
 import { cardsOf } from '../../people/person.ts';
 import { communities } from '../../server/communities.ts';
 import styles from './community.module.css';
 
-type CommunityPageProps = { searchParams: Promise<{ cmm?: string; note?: string }> };
+type CommunityPageProps = {
+  searchParams: Promise<{ cmm?: string; note?: string; [WARNED]?: string }>;
+};
 
 export async function generateMetadata({ searchParams }: CommunityPageProps): Promise<Metadata> {
   const view = await communityView((await searchParams).cmm);
@@ -41,9 +45,15 @@ export async function generateMetadata({ searchParams }: CommunityPageProps): Pr
  * hidden from the others, who still see the description.
  */
 export default async function CommunityPage({ searchParams }: CommunityPageProps) {
-  const { cmm, note } = await searchParams;
+  const params = await searchParams;
+  const { cmm, note } = params;
   const view = await communityView(cmm);
   if (!view) notFound();
+  const { unsafe, ownerId } = view.community;
+  if (params[WARNED] !== '1' && (await hidesUnsafe(unsafe, ownerId))) {
+    const onward = pastWarning('/community', { cmm });
+    return <UnsafeWarning kind="community" viewer={view.person} onward={onward} />;
+  }
   const t = await getTranslations('Community');
   const labels = await communityLabels();
   const { community, person } = view;

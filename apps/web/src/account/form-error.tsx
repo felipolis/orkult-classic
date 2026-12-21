@@ -4,11 +4,17 @@ import { useTranslations } from 'next-intl';
 import type { FormState } from './actions.ts';
 
 /** Says in the person's language what went wrong, if anything did. */
-export function FormError({ error }: Pick<FormState, 'error'>) {
+export function FormError({ error, until }: Pick<FormState, 'error' | 'until'>) {
   const t = useTranslations('FormErrors');
   return (
     error && (
-      <ErrorText>{t(error, { min: MIN_PASSWORD_LENGTH, max: MAX_PASSWORD_LENGTH })}</ErrorText>
+      <ErrorText>
+        {t(error, {
+          min: MIN_PASSWORD_LENGTH,
+          max: MAX_PASSWORD_LENGTH,
+          until: new Date(until ?? 0),
+        })}
+      </ErrorText>
     )
   );
 }

@@ -11,6 +11,7 @@ import { Cleanup } from './lifecycle/cleanup.js';
 import { ErasePerson } from './lifecycle/erase-person.js';
 import { MembersService } from './members/members.service.js';
 import { ValidationsService } from './members/validations.service.js';
+import { Reports } from './moderation/reports.js';
 import { ProfilesClient } from './people/profiles.client.js';
 import { PhotoStore } from './photos/photo-store.js';
 import { PhotosService } from './photos/photos.service.js';
@@ -25,6 +26,7 @@ import { SearchableService } from './search/searchable.service.js';
   providers: [
     ProfilesClient,
     PhotoStore,
+    Reports,
     PostStore,
     Flood,
     CommunitiesService,

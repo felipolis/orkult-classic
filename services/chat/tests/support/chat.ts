@@ -4,6 +4,7 @@ import { type ChatServer, ChatService } from '@orkult/contracts/chat';
 import { type FriendsServer, FriendsService } from '@orkult/contracts/friends';
 import { FriendsEvent } from '@orkult/contracts/friends-events';
 import { type LiveNotice, liveChannel } from '@orkult/contracts/live';
+import { Report } from '@orkult/contracts/reports';
 import { ScrapsEvent } from '@orkult/contracts/scraps-events';
 import { CassandraModule, migrateCassandra, PostgresModule, runService } from '@orkult/service-kit';
 import {
@@ -48,7 +49,7 @@ export async function startChat() {
     startCassandra(),
     startPostgres(),
     startContainer('redis:8.12.2-alpine', [REDIS_PORT]),
-    startKafka('accounts', 'friends', 'scraps'),
+    startKafka('accounts', 'accounts.erasures', 'friends', 'scraps', 'reports'),
     startFakeService<FriendsServer>(FriendsService, {
       allFriends: ({ userId }) => unlessDown(() => ({ userIds: friendsOf(userId) })),
       closeFriends: ({ userId, among }) =>
@@ -81,6 +82,7 @@ export async function startChat() {
     GRPC_ADDRESS: address,
   });
   await migrateCassandra('cassandra');
+  const reports = await kafka.watch('reports');
 
   const service = await runService(ChatModule, [ChatService], [CassandraModule, PostgresModule]);
   const chat = connectTo<ChatServer>(ChatService, address, DEADLINE_MS);
@@ -122,6 +124,11 @@ export async function startChat() {
     },
     amigosDown(down: boolean) {
       amigosAnswers = !down;
+    },
+
+    /** The reports sent to the staff since the last time, with the key of each. */
+    reports() {
+      return reports().map(({ key, value }) => ({ key, report: Report.decode(value) }));
     },
 
     /** Every notice the person's open pages were sent, oldest first, and forgets them. */

@@ -9,6 +9,7 @@
     "migrate": "node --env-file=.env.development node_modules/node-pg-migrate/bin/node-pg-migrate.js up --verbose false",
     "watch": "tsc --watch --preserveWatchOutput",
     "dev": "node --env-file=.env.development --watch dist/main.js",
+    "grant-staff": "node --env-file=.env.development dist/staff/grant-staff.js",
     "test": "vitest run"
   },
   "dependencies": {

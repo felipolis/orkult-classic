@@ -9,6 +9,7 @@ import { MinuteLimit } from './lines/minute-limit.js';
 import { ChatListService } from './list/chat-list.service.js';
 import { ChatSettings } from './list/chat-settings.js';
 import { RecentScraps } from './list/recent-scraps.js';
+import { ReportConversation } from './moderation/report-conversation.js';
 import { FriendsClient } from './people/friends.client.js';
 import { PresenceService } from './presence/presence.service.js';
 import { PresenceStore } from './presence/presence-store.js';
@@ -21,6 +22,7 @@ import { PresenceStore } from './presence/presence-store.js';
     LineStore,
     MinuteLimit,
     LinesService,
+    ReportConversation,
     ChatSettings,
     ChatListService,
     RecentScraps,

@@ -8,6 +8,7 @@ import {
   TagDenial,
 } from '@orkult/contracts/media';
 import { MAX_CAPTION_LENGTH, MAX_PHOTO_COMMENT_LENGTH } from '@orkult/contracts/media-rules';
+import { reaches } from '@orkult/contracts/reach-rules';
 import { inTransaction, lockPeople, refuse } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
 import { AlbumAccess, type AlbumRow, type Viewer } from '../albums/album-access.js';
@@ -19,6 +20,7 @@ import { anyErased } from '../lifecycle/erased.js';
 import { PeopleClient } from '../people/people.client.js';
 import { TagsService } from '../tags/tags.service.js';
 import { PHOTO_COLUMNS, type PhotoRow, presentPhoto } from './photo-row.js';
+import { PhotoSettingsService } from './photo-settings.service.js';
 
 type SeenPhoto = { photo: PhotoRow; album: AlbumRow };
 
@@ -36,6 +38,7 @@ export class PhotosService {
     private readonly tags: TagsService,
     private readonly comments: CommentsService,
     private readonly people: PeopleClient,
+    private readonly settings: PhotoSettingsService,
   ) {}
 
   /** The photo, ready, in an album this viewer may see; undefined otherwise. */
@@ -97,7 +100,7 @@ export class PhotosService {
 
   async get(photoId: string, viewer: Viewer): Promise<GetPhotoResponse> {
     const seen = await this.seen(photoId, viewer);
-    if (!seen) return { position: 0, tags: [], comments: [] };
+    if (!seen) return { position: 0, tags: [], comments: [], mayComment: false };
     const { photo, album } = seen;
     const { rows } = await this.pool.query<{ id: string }>(
       `SELECT id FROM photos WHERE album_id = $1 AND state = 'ready' AND claimed
@@ -106,11 +109,12 @@ export class PhotosService {
     );
     const index = rows.findIndex(({ id }) => id === photoId);
     const own = viewer.viewerId === album.ownerId;
-    const [shown, shownAlbum, tags, comments] = await Promise.all([
+    const [shown, shownAlbum, tags, comments, mayComment] = await Promise.all([
       presentPhoto(photo, this.files),
       own ? this.albums.presentOwn(album) : this.albums.present(album),
       this.tags.of(photoId),
       this.comments.of(photoId),
+      viewer.viewerId ? this.mayComment(photo.ownerId, viewer.viewerId) : false,
     ]);
     return {
       photo: shown,
@@ -120,6 +124,7 @@ export class PhotosService {
       ...(index < rows.length - 1 ? { nextId: rows[index + 1]?.id } : {}),
       tags,
       comments,
+      mayComment,
     };
   }
 
@@ -181,7 +186,23 @@ export class PhotosService {
     });
   }
 
-  /** "só se comenta foto de amigo" (Help 93142, 2008): the owner, or a friend who sees it. */
+  /** The staff removed it: it goes as when its owner deletes it. Gone already is no error. */
+  async removeByStaff(photoId: string): Promise<void> {
+    await inTransaction(this.pool, async (transaction) => {
+      const { rowCount } = await transaction.query('DELETE FROM photos WHERE id = $1', [photoId]);
+      if (rowCount) await cleanUpLater(transaction, [photoId]);
+    });
+  }
+
+  /** Marked unsafe by the staff, or no longer. */
+  async mark(photoId: string, unsafe: boolean): Promise<void> {
+    await this.pool.query('UPDATE photos SET unsafe = $2 WHERE id = $1', [photoId, unsafe]);
+  }
+
+  /**
+   * "só se comenta foto de amigo" (Help 93142, June 2008), until the owner widens it in the
+   * privacy tab (Help 57441, October 2008): always someone who sees the photo.
+   */
   async comment(
     authorId: string,
     photoId: string,
@@ -191,7 +212,7 @@ export class PhotosService {
     if (!text) return CommentDenial.COMMENT_DENIAL_EMPTY;
     if (text.length > MAX_PHOTO_COMMENT_LENGTH) return CommentDenial.COMMENT_DENIAL_TOO_LONG;
     const seen = await this.seen(photoId, { viewerId: authorId });
-    if (!seen || !(await this.people.areClose(seen.photo.ownerId, authorId))) {
+    if (!seen || !(await this.mayComment(seen.photo.ownerId, authorId))) {
       return CommentDenial.COMMENT_DENIAL_NOT_ALLOWED;
     }
     if (await anyErased(this.pool, authorId, seen.photo.ownerId)) {
@@ -204,6 +225,15 @@ export class PhotosService {
       return CommentDenial.COMMENT_DENIAL_NOT_ALLOWED;
     }
     return written;
+  }
+
+  /** Inside the circle the owner lets comment, for someone who already sees the photo. */
+  private async mayComment(ownerId: string, authorId: string): Promise<boolean> {
+    const [{ commenters }, relation] = await Promise.all([
+      this.settings.of(ownerId),
+      this.people.relation(ownerId, authorId),
+    ]);
+    return reaches(commenters, relation);
   }
 
   /** By its author, or by the photo's owner; anyone else changes nothing. */
@@ -236,6 +266,9 @@ export class PhotosService {
       return TagDenial.TAG_DENIAL_NOT_ALLOWED;
     }
     if (!(await this.people.areClose(taggerId, personId))) return TagDenial.TAG_DENIAL_NOT_FRIENDS;
+    if (personId !== taggerId && !(await this.settings.of(personId)).taggable) {
+      return TagDenial.TAG_DENIAL_TURNED_OFF;
+    }
     return inTransaction(this.pool, async (transaction) => {
       await lockPeople(transaction, taggerId, personId, seen.photo.ownerId);
       if (await anyErased(transaction, taggerId, personId, seen.photo.ownerId)) {

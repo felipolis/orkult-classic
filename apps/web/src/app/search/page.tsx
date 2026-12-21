@@ -36,7 +36,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
   const person = await requirePerson();
   const t = await getTranslations('Search');
   const [answer, labels] = await Promise.all([
-    query.words ? answerOf(person.account.userId, query) : undefined,
+    query.words ? answerOf(person.account.userId, query, person.account.safetyFilter) : undefined,
     filterLabels(),
   ]);
   const found = typeof answer === 'object' ? answer : undefined;
@@ -149,7 +149,11 @@ async function SearchAgain({ query }: { query: SearchQuery }) {
   );
 }
 
-async function answerOf(viewerId: string, query: SearchQuery): Promise<Answer> {
+async function answerOf(
+  viewerId: string,
+  query: SearchQuery,
+  hideUnsafe: boolean,
+): Promise<Answer> {
   try {
     // A filter typed into the address that no list has: nothing is found by it.
     return await unlessInvalid(
@@ -159,6 +163,8 @@ async function answerOf(viewerId: string, query: SearchQuery): Promise<Answer> {
         tab: TABS[query.tab],
         page: query.page,
         filters: query.filters,
+        // "filtro de segurança", on unless the person turned it off.
+        hideUnsafe,
       }),
       'refused' as const,
     );

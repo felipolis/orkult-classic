@@ -33,11 +33,12 @@ export const forumLink = (communityId: string, page?: number) =>
 export const newTopicLink = (communityId: string) => `/community/forum/new?cmm=${communityId}`;
 
 /** A topic, from its first post, its last, or after or before one. */
-export type TopicAt = 'last' | { after: string } | { before: string };
+export type TopicAt = 'last' | 'reported' | { after: string } | { before: string };
 
 export function topicLink(topicId: string, at?: TopicAt): string {
   if (at === undefined) return `/community/topic?tid=${topicId}`;
   if (at === 'last') return `/community/topic?tid=${topicId}&at=last`;
+  if (at === 'reported') return `/community/topic?tid=${topicId}&reported=1`;
   return 'after' in at
     ? `/community/topic?tid=${topicId}&after=${at.after}`
     : `/community/topic?tid=${topicId}&before=${at.before}`;

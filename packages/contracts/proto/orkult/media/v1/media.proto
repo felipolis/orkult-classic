@@ -2,6 +2,9 @@ syntax = "proto3";
 
 package orkult.media.v1;
 
+import "orkult/friends/v1/friends.proto";
+import "orkult/moderation/v1/reports.proto";
+
 // Albums, photos, tags, photo comments and favorite videos. Served by Mídia: albums, photos,
 // tags and videos in its Postgres, comments in its Cassandra, the files in its own bucket.
 // Every address of a file is signed and lasts about an hour: nobody reaches a photo by guessing.
@@ -33,6 +36,9 @@ service Media {
   // To this place in its album, the others moving along. Only the owner.
   rpc MovePhoto(MovePhotoRequest) returns (MovePhotoResponse);
   rpc DeletePhoto(DeletePhotoRequest) returns (DeletePhotoResponse);
+  // "denunciar abuso" under a photo, by whoever sees it: the report goes to the staff with a copy
+  // of the photo as it is now.
+  rpc ReportPhoto(ReportPhotoRequest) returns (ReportPhotoResponse);
 
   // The owner and their friends comment on a photo they may see (Help 93142, 2008: "só se
   // comenta foto de amigo"); the author or the photo's owner remove it.
@@ -60,6 +66,9 @@ service Media {
   rpc RemoveVideo(RemoveVideoRequest) returns (RemoveVideoResponse);
   rpc ListVideos(ListVideosRequest) returns (ListVideosResponse);
   rpc SetVideosAudience(SetVideosAudienceRequest) returns (SetVideosAudienceResponse);
+  // Settings, privacy tab: who comments on one's photos, and whether others may tag one.
+  rpc GetPhotoSettings(GetPhotoSettingsRequest) returns (GetPhotoSettingsResponse);
+  rpc SetPhotoSettings(SetPhotoSettingsRequest) returns (SetPhotoSettingsResponse);
 
   // For the profile: the counters and the 8 photos and 4 videos most recent, as this viewer
   // may see them.
@@ -121,6 +130,8 @@ message Album {
   AlbumKind kind = 11;
   // Only for an album of an event.
   optional string event_id = 12;
+  // The cover was marked unsafe by the staff.
+  bool cover_unsafe = 13;
 }
 
 // Signed addresses of a photo's two sizes, both without EXIF.
@@ -142,6 +153,8 @@ message Photo {
   uint32 width = 7;
   uint32 height = 8;
   int64 added_at = 9;
+  // Marked unsafe by the staff: whoever keeps the safety filter on sees an icon instead.
+  bool unsafe = 10;
 }
 
 message AlbumDraft {
@@ -300,6 +313,8 @@ message GetPhotoResponse {
   optional string next_id = 5;
   repeated Tag tags = 6;
   repeated PhotoComment comments = 7;
+  // Whether the viewer is inside the circle the photo's owner lets comment.
+  bool may_comment = 8;
 }
 
 message Tag {
@@ -353,7 +368,7 @@ enum CommentDenial {
   COMMENT_DENIAL_UNSPECIFIED = 0;
   COMMENT_DENIAL_EMPTY = 1;
   COMMENT_DENIAL_TOO_LONG = 2;
-  // Not the owner nor a friend of theirs, or a photo this person may not see.
+  // Outside the circle the owner lets comment, or a photo this person may not see.
   COMMENT_DENIAL_NOT_ALLOWED = 3;
 }
 
@@ -385,7 +400,32 @@ enum TagDenial {
   TAG_DENIAL_ALREADY_TAGGED = 2;
   // Not the owner nor a friend of theirs, or a photo this person may not see.
   TAG_DENIAL_NOT_ALLOWED = 3;
+  // The person turned tagging off in the privacy tab (10/06/2008).
+  TAG_DENIAL_TURNED_OFF = 4;
 }
+
+message PhotoSettings {
+  // Who comments on the photos: friends, until the owner chooses ("só se comenta foto de
+  // amigo", June 2008); always among those who may see the photo.
+  orkult.friends.v1.Reach commenters = 1;
+  // Whether others may tag this person. Tagging oneself is always allowed.
+  bool taggable = 2;
+}
+
+message GetPhotoSettingsRequest {
+  string user_id = 1;
+}
+
+message GetPhotoSettingsResponse {
+  PhotoSettings settings = 1;
+}
+
+message SetPhotoSettingsRequest {
+  string user_id = 1;
+  PhotoSettings settings = 2;
+}
+
+message SetPhotoSettingsResponse {}
 
 message TagPhotoRequest {
   string tagger_id = 1;
@@ -561,4 +601,17 @@ message GetEventAlbumResponse {
   // Absent while the event has no photo, and for whoever does not see the event.
   optional Album album = 1;
   repeated Photo photos = 2;
+}
+
+message ReportPhotoRequest {
+  string reporter_id = 1;
+  string photo_id = 2;
+  // One of moderation-rules' reasons for a photo.
+  orkult.moderation.v1.Reason reason = 3;
+  string details = 4;
+}
+
+message ReportPhotoResponse {
+  // False when the reporter does not see the photo, or it is their own.
+  bool reported = 1;
 }

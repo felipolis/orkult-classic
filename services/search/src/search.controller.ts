@@ -50,6 +50,7 @@ const searchRequest = z.object({
       'the youngest age is past the oldest',
     )
     .default({}),
+  hideUnsafe: z.boolean(),
 });
 
 /** Receives the gRPC calls of Busca, refuses the malformed ones and hands the rest over. */
@@ -59,7 +60,7 @@ export class SearchController implements Calls<SearchServer> {
 
   @GrpcMethod('Search', 'search')
   async search(request: SearchRequest): Promise<SearchResponse> {
-    const { viewerId, query, tab, page, filters } = check(searchRequest, request);
-    return this.searching.search(viewerId, query, tab, page, filters);
+    const { viewerId, query, tab, page, filters, hideUnsafe } = check(searchRequest, request);
+    return this.searching.search(viewerId, query, tab, page, filters, hideUnsafe);
   }
 }

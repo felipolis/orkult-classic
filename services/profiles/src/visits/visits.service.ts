@@ -9,7 +9,8 @@ const DAY_MS = 24 * 60 * 60 * 1_000;
 /**
  * "Visualizações de seu perfil" and "Seus visitantes recentes". Every visit of somebody else is
  * written as it happens; what the owner sees is made again once a day, as in 2008, from the
- * visits of the days before: the ten most recent visitors, each once.
+ * visits of the days before: the ten most recent visitors, each once. Whoever hides their visits
+ * is counted in the views but never named, and sees no names on their own page.
  */
 @Injectable()
 export class VisitsService {
@@ -24,11 +25,13 @@ export class VisitsService {
 
   async record(ownerId: string, visitorId: string, now = new Date()): Promise<void> {
     if (ownerId === visitorId) return;
+    const named = (await this.hiding([visitorId])).size === 0;
     await Promise.all([
-      this.client.execute(
-        'UPDATE visits SET visited_at = ? WHERE owner_id = ? AND day = ? AND visitor_id = ?',
-        [now, ownerId, dayOf(now), visitorId],
-      ),
+      named &&
+        this.client.execute(
+          'UPDATE visits SET visited_at = ? WHERE owner_id = ? AND day = ? AND visitor_id = ?',
+          [now, ownerId, dayOf(now), visitorId],
+        ),
       this.client.execute('UPDATE view_counts SET views = views + 1 WHERE owner_id = ?', [ownerId]),
     ]);
     // Written first, looked at after: an erasing that began meanwhile deletes after this write,
@@ -37,10 +40,31 @@ export class VisitsService {
     if (!rowCount) await this.erase(ownerId);
   }
 
-  /** As of the end of yesterday. Made again on the first look of each day; two at once agree. */
+  /** As of the end of yesterday. */
   async recent(
     ownerId: string,
     now = new Date(),
+  ): Promise<{ views: number; visitorIds: string[]; hidesVisits: boolean }> {
+    if ((await this.hiding([ownerId])).size) {
+      return { views: await this.views(ownerId), visitorIds: [], hidesVisits: true };
+    }
+    const { views, visitorIds } = await this.built(ownerId, now);
+    // Someone who began hiding today leaves the list at once, not tomorrow.
+    const hiding = await this.hiding(visitorIds);
+    return { views, visitorIds: visitorIds.filter((id) => !hiding.has(id)), hidesVisits: false };
+  }
+
+  async setHides(userId: string, hides: boolean): Promise<void> {
+    await this.pool.query('UPDATE general SET hides_visits = $2 WHERE user_id = $1', [
+      userId,
+      hides,
+    ]);
+  }
+
+  /** The list as made for today. Made again on the first look of each day; two at once agree. */
+  private async built(
+    ownerId: string,
+    now: Date,
   ): Promise<{ views: number; visitorIds: string[] }> {
     const today = dayOf(now);
     const { rows } = await this.client.execute(
@@ -88,11 +112,24 @@ export class VisitsService {
       const latestFirst = rows
         .map((row) => ({ id: String(row.get('visitor_id')), at: row.get('visited_at') as Date }))
         .sort((a, b) => b.at.getTime() - a.at.getTime());
+      // Visits paid before their owner began to hide them.
+      const hiding = await this.hiding(latestFirst.map(({ id }) => id));
       for (const { id } of latestFirst) {
-        if (found.length < RECENT_VISITORS && !found.includes(id)) found.push(id);
+        if (found.length < RECENT_VISITORS && !found.includes(id) && !hiding.has(id))
+          found.push(id);
       }
     }
     return found;
+  }
+
+  /** Who among these hides their visits. */
+  private async hiding(userIds: string[]): Promise<Set<string>> {
+    if (!userIds.length) return new Set();
+    const { rows } = await this.pool.query<{ id: string }>(
+      'SELECT user_id::text AS id FROM general WHERE user_id = ANY($1::bigint[]) AND hides_visits',
+      [userIds],
+    );
+    return new Set(rows.map(({ id }) => id));
   }
 
   private async views(ownerId: string): Promise<number> {

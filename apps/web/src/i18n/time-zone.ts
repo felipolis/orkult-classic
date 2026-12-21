@@ -1,6 +1,6 @@
 import 'server-only';
+import { TIME_ZONE_COOKIE } from '@orkult/contracts/account-rules';
 import { cookies } from 'next/headers';
-import { TIME_ZONE_COOKIE } from './time-zone-rules';
 
 /** Until the browser tells: most of Orkut was in Brazil. */
 const FIRST_GUESS = 'America/Sao_Paulo';

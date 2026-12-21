@@ -9,3 +9,9 @@ export const MAX_PASSWORD_LENGTH = 128;
 
 /** The cookie that carries the session, read by the site and by Tempo real. */
 export const SESSION_COOKIE = 'session';
+
+/**
+ * Set by the browser itself, so times are written as its clock shows them: by the site, and read
+ * by the staff's panel too.
+ */
+export const TIME_ZONE_COOKIE = 'time-zone';

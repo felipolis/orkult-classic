@@ -98,7 +98,9 @@ test('an invitation from a friend: answer, photos, a change and the cancellation
   await page.getByLabel('Sim, quero cancelar este evento').check();
   await page.getByRole('button', { name: 'cancelar evento' }).click();
   await expect(page.getByText('Este evento foi cancelado.')).toBeVisible();
-  await expect(page.getByRole('main').getByRole('link', { name: 'editar', exact: true })).toBeHidden();
+  await expect(
+    page.getByRole('main').getByRole('link', { name: 'editar', exact: true }),
+  ).toBeHidden();
   await expect(photos.getByRole('link', { name: 'Bia Example' })).toBeVisible();
   await bia.page.goto('/home');
   await expect(eventsBox(bia.page)).toContainText('Ana Example cancelou');

@@ -8,6 +8,7 @@ import { type KeyboardEvent, useCallback, useEffect, useRef, useState } from 're
 import { FormattedHtml } from '../formatting/formatted-html.tsx';
 import { listenLive } from '../live/live-connection.ts';
 import { writeMessageLink } from '../messages/links.ts';
+import { reportLink } from '../moderation/links.ts';
 import { profileLink } from '../people/names.ts';
 import { scrapsLink } from '../scraps/links.ts';
 import { askChat } from './chat-api.ts';
@@ -338,6 +339,9 @@ export function ChatWindowBox({ window, presence }: ChatWindowBoxProps) {
                   </li>
                   <li>
                     <a href={writeMessageLink({ uid: userId })}>{t('writeMessage')}</a>
+                  </li>
+                  <li>
+                    <a href={reportLink('chat', userId)}>{t('report')}</a>
                   </li>
                 </ul>
               )}

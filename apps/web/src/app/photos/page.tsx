@@ -144,7 +144,12 @@ async function Albums({ ownerId, viewerId, own, creating }: AlbumsProps) {
           {albums.map((album, index) => (
             <li key={album.id} className={styles.album}>
               <a className={styles.cover} href={albumLink(album.id)}>
-                <Thumb files={album.cover} alt={titles[index] ?? ''} />
+                <Thumb
+                  files={album.cover}
+                  alt={titles[index] ?? ''}
+                  unsafe={album.coverUnsafe}
+                  ownerId={album.ownerId}
+                />
               </a>
               <div className={styles.about}>
                 <p>
@@ -214,7 +219,12 @@ async function PhotosOf({ ownerId, viewerId, own, name }: PhotosOfProps) {
           {photos.map((photo) => (
             <li key={photo.id}>
               <a className={styles.framed} href={photoLink(photo.id)}>
-                <Thumb files={photo.files} alt={photo.caption || t('untitled')} />
+                <Thumb
+                  files={photo.files}
+                  alt={photo.caption || t('untitled')}
+                  unsafe={photo.unsafe}
+                  ownerId={photo.ownerId}
+                />
               </a>
               {own && (
                 <form action={removeTag}>

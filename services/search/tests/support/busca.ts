@@ -47,7 +47,7 @@ export async function startBusca() {
 
   const [openSearch, kafka, perfil, comunidades, amigos] = await Promise.all([
     startOpenSearch(),
-    startKafka('accounts', 'profiles', 'communities'),
+    startKafka('accounts', 'accounts.erasures', 'profiles', 'communities'),
     startFakeService<ProfilesServer>(ProfilesService, {
       listSearchable: async ({ afterUserId, limit }) => ({
         profiles: after(profiles, afterUserId, limit),
@@ -124,6 +124,7 @@ export async function startBusca() {
         lastName: 'Souza',
         gender: 'female',
         languages: [],
+        unsafe: false,
         ...changes,
         version,
       };
@@ -168,6 +169,7 @@ export async function startBusca() {
         language: 'pt-BR',
         country: 'BR',
         memberCount: 1,
+        unsafe: false,
         ...changes,
         version,
       };
@@ -194,6 +196,7 @@ export async function startBusca() {
         postCount: 1,
         lastPostAt: Date.now(),
         shown: true,
+        unsafe: false,
         ...changes,
         version,
       };

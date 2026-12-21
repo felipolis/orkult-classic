@@ -9,7 +9,9 @@ import {
   SectionMode,
 } from '@orkult/contracts/communities';
 import { CommunityEvent, ValidationAsked } from '@orkult/contracts/communities-events';
+import { ModerationEvent } from '@orkult/contracts/moderation';
 import { type ProfilesServer, ProfilesService } from '@orkult/contracts/profiles';
+import { Report } from '@orkult/contracts/reports';
 import { CassandraModule, migrateCassandra, PostgresModule, runService } from '@orkult/service-kit';
 import {
   freePort,
@@ -64,13 +66,13 @@ export async function startComunidades() {
     startCassandra(),
     startPostgres(),
     startContainer('redis:8.12.2-alpine', [REDIS_PORT]),
-    startKafka('accounts', 'communities.validations'),
+    startKafka('accounts', 'accounts.erasures', 'communities.validations', 'moderation'),
     startSeaweedfs('community-photos'),
     startFakeService<ProfilesServer>(ProfilesService, {
       getCards: async ({ userIds }) => ({
         cards: userIds
           .filter((id) => withProfile.has(id))
-          .map((userId) => ({ userId, firstName: 'Pessoa', lastName: userId })),
+          .map((userId) => ({ userId, firstName: 'Pessoa', lastName: userId, unsafe: false })),
       }),
     }),
   ]);
@@ -163,6 +165,16 @@ export async function startComunidades() {
       return (await announcedTo('communities')).map(
         (payload) => CommunityEvent.decode(payload).event,
       );
+    },
+
+    /** The reports sent to the staff since the last time. */
+    async reports(): Promise<Report[]> {
+      return (await announcedTo('reports')).map((payload) => Report.decode(payload));
+    },
+
+    /** As Moderação announces what the staff decided. */
+    async staffSay(event: NonNullable<ModerationEvent['event']>): Promise<void> {
+      await kafka.send('moderation', ModerationEvent.encode({ event }).finish());
     },
 
     /** The counts of members that changed, told to the search now. */

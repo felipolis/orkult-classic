@@ -25,12 +25,13 @@ const TOPICS_SHOWN = `(c.content = 'everyone' AND c.forum <> 'off')`;
 
 const COMMUNITY_SEARCHABLE = `
   c.id::text AS "communityId", c.search_version::text AS version, c.name, c.description,
-  c.category, c.language, c.country, c.member_count AS "memberCount"`;
+  c.category, c.language, c.country, c.member_count AS "memberCount", c.unsafe`;
 
 const TOPIC_SEARCHABLE = `
   t.id::text AS "topicId", t.community_id::text AS "communityId",
   t.search_version::text AS version, t.title, t.search_text AS text,
-  t.post_count AS "postCount", t.last_post_at AS "lastPostAt", ${TOPICS_SHOWN} AS shown`;
+  t.post_count AS "postCount", t.last_post_at AS "lastPostAt", ${TOPICS_SHOWN} AS shown,
+  c.unsafe`;
 
 type Versioned<Row> = Omit<Row, 'version'> & { version: string };
 type TopicRow = Omit<Versioned<TopicSearchable>, 'lastPostAt'> & { lastPostAt: Date };
@@ -71,7 +72,10 @@ export async function announceCommunity(
   if (wasShown !== null && wasShown !== shown) await announceAllTopics(transaction, communityId);
 }
 
-async function announceAllTopics(transaction: PoolClient, communityId: string): Promise<void> {
+export async function announceAllTopics(
+  transaction: PoolClient,
+  communityId: string,
+): Promise<void> {
   const { rows } = await transaction.query<TopicRow>(
     `UPDATE topics t SET search_version = nextval('search_versions')
      FROM communities c WHERE c.id = t.community_id AND t.community_id = $1

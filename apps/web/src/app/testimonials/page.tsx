@@ -51,7 +51,7 @@ export default async function TestimonialsPage({ searchParams }: TestimonialsPag
     >
       {own && <LiveRedraw />}
       <Frame
-        title={`${title} (${accepted.length})`}
+        title={list.closed ? title : `${title} (${accepted.length})`}
         heading="h1"
         large
         trail={
@@ -92,7 +92,9 @@ export default async function TestimonialsPage({ searchParams }: TestimonialsPag
         )}
         {accepted.length === 0 ? (
           <p className={styles.empty}>
-            {t(own ? 'noneMine' : 'noneTheirs', { name: owner.card.firstName })}
+            {t(own ? 'noneMine' : list.closed ? 'closed' : 'noneTheirs', {
+              name: owner.card.firstName,
+            })}
           </p>
         ) : (
           <ul className={styles.list}>

@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { status } from '@grpc/grpc-js';
+import { Reach } from '@orkult/contracts/friends';
+import { ContentKind, Reason } from '@orkult/contracts/reports';
 import { SCRAPS_IN_A_ROW } from '@orkult/contracts/scrap-rules';
-import { type Scrap, SendDenial } from '@orkult/contracts/scraps';
+import { type Privacy, type Scrap, SendDenial } from '@orkult/contracts/scraps';
 import { ScrapsEvent } from '@orkult/contracts/scraps-events';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { CounterCheck } from '../src/lifecycle/counter-check.js';
@@ -474,7 +476,99 @@ describe('counters', () => {
   });
 });
 
+describe('denunciar spam', () => {
+  test("the scrap leaves the page for the owner's spam folder and goes to the staff with its text", async () => {
+    const [ana, bia] = people(2);
+    const spam = await sent(bia, ana, 'Compre já!');
+    await sent(bia, ana, 'oi ana');
+    recados.reports();
+
+    const answers = await Promise.all([
+      recados.reportSpam({ ownerId: ana, scrapIds: [spam.id] }),
+      recados.reportSpam({ ownerId: ana, scrapIds: [spam.id] }),
+    ]);
+
+    expect(answers.map(({ total }) => total)).toEqual([1, 1]);
+    expect((await newest(ana, ana)).scraps.map(({ html }) => html)).toEqual(['oi ana']);
+    expect((await recados.listSpam({ ownerId: ana })).scraps).toMatchObject([
+      { id: spam.id, authorId: bia, html: 'Compre já!' },
+    ]);
+    const kind = ContentKind.CONTENT_KIND_SCRAP;
+    await vi.waitFor(() => {
+      const reports = recados.reports();
+      // Twice at once may send twice: the same id, so the staff count it once.
+      expect(new Set(reports.map(({ id }) => id))).toEqual(new Set([spam.id]));
+      expect(reports[0]).toMatchObject({
+        key: `${kind}:${spam.id}`,
+        report: {
+          content: { kind, id: spam.id, authorId: bia, placeId: ana },
+          reporterId: ana,
+          reason: Reason.REASON_SPAM,
+          evidence: { text: 'Compre já!' },
+        },
+      });
+    });
+  });
+
+  test('only on your own page, and never your own scraps', async () => {
+    const [ana, bia] = people(2);
+    const toBia = await sent(ana, bia, 'oi bia');
+    const own = await sent(ana, ana, 'nota para mim');
+
+    expect(
+      (await recados.reportSpam({ ownerId: ana, scrapIds: [toBia.id, own.id] })).reported,
+    ).toBe(0);
+    expect((await newest(bia, bia)).scraps).toHaveLength(1);
+  });
+
+  test('while Kafka does not answer, nothing moves', async () => {
+    const [ana, bia] = people(2);
+    const spam = await sent(bia, ana, 'promoção');
+    recados.kafka.pause();
+    try {
+      await expect(recados.reportSpam({ ownerId: ana, scrapIds: [spam.id] })).rejects.toThrow();
+    } finally {
+      recados.kafka.resume();
+    }
+    expect((await newest(ana, ana)).scraps.map(({ id }) => id)).toEqual([spam.id]);
+  });
+
+  test('the staff removing it, or the owner deleting it, empties the folder', async () => {
+    const [ana, bia] = people(2);
+    const first = await sent(bia, ana, 'um');
+    const second = await sent(bia, ana, 'dois');
+    await recados.reportSpam({ ownerId: ana, scrapIds: [first.id, second.id] });
+
+    await recados.deleteSpam({ ownerId: ana, scrapIds: [first.id] });
+    await recados.removedByStaff({
+      kind: ContentKind.CONTENT_KIND_SCRAP,
+      id: second.id,
+      authorId: bia,
+      placeId: ana,
+    });
+
+    await vi.waitFor(async () => {
+      expect((await recados.listSpam({ ownerId: ana })).scraps).toEqual([]);
+    }, READ_WITHIN_MS);
+  });
+});
+
 describe('leaving Orkult', () => {
+  test('takes the spam folder away, and what the person wrote in the folders of others', async () => {
+    const [ana, bia, caio] = people(3);
+    const fromBia = await sent(bia, ana, 'spam da bia');
+    const fromCaio = await sent(caio, bia, 'spam do caio');
+    await recados.reportSpam({ ownerId: ana, scrapIds: [fromBia.id] });
+    await recados.reportSpam({ ownerId: bia, scrapIds: [fromCaio.id] });
+
+    await recados.deleteAccount(bia);
+
+    await vi.waitFor(async () => {
+      expect((await recados.listSpam({ ownerId: ana })).scraps).toEqual([]);
+      expect((await recados.listSpam({ ownerId: bia })).scraps).toEqual([]);
+    }, READ_WITHIN_MS);
+  });
+
   test('the scrapbook goes, and so does everything the person wrote elsewhere', async () => {
     const [ana, bia, caio] = people(3);
     await sent(bia, ana, 'na página da ana');
@@ -497,6 +591,112 @@ describe('leaving Orkult', () => {
       [],
     );
     expect(await denial(bia, ana, 'volta?')).toBe(SendDenial.SEND_DENIAL_NO_PROFILE);
+  });
+});
+
+describe('privacy tab', () => {
+  const everyone: Privacy = {
+    writers: Reach.REACH_EVERYONE,
+    readers: Reach.REACH_EVERYONE,
+    testimonialReaders: Reach.REACH_EVERYONE,
+  };
+
+  test('open to everyone until the owner chooses, then only the circle chosen writes', async () => {
+    const [ana, amiga, conhecida, estranha] = people(4);
+    recados.befriend(ana, amiga);
+    recados.introduce(ana, conhecida);
+    expect((await recados.getPrivacy({ userId: ana })).privacy).toEqual(everyone);
+    await sent(estranha, ana, 'qualquer um escreve');
+
+    await recados.setPrivacy({
+      userId: ana,
+      privacy: { ...everyone, writers: Reach.REACH_FRIENDS_OF_FRIENDS },
+    });
+    expect(await denial(estranha, ana, 'agora não')).toBe(SendDenial.SEND_DENIAL_NOT_ALLOWED);
+    await sent(conhecida, ana, 'amiga de amiga');
+    await sent(amiga, ana, 'amiga');
+
+    await recados.setPrivacy({
+      userId: ana,
+      privacy: { ...everyone, writers: Reach.REACH_FRIENDS },
+    });
+    expect(await denial(conhecida, ana, 'e agora?')).toBe(SendDenial.SEND_DENIAL_NOT_ALLOWED);
+    await sent(amiga, ana, 'ainda pode');
+    await sent(ana, ana, 'na própria página, sempre');
+  });
+
+  test('a closed scrapbook lists nothing to whoever is outside, says so, and keeps its count', async () => {
+    const [ana, amiga, estranha] = people(3);
+    recados.befriend(ana, amiga);
+    const deAmiga = await sent(amiga, ana, 'só para amigos');
+    const resposta = await sent(ana, amiga, 'resposta', deAmiga.id);
+    await recados.setPrivacy({
+      userId: ana,
+      privacy: { ...everyone, readers: Reach.REACH_FRIENDS },
+    });
+
+    const outside = await newest(estranha, ana);
+    expect(outside).toMatchObject({ scraps: [], closed: true, total: 1, mayWrite: true });
+    expect((await newest(amiga, ana)).scraps.map(({ id }) => id)).toEqual([deAmiga.id]);
+    expect((await newest(ana, ana)).closed).toBe(false);
+    await recados.setPrivacy({
+      userId: ana,
+      privacy: { ...everyone, readers: Reach.REACH_FRIENDS, writers: Reach.REACH_FRIENDS },
+    });
+    expect(await newest(estranha, ana)).toMatchObject({ closed: true, mayWrite: false });
+    expect(await newest(amiga, ana)).toMatchObject({ closed: false, mayWrite: true });
+    // The conversation runs over both pages: outside, only the half on the open page shows.
+    const shown = await recados.getConversation({ viewerId: estranha, rootId: deAmiga.id });
+    expect(shown.scraps.map(({ id }) => id)).toEqual([resposta.id]);
+  });
+
+  test('closed testimonials list nothing to whoever is outside', async () => {
+    const [ana, amiga, estranha] = people(3);
+    recados.befriend(ana, amiga);
+    await recados.setPrivacy({
+      userId: ana,
+      privacy: { ...everyone, testimonialReaders: Reach.REACH_FRIENDS },
+    });
+    expect(
+      await recados.testimonials.listTestimonials({ ownerId: ana, viewerId: estranha }),
+    ).toMatchObject({ accepted: [], closed: true });
+    expect(await recados.testimonials.listTestimonials({ ownerId: ana })).toMatchObject({
+      closed: true,
+    });
+    expect(
+      await recados.testimonials.listTestimonials({ ownerId: ana, viewerId: amiga }),
+    ).toMatchObject({ closed: false });
+  });
+
+  test('a choice outside the three is refused', async () => {
+    const [ana] = people(1);
+    await expect(
+      recados.setPrivacy({
+        userId: ana,
+        privacy: { ...everyone, readers: Reach.REACH_UNSPECIFIED },
+      }),
+    ).rejects.toMatchObject({ code: status.INVALID_ARGUMENT });
+  });
+
+  test('leaving Orkult takes the choices away, and a page left open does not bring them back', async () => {
+    const [ana] = people(1);
+    await recados.setPrivacy({
+      userId: ana,
+      privacy: { ...everyone, writers: Reach.REACH_FRIENDS },
+    });
+    await recados.deleteAccount(ana);
+    await vi.waitFor(
+      async () => {
+        const { rows } = await recados.database.query('SELECT FROM privacy WHERE user_id = $1', [
+          ana,
+        ]);
+        expect(rows).toEqual([]);
+      },
+      { timeout: READ_WITHIN_MS },
+    );
+    await recados.setPrivacy({ userId: ana, privacy: everyone });
+    const { rows } = await recados.database.query('SELECT FROM privacy WHERE user_id = $1', [ana]);
+    expect(rows).toEqual([]);
   });
 });
 

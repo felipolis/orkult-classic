@@ -31,7 +31,12 @@ export async function RecentMedia({ summary, ownerId, own, firstName }: RecentMe
             {summary.recentPhotos.map((photo) => (
               <li key={photo.id}>
                 <a href={photoLink(photo.id)}>
-                  <Thumb files={photo.files} alt={photo.caption} />
+                  <Thumb
+                    files={photo.files}
+                    alt={photo.caption}
+                    unsafe={photo.unsafe}
+                    ownerId={photo.ownerId}
+                  />
                 </a>
               </li>
             ))}

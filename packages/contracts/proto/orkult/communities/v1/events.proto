@@ -35,6 +35,8 @@ message CommunitySearchable {
   string language = 6;
   string country = 7;
   uint32 member_count = 8;
+  // Marked unsafe by the staff: out of the results of whoever keeps the safety filter on.
+  bool unsafe = 9;
 }
 
 // Deleted with everything in it.
@@ -55,6 +57,8 @@ message TopicSearchable {
   int64 last_post_at = 7;
   // As in its community, when this topic changed.
   bool shown = 8;
+  // Its community is marked unsafe.
+  bool unsafe = 9;
 }
 
 message TopicGone {

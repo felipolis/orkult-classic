@@ -25,7 +25,7 @@ export class BirthdaysService {
     if (friendIds.length === 0) return [];
     const { rows } = await this.pool.query<{ userId: string; month: number; day: number }>(
       `SELECT user_id::text AS "userId", birth_month AS month, birth_day AS day FROM general
-       WHERE user_id = ANY($1::bigint[]) AND birthday_audience <> 'only me'`,
+       WHERE user_id = ANY($1::bigint[]) AND birthday_audience <> 'only me' AND NOT removed`,
       [friendIds],
     );
     const today = dayOfYear(month, day);

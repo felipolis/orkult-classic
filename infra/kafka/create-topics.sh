@@ -20,6 +20,11 @@ create_topic testimonials
 create_topic media
 create_topic communities
 create_topic events
+# "Erased in X": each service's answer after someone leaves, which Contas counts.
+create_topic accounts.erasures
+# What people report, with a copy of it, from every service; and what the staff decided.
+create_topic reports
+create_topic moderation
 # A copy deleted for good is remembered for 14 days, so a late event cannot bring it back: the
 # events must be gone before that.
 create_topic messages --config retention.ms=$((7 * DAY_MS))
@@ -34,6 +39,6 @@ create_topic communities.validations --config retention.ms=$DAY_MS --config segm
 
 # Debezium's sign of life for each database it follows. Without this topic it waits forever,
 # and the events wait with it.
-for service in accounts profiles friends scraps media communities events; do
+for service in accounts profiles friends scraps media communities events moderation; do
   create_topic "__debezium-heartbeat.debezium.$service" --config retention.ms=$DAY_MS
 done

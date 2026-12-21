@@ -29,7 +29,7 @@ import {
   valuesOf,
 } from './fields.js';
 
-type StoredProfile = GeneralRow & { userId: string; photo: string | null };
+type StoredProfile = GeneralRow & { userId: string; photo: string | null; unsafe: boolean };
 
 const PLACEHOLDERS = COLUMNS.map((_, index) => `$${index + 2}`).join(', ');
 
@@ -112,8 +112,9 @@ export class ProfilesService {
 
   async cards(userIds: string[]): Promise<Card[]> {
     const { rows } = await this.pool.query<StoredProfile>(
-      `SELECT user_id::text AS "userId", first_name AS "firstName", last_name AS "lastName", photo
-       FROM general WHERE user_id = ANY($1::bigint[])`,
+      `SELECT user_id::text AS "userId", first_name AS "firstName", last_name AS "lastName", photo,
+              unsafe
+       FROM general WHERE user_id = ANY($1::bigint[]) AND NOT removed`,
       [userIds],
     );
     const byId = new Map(rows.map((row) => [row.userId, cardOf(row)]));
@@ -141,6 +142,25 @@ export class ProfilesService {
     });
   }
 
+  /**
+   * The staff removed the account: the profile shows to nobody from now on. Contas erases it
+   * with everything else six months later.
+   */
+  async remove(userId: string): Promise<void> {
+    await this.pool.query('UPDATE general SET removed = true WHERE user_id = $1', [userId]);
+  }
+
+  /** Marked unsafe by the staff, or no longer. The search learns it with the next version. */
+  async mark(userId: string, unsafe: boolean): Promise<void> {
+    await inTransaction(this.pool, async (transaction) => {
+      const { rowCount } = await transaction.query(
+        'UPDATE general SET unsafe = $2 WHERE user_id = $1 AND unsafe <> $2',
+        [userId, unsafe],
+      );
+      if (rowCount) await announceSearchable(transaction, userId);
+    });
+  }
+
   /** A page of every profile as the search may know it, in order of id. */
   searchable(afterUserId: string | undefined, limit: number): Promise<ProfileSearchable[]> {
     return listSearchable(this.pool, afterUserId, limit);
@@ -148,7 +168,8 @@ export class ProfilesService {
 
   private async read(userId: string): Promise<StoredProfile | undefined> {
     const { rows } = await this.pool.query<StoredProfile>(
-      `SELECT user_id::text AS "userId", ${SELECT_GENERAL}, photo FROM general WHERE user_id = $1`,
+      `SELECT user_id::text AS "userId", ${SELECT_GENERAL}, photo, unsafe FROM general
+       WHERE user_id = $1 AND NOT removed`,
       [userId],
     );
     return rows[0];
@@ -160,8 +181,15 @@ export function cardOf({
   firstName,
   lastName,
   photo,
-}: Pick<StoredProfile, 'userId' | 'firstName' | 'lastName' | 'photo'>): Card {
-  return { userId, firstName, lastName, ...(photo ? photoPaths(PHOTOS_BUCKET, photo) : {}) };
+  unsafe,
+}: Pick<StoredProfile, 'userId' | 'firstName' | 'lastName' | 'photo' | 'unsafe'>): Card {
+  return {
+    userId,
+    firstName,
+    lastName,
+    unsafe,
+    ...(photo ? photoPaths(PHOTOS_BUCKET, photo) : {}),
+  };
 }
 
 /** Friends keeps the names in order, for its alphabetical lists. */

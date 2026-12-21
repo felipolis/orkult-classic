@@ -38,7 +38,7 @@ export function LoginForm() {
           autoComplete="current-password"
           required
         />
-        <FormError error={state.error} />
+        <FormError error={state.error} until={state.until} />
         <input
           id="remember"
           name="remember"

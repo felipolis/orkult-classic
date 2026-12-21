@@ -5,6 +5,7 @@ import { redrawsPage } from '@orkult/contracts/live';
 import { useTranslations } from 'next-intl';
 import { useEffect } from 'react';
 import { listenLive } from '../live/live-connection.ts';
+import { settingsLink } from '../settings/links.ts';
 import { askChat } from './chat-api.ts';
 import styles from './chat-dock.module.css';
 import {
@@ -138,7 +139,7 @@ export function ChatDock({ owner }: { owner: string }) {
                 </ul>
               )}
               <footer className={styles.rosterFooter}>
-                <a href="/settings?tab=chat">{t('editList')}</a>
+                <a href={settingsLink('chat')}>{t('editList')}</a>
               </footer>
             </section>
           )}

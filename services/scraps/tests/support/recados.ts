@@ -9,7 +9,9 @@ import {
 } from '@orkult/contracts/friends';
 import { liveChannel } from '@orkult/contracts/live';
 import { type MediaServer, MediaService } from '@orkult/contracts/media';
+import { ModerationEvent } from '@orkult/contracts/moderation';
 import { type ProfilesServer, ProfilesService } from '@orkult/contracts/profiles';
+import { type Content, Report } from '@orkult/contracts/reports';
 import { type ScrapsServer, ScrapsService } from '@orkult/contracts/scraps';
 import { ScrapsEvent } from '@orkult/contracts/scraps-events';
 import { type TestimonialsServer, TestimonialsService } from '@orkult/contracts/testimonials';
@@ -45,6 +47,8 @@ const DEADLINE_MS = 20_000;
 export async function startRecados() {
   const withProfile = new Set<string>();
   const friendships = new Set<string>();
+  /** Pairs with a friend in common, without being friends. */
+  const throughFriends = new Set<string>();
   const ignores = new Set<string>();
   /** Photo id → its author, as Mídia keeps the albums of scraps. */
   const scrapPhotos = new Map<string, string>();
@@ -54,12 +58,12 @@ export async function startRecados() {
     startCassandra(),
     startPostgres(),
     startContainer('redis:8.12.2-alpine', [REDIS_PORT]),
-    startKafka('accounts', 'scraps'),
+    startKafka('accounts', 'accounts.erasures', 'scraps', 'reports', 'moderation'),
     startFakeService<ProfilesServer>(ProfilesService, {
       getCards: async ({ userIds }) => ({
         cards: userIds
           .filter((id) => withProfile.has(id))
-          .map((userId) => ({ userId, firstName: 'Pessoa', lastName: userId })),
+          .map((userId) => ({ userId, firstName: 'Pessoa', lastName: userId, unsafe: false })),
       }),
     }),
     startFakeService<FriendsServer>(FriendsService, {
@@ -69,7 +73,9 @@ export async function startRecados() {
             ? Relation.RELATION_SELF
             : friendships.has(pair(viewerId, ownerId))
               ? Relation.RELATION_FRIEND
-              : Relation.RELATION_NONE,
+              : throughFriends.has(pair(viewerId, ownerId))
+                ? Relation.RELATION_FRIEND_OF_FRIEND
+                : Relation.RELATION_NONE,
         ownerIgnoresViewer: ignores.has(`${ownerId}:${viewerId}`),
         viewerIgnoresOwner: ignores.has(`${viewerId}:${ownerId}`),
         pending: PendingRequest.PENDING_REQUEST_NONE,
@@ -97,6 +103,7 @@ export async function startRecados() {
   });
   await migrateCassandra('cassandra');
   const announced = await kafka.watch('scraps');
+  const reports = await kafka.watch('reports');
 
   const outbox = await watchOutbox(postgres.pool);
 
@@ -133,6 +140,10 @@ export async function startRecados() {
     },
     befriend(a: string, b: string) {
       friendships.add(pair(a, b));
+    },
+    /** Friends of friends: someone in common, without being friends. */
+    introduce(a: string, b: string) {
+      throughFriends.add(pair(a, b));
     },
     ignore(userId: string, ignoredId: string) {
       ignores.add(`${userId}:${ignoredId}`);
@@ -172,6 +183,19 @@ export async function startRecados() {
         id,
         event: ScrapsEvent.decode(value).event,
       }));
+    },
+
+    /** The reports sent to the staff since the last time. */
+    reports() {
+      return reports().map(({ key, id, value }) => ({ key, id, report: Report.decode(value) }));
+    },
+
+    /** As Moderação announces that the staff removed a scrap. */
+    async removedByStaff(content: Content): Promise<void> {
+      await kafka.send(
+        'moderation',
+        ModerationEvent.encode({ event: { $case: 'removed', value: { content } } }).finish(),
+      );
     },
 
     /** What Recados announced about testimonials since the last time. */

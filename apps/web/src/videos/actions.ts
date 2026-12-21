@@ -1,12 +1,13 @@
 'use server';
 
 import { status } from '@grpc/grpc-js';
-import { VideoDenial, VideosAudience } from '@orkult/contracts/media';
+import { VideoDenial } from '@orkult/contracts/media';
 import { redirect } from 'next/navigation';
 import { read } from '../forms/read.ts';
 import { requirePerson } from '../people/person.ts';
 import { unlessInvalid } from '../server/connect.ts';
 import { media } from '../server/media.ts';
+import { readReach, VIDEOS_AUDIENCE } from '../settings/reach.ts';
 import { videosLink } from './links.ts';
 
 // Whose videos change is always whoever is signed in, never someone the form names.
@@ -74,18 +75,11 @@ export async function removeVideo(form: FormData): Promise<void> {
   redirect(videosLink());
 }
 
-const AUDIENCES: Record<string, VideosAudience> = {
-  friends: VideosAudience.VIDEOS_AUDIENCE_FRIENDS,
-  friendsOfFriends: VideosAudience.VIDEOS_AUDIENCE_FRIENDS_OF_FRIENDS,
-  everyone: VideosAudience.VIDEOS_AUDIENCE_EVERYONE,
-};
-
 /** Who sees all of one's videos (dez/2007, "amigos de amigos" since abr/2008). */
 export async function setVideosAudience(form: FormData): Promise<void> {
   const { account } = await requirePerson();
-  const audience = AUDIENCES[read(form, 'audience')];
-  if (audience !== undefined) {
-    await media().setVideosAudience({ ownerId: account.userId, audience });
-  }
+  const reach = readReach(form, 'audience');
+  if (reach)
+    await media().setVideosAudience({ ownerId: account.userId, audience: VIDEOS_AUDIENCE[reach] });
   redirect(videosLink());
 }

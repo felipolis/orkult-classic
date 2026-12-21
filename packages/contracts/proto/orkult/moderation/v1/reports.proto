@@ -1,0 +1,74 @@
+syntax = "proto3";
+
+package orkult.moderation.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// Topic "reports", keyed by the reported content. The service that owns the content announces
+// each report with a copy of it as it was then: the copy stays with the case even if the
+// content changes or goes. Moderação reads them and opens one case per content.
+message Report {
+  Content content = 1;
+  // Who reported. Empty when a service found it on its own, as Mídia's check of images.
+  string reporter_id = 2;
+  Reason reason = 3;
+  string details = 4;
+  Evidence evidence = 5;
+  // With REASON_IMPERSONATION: the true profile, of whoever reports.
+  string genuine_profile_id = 6;
+}
+
+// Something that can be reported, and whom a suspension or removal would fall on.
+message Content {
+  ContentKind kind = 1;
+  string id = 2;
+  // Who wrote it, made it or is it. Empty for a community whose owner left.
+  string author_id = 3;
+  // Where it lives, for the service that removes it: the community of a topic, the scrapbook
+  // owner of a scrap.
+  string place_id = 4;
+}
+
+enum ContentKind {
+  CONTENT_KIND_UNSPECIFIED = 0;
+  CONTENT_KIND_PROFILE = 1;
+  CONTENT_KIND_COMMUNITY = 2;
+  CONTENT_KIND_PHOTO = 3;
+  CONTENT_KIND_SCRAP = 4;
+  CONTENT_KIND_TOPIC = 5;
+  CONTENT_KIND_CONVERSATION = 6;
+}
+
+// The reasons of the 2008 forms. Which ones each kind offers is in moderation-rules.
+enum Reason {
+  REASON_UNSPECIFIED = 0;
+  REASON_FAKE = 1;
+  REASON_NUDITY = 2;
+  REASON_INAPPROPRIATE_PHOTO = 3;
+  REASON_ILLEGAL = 4;
+  REASON_OFFENSIVE = 5;
+  REASON_IMPERSONATION = 6;
+  REASON_CHILD_ABUSE = 7;
+  REASON_HATE = 8;
+  REASON_VIOLENCE = 9;
+  REASON_DEFAMATION = 10;
+  REASON_SPAM = 11;
+  REASON_HARASSMENT = 12;
+  REASON_OTHER = 13;
+}
+
+// The copy kept with the case.
+message Evidence {
+  // A name or a subject.
+  string title = 1;
+  string text = 2;
+  // A small copy of the picture: the photo, or the picture of the profile or community.
+  bytes image = 3;
+  repeated ConversationLine lines = 4;
+}
+
+message ConversationLine {
+  string author_id = 1;
+  string text = 2;
+  google.protobuf.Timestamp said_at = 3;
+}

@@ -1,5 +1,6 @@
 import { getTranslations } from 'next-intl/server';
 import { profiles } from '../server/profiles.ts';
+import { settingsLink } from '../settings/links.ts';
 import { fullName, profileLink } from './names.ts';
 import { cardsOf } from './person.ts';
 import styles from './visitors.module.css';
@@ -20,6 +21,13 @@ export async function Visitors({ ownerId }: { ownerId: string }) {
       <p>
         <b>{t('views')}</b> {recent.views}
       </p>
+      {recent.hidesVisits && (
+        <p>
+          {t.rich('hidden', {
+            link: (words) => <a href={settingsLink('privacy')}>{words}</a>,
+          })}
+        </p>
+      )}
       {cards.length > 0 && (
         <p>
           <b>{t('recent')}</b>{' '}

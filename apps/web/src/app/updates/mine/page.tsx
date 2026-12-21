@@ -6,7 +6,8 @@ import { requirePerson } from '../../../people/person.ts';
 import { PersonColumn } from '../../../people/person-column.tsx';
 import { unlessInvalid } from '../../../server/connect.ts';
 import { notifications } from '../../../server/notifications.ts';
-import { myUpdatesLink, settingsLink, updatesLink } from '../../../updates/links.ts';
+import { settingsLink } from '../../../settings/links.ts';
+import { myUpdatesLink, updatesLink } from '../../../updates/links.ts';
 import { Pager } from '../../../updates/pager.tsx';
 import { UpdateList } from '../../../updates/update-list.tsx';
 import styles from '../updates.module.css';
@@ -49,7 +50,7 @@ export default async function MyUpdatesPage({ searchParams }: MyUpdatesPageProps
       >
         <p className={settings?.hideMyUpdates ? styles.note : styles.explanation}>
           {settings?.hideMyUpdates ? t('youHide') : t('mineExplanation')}{' '}
-          <a href={settingsLink()}>{t('settings')}</a>
+          <a href={settingsLink('privacy')}>{t('settings')}</a>
         </p>
         {list.updates.length === 0 ? (
           <p className={styles.empty}>{t(after ? 'noMore' : 'noneMine')}</p>

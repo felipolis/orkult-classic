@@ -25,7 +25,7 @@ export class ScrapbookService {
     ownerId: string,
     size: number,
     page: Page,
-  ): Promise<ListScrapsResponse> {
+  ): Promise<Omit<ListScrapsResponse, 'mayWrite'>> {
     const total = await this.count(ownerId, viewerId);
     const owner = person(ownerId);
     const read = async (): Promise<{ rows: ScrapRow[]; hasNewer: boolean; hasOlder: boolean }> => {
@@ -69,7 +69,7 @@ export class ScrapbookService {
     const scraps = await Promise.all(
       rows.map(async (row) => present(row, viewerId, await this.inConversation(row, viewerId))),
     );
-    return { scraps, total, hasNewer, hasOlder };
+    return { scraps, total, hasNewer, hasOlder, closed: false };
   }
 
   async conversation(viewerId: string, rootId: string): Promise<Scrap[]> {

@@ -6,7 +6,7 @@ import {
 import { AccountEvent } from '@orkult/contracts/accounts-events';
 import { CommunityEvent } from '@orkult/contracts/communities-events';
 import { ProfileEvent } from '@orkult/contracts/profiles-events';
-import { type Repetition, readEvents } from '@orkult/service-kit';
+import { erasureReceipts, type Repetition, readEvents } from '@orkult/service-kit';
 import { communityOf, goneOf, personOf, topicOf } from './documents.js';
 import { Indexer } from './indexer.js';
 
@@ -17,6 +17,7 @@ import { Indexer } from './indexer.js';
 @Injectable()
 export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdown {
   private reading?: Repetition;
+  private readonly receipts = erasureReceipts('search');
 
   constructor(private readonly indexer: Indexer) {}
 
@@ -33,9 +34,10 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
         topic: 'accounts',
         decode: AccountEvent.decode,
         handle: async ({ event }: AccountEvent) => {
-          if (event?.$case === 'deleted') {
-            await this.indexer.put(goneOf('people', event.value.userId));
-          }
+          // Removed by the staff: out of the search at once, and for good.
+          if (event?.$case !== 'deleted' && event?.$case !== 'removed') return;
+          await this.indexer.put(goneOf('people', event.value.userId));
+          if (event.$case === 'deleted') await this.receipts.confirm(event.value.userId);
         },
       },
       {
@@ -65,5 +67,6 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
 
   async onApplicationShutdown(): Promise<void> {
     await this.reading?.stop();
+    await this.receipts.close();
   }
 }

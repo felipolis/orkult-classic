@@ -6,6 +6,9 @@ import { getFormatter, getTranslations } from 'next-intl/server';
 import { eventOfAlbum } from '../../events/event-album.ts';
 import { eventLink, eventsLink } from '../../events/links.ts';
 import { FormattedHtml } from '../../formatting/formatted-html.tsx';
+import { reportLink } from '../../moderation/links.ts';
+import { hidesUnsafe } from '../../moderation/safety-filter.ts';
+import { pastWarning, UnsafeWarning, WARNED } from '../../moderation/unsafe-warning.tsx';
 import { PageLayout } from '../../page/page-layout.tsx';
 import { fullName, profileLink } from '../../people/names.ts';
 import { cardsOf } from '../../people/person.ts';
@@ -28,7 +31,9 @@ import { unlessInvalid } from '../../server/connect.ts';
 import { media } from '../../server/media.ts';
 import styles from './photo.module.css';
 
-type PhotoPageProps = { searchParams: Promise<{ pid?: string; k?: string; edit?: string }> };
+type PhotoPageProps = {
+  searchParams: Promise<{ pid?: string; k?: string; edit?: string; [WARNED]?: string }>;
+};
 
 async function photoOf({ pid, k }: { pid?: string; k?: string }) {
   const { person, viewerId, shareKey } = await whoViews(k);
@@ -49,7 +54,8 @@ export async function generateMetadata({ searchParams }: PhotoPageProps): Promis
 
 /**
  * A photo of an album: "foto 2 de 5" with the one before and after, the people tagged on it,
- * its caption and its comments (mai/2008). The owner and their friends comment and tag; whoever
+ * its caption and its comments (mai/2008). The owner and their friends tag, and whoever the
+ * owner lets comment in the privacy tab comments (friends, until they choose); whoever
  * is tagged, whoever tagged them and the owner may take a tag away (jun/2008). In the album of
  * an event, the owner of the event also takes any photo away, and only they choose its cover and
  * order.
@@ -60,6 +66,10 @@ export default async function PhotoPage({ searchParams }: PhotoPageProps) {
   const photo = answer?.photo;
   const album = answer?.album;
   if (!answer || !photo || !album) notFound();
+  if (params[WARNED] !== '1' && (await hidesUnsafe(photo.unsafe, photo.ownerId))) {
+    const onward = pastWarning('/photo', { pid: params.pid, k: params.k });
+    return <UnsafeWarning kind="photo" viewer={person} onward={onward} />;
+  }
   const t = await getTranslations('Photo');
   const title = await albumTitleOf(album);
   const format = await getFormatter();
@@ -142,6 +152,11 @@ export default async function PhotoPage({ searchParams }: PhotoPageProps) {
           self={viewerId}
         />
         {photo.caption && <p className={styles.caption}>{photo.caption}</p>}
+        {person && !own && (
+          <p className={styles.report}>
+            <a href={reportLink('photo', photo.id)}>{t('report')}</a>
+          </p>
+        )}
         {tags.length > 0 && (
           <div className={styles.inPhoto}>
             <b>{t('inThisPhoto')}</b>{' '}
@@ -256,7 +271,7 @@ export default async function PhotoPage({ searchParams }: PhotoPageProps) {
             })}
           </ul>
         )}
-        {close && <CommentForm photoId={photo.id} />}
+        {answer.mayComment && <CommentForm photoId={photo.id} />}
       </Frame>
     </PageLayout>
   );

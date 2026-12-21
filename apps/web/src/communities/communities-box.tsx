@@ -42,7 +42,7 @@ export async function CommunitiesBox({ ownerId, own }: CommunitiesBoxProps) {
             community ? (
               <li key={community.id} className={styles.tile}>
                 <a className={styles.thumb} href={communityLink(community.id)}>
-                  <CommunityPhoto photo={community.photo} name={community.name} size="small" />
+                  <CommunityPhoto community={community} size="small" />
                 </a>
                 <a href={communityLink(community.id)}>
                   {community.name} <span className={styles.members}>({community.memberCount})</span>

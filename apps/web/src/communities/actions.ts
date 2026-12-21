@@ -411,6 +411,20 @@ export async function deleteTopic(form: FormData): Promise<void> {
   redirect(deleted ? forumLink(communityId) : topicLink(topicId));
 }
 
+/**
+ * "denunciar spam" of a topic: any member but its author sends it to the staff of Orkult. The
+ * topic stays until they decide.
+ */
+export async function reportTopicSpam(form: FormData): Promise<void> {
+  const { account } = await requirePerson();
+  const topicId = read(form, 'tid');
+  const { reported } = await unlessInvalid(
+    communities().reportTopic({ reporterId: account.userId, topicId }),
+    { reported: false },
+  );
+  redirect(reported ? topicLink(topicId, 'reported') : topicLink(topicId));
+}
+
 /** The day and hour typed, as the time zone of the browser reads them; nothing when blank. */
 function momentOf(form: FormData, field: string): number | undefined {
   const value = Number(read(form, field));

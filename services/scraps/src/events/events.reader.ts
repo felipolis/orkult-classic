@@ -4,9 +4,13 @@ import {
   type OnApplicationShutdown,
 } from '@nestjs/common';
 import { AccountEvent } from '@orkult/contracts/accounts-events';
+import { ModerationEvent } from '@orkult/contracts/moderation';
+import { ContentKind } from '@orkult/contracts/reports';
 import { ScrapsEvent } from '@orkult/contracts/scraps-events';
-import { LiveNotices, type Repetition, readEvents } from '@orkult/service-kit';
+import { erasureReceipts, LiveNotices, type Repetition, readEvents } from '@orkult/service-kit';
 import { ErasePerson } from '../lifecycle/erase-person.js';
+import { PrivacyService } from '../privacy/privacy.service.js';
+import { SpamService } from '../spam/spam.service.js';
 import { TestimonialsService } from '../testimonials/testimonials.service.js';
 import { ScrapStore } from '../writing/scrap-store.js';
 
@@ -17,12 +21,15 @@ import { ScrapStore } from '../writing/scrap-store.js';
 @Injectable()
 export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdown {
   private reading?: Repetition;
+  private readonly receipts = erasureReceipts('scraps');
 
   constructor(
     private readonly store: ScrapStore,
     private readonly people: ErasePerson,
     private readonly live: LiveNotices,
     private readonly testimonials: TestimonialsService,
+    private readonly spam: SpamService,
+    private readonly privacy: PrivacyService,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -34,6 +41,19 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
           if (event?.$case !== 'deleted') return;
           await this.people.erase(event.value.userId);
           await this.testimonials.erase(event.value.userId);
+          await this.spam.erase(event.value.userId);
+          await this.privacy.erase(event.value.userId);
+          await this.receipts.confirm(event.value.userId);
+        },
+      },
+      {
+        topic: 'moderation',
+        decode: ModerationEvent.decode,
+        // The staff removed a reported scrap: it leaves the owner's "spam" folder too.
+        handle: async ({ event }: ModerationEvent) => {
+          const content = event?.$case === 'removed' ? event.value.content : undefined;
+          if (content?.kind !== ContentKind.CONTENT_KIND_SCRAP) return;
+          await this.spam.delete(content.placeId, [content.id]);
         },
       },
       {
@@ -61,5 +81,6 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
 
   async onApplicationShutdown(): Promise<void> {
     await this.reading?.stop();
+    await this.receipts.close();
   }
 }

@@ -9,6 +9,7 @@ import { FeedsService } from './feeds/feeds.service.js';
 import { FieldsService } from './fields/fields.service.js';
 import { ProfilesService } from './general/profiles.service.js';
 import { LeftoversCleaner } from './lifecycle/leftovers.cleaner.js';
+import { ReportProfile } from './moderation/report-profile.js';
 import { PhotoStore } from './photos/photo-store.js';
 import { PhotosService } from './photos/photos.service.js';
 import { ProfilesController } from './profiles.controller.js';
@@ -24,6 +25,7 @@ import { VisitsService } from './visits/visits.service.js';
     ProfilesService,
     BirthdaysService,
     PhotoStore,
+    ReportProfile,
     PhotosService,
     LeftoversCleaner,
     FriendsClient,

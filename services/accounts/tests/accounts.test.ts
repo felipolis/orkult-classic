@@ -3,7 +3,7 @@ import { status } from '@grpc/grpc-js';
 import { ConfirmSignUpDenial, LogInDenial } from '@orkult/contracts/accounts';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
-import { ExpiredRowsCleaner } from '../src/lifecycle/expired-rows.cleaner.js';
+import { ExpiredRowsCleaner, SIGN_INS_KEPT_DAYS } from '../src/lifecycle/expired-rows.cleaner.js';
 import { type Contas, startContas, tokenIn } from './support/contas.js';
 
 const PASSWORD = 'pão de queijo';
@@ -356,6 +356,45 @@ describe('leaving Orkult', () => {
   });
 });
 
+describe('the access log', () => {
+  const signIns = async (userId: string) =>
+    (
+      await contas.database.query<{ clientAddress: string }>(
+        `SELECT client_address AS "clientAddress" FROM sign_ins
+         WHERE user_id = $1 ORDER BY signed_in_at`,
+        [userId],
+      )
+    ).rows.map(({ clientAddress }) => clientAddress);
+
+  test('keeps each log-in, the first one included, with its address; a wrong password none', async () => {
+    const { email, userId } = await newMember();
+    await logIn(email, '198.51.100.40');
+    await tryPassword(email, 'wrong', '198.51.100.41');
+
+    expect(await signIns(userId)).toEqual([HOME, '198.51.100.40']);
+  });
+
+  test('outlives the account for six months, then goes', async () => {
+    const { userId } = await newMember();
+    await contas.deleteAccount({ userId, password: PASSWORD, clientAddress: HOME });
+    expect(await signIns(userId)).toEqual([HOME]);
+
+    await contas.database.query(
+      `UPDATE sign_ins SET signed_in_at = now() - make_interval(days => $2) WHERE user_id = $1`,
+      [userId, SIGN_INS_KEPT_DAYS - 1],
+    );
+    await new ExpiredRowsCleaner(contas.database as Pool).clean();
+    expect(await signIns(userId)).toEqual([HOME]);
+
+    await contas.database.query(
+      `UPDATE sign_ins SET signed_in_at = now() - make_interval(days => $2) WHERE user_id = $1`,
+      [userId, SIGN_INS_KEPT_DAYS],
+    );
+    await new ExpiredRowsCleaner(contas.database as Pool).clean();
+    expect(await signIns(userId)).toEqual([]);
+  });
+});
+
 test.each([
   ['e-mail', { email: 'not an e-mail', password: PASSWORD, language: 'pt-BR' }],
   ['short password', { email: 'ana@example.com', password: 'secret1', language: 'pt-BR' }],
@@ -409,7 +448,7 @@ function signUp(email: string, password = PASSWORD, language = 'pt-BR') {
 }
 
 function confirm(token: string | undefined, password = PASSWORD) {
-  return contas.confirmSignUp({ token: token ?? '', password });
+  return contas.confirmSignUp({ token: token ?? '', password, clientAddress: HOME });
 }
 
 function opened({ outcome }: Awaited<ReturnType<typeof confirm>>): string {

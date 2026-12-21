@@ -2,6 +2,8 @@ syntax = "proto3";
 
 package orkult.profiles.v1;
 
+import "orkult/moderation/v1/reports.proto";
+
 import "google/protobuf/timestamp.proto";
 import "orkult/profiles/v1/events.proto";
 
@@ -34,6 +36,9 @@ service Profiles {
   rpc RecordVisit(RecordVisitRequest) returns (RecordVisitResponse);
   // For the owner's home page: the views and the ten most recent visitors, as of yesterday.
   rpc GetVisitors(GetVisitorsRequest) returns (GetVisitorsResponse);
+  // Settings, privacy tab (November 2007): whoever hides their visits leaves no name on the
+  // pages they open, and sees no names on their own.
+  rpc SetHidesVisits(SetHidesVisitsRequest) returns (SetHidesVisitsResponse);
   // Puts someone on "paqueras" or "gatos e gatas", or takes them off. Nobody else ever sees the
   // lists; two people on each other's paqueras are both told, once.
   rpc SetOnList(SetOnListRequest) returns (SetOnListResponse);
@@ -53,6 +58,9 @@ service Profiles {
 
   // Every profile as the search may know it, in order of id, for building its index again.
   rpc ListSearchable(ListSearchableRequest) returns (ListSearchableResponse);
+
+  // "denunciar abuso": the report goes to the staff with a copy of the profile as it is now.
+  rpc ReportProfile(ReportProfileRequest) returns (ReportProfileResponse);
 }
 
 // Who may see a field.
@@ -226,6 +234,8 @@ message Card {
   // Paths under /photos. Absent when there is no photo.
   optional string photo = 4;
   optional string small_photo = 5;
+  // Marked unsafe by the staff: whoever keeps the safety filter on sees an icon instead.
+  bool unsafe = 6;
 }
 
 message UpdateGeneralRequest {
@@ -361,9 +371,18 @@ message GetVisitorsRequest {
 
 message GetVisitorsResponse {
   uint64 views = 1;
-  // Most recent first, each once, at most ten.
+  // Most recent first, each once, at most ten. Empty for an owner who hides their visits.
   repeated string visitor_ids = 2;
+  // The owner hides their visits, so the list is not theirs to see.
+  bool hides_visits = 3;
 }
+
+message SetHidesVisitsRequest {
+  string user_id = 1;
+  bool hides = 2;
+}
+
+message SetHidesVisitsResponse {}
 
 enum CrushList {
   CRUSH_LIST_UNSPECIFIED = 0;
@@ -535,4 +554,17 @@ message ListSearchableRequest {
 
 message ListSearchableResponse {
   repeated ProfileSearchable profiles = 1;
+}
+
+message ReportProfileRequest {
+  string reporter_id = 1;
+  string profile_id = 2;
+  // One of moderation-rules' reasons for a profile.
+  orkult.moderation.v1.Reason reason = 3;
+  string details = 4;
+}
+
+message ReportProfileResponse {
+  // False when there is no such profile, or it is the reporter's own.
+  bool reported = 1;
 }

@@ -6,12 +6,15 @@ import {
   MAX_ALBUM_PHOTO_BYTES,
   UPLOADS_PER_HOUR,
 } from '@orkult/contracts/media-rules';
+import { Reason } from '@orkult/contracts/reports';
 import { inTransaction, lockPeople } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
 import type { KindName } from '../albums/album-access.js';
 import { tell } from '../events/media-events.js';
 import { FileStore } from '../files/file-store.js';
 import { anyErased } from '../lifecycle/erased.js';
+import { ImageScreening } from '../moderation/image-screening.js';
+import { evidenceOf, photoContent, reportPhoto } from '../moderation/report-photo.js';
 import { EventsClient } from '../people/events.client.js';
 import { PeopleClient } from '../people/people.client.js';
 import { makeSizes } from './sizes.js';
@@ -37,6 +40,7 @@ export class UploadService {
     private readonly files: FileStore,
     private readonly people: PeopleClient,
     private readonly events: EventsClient,
+    private readonly screening: ImageScreening,
   ) {}
 
   async start(
@@ -114,24 +118,27 @@ export class UploadService {
    * Read twice, the second time finds the photo ready and does nothing.
    */
   async process(photoId: string): Promise<void> {
-    const { rows } = await this.pool.query<{ ownerId: string }>(
-      `SELECT owner_id::text AS "ownerId" FROM photos WHERE id = $1 AND state = 'received'`,
+    const { rows } = await this.pool.query<{ ownerId: string; albumId: string }>(
+      `SELECT owner_id::text AS "ownerId", album_id AS "albumId"
+       FROM photos WHERE id = $1 AND state = 'received'`,
       [photoId],
     );
     const photo = rows[0];
     if (!photo) return;
 
     const size = await this.files.originalSize(photoId);
-    const sized =
+    const original =
       size !== undefined && size <= MAX_ALBUM_PHOTO_BYTES
-        ? await makeSizes(await this.files.readOriginal(photoId))
+        ? await this.files.read(photoId, 'original')
         : undefined;
-    if (!sized) {
+    const sized = original && (await makeSizes(original));
+    if (!original || !sized) {
       this.logger.log(`Photo ${photoId} was no photo to keep (${size ?? 'no'} bytes)`);
-      await this.pool.query(
-        `UPDATE photos SET state = 'rejected' WHERE id = $1 AND state = 'received'`,
-        [photoId],
-      );
+      await this.reject(photoId);
+      return;
+    }
+    if (await this.screening.isKnownIllegal(original)) {
+      await this.refuseIllegal(photoId, photo, original);
       return;
     }
     await this.files.putSizes(photoId, sized.files);
@@ -162,6 +169,41 @@ export class UploadService {
         `INSERT INTO cleanups (kind, target) VALUES ('original', $1) ON CONFLICT DO NOTHING`,
         [photoId],
       );
+    });
+  }
+
+  private async reject(photoId: string): Promise<void> {
+    await this.pool.query(
+      `UPDATE photos SET state = 'rejected' WHERE id = $1 AND state = 'received'`,
+      [photoId],
+    );
+  }
+
+  /**
+   * A known illegal image: never shown, and reported in the same transaction, with no one as
+   * reporter. Its copy lives on in the case, which Moderação holds for the authorities.
+   */
+  private async refuseIllegal(
+    photoId: string,
+    { ownerId, albumId }: { ownerId: string; albumId: string },
+    original: Buffer,
+  ): Promise<void> {
+    this.logger.warn(`Photo ${photoId} matched a known illegal image`);
+    const image = await evidenceOf(original);
+    await inTransaction(this.pool, async (transaction) => {
+      const { rowCount } = await transaction.query(
+        `UPDATE photos SET state = 'rejected' WHERE id = $1 AND state = 'received'`,
+        [photoId],
+      );
+      if (!rowCount) return;
+      await reportPhoto(transaction, {
+        content: photoContent(photoId, ownerId, albumId),
+        reporterId: '',
+        reason: Reason.REASON_CHILD_ABUSE,
+        details: '',
+        evidence: { title: '', text: '', image, lines: [] },
+        genuineProfileId: '',
+      });
     });
   }
 }

@@ -4,13 +4,14 @@ import {
   type OnApplicationShutdown,
 } from '@nestjs/common';
 import { AccountEvent } from '@orkult/contracts/accounts-events';
-import { type Repetition, readEvents } from '@orkult/service-kit';
+import { erasureReceipts, type Repetition, readEvents } from '@orkult/service-kit';
 import { ErasePerson } from './erase-person.js';
 
 /** Listens to Contas, for who leaves. A second reading of the same event changes nothing. */
 @Injectable()
 export class AccountsReader implements OnApplicationBootstrap, OnApplicationShutdown {
   private reading?: Repetition;
+  private readonly receipts = erasureReceipts('events');
 
   constructor(private readonly people: ErasePerson) {}
 
@@ -20,7 +21,9 @@ export class AccountsReader implements OnApplicationBootstrap, OnApplicationShut
         topic: 'accounts',
         decode: AccountEvent.decode,
         handle: async ({ event }: AccountEvent) => {
-          if (event?.$case === 'deleted') await this.people.erase(event.value.userId);
+          if (event?.$case !== 'deleted') return;
+          await this.people.erase(event.value.userId);
+          await this.receipts.confirm(event.value.userId);
         },
       },
     ]);
@@ -28,5 +31,6 @@ export class AccountsReader implements OnApplicationBootstrap, OnApplicationShut
 
   async onApplicationShutdown(): Promise<void> {
     await this.reading?.stop();
+    await this.receipts.close();
   }
 }

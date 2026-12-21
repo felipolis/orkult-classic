@@ -6,7 +6,7 @@ Sem ligação com o Google nem com o Orkut original.
 
 ## O que já funciona
 
-O Orkult é construído em [15 etapas](docs/plan/roadmap.md). Prontas: **1. Base**, **2. Conta e login**, **3. Perfil e amigos**, **4. Recados**, **5. Perfil completo**, **6. Fotos e vídeos**, **7. Atualizações dos amigos**, **8. Comunidades**, **9. Busca**, **10. Mensagens** e **11. Bate-papo**.
+O Orkult é construído em [15 etapas](docs/plan/roadmap.md). Prontas: **1. Base**, **2. Conta e login**, **3. Perfil e amigos**, **4. Recados**, **5. Perfil completo**, **6. Fotos e vídeos**, **7. Atualizações dos amigos**, **8. Comunidades**, **9. Busca**, **10. Mensagens**, **11. Bate-papo**, **12. Eventos** e **13. Moderação e privacidade**.
 
 - **Criar a conta** com e-mail e senha, e confirmar pelo link que chega por e-mail. A conta só nasce depois disso. O link pede a senha, então um estranho que use o seu endereço não ganha nada.
 - **Entrar e sair**, com "Salvar as minhas informações" e limite de tentativas.
@@ -46,7 +46,7 @@ O Orkult é construído em [15 etapas](docs/plan/roadmap.md). Prontas: **1. Base
 - **Atualizações dos amigos** na página inicial: fotos novas, vídeos favoritos, mudanças no perfil, status e depoimentos aceitos das últimas 24 horas. Chegam sem recarregar a página, e dá para ver só as de um grupo, como "melhores amigos". Em "atualizações", as dos últimos 30 dias.
 - **Minhas atualizações**: o que os seus amigos veem de você. Oculte uma delas, ou todas, em "configurações".
 - **Próximos aniversários** dos amigos, na página inicial.
-- **Configurações**: em "privacidade", esconder as suas atualizações ou as dos amigos; em "notificações", que e-mails receber. Sai no máximo um e-mail de cada tipo por hora, e o link no fim de cada e-mail desliga aquele tipo, mesmo sem entrar no site.
+- **Configurações**, em quatro abas. Em "geral", o idioma, o filtro de segurança e "excluir minha conta". Em "privacidade", quem escreve e quem lê os seus recados, quem lê os depoimentos, quem comenta as fotos, quem vê os vídeos e os feeds, se você aceita ser marcado em fotos, se aparece nas visitas de perfil e quais atualizações saem. Em "notificações", que e-mails receber: sai no máximo um de cada tipo por hora, e o link no fim de cada e-mail desliga aquele tipo, mesmo sem entrar no site. Em "bate-papo", quem fica na sua lista.
 
 - **Comunidades**: criar uma com nome, categoria, idioma, país, descrição e foto, e participar. Há quatro jeitos de entrar: pública (entra na hora), moderada (o dono ou um moderador aprova o pedido), validada (só quem abre o link enviado a um e-mail do domínio) e com o conteúdo só para membros.
 - **Fórum**, com tópicos e respostas em páginas, a mesma formatação dos recados, e quem escreveu, o dono e os moderadores podem apagar. **Enquetes**, com um voto por membro e data para acabar, e **eventos da comunidade**, os próximos primeiro.
@@ -64,6 +64,12 @@ O Orkult é construído em [15 etapas](docs/plan/roadmap.md). Prontas: **1. Base
 - **Fotos do evento**: o dono e quem vai enviam fotos para um álbum do evento; o dono do evento pode apagar qualquer uma.
 - **Avisos**: um convite, uma mudança ou um cancelamento chega por e-mail e na caixa "eventos" da página inicial, que também mostra ao dono as respostas novas. Só o dono edita e cancela; cancelado, o evento continua no ar, marcado. Depois do dia, as respostas fecham, mas as fotos continuam.
 
+- **Denunciar abuso** em perfis, comunidades, tópicos, fotos e conversas do bate-papo, escolhendo o motivo; uma cópia do conteúdo vai junto. É preciso estar conectado; quem não está acha no "Centro de segurança" o canal de denúncias da SaferNet. Um recado de propaganda é marcado como spam direto na página de recados e fica numa pasta "spam" por 30 dias. Quem foi denunciado nunca sabe por quem.
+- **Painel da equipe**, em <http://localhost:4700/painel>: a fila de casos, com o conteúdo ilegal sempre primeiro; pegar um caso, ver a cópia e as denúncias, e decidir: remover, marcar como impróprio ou seguro, suspender a conta por alguns dias, excluir a conta ou arquivar. Cada passo fica num registro guardado por 5 anos, e o conteúdo ilegal fica retido para a Justiça. Quem denunciou recebe um e-mail quando a equipe decide; quem foi denunciado só descobre se a conta for excluída, ao tentar entrar. Para quem não é da equipe, o painel é uma página que não existe.
+- **Filtro de segurança**, ligado para todos: fotos, perfis e comunidades marcados como impróprios aparecem atrás de um aviso, com "continuar" para ver. Desliga em "configurações". O dono sempre vê o que é seu.
+- **Excluir a conta**, com a senha: perfil, amigos, recados, depoimentos, fotos, vídeos, comunidades e eventos somem de todos os serviços. Só os registros de acesso (quem entrou, de onde e quando) ficam, até completarem 6 meses.
+- **Centro de segurança** e **Privacidade**, no rodapé: dicas, conselhos para os pais, como denunciar e o que o Orkult guarda.
+
 Os links de páginas futuras abrem "Página não encontrada".
 
 ## Como rodar
@@ -77,21 +83,22 @@ pnpm dev
 
 Abra **<http://localhost:4700>**. Nenhum e-mail sai do seu computador: todos caem numa caixa de correio de mentira, em **<http://localhost:4725>**. É lá que está o link para confirmar a conta.
 
-Para ter gente com quem conversar, rode `pnpm sample-people` com o `pnpm dev` no ar: ele cria 12 pessoas de mentira, com fotos, amizades, recados, depoimentos, abas preenchidas, feeds, álbuns, vídeos favoritos, seis comunidades e atualizações das últimas 24 horas, pelos mesmos caminhos do site. Entre como `alice@example.com` (ou `ben@`, `chloe@`…), com a senha `orkult-sample`. Rodar de novo não muda nada.
+Para ter gente com quem conversar, rode `pnpm sample-people` com o `pnpm dev` no ar: ele cria 13 pessoas de mentira, com fotos, amizades, recados, depoimentos, abas preenchidas, feeds, álbuns, vídeos favoritos, seis comunidades, mensagens, conversas, eventos, algumas denúncias e atualizações das últimas 24 horas, pelos mesmos caminhos do site. A Lu (`lu@example.com`) é da equipe e abre o painel. Entre como `alice@example.com` (ou `ben@`, `chloe@`…), com a senha `orkult-sample`. Rodar de novo não muda nada.
 
 O Docker usa cerca de 5 GB de memória (o Cassandra e o OpenSearch ficam com cerca de 1,5 GB cada). Em <http://localhost:4700/api/health>, `{"status":"ok"}` quer dizer que o caminho até o banco responde.
 
 O Envoy aceita 120 formulários por minuto de cada endereço. No seu computador ele só conta e não bloqueia, porque todos os testes saem do mesmo endereço: quem desliga o bloqueio é `infra/envoy/local-runtime/`. Fora dele, o limite vale.
 
-| Comando               | O que faz                                                                                                                    |
-| --------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
-| `pnpm dev`            | sobe o Docker, o site e os serviços, e recarrega quando o código muda (os contratos gRPC pedem reiniciar)                    |
-| `pnpm check`          | confere estilo, tipos e testes                                                                                               |
-| `pnpm test:e2e`       | abre o site no Edge, passando pelo Envoy, e testa como uma pessoa usaria                                                     |
-| `pnpm format`         | arruma o estilo do código                                                                                                    |
-| `pnpm sample-people`  | cria as pessoas de exemplo (com o `pnpm dev` no ar)                                                                          |
-| `pnpm search:rebuild` | refaz os índices da pesquisa a partir dos serviços donos, sem tirá-la do ar (`people`, `communities` ou `topics` para só um) |
-| `pnpm infra:down`     | desliga o Docker, sem apagar os dados                                                                                        |
+| Comando                                               | O que faz                                                                                                                    |
+| ----------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| `pnpm dev`                                            | sobe o Docker, o site e os serviços, e recarrega quando o código muda (os contratos gRPC pedem reiniciar)                    |
+| `pnpm check`                                          | confere estilo, tipos e testes                                                                                               |
+| `pnpm test:e2e`                                       | abre o site no Edge, passando pelo Envoy, e testa como uma pessoa usaria                                                     |
+| `pnpm format`                                         | arruma o estilo do código                                                                                                    |
+| `pnpm sample-people`                                  | cria as pessoas de exemplo (com o `pnpm dev` no ar)                                                                          |
+| `pnpm --filter @orkult/accounts grant-staff <e-mail>` | põe alguém na equipe, que abre o painel; nenhuma tela nem serviço faz isso                                                   |
+| `pnpm search:rebuild`                                 | refaz os índices da pesquisa a partir dos serviços donos, sem tirá-la do ar (`people`, `communities` ou `topics` para só um) |
+| `pnpm infra:down`                                     | desliga o Docker, sem apagar os dados                                                                                        |
 
 ## Onde está cada coisa
 

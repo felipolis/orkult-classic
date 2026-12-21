@@ -1,0 +1,44 @@
+.empty {
+  padding: 14px 6px;
+  color: #7b7b7b;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.table th {
+  padding: 5px 6px;
+  color: #36c;
+  text-align: left;
+  background: #e5eefa;
+  border-bottom: 1px solid #c9d7ea;
+}
+
+.table td {
+  padding: 5px 6px;
+  vertical-align: top;
+  border-bottom: 1px solid #e2eaf5;
+}
+
+.table tbody tr:nth-child(even) {
+  background: #f6f9fe;
+}
+
+.when {
+  white-space: nowrap;
+  color: #7b7b7b;
+}
+
+.note {
+  color: #555;
+  white-space: pre-wrap;
+}
+
+.more {
+  padding: 8px 6px 2px;
+  text-align: right;
+  font-size: 11px;
+}

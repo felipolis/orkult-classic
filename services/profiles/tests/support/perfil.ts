@@ -2,8 +2,10 @@ import { AccountEvent } from '@orkult/contracts/accounts-events';
 import { connectTo } from '@orkult/contracts/calls';
 import { type FriendsServer, FriendsService, Relation } from '@orkult/contracts/friends';
 import { FriendsEvent } from '@orkult/contracts/friends-events';
+import { ModerationEvent } from '@orkult/contracts/moderation';
 import { type ProfilesServer, ProfilesService } from '@orkult/contracts/profiles';
 import { CrushEvent, ProfileEvent } from '@orkult/contracts/profiles-events';
+import { Report } from '@orkult/contracts/reports';
 import { CassandraModule, migrateCassandra, PostgresModule, runService } from '@orkult/service-kit';
 import {
   freePort,
@@ -35,7 +37,7 @@ export async function startPerfil() {
   const [postgres, cassandra, kafka, photos, amigos] = await Promise.all([
     startPostgres(),
     startCassandra(),
-    startKafka('accounts', 'friends'),
+    startKafka('accounts', 'accounts.erasures', 'friends', 'moderation'),
     startSeaweedfs('photos'),
     startFakeService<FriendsServer>(FriendsService, {
       getRelation: async ({ viewerId, ownerId }) => {
@@ -126,6 +128,26 @@ export async function startPerfil() {
         'accounts',
         AccountEvent.encode({ event: { $case: 'deleted', value: { userId } } }).finish(),
       );
+    },
+
+    /** As Contas announces that the staff removed the account. */
+    async removeAccount(userId: string): Promise<void> {
+      await kafka.send(
+        'accounts',
+        AccountEvent.encode({ event: { $case: 'removed', value: { userId } } }).finish(),
+      );
+    },
+
+    /** As Moderação announces what the staff decided. */
+    async staffSay(event: NonNullable<ModerationEvent['event']>): Promise<void> {
+      await kafka.send('moderation', ModerationEvent.encode({ event }).finish());
+    },
+
+    /** The reports sent to the staff since the last look at the outbox. */
+    async announcedReports() {
+      return (await outbox())
+        .filter(({ topic }) => topic === 'reports')
+        .map(({ key, payload }) => ({ key, report: Report.decode(payload) }));
     },
 
     async friendsSay(event: NonNullable<FriendsEvent['event']>): Promise<void> {

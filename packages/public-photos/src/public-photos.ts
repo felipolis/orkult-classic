@@ -1,4 +1,10 @@
-import { DeleteObjectsCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
+import {
+  DeleteObjectsCommand,
+  GetObjectCommand,
+  NoSuchKey,
+  PutObjectCommand,
+  S3Client,
+} from '@aws-sdk/client-s3';
 import { readSettings } from '@orkult/service-kit';
 import { z } from 'zod';
 import type { PhotoSizes } from './resize.js';
@@ -42,6 +48,19 @@ export class PublicPhotos {
       this.putOne(`${photo}.jpg`, large),
       this.putOne(`${photo}-small.jpg`, small),
     ]);
+  }
+
+  /** The larger size, as kept: for the copy a report takes to the staff. */
+  async read(photo: string): Promise<Buffer | undefined> {
+    try {
+      const { Body } = await this.s3.send(
+        new GetObjectCommand({ Bucket: this.bucket, Key: `${photo}.jpg` }),
+      );
+      return Body ? Buffer.from(await Body.transformToByteArray()) : undefined;
+    } catch (error) {
+      if (error instanceof NoSuchKey) return undefined;
+      throw error;
+    }
   }
 
   /** Erasing what is already gone is not an error. */

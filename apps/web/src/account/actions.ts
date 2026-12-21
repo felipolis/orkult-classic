@@ -20,10 +20,19 @@ type FormError =
   | 'invalidEmailOrPassword'
   | 'differentPasswords'
   | 'alreadyMember'
-  | 'oldLink';
+  | 'oldLink'
+  | 'suspended'
+  | 'removed';
 
 /** What a form shows after it is sent: what went wrong, or that it worked. */
-export type FormState = { error?: FormError; done?: boolean; email?: string; remember?: boolean };
+export type FormState = {
+  error?: FormError;
+  done?: boolean;
+  email?: string;
+  remember?: boolean;
+  /** With "suspended": until when, in milliseconds since 1970. */
+  until?: number;
+};
 
 // Anyone can call these with anything, so every field is read as text and Contas checks it.
 
@@ -38,10 +47,19 @@ export async function logIn(_: FormState, form: FormData): Promise<FormState> {
   };
   // What cannot be an e-mail or a password is as wrong as any other.
   return orError('wrongEmailOrPassword', { email, remember }, async () => {
-    const { outcome } = await accounts().logIn(attempt);
+    const { outcome, suspendedUntil } = await accounts().logIn(attempt);
     if (outcome?.$case === 'session') return comeIn(outcome.value, remember);
-    const blocked = outcome?.value === LogInDenial.LOG_IN_DENIAL_TOO_MANY_ATTEMPTS;
-    return { error: blocked ? 'tooManyAttempts' : 'wrongEmailOrPassword' };
+    switch (outcome?.value) {
+      case LogInDenial.LOG_IN_DENIAL_TOO_MANY_ATTEMPTS:
+        return { error: 'tooManyAttempts' };
+      // Told only to whoever typed the right password.
+      case LogInDenial.LOG_IN_DENIAL_SUSPENDED:
+        return { error: 'suspended', until: suspendedUntil?.getTime() };
+      case LogInDenial.LOG_IN_DENIAL_REMOVED:
+        return { error: 'removed' };
+      default:
+        return { error: 'wrongEmailOrPassword' };
+    }
   });
 }
 
@@ -68,7 +86,11 @@ export async function signUp(_: FormState, form: FormData): Promise<FormState> {
 }
 
 export async function confirmSignUp(_: FormState, form: FormData): Promise<FormState> {
-  const request = { token: read(form, 'token'), password: read(form, 'password') };
+  const request = {
+    token: read(form, 'token'),
+    password: read(form, 'password'),
+    clientAddress: await clientAddress(),
+  };
   return orError('wrongSignUpPassword', {}, async () => {
     const { outcome } = await accounts().confirmSignUp(request);
     if (outcome?.$case === 'session') return comeIn(outcome.value, false);

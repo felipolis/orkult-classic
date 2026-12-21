@@ -30,11 +30,23 @@
 
 .bottom {
   display: flex;
-  justify-content: flex-end;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
   padding: 7px 3px 3px;
 }
 
 .empty {
   padding: 8px 5px;
   color: #8c8c8c;
+}
+
+/* What "denunciar spam" did, above the list. */
+.notice {
+  margin: 0 3px 7px 2px;
+  padding: 5px 8px;
+  border: 1px solid #e3c463;
+  border-radius: 4px;
+  background: #fff8d6;
+  font-size: 11px;
 }

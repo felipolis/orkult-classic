@@ -1,0 +1,56 @@
+.form {
+  display: grid;
+  gap: 10px;
+  padding: 4px 8px 10px;
+}
+
+.form fieldset {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.form legend {
+  padding: 0 0 6px;
+  font-weight: 700;
+}
+
+.form fieldset label {
+  display: flex;
+  gap: 6px;
+  align-items: flex-start;
+}
+
+.form fieldset input {
+  margin: 1px 0 0;
+}
+
+/* Under "está se passando por mim": who the true profile is. */
+.hint {
+  display: block;
+  color: #7b7b7b;
+  font-size: 11px;
+}
+
+.details {
+  display: grid;
+  gap: 4px;
+}
+
+.details textarea {
+  width: 100%;
+  max-width: 520px;
+  font: inherit;
+}
+
+.note {
+  color: #7b7b7b;
+  font-size: 11px;
+}
+
+.buttons {
+  display: flex;
+  gap: 6px;
+}

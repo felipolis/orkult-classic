@@ -1,0 +1,13 @@
+.page {
+  max-width: 600px;
+  margin: 60px auto;
+  padding: 20px 24px;
+  border-radius: 8px;
+  background: #fff;
+}
+
+.page h1 {
+  margin: 0 0 8px;
+  font-size: 18px;
+  font-weight: 400;
+}

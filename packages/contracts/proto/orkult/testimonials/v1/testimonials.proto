@@ -79,6 +79,8 @@ message ListTestimonialsResponse {
   repeated Testimonial accepted = 1;
   // Only for the owner.
   repeated Testimonial waiting = 2;
+  // The owner shows the testimonials to a closer circle than the viewer's: nothing is listed.
+  bool closed = 3;
 }
 
 message ListWrittenRequest {

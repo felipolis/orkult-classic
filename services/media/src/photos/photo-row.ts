@@ -11,10 +11,11 @@ export type PhotoRow = {
   width: number | null;
   height: number | null;
   addedAt: Date;
+  unsafe: boolean;
 };
 
 export const PHOTO_COLUMNS = `p.id, p.album_id AS "albumId", p.owner_id::text AS "ownerId",
-  p.position, p.caption, p.state, p.width, p.height, p.added_at AS "addedAt"`;
+  p.position, p.caption, p.state, p.width, p.height, p.added_at AS "addedAt", p.unsafe`;
 
 /** A photo as the site shows it: the files only once the worker made them. */
 export async function presentPhoto(row: PhotoRow, files: FileStore): Promise<Photo> {
@@ -28,6 +29,7 @@ export async function presentPhoto(row: PhotoRow, files: FileStore): Promise<Pho
     width: row.width ?? 0,
     height: row.height ?? 0,
     addedAt: row.addedAt.getTime(),
+    unsafe: row.unsafe,
     ...(ready ? { files: await files.files(row.id) } : {}),
   };
 }

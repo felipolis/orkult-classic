@@ -11,6 +11,7 @@ import {
   SetStatusDenial,
   UpdateGeneralDenial,
 } from '@orkult/contracts/profiles';
+import { ContentKind, Reason } from '@orkult/contracts/reports';
 import sharp from 'sharp';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { LeftoversCleaner } from '../src/lifecycle/leftovers.cleaner.js';
@@ -287,6 +288,7 @@ describe('what the search may know', () => {
       state: 'MG',
       country: 'BR',
       languages: [],
+      unsafe: false,
     });
 
     await perfil.updateGeneral({
@@ -418,6 +420,111 @@ describe('status', () => {
       ]);
       expect(rows).toEqual([]);
     });
+  });
+});
+
+describe('denunciar abuso', () => {
+  test('the report goes to the staff with the name, the "quem sou eu" and the photo as they are now', async () => {
+    const [reporter, owner] = [await newProfile(), await newProfile({ firstName: 'Fake' })];
+    await setPhoto(owner);
+    await perfil.updateFields({
+      userId: owner,
+      tab: 'general',
+      fields: [{ name: 'aboutMe', values: ['sou de verdade'] }],
+      keys: [],
+    });
+    await perfil.announcedReports();
+
+    const { reported } = await perfil.reportProfile({
+      reporterId: reporter,
+      profileId: owner,
+      reason: Reason.REASON_FAKE,
+      details: 'não é a pessoa',
+    });
+
+    expect(reported).toBe(true);
+    const [sent, ...more] = await perfil.announcedReports();
+    expect(more).toEqual([]);
+    const kind = ContentKind.CONTENT_KIND_PROFILE;
+    expect(sent).toMatchObject({
+      key: `${kind}:${owner}`,
+      report: {
+        content: { kind, id: owner, authorId: owner },
+        reporterId: reporter,
+        reason: Reason.REASON_FAKE,
+        details: 'não é a pessoa',
+        evidence: { title: 'Fake Souza', text: 'sou de verdade' },
+        genuineProfileId: '',
+      },
+    });
+    expect(await sharp(sent?.report.evidence?.image).metadata()).toMatchObject({ width: 200 });
+  });
+
+  test('"está fingindo ser eu" names the reporter as the true profile', async () => {
+    const [reporter, owner] = [await newProfile(), await newProfile()];
+    await perfil.announcedReports();
+
+    await perfil.reportProfile({
+      reporterId: reporter,
+      profileId: owner,
+      reason: Reason.REASON_IMPERSONATION,
+      details: '',
+    });
+
+    const [sent] = await perfil.announcedReports();
+    expect(sent?.report.genuineProfileId).toBe(reporter);
+  });
+
+  test('not your own profile, not one that is gone, and only the reasons of a profile', async () => {
+    const userId = await newProfile();
+    const report = (profileId: string, reason = Reason.REASON_OFFENSIVE) =>
+      perfil.reportProfile({ reporterId: userId, profileId, reason, details: '' });
+
+    expect((await report(userId)).reported).toBe(false);
+    expect((await report('999999')).reported).toBe(false);
+    await expect(report(await newProfile(), Reason.REASON_SPAM)).rejects.toMatchObject({
+      code: status.INVALID_ARGUMENT,
+    });
+  });
+});
+
+describe('what the staff decide', () => {
+  test('a profile marked unsafe says so on its card, and the search learns it', async () => {
+    const userId = await newProfile();
+    await perfil.searchable();
+    const content = {
+      kind: ContentKind.CONTENT_KIND_PROFILE,
+      id: userId,
+      authorId: userId,
+      placeId: '',
+    };
+
+    await perfil.staffSay({ $case: 'marked', value: { content, unsafe: true } });
+
+    await untilRead(async () => {
+      expect((await perfil.getCards({ userIds: [userId] })).cards[0]?.unsafe).toBe(true);
+    });
+    expect((await perfil.searchable()).map(({ unsafe }) => unsafe)).toEqual([true]);
+    expect((await perfil.getProfile({ ownerId: userId })).profile?.card?.unsafe).toBe(true);
+  });
+
+  test('a removed account shows to nobody, and leaves the search', async () => {
+    const [removed, friend] = [await newProfile(), await newProfile()];
+    perfil.friendsAre(friend, [removed]);
+
+    await perfil.removeAccount(removed);
+
+    await untilRead(async () => {
+      expect((await perfil.getProfile({ ownerId: removed })).profile).toBeUndefined();
+    });
+    expect(
+      (await perfil.getCards({ userIds: [removed, friend] })).cards.map(({ userId }) => userId),
+    ).toEqual([friend]);
+    expect(
+      (await perfil.listSearchable({ afterUserId: '', limit: 1_000 })).profiles.map(
+        ({ userId }) => userId,
+      ),
+    ).not.toContain(removed);
   });
 });
 

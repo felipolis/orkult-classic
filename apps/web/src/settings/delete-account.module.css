@@ -1,0 +1,17 @@
+/* What is lost, in the yellow of castro notices, before the password is asked. */
+.warning {
+  display: grid;
+  gap: 6px;
+  margin: 8px 5px;
+  padding: 8px 10px;
+  background: #ffffe0;
+  border: 1px solid #e6db55;
+}
+
+.warning p {
+  margin: 0;
+}
+
+.text {
+  margin: 0 0 8px;
+}

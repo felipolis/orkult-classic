@@ -28,14 +28,15 @@ export async function ProfileTestimonials({ owner, viewerId, own }: ProfileTesti
     <Frame
       title={
         <>
-          {t('testimonials')} ({accepted.length})
+          {t('testimonials')}
+          {!list.closed && ` (${accepted.length})`}
         </>
       }
       footer={accepted.length > SHOWN && <a href={link}>{t('seeAll')}</a>}
     >
       {accepted.length === 0 ? (
         <p className={styles.empty}>
-          {t(own ? 'noneMine' : 'noneTheirs', { name: owner.firstName })}
+          {t(own ? 'noneMine' : list.closed ? 'closed' : 'noneTheirs', { name: owner.firstName })}
         </p>
       ) : (
         <ul className={styles.list}>

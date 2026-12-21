@@ -1,5 +1,7 @@
 import type { Card } from '@orkult/contracts/profiles';
 import Image from 'next/image';
+import { hidesUnsafe } from '../moderation/safety-filter.ts';
+import unsafeIcon from '../moderation/unsafe.png';
 import noPhoto from './images/no-photo.png';
 import { fullName } from './names.ts';
 import styles from './person-photo.module.css';
@@ -11,10 +13,14 @@ type PersonPhotoProps = { card: Card; size: keyof typeof SIDES };
 
 /**
  * The photo of a profile, already made to fit its square by Perfil, or the grey silhouette of
- * someone who has not put one.
+ * someone who has not put one, or the special icon of a profile marked unsafe.
  */
-export function PersonPhoto({ card, size }: PersonPhotoProps) {
-  const path = size === 'large' ? card.photo : card.smallPhoto;
+export async function PersonPhoto({ card, size }: PersonPhotoProps) {
+  const path = (await hidesUnsafe(card.unsafe, card.userId))
+    ? unsafeIcon
+    : size === 'large'
+      ? card.photo
+      : card.smallPhoto;
   const side = SIDES[size];
   return (
     <Image
@@ -24,7 +30,7 @@ export function PersonPhoto({ card, size }: PersonPhotoProps) {
       height={side}
       alt={fullName(card)}
       // Perfil made it the right size: there is nothing for Next to do.
-      unoptimized={path !== undefined}
+      unoptimized={typeof path === 'string'}
     />
   );
 }

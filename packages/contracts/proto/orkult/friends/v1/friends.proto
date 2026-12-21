@@ -143,6 +143,15 @@ enum Relation {
   RELATION_SELF = 4;
 }
 
+// How far from its owner a choice of the privacy tab reaches: "friends of friends" came on
+// 28/04/2008, between the two of December 2007.
+enum Reach {
+  REACH_UNSPECIFIED = 0;
+  REACH_FRIENDS = 1;
+  REACH_FRIENDS_OF_FRIENDS = 2;
+  REACH_EVERYONE = 3;
+}
+
 enum PendingRequest {
   PENDING_REQUEST_UNSPECIFIED = 0;
   PENDING_REQUEST_NONE = 1;

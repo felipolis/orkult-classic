@@ -3,6 +3,7 @@ import {
   type OnApplicationBootstrap,
   type OnApplicationShutdown,
 } from '@nestjs/common';
+import { REPORTS_TOPIC } from '@orkult/contracts/moderation-rules';
 import { type DirectEvent, sendEvents } from '@orkult/service-kit';
 
 /** Recados has no outbox: its events go straight to Kafka. */
@@ -11,7 +12,7 @@ export class ScrapEvents implements OnApplicationBootstrap, OnApplicationShutdow
   private readonly sender = sendEvents('scraps');
 
   async onApplicationBootstrap(): Promise<void> {
-    await this.sender.warmUp(['scraps']);
+    await this.sender.warmUp(['scraps', REPORTS_TOPIC]);
   }
 
   send(event: DirectEvent): Promise<void> {

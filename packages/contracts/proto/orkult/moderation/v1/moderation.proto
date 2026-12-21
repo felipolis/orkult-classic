@@ -1,0 +1,196 @@
+syntax = "proto3";
+
+package orkult.moderation.v1;
+
+import "google/protobuf/timestamp.proto";
+import "orkult/moderation/v1/reports.proto";
+
+// The cases and what the staff decide about them. Only the panel calls it, and every call
+// says which of the staff makes it: Moderação asks Contas whether that person really is.
+service Moderation {
+  rpc ListCases(ListCasesRequest) returns (ListCasesResponse);
+  // Also writes down that this person of the staff looked at it.
+  rpc GetCase(GetCaseRequest) returns (GetCaseResponse);
+  // Who takes a case is the only one who can decide it, until they let it go.
+  rpc TakeCase(TakeCaseRequest) returns (TakeCaseResponse);
+  rpc ReleaseCase(ReleaseCaseRequest) returns (ReleaseCaseResponse);
+  rpc Decide(DecideRequest) returns (DecideResponse);
+  // Keeps the case and its copy past their time, for the law.
+  rpc HoldCase(HoldCaseRequest) returns (HoldCaseResponse);
+  // Everything the staff did and looked at, newest first.
+  rpc ListAudit(ListAuditRequest) returns (ListAuditResponse);
+}
+
+enum Queue {
+  QUEUE_UNSPECIFIED = 0;
+  // Not decided yet, the most urgent first.
+  QUEUE_OPEN = 1;
+  // Taken by whoever asks.
+  QUEUE_MINE = 2;
+  // Decided, the newest first.
+  QUEUE_CLOSED = 3;
+}
+
+enum Action {
+  ACTION_UNSPECIFIED = 0;
+  // The service that owns the content erases it.
+  ACTION_REMOVE = 1;
+  // Hidden behind a warning from whoever keeps the safety filter on.
+  ACTION_MARK_UNSAFE = 2;
+  ACTION_MARK_SAFE = 3;
+  // The author cannot log in until a day.
+  ACTION_SUSPEND = 4;
+  // The author's account: shown to nobody, erased six months on.
+  ACTION_REMOVE_ACCOUNT = 5;
+  // Nothing breaks the rules.
+  ACTION_DISMISS = 6;
+}
+
+message CaseSummary {
+  string case_id = 1;
+  Content content = 2;
+  // The reason given most often.
+  Reason reason = 3;
+  // Different people who reported it.
+  int32 reporters = 4;
+  // Child abuse or other illegal content: before everything else.
+  bool illegal = 5;
+  // Someone said it is pretending to be them: the answer has a deadline.
+  optional google.protobuf.Timestamp due_at = 6;
+  // Of the staff, while someone holds it.
+  string taken_by = 7;
+  google.protobuf.Timestamp opened_at = 8;
+  // Once decided.
+  Action decision = 9;
+  bool held = 10;
+}
+
+message ReportEntry {
+  string reporter_id = 1;
+  Reason reason = 2;
+  string details = 3;
+  string genuine_profile_id = 4;
+  google.protobuf.Timestamp reported_at = 5;
+}
+
+message AuditEntry {
+  string staff_id = 1;
+  // As the panel names it: "looked", "took", "released", "held", "let go" or an action.
+  string what = 2;
+  string case_id = 3;
+  string note = 4;
+  google.protobuf.Timestamp done_at = 5;
+}
+
+message ListCasesRequest {
+  string staff_id = 1;
+  Queue queue = 2;
+  // From the last answer, for the next page.
+  string after = 3;
+}
+
+message ListCasesResponse {
+  repeated CaseSummary cases = 1;
+  // Empty on the last page.
+  string next = 2;
+}
+
+message GetCaseRequest {
+  string staff_id = 1;
+  string case_id = 2;
+}
+
+message GetCaseResponse {
+  // Absent when there is no such case.
+  optional CaseSummary summary = 1;
+  Evidence evidence = 2;
+  repeated ReportEntry reports = 3;
+  repeated AuditEntry history = 4;
+}
+
+message TakeCaseRequest {
+  string staff_id = 1;
+  string case_id = 2;
+}
+
+message TakeCaseResponse {
+  // Who holds it now: this person, or whoever took it first.
+  string taken_by = 1;
+}
+
+message ReleaseCaseRequest {
+  string staff_id = 1;
+  string case_id = 2;
+}
+
+message ReleaseCaseResponse {}
+
+message DecideRequest {
+  string staff_id = 1;
+  string case_id = 2;
+  Action action = 3;
+  // With ACTION_SUSPEND.
+  optional google.protobuf.Timestamp suspend_until = 4;
+  string note = 5;
+}
+
+message DecideResponse {
+  // Absent when done.
+  optional DecideDenial denial = 1;
+}
+
+enum DecideDenial {
+  DECIDE_DENIAL_UNSPECIFIED = 0;
+  // Not taken by whoever decides.
+  DECIDE_DENIAL_NOT_TAKEN = 1;
+  DECIDE_DENIAL_ALREADY_DECIDED = 2;
+  // Not one of the actions of this kind of content, or the content has no author.
+  DECIDE_DENIAL_NOT_FOR_THIS = 3;
+}
+
+message HoldCaseRequest {
+  string staff_id = 1;
+  string case_id = 2;
+  bool held = 3;
+}
+
+message HoldCaseResponse {}
+
+message ListAuditRequest {
+  string staff_id = 1;
+  string after = 2;
+}
+
+message ListAuditResponse {
+  repeated AuditEntry entries = 1;
+  string next = 2;
+}
+
+// Topic "moderation", keyed by the content: what the staff decided, for the services that own
+// the content and for Notificações.
+message ModerationEvent {
+  oneof event {
+    ContentRemoved removed = 1;
+    ContentMarked marked = 2;
+    CaseClosed closed = 3;
+  }
+}
+
+// The service that owns it erases it.
+message ContentRemoved {
+  Content content = 1;
+}
+
+message ContentMarked {
+  Content content = 1;
+  bool unsafe = 2;
+}
+
+// Each reporter gets an e-mail with the outcome, as Orkut promised in Brazil from July 2008.
+// The author gets no notice, as then.
+message CaseClosed {
+  ContentKind kind = 1;
+  repeated string reporter_ids = 2;
+  // Something was done; false when nothing broke the rules.
+  bool acted = 3;
+}

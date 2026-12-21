@@ -41,12 +41,12 @@ export async function startMensagens() {
   const [cassandra, redis, kafka, perfil, amigos, comunidades] = await Promise.all([
     startCassandra(),
     startContainer('redis:8.12.2-alpine', [REDIS_PORT]),
-    startKafka('accounts', 'messages'),
+    startKafka('accounts', 'accounts.erasures', 'messages'),
     startFakeService<ProfilesServer>(ProfilesService, {
       getCards: async ({ userIds }) => ({
         cards: userIds
           .filter((id) => withProfile.has(id))
-          .map((userId) => ({ userId, firstName: 'Pessoa', lastName: userId })),
+          .map((userId) => ({ userId, firstName: 'Pessoa', lastName: userId, unsafe: false })),
       }),
     }),
     startFakeService<FriendsServer>(FriendsService, {

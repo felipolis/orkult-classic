@@ -34,7 +34,7 @@ const SELECT_SEARCHABLE = `
     g.first_name AS "firstName", g.last_name AS "lastName", g.gender, g.relationship,
     g.relationship_audience AS "relationshipAudience",
     g.birth_year AS "birthYear", g.birth_year_audience AS "birthYearAudience", g.city, g.state,
-    g.country, g.place_audience AS "placeAudience",
+    g.country, g.place_audience AS "placeAudience", g.unsafe,
     coalesce((
       SELECT json_agg(json_build_object(
         'name', f.name, 'values', f."values",
@@ -47,7 +47,7 @@ const SELECT_SEARCHABLE = `
     ), '[]') AS fields
   FROM general g`;
 
-function searchableOf(row: SearchRow): ProfileSearchable {
+function searchableOf(row: SearchRow & { unsafe: boolean }): ProfileSearchable {
   const shown = (audience: AudienceName) => audience === 'everyone';
   const field = (name: string) =>
     row.fields.find((each) => each.name === name && shown(each.audience))?.values ?? [];
@@ -69,6 +69,7 @@ function searchableOf(row: SearchRow): ProfileSearchable {
     languages: field('languages'),
     children: answer('children'),
     sexualOrientation: answer('sexualOrientation'),
+    unsafe: row.unsafe,
   };
 }
 
@@ -81,9 +82,10 @@ export async function announceSearchable(transaction: PoolClient, userId: string
     `UPDATE general SET search_version = nextval('search_versions') WHERE user_id = $1`,
     [userId],
   );
-  const { rows } = await transaction.query<SearchRow>(`${SELECT_SEARCHABLE} WHERE g.user_id = $1`, [
-    userId,
-  ]);
+  const { rows } = await transaction.query<SearchRow & { unsafe: boolean }>(
+    `${SELECT_SEARCHABLE} WHERE g.user_id = $1 AND NOT g.removed`,
+    [userId],
+  );
   const row = rows[0];
   if (!row) return;
   await announce(transaction, {
@@ -101,8 +103,8 @@ export async function listSearchable(
   afterUserId: string | undefined,
   limit: number,
 ): Promise<ProfileSearchable[]> {
-  const { rows } = await pool.query<SearchRow>(
-    `${SELECT_SEARCHABLE} WHERE g.user_id > $1 ORDER BY g.user_id LIMIT $2`,
+  const { rows } = await pool.query<SearchRow & { unsafe: boolean }>(
+    `${SELECT_SEARCHABLE} WHERE g.user_id > $1 AND NOT g.removed ORDER BY g.user_id LIMIT $2`,
     [afterUserId ?? '0', limit],
   );
   return rows.map(searchableOf);

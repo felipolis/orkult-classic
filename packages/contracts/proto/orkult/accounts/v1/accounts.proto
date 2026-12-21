@@ -28,9 +28,17 @@ service Accounts {
   rpc GetAccount(GetAccountRequest) returns (GetAccountResponse);
 
   rpc SetLanguage(SetLanguageRequest) returns (SetLanguageResponse);
+  rpc SetSafetyFilter(SetSafetyFilterRequest) returns (SetSafetyFilterResponse);
 
   // Erases the account at once and tells the other services to erase what they keep.
   rpc DeleteAccount(DeleteAccountRequest) returns (DeleteAccountResponse);
+
+  // For the staff, through Moderação. Ends every session; a time already past lifts it.
+  rpc SuspendAccount(SuspendAccountRequest) returns (SuspendAccountResponse);
+  // For the staff, through Moderação. Ends every session and announces "removed". Done once.
+  rpc RemoveAccount(RemoveAccountRequest) returns (RemoveAccountResponse);
+  // Whether an account is suspended or removed, for the staff's panel.
+  rpc GetStanding(GetStandingRequest) returns (GetStandingResponse);
 }
 
 message Account {
@@ -38,6 +46,10 @@ message Account {
   string email = 2;
   // "pt-BR" or "en".
   string language = 3;
+  // One of the staff, who sees the moderation panel.
+  bool staff = 4;
+  // Hides what the staff marked unsafe behind a warning. On unless the person turns it off.
+  bool safety_filter = 5;
 }
 
 message SignUpRequest {
@@ -53,6 +65,8 @@ message SignUpResponse {}
 message ConfirmSignUpRequest {
   string token = 1;
   string password = 2;
+  // The first log-in is written in the access log like any other.
+  string client_address = 3;
 }
 
 message ConfirmSignUpResponse {
@@ -86,6 +100,8 @@ message LogInResponse {
     OpenedSession session = 1;
     LogInDenial denial = 2;
   }
+  // With LOG_IN_DENIAL_SUSPENDED: until when.
+  optional google.protobuf.Timestamp suspended_until = 3;
 }
 
 message OpenedSession {
@@ -100,6 +116,9 @@ enum LogInDenial {
   // Never says which of the two is wrong.
   LOG_IN_DENIAL_WRONG_EMAIL_OR_PASSWORD = 1;
   LOG_IN_DENIAL_TOO_MANY_ATTEMPTS = 2;
+  // Only said to whoever got the password right.
+  LOG_IN_DENIAL_SUSPENDED = 3;
+  LOG_IN_DENIAL_REMOVED = 4;
 }
 
 message GetSessionRequest {
@@ -155,6 +174,13 @@ message SetLanguageRequest {
 
 message SetLanguageResponse {}
 
+message SetSafetyFilterRequest {
+  string user_id = 1;
+  bool on = 2;
+}
+
+message SetSafetyFilterResponse {}
+
 message DeleteAccountRequest {
   string user_id = 1;
   // Asked again: a forgotten open session is not enough to erase an account.
@@ -170,3 +196,33 @@ message DeleteAccountResponse {
 }
 
 message AccountErased {}
+
+message SuspendAccountRequest {
+  string user_id = 1;
+  google.protobuf.Timestamp until = 2;
+}
+
+message SuspendAccountResponse {
+  // False when there is no such account, or it was removed.
+  bool suspended = 1;
+}
+
+message RemoveAccountRequest {
+  string user_id = 1;
+}
+
+message RemoveAccountResponse {
+  // False when there is no such account.
+  bool removed = 1;
+}
+
+message GetStandingRequest {
+  string user_id = 1;
+}
+
+message GetStandingResponse {
+  bool exists = 1;
+  // Only while it lasts.
+  optional google.protobuf.Timestamp suspended_until = 2;
+  bool removed = 3;
+}

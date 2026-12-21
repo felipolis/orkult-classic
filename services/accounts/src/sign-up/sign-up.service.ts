@@ -70,7 +70,11 @@ export class SignUpService {
    * password proves that whoever opened it also made the request: someone else may have typed
    * this address. Opening the link again only opens another session.
    */
-  async confirm(token: string, password: string): Promise<OpenedSession | ConfirmSignUpDenial> {
+  async confirm(
+    token: string,
+    password: string,
+    clientAddress: string,
+  ): Promise<OpenedSession | ConfirmSignUpDenial> {
     const tokenHash = hashOf(token);
     if (!(await this.limits.allows(PASSWORDS_FROM_ONE_PLACE, tokenHash.toString('hex')))) {
       return ConfirmSignUpDenial.CONFIRM_SIGN_UP_DENIAL_TOO_MANY_ATTEMPTS;
@@ -103,7 +107,12 @@ export class SignUpService {
     if (!stillThere) return ConfirmSignUpDenial.CONFIRM_SIGN_UP_DENIAL_OLD_LINK;
 
     // With another password, the account came from another request, or has changed it since.
-    const session = await this.sessions.open(signUp.email, signUp.passwordHash, false);
+    const session = await this.sessions.open(
+      signUp.email,
+      signUp.passwordHash,
+      false,
+      clientAddress,
+    );
     return session ?? ConfirmSignUpDenial.CONFIRM_SIGN_UP_DENIAL_ALREADY_MEMBER;
   }
 }

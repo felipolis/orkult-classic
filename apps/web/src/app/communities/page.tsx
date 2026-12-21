@@ -119,7 +119,7 @@ export default async function CommunitiesPage({ searchParams }: CommunitiesPageP
             {list.rows.map(({ card, role, waiting }) => (
               <li key={card.id}>
                 <a className={styles.photo} href={communityLink(card.id)}>
-                  <CommunityPhoto photo={card.photo} name={card.name} size="small" />
+                  <CommunityPhoto community={card} size="small" />
                 </a>
                 <div className={styles.about}>
                   <a className={styles.name} href={communityLink(card.id)}>

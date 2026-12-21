@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { status } from '@grpc/grpc-js';
 import { Injectable } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
+import { reaches } from '@orkult/contracts/reach-rules';
 import {
   SendDenial,
   type SendScrapRequest,
@@ -12,6 +13,7 @@ import { hasHtml } from '@orkult/formatting';
 import { Cassandra, EventNotSafe } from '@orkult/service-kit';
 import { MediaClient } from '../media/media.client.js';
 import { PeopleClient } from '../people/people.client.js';
+import { PrivacyService } from '../privacy/privacy.service.js';
 import { newScrapId, person, scrap, sentAt } from '../scraps/ids.js';
 import { present } from '../scraps/present.js';
 import { type ScrapRow, scrapRow } from '../scraps/scrap-row.js';
@@ -33,6 +35,7 @@ export class SendService {
   constructor(
     private readonly cassandra: Cassandra,
     private readonly people: PeopleClient,
+    private readonly privacy: PrivacyService,
     private readonly media: MediaClient,
     private readonly inARow: InARow,
     private readonly events: ScrapEvents,
@@ -45,6 +48,8 @@ export class SendService {
       return denied(SendDenial.SEND_DENIAL_NO_PROFILE);
     }
     const between = await this.people.between(authorId, ownerId);
+    if (!reaches((await this.privacy.of(ownerId)).writers, between.relation))
+      return denied(SendDenial.SEND_DENIAL_NOT_ALLOWED);
     if (hasHtml(text) && !between.close)
       return denied(SendDenial.SEND_DENIAL_RICH_ONLY_FOR_FRIENDS);
     // Claimed again by a second try of the same scrap, it is still the author's.

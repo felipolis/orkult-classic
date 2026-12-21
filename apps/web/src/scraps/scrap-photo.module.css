@@ -13,3 +13,11 @@
   color: #666;
   font-style: italic;
 }
+
+/* The special icon of a photo marked unsafe, as big as in an album. */
+.unsafe {
+  display: block;
+  width: 150px;
+  height: 150px;
+  margin: 6px 0 2px;
+}

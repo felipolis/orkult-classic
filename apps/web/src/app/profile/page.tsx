@@ -4,6 +4,8 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { CommunitiesBox } from '../../communities/communities-box.tsx';
+import { hidesUnsafe } from '../../moderation/safety-filter.ts';
+import { pastWarning, UnsafeWarning, WARNED } from '../../moderation/unsafe-warning.tsx';
 import { PageLayout } from '../../page/page-layout.tsx';
 import { FriendsBox } from '../../people/friends-box.tsx';
 import { fullName } from '../../people/names.ts';
@@ -24,7 +26,13 @@ import styles from './profile.module.css';
 import { SeenAs } from './seen-as.tsx';
 
 type ProfilePageProps = {
-  searchParams: Promise<{ uid?: string; seenAs?: string; status?: string; full?: string }>;
+  searchParams: Promise<{
+    uid?: string;
+    seenAs?: string;
+    status?: string;
+    full?: string;
+    [WARNED]?: string;
+  }>;
 };
 
 export async function generateMetadata({ searchParams }: ProfilePageProps): Promise<Metadata> {
@@ -36,10 +44,15 @@ export async function generateMetadata({ searchParams }: ProfilePageProps): Prom
 }
 
 export default async function ProfilePage({ searchParams }: ProfilePageProps) {
-  const { uid, seenAs: asked, status, full } = await searchParams;
+  const params = await searchParams;
+  const { uid, seenAs: asked, status, full } = params;
   const page = await pageOwner(uid, asked);
   if (!page) notFound();
   const { person, owner: profile, own, seenAs } = page;
+  if (params[WARNED] !== '1' && (await hidesUnsafe(profile.card.unsafe, profile.card.userId))) {
+    const onward = pastWarning('/profile', { uid, seenAs: asked, full });
+    return <UnsafeWarning kind="profile" viewer={person} onward={onward} />;
+  }
   const t = await getTranslations('Profile');
   const ownerId = profile.card.userId;
   const viewerId = person.account.userId;
@@ -50,7 +63,8 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
     countScraps(ownerId, viewerId),
     mediaSummaryOf(ownerId, viewerId),
     // A visit counts once the page is drawn for somebody else; a failure only loses the visit.
-    own
+    // The staff leave none: a case looked into must not show up among the visitors.
+    own || person.account.staff
       ? undefined
       : profiles()
           .recordVisit({ ownerId, visitorId: viewerId })

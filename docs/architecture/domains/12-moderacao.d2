@@ -33,15 +33,15 @@ intake: "serviço e denúncias" {
   grid-columns: 3
   grid-gap: 48
   store: "✔ Serviço Moderação\nPostgres; um caso por\nconteúdo denunciado" {class: [decided; flow]}
-  reports: "✔ Denúncias chegando\nKafka de todos; cópia da prova;\nlimite diário por pessoa" {class: [decided; flow]}
-  queue: "✔ Fila e painel\npainel interno, papel \"equipe\";\ncaso travado por quem pega" {class: [decided; flow]}
+  reports: "✔ Denúncias chegando\nsó conectado; Kafka de todos;\ncópia da prova; limite diário" {class: [decided; flow]}
+  queue: "✔ Fila e painel\n/painel, papel \"equipe\" (404 aos outros);\ncaso travado por quem pega" {class: [decided; flow]}
 }
 
 actions: "ações" {
   class: layer
   grid-columns: 3
   grid-gap: 48
-  remove: "✔ Remover conteúdo\nKafka; o serviço dono apaga;\nautor recebe aviso" {class: [decided; flow]}
+  remove: "✔ Remover conteúdo\nKafka; o serviço dono apaga;\nsó quem denunciou recebe e-mail" {class: [decided; flow]}
   account: "✔ Suspender e remover\nsuspensão até uma data;\nremovido some, dados 6 meses" {class: [decided; flow]}
   unsafe: "✔ Marcar inseguro\nperfil, comunidade, foto;\npode ser desfeito" {class: [decided; flow]}
 }
@@ -51,7 +51,7 @@ illegal: "conteúdo ilegal" {
   grid-columns: 3
   grid-gap: 48
   images: "✔ Imagens ilegais\nverificação no worker do Mídia;\nlocal: ponto de encaixe vazio" {class: [decided; flow]}
-  retention: "✔ Guardar registros\nacessos no S3 por 6 meses;\nretenção legal por caso" {class: [decided; flow]}
+  retention: "✔ Guardar registros\nacessos 6 meses nas Contas\n(S3 quando houver nuvem); retenção por caso;\nquem se exclui: casos 6 meses" {class: [decided; flow]}
   channel: "✔ Canal de denúncia\nCentro de segurança no rodapé;\nlink para SaferNet /denuncie" {class: [decided; flow]}
 }
 

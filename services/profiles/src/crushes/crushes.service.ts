@@ -139,7 +139,7 @@ export async function eraseCrushes(transaction: PoolClient, userId: string): Pro
 
 async function bothHere(transaction: PoolClient, a: string, b: string): Promise<boolean> {
   const { rows } = await transaction.query<{ count: number }>(
-    'SELECT count(*)::int AS count FROM general WHERE user_id IN ($1, $2)',
+    'SELECT count(*)::int AS count FROM general WHERE user_id IN ($1, $2) AND NOT removed',
     [a, b],
   );
   return rows[0]?.count === 2;

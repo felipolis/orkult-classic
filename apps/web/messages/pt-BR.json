@@ -60,7 +60,9 @@
     "tooManyEmails": "Já foram pedidos muitos e-mails. Espere uma hora e use o último link que chegou.",
     "invalidEmail": "Confira o e-mail: ele precisa estar completo.",
     "invalidPassword": "A senha precisa ter de {min} a {max} caracteres.",
-    "alreadyMember": "Este e-mail já tem uma conta, com outra senha."
+    "alreadyMember": "Este e-mail já tem uma conta, com outra senha.",
+    "suspended": "Sua conta está suspensa até {until, date, long}, às {until, time, short}, por desrespeitar os Termos de Uso do orkult.",
+    "removed": "Seu perfil foi excluído. Ele desrespeitava os Termos de Uso do orkult."
   },
   "EmailSent": {
     "to": "Enviamos um e-mail para <b>{email}</b>.",
@@ -136,6 +138,7 @@
     "home": "Início",
     "tabs": "Abas das configurações",
     "tab": {
+      "general": "geral",
       "privacy": "privacidade",
       "notifications": "notificações",
       "chat": "bate-papo"
@@ -171,7 +174,33 @@
     "chatOnEmpty": "Ninguém na lista.",
     "chatOffEmpty": "Todos os seus amigos estão na lista.",
     "chatRemove": "tirar da lista",
-    "chatAdd": "pôr na lista"
+    "chatAdd": "pôr na lista",
+    "language": "idioma",
+    "safetyFilter": "filtro de segurança",
+    "filterOn": "não mostrar conteúdo impróprio",
+    "filterOff": "mostrar todo o conteúdo",
+    "filterHint": "Perfis, comunidades e fotos que a equipe do orkult marcou como impróprios aparecem como um ícone, e abri-los pede confirmação. O que é seu você sempre vê.",
+    "account": "conta",
+    "deleteAccount": "excluir minha conta do orkult",
+    "reach": {
+      "friends": "amigos",
+      "friendsOfFriends": "amigos dos amigos",
+      "everyone": "todos"
+    },
+    "scrapWriters": "permitir que recados sejam escritos por",
+    "scrapReaders": "quem vê meus recados",
+    "testimonialReaders": "quem vê meus depoimentos",
+    "photoCommenters": "quem comenta nas minhas fotos",
+    "videoViewers": "quem vê meus vídeos",
+    "feedReaders": "quem vê meus feeds",
+    "photoTags": "marcação de fotos",
+    "noTags": "não permitir que me marquem em fotos",
+    "noTagsHint": "As marcações que já existem continuam, e você ainda pode marcar a si mesmo.",
+    "visits": "visitas de perfil",
+    "hideVisits": "ocultar minhas visitas",
+    "hideVisitsHint": "Ocultando, você não aparece entre os visitantes recentes dos perfis que visitar, e também não vê quem visitou o seu.",
+    "whoCan": "recados, depoimentos, fotos, vídeos e feeds",
+    "languageOfSite": "mostrar o orkult e enviar os e-mails em"
   },
   "Unsubscribe": {
     "title": "não receber mais este e-mail",
@@ -281,7 +310,8 @@
     "messagesUnread": "mensagens ({count})",
     "sendMessage": "enviar mensagem",
     "chat": "chat",
-    "events": "eventos"
+    "events": "eventos",
+    "report": "denunciar abuso"
   },
   "InviteBox": {
     "title": "convidar amigos",
@@ -430,7 +460,12 @@
     "confirmDelete": "{count, plural, one {Apagar este recado?} other {Apagar os # recados selecionados?}} Não dá para desfazer.",
     "noneMine": "Você ainda não tem recados.",
     "noneTheirs": "{name} ainda não tem recados. Que tal deixar o primeiro?",
-    "replyWithChat": "Responder com bate-papo"
+    "replyWithChat": "Responder com bate-papo",
+    "reportSpam": "denunciar spam",
+    "confirmSpam": "{count, plural, one {Denunciar este recado como spam? Ele sai da sua página na hora.} other {Denunciar os # recados selecionados como spam? Eles saem da sua página na hora.}}",
+    "spamReported": "{count, plural, =0 {Nenhum recado foi denunciado.} one {O recado foi denunciado como spam e saiu da sua página.} other {Os # recados foram denunciados como spam e saíram da sua página.}}",
+    "spamFolder": "pasta spam",
+    "closed": "Os recados de {name} não estão abertos para você."
   },
   "ScrapForm": {
     "label": "Recado",
@@ -451,7 +486,8 @@
       "tooLong": "O recado pode ter no máximo {max} caracteres.",
       "richOnlyForFriends": "Este recado com conteúdo elaborado não foi postado. HTML apenas para amigos: tire o HTML do texto ou adicione {name} como amigo.",
       "noProfile": "Esta pessoa não está mais no orkult.",
-      "noPhoto": "A foto não chegou. Remova a foto e adicione de novo."
+      "noPhoto": "A foto não chegou. Remova a foto e adicione de novo.",
+      "notAllowed": "{name} só aceita recados de algumas pessoas. Adicione {name} como amigo ou envie uma mensagem."
     },
     "addPhoto": "adicionar foto",
     "photo": "Foto: {name}",
@@ -534,7 +570,8 @@
   },
   "Visitors": {
     "views": "Visualizações de seu perfil:",
-    "recent": "Seus visitantes recentes:"
+    "recent": "Seus visitantes recentes:",
+    "hidden": "Você ocultou suas visitas, por isso não vê quem visitou seu perfil. <link>mudar</link>"
   },
   "Testimonials": {
     "home": "Início",
@@ -554,7 +591,8 @@
     "noneMine": "Você ainda não tem depoimentos.",
     "noneTheirs": "{name} ainda não tem depoimentos.",
     "noneWritten": "Você ainda não escreveu depoimentos.",
-    "writtenTitle": "Depoimentos que escrevi"
+    "writtenTitle": "Depoimentos que escrevi",
+    "closed": "Os depoimentos de {name} não estão abertos para você."
   },
   "WriteTestimonial": {
     "home": "Início",
@@ -1154,9 +1192,11 @@
     "tagErrors": {
       "notFriends": "Só dá para marcar seus amigos.",
       "alreadyTagged": "Essa pessoa já está marcada.",
-      "notAllowed": "Você não pode marcar pessoas nesta foto."
+      "notAllowed": "Você não pode marcar pessoas nesta foto.",
+      "turnedOff": "Essa pessoa não permite que a marquem em fotos."
     },
-    "events": "Eventos"
+    "events": "Eventos",
+    "report": "denunciar abuso"
   },
   "Videos": {
     "title": "Vídeos favoritos",
@@ -1224,7 +1264,8 @@
     "requested": "pedido enviado",
     "leave": "sair da comunidade",
     "news": "ver notícias",
-    "messageMembers": "enviar mensagem aos membros"
+    "messageMembers": "enviar mensagem aos membros",
+    "report": "denunciar abuso"
   },
   "CommunitiesBox": {
     "mine": "minhas comunidades",
@@ -1464,7 +1505,9 @@
     "last": "última",
     "deleteTopic": "apagar tópico",
     "deletePost": "apagar",
-    "reply": "responder"
+    "reply": "responder",
+    "reportSpam": "denunciar spam",
+    "spamReported": "Obrigado. O tópico foi denunciado como spam e a equipe do orkult vai analisar."
   },
   "PostForm": {
     "title": "título",
@@ -1702,7 +1745,8 @@
       "available": "disponível",
       "busy": "ocupado",
       "offline": "off-line"
-    }
+    },
+    "report": "denunciar"
   },
   "EventFields": {
     "title": "título",
@@ -1810,5 +1854,182 @@
     "answers": "{count, plural, one {# nova resposta} other {# novas respostas}} em <event>{title}</event>.",
     "changed": "{name} mudou <event>{title}</event>.",
     "cancelled": "{name} cancelou <event>{title}</event>."
+  },
+  "Report": {
+    "title": "denunciar abuso",
+    "home": "Início",
+    "legend": {
+      "profile": "O que há de errado com este perfil?",
+      "community": "O que há de errado com esta comunidade?",
+      "photo": "O que há de errado com esta foto?",
+      "chat": "O que aconteceu nesta conversa?"
+    },
+    "reasons": {
+      "profile": {
+        "fake": "este perfil é falso",
+        "nudity": "a foto contém nudez",
+        "inappropriatePhoto": "a foto é inadequada",
+        "illegal": "esta página possui conteúdo ilegal",
+        "offensive": "este perfil é ofensivo",
+        "impersonation": "este perfil está se passando por mim",
+        "childAbuse": "o perfil contém pornografia infantil",
+        "hate": "o perfil apresenta conteúdo racista ou que incita ao ódio",
+        "violence": "o perfil contém sérias ameaças de violência",
+        "other": "outro (dê detalhes a seguir)"
+      },
+      "community": {
+        "defamation": "esta comunidade difama ou ofende alguém",
+        "nudity": "a foto contém nudez",
+        "inappropriatePhoto": "a foto é inadequada",
+        "illegal": "esta página possui conteúdo ilegal",
+        "childAbuse": "a comunidade contém pornografia infantil",
+        "hate": "a comunidade apresenta conteúdo racista ou que incita ao ódio",
+        "violence": "a comunidade contém sérias ameaças de violência",
+        "other": "outro (dê detalhes a seguir)"
+      },
+      "photo": {
+        "nudity": "a foto contém nudez",
+        "inappropriatePhoto": "a foto é inadequada",
+        "illegal": "a foto mostra algo ilegal",
+        "childAbuse": "a foto contém pornografia infantil",
+        "hate": "a foto é racista ou incita ao ódio",
+        "violence": "a foto contém sérias ameaças de violência",
+        "other": "outro (dê detalhes a seguir)"
+      },
+      "chat": {
+        "harassment": "esta pessoa está me perseguindo ou assediando",
+        "offensive": "esta pessoa me ofendeu",
+        "spam": "esta pessoa está mandando spam",
+        "other": "outro (dê detalhes a seguir)"
+      }
+    },
+    "impersonationHint": "O seu perfil será indicado como o verdadeiro.",
+    "details": "Detalhes (opcional):",
+    "secret": "Sua denúncia é sigilosa: quem você denunciou não fica sabendo que foi você.",
+    "send": "enviar",
+    "cancel": "cancelar",
+    "errors": {
+      "noReason": "Escolha um motivo.",
+      "notReported": "Não dá para denunciar isto: talvez já tenha sido removido.",
+      "tryAgain": "Não foi possível enviar agora. Tente de novo em alguns instantes."
+    },
+    "copy": {
+      "profile": "Uma cópia do nome, do \"quem sou eu\" e da foto vai junto com a denúncia.",
+      "community": "Uma cópia do nome, da descrição e da foto vai junto com a denúncia.",
+      "photo": "Uma cópia da foto e da legenda vai junto com a denúncia.",
+      "chat": "As últimas 20 falas da conversa vão junto com a denúncia."
+    },
+    "thanks": "Obrigado. Sua denúncia foi enviada.",
+    "next": "A equipe do orkult vai analisar e, quando decidir, você recebe um e-mail.",
+    "back": "voltar para {name}",
+    "keepClean": "Mantenha o orkult limpo.",
+    "crime": "Enviar conteúdo ilegal para a Internet é crime, e o orkult colabora com as autoridades.",
+    "safernet": "Conheça entidades que combatem crimes na Internet."
+  },
+  "Spam": {
+    "title": "spam",
+    "home": "Início",
+    "scraps": "Minha página de recados",
+    "about": "Os recados que você denunciou como spam ficam aqui por 30 dias e depois são apagados. A equipe do orkult já recebeu a sua denúncia.",
+    "empty": "Não há recados na pasta spam.",
+    "selectOne": "Selecionar o recado de {name}",
+    "delete": "excluir recados selecionados"
+  },
+  "Unsafe": {
+    "title": {
+      "profile": "Este perfil pode ter conteúdo impróprio",
+      "community": "Esta comunidade pode ter conteúdo impróprio",
+      "photo": "Esta foto pode ter conteúdo impróprio"
+    },
+    "explanation": "O seu filtro de segurança está ligado. Por isso avisamos antes de mostrar o que a equipe do orkult marcou como impróprio.",
+    "onward": "continuar mesmo assim",
+    "back": "voltar à página inicial",
+    "setting": "Para não ver mais este aviso, desligue o filtro de segurança nas <link>configurações</link>."
+  },
+  "DeleteAccount": {
+    "title": "excluir minha conta do orkult",
+    "home": "Início",
+    "settings": "configurações",
+    "whatGoes": "Seu perfil, seus amigos, recados, depoimentos, fotos, vídeos e eventos deixam de existir no orkult.",
+    "noWayBack": "Não dá para desfazer: nada é restaurado nem passa para outra conta. Para voltar, será preciso criar uma conta nova.",
+    "dontLogIn": "A exclusão pode levar até 48 horas. Não tente entrar no orkult de novo por pelo menos 24 horas.",
+    "password": "senha",
+    "passwordHint": "Digite sua senha para confirmar.",
+    "submit": "excluir minha conta",
+    "cancel": "cancelar",
+    "wrongPassword": "Senha incorreta.",
+    "tooManyAttempts": "Muitas tentativas erradas. Espere um pouco e tente de novo.",
+    "doneTitle": "conta excluída",
+    "done": "Sua conta do orkult foi excluída."
+  },
+  "Safety": {
+    "title": "Centro de segurança",
+    "clean": "Mantenha o orkult limpo.",
+    "crime": "Publicar conteúdo ilegal na Internet é crime. Se você encontrar algo assim aqui, denuncie pelo link \"denunciar abuso\"; se encontrar fora daqui, procure as <link>entidades que combatem crimes na Internet</link>.",
+    "policies": {
+      "title": "Políticas do orkult",
+      "text": "Ao usar o orkult você aceita os <terms>termos de uso</terms>. A página de <privacy>privacidade</privacy> conta o que guardamos sobre você e por quanto tempo."
+    },
+    "privacy": {
+      "title": "Recursos de privacidade",
+      "privacyTab": "Na aba <privacy>privacidade das configurações</privacy> você escolhe quem escreve e quem lê os seus recados e depoimentos, quem comenta as suas fotos, quem vê os seus vídeos e atualizações e se aparece nas visitas de perfil.",
+      "ignore": "Se alguém incomoda, entre no perfil da pessoa e clique em \"ignorar\": os recados, depoimentos, mensagens e pedidos de amizade dela deixam de chegar a você, e ela não fica sabendo.",
+      "seenAs": "Cada informação do perfil tem o seu cadeado: só eu, amigos, amigos de amigos ou todos.",
+      "filter": "O <general>filtro de segurança</general> esconde fotos e perfis que a equipe marcou como impróprios. Ele começa ligado."
+    },
+    "reporting": {
+      "title": "Como denunciar",
+      "where": "Perfis, comunidades, tópicos, fotos, recados e conversas do bate-papo têm o link \"denunciar abuso\". Escolha o motivo e, se quiser, conte mais.",
+      "spam": "Um recado de propaganda pode ser marcado como spam direto na página de recados: ele sai dali na hora.",
+      "impersonation": "Se alguém criou um perfil se passando por você, denuncie o perfil e informe o endereço do seu perfil verdadeiro.",
+      "answer": "A equipe lê cada denúncia e avisa por e-mail quando decide. Quem foi denunciado não fica sabendo quem denunciou."
+    },
+    "tips": {
+      "title": "Dicas de segurança",
+      "password": "Ninguém da equipe vai pedir a sua senha, nem por recado nem por e-mail. Não a digite em outro site que imite o orkult.",
+      "publicComputer": "Num computador público, como o de uma lan house, não marque \"salvar as minhas informações\" e clique em \"sair\" quando terminar: quem usar depois entraria na sua conta.",
+      "hoaxes": "Desconfie de correntes: recados que dizem que o orkult vai cobrar, vai fechar ou vai apagar quem não repassar são boatos. Não repasse.",
+      "strangers": "Pense antes de aceitar a amizade de quem você não conhece: amigos veem mais do seu perfil.",
+      "address": "Não publique o seu endereço, telefone ou a escola dos seus filhos onde todos possam ler."
+    },
+    "parents": {
+      "title": "Conselhos para os pais",
+      "text": "O orkult é só para maiores de 18 anos. Converse com os seus filhos sobre o que eles publicam, mostre a eles como funcionam as configurações de privacidade e o link \"denunciar abuso\" e deixe o computador num lugar da casa onde todos passem."
+    },
+    "authorities": {
+      "title": "Cooperação com as autoridades",
+      "text": "Conteúdo ilegal denunciado é guardado pela equipe para as autoridades, que podem pedi-lo pela Justiça. Os registros de acesso (quem entrou, de onde e quando) são guardados por seis meses."
+    },
+    "outside": {
+      "title": "Denúncias fora do orkult",
+      "text": "Crimes como pornografia infantil, racismo e incitação à violência também podem ser denunciados, mesmo de forma anônima, no <link>canal de denúncias da SaferNet</link>."
+    }
+  },
+  "PrivacyPolicy": {
+    "title": "Privacidade",
+    "kept": {
+      "title": "O que guardamos",
+      "text": "O seu e-mail, a sua senha (embaralhada, nunca legível), o seu perfil e tudo o que você publica: recados, depoimentos, fotos, vídeos, comunidades, eventos e mensagens."
+    },
+    "shown": {
+      "title": "Quem vê",
+      "text": "Você decide, campo a campo no perfil e na aba <privacy>privacidade das configurações</privacy>. O que é marcado como \"só eu\" não aparece para mais ninguém, nem na busca."
+    },
+    "law": {
+      "title": "O que a lei pede",
+      "text": "Guardamos por seis meses os registros de acesso: quando você entrou e de qual endereço de Internet. Eles só saem daqui por ordem da Justiça. O conteúdo que a equipe retira por ser ilegal também é guardado para as autoridades."
+    },
+    "leaving": {
+      "title": "Ao sair",
+      "text": "Quando você <delete>exclui a sua conta</delete>, tudo o que é seu é apagado em todas as partes do orkult; só ficam os registros de acesso, até completarem seis meses."
+    },
+    "cookies": {
+      "title": "Cookies",
+      "text": "Usamos dois: um que mantém você conectado e outro que lembra o idioma escolhido. O bate-papo também guarda no navegador quais janelas estavam abertas. Nada de propaganda ou rastreamento."
+    },
+    "nobodyElse": {
+      "title": "Ninguém mais",
+      "text": "O orkult é um projeto de estudo: não vende nem compartilha os seus dados com ninguém."
+    }
   }
 }

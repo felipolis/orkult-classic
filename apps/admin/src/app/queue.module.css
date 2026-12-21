@@ -1,0 +1,72 @@
+.empty {
+  padding: 14px 6px;
+  color: #7b7b7b;
+}
+
+.table {
+  width: 100%;
+  margin-top: 8px;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.table th {
+  padding: 5px 6px;
+  color: #36c;
+  font-weight: 700;
+  text-align: left;
+  background: #e5eefa;
+  border-bottom: 1px solid #c9d7ea;
+}
+
+.table td {
+  padding: 6px;
+  vertical-align: top;
+  border-bottom: 1px solid #e2eaf5;
+}
+
+.table tbody tr:nth-child(even) {
+  background: #f6f9fe;
+}
+
+.number {
+  text-align: right;
+}
+
+/* The illegal first, and marked so they are never missed. */
+.table tr.illegal {
+  background: #fff1f1;
+}
+
+.badge,
+.due,
+.held {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 3px;
+  font-size: 10px;
+  line-height: 15px;
+  white-space: nowrap;
+}
+
+.badge {
+  color: #fff;
+  background: #c33;
+}
+
+.due {
+  color: #7a5200;
+  background: #fff1c2;
+}
+
+.held {
+  color: #334;
+  background: #dde3ee;
+}
+
+.more {
+  padding: 8px 6px 2px;
+  text-align: right;
+  font-size: 11px;
+}

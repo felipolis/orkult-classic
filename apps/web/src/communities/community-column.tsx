@@ -4,6 +4,7 @@ import Image, { type StaticImageData } from 'next/image';
 import { getLocale, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { writeMessageLink } from '../messages/links.ts';
+import { reportLink } from '../moderation/links.ts';
 import { claimOwnership, join, leave } from './actions.ts';
 import { type CommunityView, isMember, isModerator, messagesMembers } from './community.ts';
 import styles from './community-column.module.css';
@@ -38,7 +39,7 @@ export async function CommunityColumn({ view }: { view: CommunityView }) {
     <Frame>
       <div className={styles.info}>
         <a className={styles.photo} href={communityLink(id)}>
-          <CommunityPhoto photo={community.photo} name={community.name} size="large" />
+          <CommunityPhoto community={community} size="large" />
         </a>
         <a className={styles.name} href={communityLink(id)}>
           {community.name}
@@ -148,6 +149,14 @@ async function Actions({ view }: { view: CommunityView }) {
       break;
     default:
       break;
+  }
+  // Even a member reports what the owner wrote there; the owner has the edit page.
+  if (standing !== Standing.STANDING_OWNER) {
+    items.push(
+      <Row key="report" href={reportLink('community', id)}>
+        {t('report')}
+      </Row>,
+    );
   }
   return items;
 }

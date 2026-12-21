@@ -39,8 +39,10 @@ export class PhotosService {
         firstName: string;
         lastName: string;
         old: string | null;
+        unsafe: boolean;
       }>(
-        `SELECT first_name AS "firstName", last_name AS "lastName", photo AS old FROM general
+        `SELECT first_name AS "firstName", last_name AS "lastName", photo AS old, unsafe
+         FROM general
          WHERE user_id = $1 FOR UPDATE`,
         [userId],
       );

@@ -5,8 +5,10 @@ import { CounterCheck } from './lifecycle/counter-check.js';
 import { ErasePerson } from './lifecycle/erase-person.js';
 import { MediaClient } from './media/media.client.js';
 import { PeopleClient } from './people/people.client.js';
+import { PrivacyService } from './privacy/privacy.service.js';
 import { ScrapbookService } from './reading/scrapbook.service.js';
 import { ScrapsController } from './scraps.controller.js';
+import { SpamService } from './spam/spam.service.js';
 import { TestimonialsController } from './testimonials/testimonials.controller.js';
 import { TestimonialsService } from './testimonials/testimonials.service.js';
 import { DeleteService } from './writing/delete.service.js';
@@ -26,12 +28,14 @@ import { SendService } from './writing/send.service.js';
     InARow,
     SendService,
     DeleteService,
+    SpamService,
     ScrapbookService,
     ErasePerson,
     CounterCheck,
     EventsReader,
     LiveNotices,
     TestimonialsService,
+    PrivacyService,
   ],
 })
 export class ScrapsModule {}

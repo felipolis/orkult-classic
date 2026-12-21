@@ -1,6 +1,6 @@
 import 'server-only';
 import { type ServiceDefinition, status } from '@grpc/grpc-js';
-import { type Calls, connectTo } from '@orkult/contracts/calls';
+import { type Calls, lazyConnection } from '@orkult/contracts/calls';
 
 const DEADLINE_MS = 5_000;
 
@@ -25,9 +25,5 @@ export function lazyService<Server>(
   contract: ServiceDefinition,
   address: () => string,
 ): () => Calls<Server> {
-  let calls: Calls<Server> | undefined;
-  return () => {
-    calls ??= connectTo<Server>(contract, address(), DEADLINE_MS).calls;
-    return calls;
-  };
+  return lazyConnection<Server>(contract, address, DEADLINE_MS);
 }

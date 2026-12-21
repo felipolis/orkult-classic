@@ -189,6 +189,10 @@ export class AlbumsService {
       [row.id, row.coverId],
     );
     const { count = 0, cover = null } = rows[0] ?? {};
+    const coverUnsafe =
+      cover !== null &&
+      (await this.pool.query('SELECT FROM photos WHERE id = $1 AND unsafe', [cover])).rowCount ===
+        1;
     return {
       id: row.id,
       ownerId: row.ownerId,
@@ -201,6 +205,7 @@ export class AlbumsService {
       updatedAt: row.updatedAt.getTime(),
       chosenIds: [],
       ...(cover ? { cover: await this.files.files(cover) } : {}),
+      coverUnsafe,
     };
   }
 

@@ -88,11 +88,11 @@ export class FileStore implements OnApplicationShutdown {
     }
   }
 
-  async readOriginal(photoId: string): Promise<Buffer> {
+  async read(photoId: string, file: Size | 'original'): Promise<Buffer> {
     const object = await this.inside.send(
-      new GetObjectCommand({ Bucket: BUCKET, Key: fileKey(photoId, 'original') }),
+      new GetObjectCommand({ Bucket: BUCKET, Key: fileKey(photoId, file) }),
     );
-    if (!object.Body) throw new Error(`photo ${photoId} has no original`);
+    if (!object.Body) throw new Error(`photo ${photoId} has no ${file}`);
     return Buffer.from(await object.Body.transformToByteArray());
   }
 

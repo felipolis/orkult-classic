@@ -6,12 +6,13 @@ import { redirect } from 'next/navigation';
 import { read, readAll } from '../forms/read.ts';
 import { requirePerson } from '../people/person.ts';
 import { scraps } from '../server/scraps.ts';
-import { scrapsLink } from './links.ts';
+import { scrapsLink, spamLink } from './links.ts';
 import { type ScrapView, viewsOf } from './scrap-view.ts';
 
 // Who writes, reads or deletes is always whoever is signed in, never someone the request names.
 
-export type Denial = 'empty' | 'tooLong' | 'richOnlyForFriends' | 'noProfile' | 'noPhoto';
+export type Denial =
+  'empty' | 'tooLong' | 'richOnlyForFriends' | 'noProfile' | 'noPhoto' | 'notAllowed';
 
 /** What became of a scrap. "tryAgain": nothing was written, and the same key may be sent again. */
 export type SendResult =
@@ -92,6 +93,39 @@ export async function deleteScraps(form: FormData): Promise<void> {
   );
 }
 
+/**
+ * "denunciar spam" (2008): the scraps checked on one's own page leave it at once for the folder
+ * "spam", and go to the staff of Orkult.
+ */
+export async function reportSpam(form: FormData): Promise<void> {
+  const { account } = await requirePerson();
+  const scrapIds = readAll(form, 'scrap');
+  const { reported } =
+    scrapIds.length === 0
+      ? { reported: 0 }
+      : await scraps()
+          .reportSpam({ ownerId: account.userId, scrapIds })
+          .catch((error: unknown) => {
+            if ((error as { code?: unknown }).code !== status.INVALID_ARGUMENT) throw error;
+            return { reported: 0 };
+          });
+  redirect(scrapsLink(undefined, { spam: String(reported) }));
+}
+
+/** "excluir" in the folder "spam": gone for good. */
+export async function deleteSpam(form: FormData): Promise<void> {
+  const { account } = await requirePerson();
+  const scrapIds = readAll(form, 'scrap');
+  if (scrapIds.length > 0) {
+    await scraps()
+      .deleteSpam({ ownerId: account.userId, scrapIds })
+      .catch((error: unknown) => {
+        if ((error as { code?: unknown }).code !== status.INVALID_ARGUMENT) throw error;
+      });
+  }
+  redirect(spamLink);
+}
+
 /** The scraps of one conversation, oldest first, for the box "Minha conversa com…". */
 export async function readConversation(rootId: string): Promise<ScrapView[]> {
   const { account } = await requirePerson();
@@ -125,6 +159,8 @@ function denialOf(denial: SendDenial | undefined): Denial {
       return 'richOnlyForFriends';
     case SendDenial.SEND_DENIAL_NO_PHOTO:
       return 'noPhoto';
+    case SendDenial.SEND_DENIAL_NOT_ALLOWED:
+      return 'notAllowed';
     default:
       return 'noProfile';
   }

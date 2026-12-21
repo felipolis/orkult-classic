@@ -2,12 +2,15 @@ import 'server-only';
 import type { Photo } from '@orkult/contracts/media';
 import type { Card } from '@orkult/contracts/profiles';
 import type { Scrap } from '@orkult/contracts/scraps';
+import { hidesUnsafe } from '../moderation/safety-filter.ts';
 import { cardsOf } from '../people/person.ts';
 import { media } from '../server/media.ts';
 
-/** The photo of "adicionar foto": its large size, or still being made. */
+/** The photo of "adicionar foto": its large size, hidden by the safety filter, or still being made. */
 export type ScrapPhoto =
-  { ready: true; large: string; width: number; height: number } | { ready: false };
+  | { ready: true; hidden: false; large: string; width: number; height: number }
+  | { ready: true; hidden: true }
+  | { ready: false };
 
 /** A scrap as the page shows it: with who wrote it, and its photo. */
 export type ScrapView = {
@@ -64,11 +67,18 @@ async function photosOf(scraps: Scrap[], viewerId: string): Promise<Map<string, 
     return new Map();
   }
   return new Map(
-    found.map((photo): [string, ScrapPhoto] => [
-      photo.id,
-      photo.files
-        ? { ready: true, large: photo.files.large, width: photo.width, height: photo.height }
-        : { ready: false },
-    ]),
+    await Promise.all(
+      found.map(async (photo): Promise<[string, ScrapPhoto]> => {
+        if (!photo.files) return [photo.id, { ready: false }];
+        if (await hidesUnsafe(photo.unsafe, photo.ownerId)) {
+          return [photo.id, { ready: true, hidden: true }];
+        }
+        const { large } = photo.files;
+        return [
+          photo.id,
+          { ready: true, hidden: false, large, width: photo.width, height: photo.height },
+        ];
+      }),
+    ),
   );
 }

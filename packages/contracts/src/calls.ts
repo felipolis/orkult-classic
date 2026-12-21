@@ -44,3 +44,16 @@ export function connectTo<Server>(
   ]);
   return { calls: Object.fromEntries(calls), close: () => client.close() };
 }
+
+/** A service whose connection opens on the first use and is shared by everyone after. */
+export function lazyConnection<Server>(
+  contract: ServiceDefinition,
+  address: () => string,
+  deadlineMs: number,
+): () => Calls<Server> {
+  let calls: Calls<Server> | undefined;
+  return () => {
+    calls ??= connectTo<Server>(contract, address(), deadlineMs).calls;
+    return calls;
+  };
+}

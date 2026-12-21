@@ -14,6 +14,7 @@ const SERVICE_PORTS = {
   messages: 4720,
   chat: 4721,
   events: 4722,
+  moderation: 4723,
 };
 /** Where the site finds the services it talks to. */
 const ADDRESSES = {
@@ -38,7 +39,7 @@ const SITE = {
 const UNREACHABLE_ADDRESS = '127.0.0.1:4799';
 
 /** A second copy of the site, started with Contas out of reach. */
-export const SITE_WITHOUT_ACCOUNTS = 'http://127.0.0.1:4702';
+export const SITE_WITHOUT_ACCOUNTS = 'http://127.0.0.1:4704';
 /** A third, with Busca out of reach; on localhost, so the session of the first goes along. */
 export const SITE_WITHOUT_SEARCH = 'http://localhost:4703';
 
@@ -71,10 +72,18 @@ export default defineConfig({
       port: 4701,
       reuseExistingServer: true,
     },
+    // The panel of the staff, behind /painel, with its own addresses.
     {
-      command: 'pnpm exec next start --hostname 127.0.0.1 --port 4702',
-      env: { ...SITE, ACCOUNTS_ADDRESS: UNREACHABLE_ADDRESS },
+      command:
+        'node --env-file=.env.development node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 4702',
+      cwd: '../admin',
       port: 4702,
+      reuseExistingServer: true,
+    },
+    {
+      command: 'pnpm exec next start --hostname 127.0.0.1 --port 4704',
+      env: { ...SITE, ACCOUNTS_ADDRESS: UNREACHABLE_ADDRESS },
+      port: 4704,
     },
     {
       command: 'pnpm exec next start --hostname 127.0.0.1 --port 4703',

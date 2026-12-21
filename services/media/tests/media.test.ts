@@ -1,4 +1,5 @@
 import { status } from '@grpc/grpc-js';
+import { Reach } from '@orkult/contracts/friends';
 import {
   AlbumAudience,
   AlbumDenial,
@@ -16,9 +17,11 @@ import {
   RECENT_PHOTOS,
   SHARES_PER_DAY,
 } from '@orkult/contracts/media-rules';
+import { ContentKind, Reason } from '@orkult/contracts/reports';
 import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { FileStore } from '../src/files/file-store.js';
+import { ImageScreening } from '../src/moderation/image-screening.js';
 import { youtubeIdOf } from '../src/videos/youtube.js';
 import {
   KNOWN_VIDEOS,
@@ -491,6 +494,67 @@ describe('comments and tags', () => {
     ).toEqual([ana, bia]);
   });
 
+  test('the owner widens who comments: friends of friends, then everyone who sees the photo', async () => {
+    const [ana, bia, caio, davi] = people(4);
+    midia.befriend(ana, bia);
+    midia.befriend(bia, caio);
+    const photoId = await midia.upload(ana, await midia.newAlbum(ana));
+    const comment = async (authorId: string) =>
+      (await midia.commentPhoto({ authorId, photoId, text: 'oi' })).outcome?.$case;
+
+    expect((await midia.getPhotoSettings({ userId: ana })).settings).toEqual({
+      commenters: Reach.REACH_FRIENDS,
+      taggable: true,
+    });
+    expect(await comment(caio)).toBe('denial');
+    expect((await midia.getPhoto({ photoId, viewerId: caio })).mayComment).toBe(false);
+
+    await midia.setPhotoSettings({
+      userId: ana,
+      settings: { commenters: Reach.REACH_FRIENDS_OF_FRIENDS, taggable: true },
+    });
+    expect(await comment(caio)).toBe('written');
+    expect((await midia.getPhoto({ photoId, viewerId: caio })).mayComment).toBe(true);
+    expect(await comment(davi)).toBe('denial');
+
+    await midia.setPhotoSettings({
+      userId: ana,
+      settings: { commenters: Reach.REACH_EVERYONE, taggable: true },
+    });
+    expect(await comment(davi)).toBe('written');
+
+    // Everyone means everyone who may see the photo, never more.
+    const closed = await midia.upload(ana, await midia.newAlbum(ana, FRIENDS));
+    expect(
+      (await midia.commentPhoto({ authorId: davi, photoId: closed, text: 'oi' })).outcome,
+    ).toEqual({ $case: 'denial', value: CommentDenial.COMMENT_DENIAL_NOT_ALLOWED });
+  });
+
+  test('someone who turned tagging off is not tagged by others, but still tags themself', async () => {
+    const [ana, bia] = people(2);
+    midia.befriend(ana, bia);
+    const photoId = await midia.upload(ana, await midia.newAlbum(ana));
+    await midia.setPhotoSettings({
+      userId: bia,
+      settings: { commenters: Reach.REACH_FRIENDS, taggable: false },
+    });
+
+    expect(await midia.tagPhoto({ taggerId: ana, photoId, personId: bia, area: AREA })).toEqual({
+      denial: TagDenial.TAG_DENIAL_TURNED_OFF,
+    });
+    expect(await midia.tagPhoto({ taggerId: bia, photoId, personId: bia, area: AREA })).toEqual({});
+  });
+
+  test('a choice outside the three is refused', async () => {
+    const [ana] = people(1);
+    await expect(
+      midia.setPhotoSettings({
+        userId: ana,
+        settings: { commenters: Reach.REACH_UNSPECIFIED, taggable: true },
+      }),
+    ).rejects.toMatchObject({ code: status.INVALID_ARGUMENT });
+  });
+
   test('an area must stay on the photo', async () => {
     const [ana] = people(1);
     const photoId = await midia.upload(ana, await midia.newAlbum(ana));
@@ -798,6 +862,113 @@ describe('the photos of an event', () => {
   });
 });
 
+describe('denunciar abuso', () => {
+  test('whoever sees the photo reports it; the staff get a copy of 400 px, its album and caption', async () => {
+    const [ana, bia] = people(2);
+    const album = await midia.newAlbum(ana);
+    const photoId = await midia.upload(ana, album);
+    await midia.editPhoto({ ownerId: ana, photoId, caption: 'na praia', cover: false });
+    await midia.announced();
+
+    const { reported } = await midia.reportPhoto({
+      reporterId: bia,
+      photoId,
+      reason: Reason.REASON_NUDITY,
+      details: '',
+    });
+
+    expect(reported).toBe(true);
+    const [sent, ...more] = (await midia.announced()).reports;
+    expect(more).toEqual([]);
+    const kind = ContentKind.CONTENT_KIND_PHOTO;
+    expect(sent).toMatchObject({
+      key: `${kind}:${photoId}`,
+      report: {
+        content: { kind, id: photoId, authorId: ana, placeId: album },
+        reporterId: bia,
+        reason: Reason.REASON_NUDITY,
+        evidence: { title: 'Praia', text: 'na praia' },
+      },
+    });
+    expect(await sharp(sent?.report.evidence?.image).metadata()).toMatchObject({
+      format: 'jpeg',
+      width: 300,
+      height: 400,
+    });
+  });
+
+  test('a known illegal image is refused, and goes to the staff with a copy and no reporter', async () => {
+    const [ana] = people(1);
+    const album = await midia.newAlbum(ana);
+    const screening = midia.service.get(ImageScreening);
+    vi.spyOn(screening, 'isKnownIllegal').mockResolvedValueOnce(true);
+    await midia.announced();
+
+    const photoId = await midia.upload(ana, album);
+
+    const { rows } = await midia.database.query('SELECT state FROM photos WHERE id = $1', [
+      photoId,
+    ]);
+    expect(rows).toEqual([{ state: 'rejected' }]);
+    expect((await midia.getAlbum({ albumId: album, viewerId: ana })).photos).toEqual([]);
+    const kind = ContentKind.CONTENT_KIND_PHOTO;
+    const { reports, media } = await midia.announced();
+    // Nothing tells friends of it: only the upload that started the worker went out.
+    expect(media.map(({ event }) => event?.$case)).toEqual(['uploaded']);
+    expect(reports).toMatchObject([
+      {
+        key: `${kind}:${photoId}`,
+        report: {
+          content: { kind, id: photoId, authorId: ana, placeId: album },
+          reporterId: '',
+          reason: Reason.REASON_CHILD_ABUSE,
+        },
+      },
+    ]);
+    expect((await sharp(reports[0]?.report.evidence?.image).metadata()).format).toBe('jpeg');
+  });
+
+  test('not a photo you cannot see, nor your own, and only the reasons of a photo', async () => {
+    const [ana, bia] = people(2);
+    const hidden = await midia.upload(ana, await midia.newAlbum(ana, FRIENDS));
+    const report = (reporterId: string, photoId: string, reason = Reason.REASON_OTHER) =>
+      midia.reportPhoto({ reporterId, photoId, reason, details: '' });
+
+    expect((await report(bia, hidden)).reported).toBe(false);
+    expect((await report(ana, hidden)).reported).toBe(false);
+    await expect(report(bia, hidden, Reason.REASON_FAKE)).rejects.toMatchObject({
+      code: status.INVALID_ARGUMENT,
+    });
+  });
+
+  test('the staff mark a photo unsafe, its album cover too, or remove it with its files', async () => {
+    const ana = midia.newPerson();
+    const album = await midia.newAlbum(ana);
+    const [marked, removed] = [await midia.upload(ana, album), await midia.upload(ana, album)];
+    const content = (id: string) => ({
+      kind: ContentKind.CONTENT_KIND_PHOTO,
+      id,
+      authorId: ana,
+      placeId: album,
+    });
+
+    await midia.staffSay({ $case: 'marked', value: { content: content(marked), unsafe: true } });
+    await midia.staffSay({ $case: 'removed', value: { content: content(removed) } });
+
+    await vi.waitFor(
+      async () => {
+        expect((await midia.getPhoto({ photoId: marked, viewerId: ana })).photo?.unsafe).toBe(true);
+        expect((await midia.getPhoto({ photoId: removed, viewerId: ana })).photo).toBeUndefined();
+      },
+      { timeout: 20_000, interval: 200 },
+    );
+    // The first photo is the cover, and the album says it is unsafe.
+    expect((await midia.getAlbum({ albumId: album, viewerId: ana })).album?.coverUnsafe).toBe(true);
+    await midia.cleanUp();
+    await expect(midia.service.get(FileStore).read(removed, 'large')).rejects.toThrow();
+  });
+});
+
 describe('leaving Orkult', () => {
   test("a guest's photos leave an event's album; its owner takes the whole album", async () => {
     const [ana, bia, caio] = people(3);
@@ -839,6 +1010,8 @@ describe('leaving Orkult', () => {
     await midia.commentPhoto({ authorId: ana, photoId: biasPhoto, text: 'oi' });
     await midia.tagPhoto({ taggerId: ana, photoId: biasPhoto, personId: bia, area: AREA });
     await midia.addVideo({ ownerId: ana, url: 'https://youtu.be/dQw4w9WgXcQ' });
+    const closedToTags = { commenters: Reach.REACH_FRIENDS, taggable: false };
+    await midia.setPhotoSettings({ userId: ana, settings: closedToTags });
 
     await midia.deleteAccount(ana);
     const deadline = Date.now() + 15_000;
@@ -861,6 +1034,13 @@ describe('leaving Orkult', () => {
       ]);
       expect(rowCount).toBe(0);
     }
+    // A page left open does not bring the settings back.
+    await midia.setPhotoSettings({ userId: ana, settings: closedToTags });
+    const { rowCount } = await midia.database.query(
+      'SELECT FROM photo_settings WHERE user_id = $1',
+      [ana],
+    );
+    expect(rowCount).toBe(0);
     expect(
       (
         await midia.createAlbum({

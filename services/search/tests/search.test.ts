@@ -23,6 +23,7 @@ async function search(query: string, changes: Partial<SearchRequest> = {}) {
     tab: Tab.TAB_ALL,
     page: 1,
     filters: {},
+    hideUnsafe: false,
     ...changes,
   });
 }
@@ -246,6 +247,29 @@ describe('communities and topics', () => {
     await busca.topicGone(topic);
     await busca.communityGone(community.communityId);
     expect((await search('origami tsuru')).results).toEqual([]);
+  });
+});
+
+describe('the safety filter', () => {
+  test('with it on, what the staff marked unsafe is left out: people, communities, topics', async () => {
+    const person = await busca.profile({
+      firstName: 'Zebulon',
+      lastName: 'Proibido',
+      unsafe: true,
+    });
+    const community = await busca.community({ name: 'Zebulon proibido', unsafe: true });
+    const topic = await busca.topic(community.communityId, {
+      title: 'Zebulon proibido',
+      unsafe: true,
+    });
+    const safe = await busca.community({ name: 'Zebulon permitido' });
+
+    const all = await search('zebulon');
+    expect(new Set(idsOf(all.results))).toEqual(
+      new Set([person.userId, community.communityId, topic.topicId, safe.communityId]),
+    );
+    const filtered = await search('zebulon', { hideUnsafe: true });
+    expect(idsOf(filtered.results)).toEqual([safe.communityId]);
   });
 });
 

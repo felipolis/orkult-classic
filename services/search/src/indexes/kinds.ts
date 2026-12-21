@@ -49,6 +49,8 @@ const SETTINGS: Types.Indices_Common.IndexSettings = {
 };
 
 const GONE = { type: 'boolean' } as const;
+/** Marked by the staff: left out for whoever keeps the safety filter on. */
+const UNSAFE = { type: 'boolean' } as const;
 const SUGGEST = { type: 'text', analyzer: 'suggest' } as const;
 const KEYWORD = { type: 'keyword' } as const;
 
@@ -67,6 +69,7 @@ const MAPPINGS: Record<Kind, Types.Common_Mapping.TypeMapping> = {
       languages: KEYWORD,
       children: KEYWORD,
       sexual_orientation: KEYWORD,
+      unsafe: UNSAFE,
       suggest: SUGGEST,
     },
   },
@@ -85,6 +88,7 @@ const MAPPINGS: Record<Kind, Types.Common_Mapping.TypeMapping> = {
       language: KEYWORD,
       country: KEYWORD,
       member_count: { type: 'integer' },
+      unsafe: UNSAFE,
       suggest: SUGGEST,
     },
   },
@@ -98,6 +102,7 @@ const MAPPINGS: Record<Kind, Types.Common_Mapping.TypeMapping> = {
       post_count: { type: 'integer' },
       last_post_at: { type: 'date', format: 'epoch_millis' },
       shown: { type: 'boolean' },
+      unsafe: UNSAFE,
       suggest: SUGGEST,
     },
   },

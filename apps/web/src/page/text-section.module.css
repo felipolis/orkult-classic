@@ -1,0 +1,33 @@
+.section {
+  display: grid;
+  gap: 6px;
+}
+
+.section h2 {
+  margin: 0;
+  padding-bottom: 2px;
+  border-bottom: 1px solid #d4e1ee;
+  font-size: 13px;
+}
+
+.section p,
+.section ul {
+  margin: 0;
+}
+
+.section ul {
+  display: grid;
+  gap: 4px;
+  padding-left: 18px;
+  list-style: disc;
+}
+
+/* The yellow note of 2008, as "Dica" on the home page. */
+.notice {
+  padding: 4px 6px;
+  background: #ffffe0;
+}
+
+.notice p {
+  margin: 0;
+}

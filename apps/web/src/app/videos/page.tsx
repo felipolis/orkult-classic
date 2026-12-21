@@ -1,4 +1,3 @@
-import { VideosAudience } from '@orkult/contracts/media';
 import { Frame, SmallButton } from '@orkult/ui';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
@@ -9,6 +8,7 @@ import { pageOwner } from '../../people/owner.ts';
 import { relationBetween } from '../../people/person.ts';
 import { PersonColumn } from '../../people/person-column.tsx';
 import { media } from '../../server/media.ts';
+import { REACHES, reachNamed, VIDEOS_AUDIENCE } from '../../settings/reach.ts';
 import { removeVideo, setVideosAudience } from '../../videos/actions.ts';
 import { videosLink } from '../../videos/links.ts';
 import { AddVideoForm, EditVideoForm } from '../../videos/video-forms.tsx';
@@ -23,12 +23,6 @@ export async function generateMetadata({ searchParams }: VideosPageProps): Promi
   if (!page) return { title: (await getTranslations('NotFound'))('title') };
   return { title: page.own ? t('title') : t('theirs', { name: fullName(page.owner.card) }) };
 }
-
-const AUDIENCE_NAMES = {
-  [VideosAudience.VIDEOS_AUDIENCE_FRIENDS]: 'friends',
-  [VideosAudience.VIDEOS_AUDIENCE_FRIENDS_OF_FRIENDS]: 'friendsOfFriends',
-  [VideosAudience.VIDEOS_AUDIENCE_EVERYONE]: 'everyone',
-} as const satisfies Partial<Record<VideosAudience, string>>;
 
 /**
  * Favorite videos (fev/2007): the one chosen plays at the top, the others listed under it. The
@@ -49,10 +43,7 @@ export default async function VideosPage({ searchParams }: VideosPageProps) {
   ]);
   const playing = videos.find(({ id }) => id === params.v) ?? videos[0];
   const editing = own && params.edit === '1';
-  const chosenAudience =
-    audience !== undefined && audience in AUDIENCE_NAMES
-      ? AUDIENCE_NAMES[audience as keyof typeof AUDIENCE_NAMES]
-      : 'friends';
+  const chosenAudience = reachNamed(VIDEOS_AUDIENCE, audience, 'friends');
   const title = own ? t('title') : t('theirs', { name: fullName(owner.card) });
   const trail = (
     <>
@@ -122,9 +113,11 @@ export default async function VideosPage({ searchParams }: VideosPageProps) {
           <form className={styles.audience} action={setVideosAudience}>
             <label htmlFor="videos-audience">{t('whoSees')}</label>
             <select id="videos-audience" name="audience" defaultValue={chosenAudience}>
-              <option value="friends">{t('audience.friends')}</option>
-              <option value="friendsOfFriends">{t('audience.friendsOfFriends')}</option>
-              <option value="everyone">{t('audience.everyone')}</option>
+              {REACHES.map((reach) => (
+                <option key={reach} value={reach}>
+                  {t(`audience.${reach}`)}
+                </option>
+              ))}
             </select>
             <SmallButton>{t('save')}</SmallButton>
           </form>

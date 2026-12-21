@@ -1,0 +1,21 @@
+.who {
+  --link: #fff;
+  --link-hover: #fff;
+}
+
+.who a {
+  text-decoration: underline;
+}
+
+.internal {
+  color: #7b7b7b;
+}
+
+.rules {
+  display: grid;
+  gap: 7px;
+  margin: 0;
+  padding: 2px 4px 6px 16px;
+  font-size: 11px;
+  line-height: 1.4;
+}

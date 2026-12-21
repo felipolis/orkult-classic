@@ -10,6 +10,7 @@ import { z } from 'zod';
 const DEADLINE_MS = 1_000;
 
 export type Between = {
+  relation: Relation;
   /** Friends, or the author's own page: HTML is allowed. */
   close: boolean;
   /** Told to nobody: the author must not find out. */
@@ -49,10 +50,20 @@ export class PeopleClient implements OnApplicationShutdown {
       this.friends.calls.getRelation({ viewerId: authorId, ownerId }),
     );
     return {
+      relation: answer.relation,
       close:
         answer.relation === Relation.RELATION_FRIEND || answer.relation === Relation.RELATION_SELF,
       ownerIgnoresAuthor: answer.ownerIgnoresViewer,
     };
+  }
+
+  /** How far the viewer stands from the owner: only asked when the owner chose a circle. */
+  async relation(viewerId: string, ownerId: string): Promise<Relation> {
+    if (viewerId === ownerId) return Relation.RELATION_SELF;
+    const answer = await this.ask('Amigos', () =>
+      this.friends.calls.getRelation({ viewerId, ownerId }),
+    );
+    return answer.relation;
   }
 
   /** Without an answer nothing is decided: the site tries again later. */

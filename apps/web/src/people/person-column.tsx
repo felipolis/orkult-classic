@@ -13,10 +13,12 @@ import feedIcon from '../feeds/feed.png';
 import { feedLink } from '../feeds/links.ts';
 import { messagesLink, writeMessageLink } from '../messages/links.ts';
 import { unreadMessages } from '../messages/unread.ts';
+import { reportLink } from '../moderation/links.ts';
 import { photosLink } from '../photos/links.ts';
 import { scrapsLink } from '../scraps/links.ts';
+import { settingsLink } from '../settings/links.ts';
 import { testimonialsLink, writeTestimonialLink } from '../testimonials/links.ts';
-import { settingsLink, updatesLink } from '../updates/links.ts';
+import { updatesLink } from '../updates/links.ts';
 import { videosLink } from '../videos/links.ts';
 import { ignore, stopIgnoring } from './actions.ts';
 import listIcon from './icons/list.png';
@@ -168,6 +170,10 @@ async function OtherActions({ owner, relation }: OtherActionsProps) {
           <a href={writeTestimonialLink(uid)}>{t('writeTestimonial')}</a>
         </Item>
       )}
+      {/* "chat · write testimonial · report abuse · more »", as a capture of Oct 2008 shows. */}
+      <Item>
+        <a href={reportLink('profile', uid)}>{t('report')}</a>
+      </Item>
       {lists && (
         <Item>
           <CrushMenu uid={uid} {...lists} />

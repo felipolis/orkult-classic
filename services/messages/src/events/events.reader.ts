@@ -5,7 +5,7 @@ import {
 } from '@nestjs/common';
 import { AccountEvent } from '@orkult/contracts/accounts-events';
 import { MessagesEvent } from '@orkult/contracts/messages-events';
-import { LiveNotices, type Repetition, readEvents } from '@orkult/service-kit';
+import { erasureReceipts, LiveNotices, type Repetition, readEvents } from '@orkult/service-kit';
 import { ErasePerson } from '../lifecycle/erase-person.js';
 import { MessageStore } from '../writing/message-store.js';
 
@@ -17,6 +17,7 @@ import { MessageStore } from '../writing/message-store.js';
 @Injectable()
 export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdown {
   private reading?: Repetition;
+  private readonly receipts = erasureReceipts('messages');
 
   constructor(
     private readonly store: MessageStore,
@@ -30,7 +31,9 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
         topic: 'accounts',
         decode: AccountEvent.decode,
         handle: async ({ event }: AccountEvent) => {
-          if (event?.$case === 'deleted') await this.people.erase(event.value.userId);
+          if (event?.$case !== 'deleted') return;
+          await this.people.erase(event.value.userId);
+          await this.receipts.confirm(event.value.userId);
         },
       },
       {
@@ -57,5 +60,6 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
 
   async onApplicationShutdown(): Promise<void> {
     await this.reading?.stop();
+    await this.receipts.close();
   }
 }

@@ -16,20 +16,29 @@ import type {
   GetAccountResponse,
   GetSessionRequest,
   GetSessionResponse,
+  GetStandingRequest,
+  GetStandingResponse,
   LogInRequest,
   LogInResponse,
   LogOutRequest,
   LogOutResponse,
   OpenedSession,
+  RemoveAccountRequest,
+  RemoveAccountResponse,
   RequestPasswordResetRequest,
   RequestPasswordResetResponse,
   ResetPasswordRequest,
   ResetPasswordResponse,
   SetLanguageRequest,
   SetLanguageResponse,
+  SetSafetyFilterRequest,
+  SetSafetyFilterResponse,
   SignUpRequest,
   SignUpResponse,
+  SuspendAccountRequest,
+  SuspendAccountResponse,
 } from '@orkult/contracts/accounts';
+import { LogInDenial } from '@orkult/contracts/accounts';
 import type { Calls } from '@orkult/contracts/calls';
 import { check, databaseId } from '@orkult/service-kit';
 import { z } from 'zod';
@@ -38,6 +47,7 @@ import { LogInService } from './log-in/log-in.service.js';
 import { PasswordResetService } from './password/password-reset.service.js';
 import { SessionsService } from './session/sessions.service.js';
 import { SignUpService } from './sign-up/sign-up.service.js';
+import { StandingService } from './standing/standing.service.js';
 
 const email = z.string().trim().toLowerCase().max(MAX_EMAIL_LENGTH).pipe(z.email());
 const newPassword = z.string().min(MIN_PASSWORD_LENGTH).max(MAX_PASSWORD_LENGTH);
@@ -47,7 +57,11 @@ const language = z.enum(languages);
 const clientAddress = z.string();
 
 const signUpRequest = z.object({ email, password: newPassword, language, clientAddress });
-const confirmSignUpRequest = z.object({ token: z.string(), password: typedPassword });
+const confirmSignUpRequest = z.object({
+  token: z.string(),
+  password: typedPassword,
+  clientAddress,
+});
 const logInRequest = z.object({
   email,
   password: typedPassword,
@@ -67,6 +81,9 @@ const deleteAccountRequest = z.object({
   password: typedPassword,
   clientAddress,
 });
+const setSafetyFilterRequest = z.object({ userId: databaseId, on: z.boolean() });
+const suspendAccountRequest = z.object({ userId: databaseId, until: z.date() });
+const someone = z.object({ userId: databaseId });
 
 /** Receives the gRPC calls, refuses the malformed ones and hands the rest over. */
 @Controller()
@@ -77,6 +94,7 @@ export class AccountsController implements Calls<AccountsServer> {
     private readonly sessions: SessionsService,
     private readonly passwordResets: PasswordResetService,
     private readonly accounts: AccountService,
+    private readonly standing: StandingService,
   ) {}
 
   @GrpcMethod('Accounts', 'signUp')
@@ -88,14 +106,22 @@ export class AccountsController implements Calls<AccountsServer> {
 
   @GrpcMethod('Accounts', 'confirmSignUp')
   async confirmSignUp(request: ConfirmSignUpRequest): Promise<ConfirmSignUpResponse> {
-    const { token, password } = check(confirmSignUpRequest, request);
-    return { outcome: sessionOrDenial(await this.signUps.confirm(token, password)) };
+    const { token, password, clientAddress } = check(confirmSignUpRequest, request);
+    return {
+      outcome: sessionOrDenial(await this.signUps.confirm(token, password, clientAddress)),
+    };
   }
 
   @GrpcMethod('Accounts', 'logIn')
   async logIn(request: LogInRequest): Promise<LogInResponse> {
     const { remember, ...attempt } = check(logInRequest, request);
     const result = await this.logIns.logIn(attempt, remember);
+    if (typeof result === 'object' && 'suspendedUntil' in result) {
+      return {
+        outcome: { $case: 'denial', value: LogInDenial.LOG_IN_DENIAL_SUSPENDED },
+        suspendedUntil: result.suspendedUntil,
+      };
+    }
     return { outcome: sessionOrDenial(result) };
   }
 
@@ -138,6 +164,13 @@ export class AccountsController implements Calls<AccountsServer> {
     return {};
   }
 
+  @GrpcMethod('Accounts', 'setSafetyFilter')
+  async setSafetyFilter(request: SetSafetyFilterRequest): Promise<SetSafetyFilterResponse> {
+    const { userId, on } = check(setSafetyFilterRequest, request);
+    await this.accounts.setSafetyFilter(userId, on);
+    return {};
+  }
+
   @GrpcMethod('Accounts', 'deleteAccount')
   async deleteAccount(request: DeleteAccountRequest): Promise<DeleteAccountResponse> {
     const { userId, password, clientAddress } = check(deleteAccountRequest, request);
@@ -146,6 +179,24 @@ export class AccountsController implements Calls<AccountsServer> {
       outcome:
         result === 'erased' ? { $case: 'erased', value: {} } : { $case: 'denial', value: result },
     };
+  }
+
+  @GrpcMethod('Accounts', 'suspendAccount')
+  async suspendAccount(request: SuspendAccountRequest): Promise<SuspendAccountResponse> {
+    const { userId, until } = check(suspendAccountRequest, request);
+    return { suspended: await this.standing.suspend(userId, until) };
+  }
+
+  @GrpcMethod('Accounts', 'removeAccount')
+  async removeAccount(request: RemoveAccountRequest): Promise<RemoveAccountResponse> {
+    const { userId } = check(someone, request);
+    return { removed: await this.standing.remove(userId) };
+  }
+
+  @GrpcMethod('Accounts', 'getStanding')
+  async getStanding(request: GetStandingRequest): Promise<GetStandingResponse> {
+    const { userId } = check(someone, request);
+    return this.standing.get(userId);
   }
 }
 

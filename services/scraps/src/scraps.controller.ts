@@ -1,6 +1,7 @@
 import { Controller } from '@nestjs/common';
 import { GrpcMethod } from '@nestjs/microservices';
 import type { Calls } from '@orkult/contracts/calls';
+import { Reach } from '@orkult/contracts/friends';
 import {
   MAX_SCRAP_LENGTH,
   MAX_SCRAPS_DELETED,
@@ -11,22 +12,34 @@ import {
   type CountScrapsResponse,
   type DeleteScrapsRequest,
   type DeleteScrapsResponse,
+  type DeleteSpamRequest,
+  type DeleteSpamResponse,
   type GetConversationRequest,
   type GetConversationResponse,
+  type GetPrivacyRequest,
+  type GetPrivacyResponse,
   type ListScrapsRequest,
   type ListScrapsResponse,
+  type ListSpamRequest,
+  type ListSpamResponse,
   type PreviewScrapRequest,
   type PreviewScrapResponse,
+  type ReportSpamRequest,
+  type ReportSpamResponse,
   type ScrapsServer,
   SendDenial,
   type SendScrapRequest,
   type SendScrapResponse,
+  type SetPrivacyRequest,
+  type SetPrivacyResponse,
 } from '@orkult/contracts/scraps';
 import { hasHtml, render } from '@orkult/formatting';
 import { check, databaseId } from '@orkult/service-kit';
 import { z } from 'zod';
 import { PeopleClient } from './people/people.client.js';
+import { PrivacyService } from './privacy/privacy.service.js';
 import { ScrapbookService } from './reading/scrapbook.service.js';
+import { SpamService } from './spam/spam.service.js';
 import { DeleteService } from './writing/delete.service.js';
 import { SendService } from './writing/send.service.js';
 
@@ -61,6 +74,21 @@ const deleteScrapsRequest = z.object({
   scrapIds: z.array(scrapId).min(1).max(MAX_SCRAPS_DELETED),
 });
 const countScrapsRequest = z.object({ ownerId: databaseId, viewerId: databaseId });
+const scrapsOfOwner = z.object({
+  ownerId: databaseId,
+  scrapIds: z.array(scrapId).min(1).max(MAX_SCRAPS_DELETED),
+});
+const listSpamRequest = z.object({ ownerId: databaseId });
+const getPrivacyRequest = z.object({ userId: databaseId });
+const reach = z.literal([
+  Reach.REACH_FRIENDS,
+  Reach.REACH_FRIENDS_OF_FRIENDS,
+  Reach.REACH_EVERYONE,
+]);
+const setPrivacyRequest = z.object({
+  userId: databaseId,
+  privacy: z.object({ writers: reach, readers: reach, testimonialReaders: reach }),
+});
 
 /** How the text of a scrap may be refused before anything else is looked at. */
 function lengthDenial(typed: string, withPhoto = false): SendDenial | undefined {
@@ -76,6 +104,8 @@ export class ScrapsController implements Calls<ScrapsServer> {
     private readonly deleting: DeleteService,
     private readonly scrapbook: ScrapbookService,
     private readonly people: PeopleClient,
+    private readonly spam: SpamService,
+    private readonly privacy: PrivacyService,
   ) {}
 
   @GrpcMethod('Scraps', 'sendScrap')
@@ -101,13 +131,27 @@ export class ScrapsController implements Calls<ScrapsServer> {
   @GrpcMethod('Scraps', 'listScraps')
   async listScraps(request: ListScrapsRequest): Promise<ListScrapsResponse> {
     const { viewerId, ownerId, pageSize, page } = check(listScrapsRequest, request);
-    return this.scrapbook.list(viewerId, ownerId, pageSize, page);
+    const [mayRead, mayWrite] = await Promise.all([
+      this.privacy.allows(viewerId, ownerId, 'readers'),
+      this.privacy.allows(viewerId, ownerId, 'writers'),
+    ]);
+    if (!mayRead) {
+      const total = await this.scrapbook.count(ownerId, viewerId);
+      return { scraps: [], total, hasNewer: false, hasOlder: false, closed: true, mayWrite };
+    }
+    return { ...(await this.scrapbook.list(viewerId, ownerId, pageSize, page)), mayWrite };
   }
 
   @GrpcMethod('Scraps', 'getConversation')
   async getConversation(request: GetConversationRequest): Promise<GetConversationResponse> {
     const { viewerId, rootId } = check(getConversationRequest, request);
-    return { scraps: await this.scrapbook.conversation(viewerId, rootId) };
+    const scraps = await this.scrapbook.conversation(viewerId, rootId);
+    // A conversation runs over two scrapbooks: each half shows only where the viewer may read.
+    const owners = [...new Set(scraps.map(({ ownerId }) => ownerId))];
+    const readable = new Set<string>();
+    for (const ownerId of owners)
+      if (await this.privacy.allows(viewerId, ownerId, 'readers')) readable.add(ownerId);
+    return { scraps: scraps.filter(({ ownerId }) => readable.has(ownerId)) };
   }
 
   @GrpcMethod('Scraps', 'deleteScraps')
@@ -115,6 +159,39 @@ export class ScrapsController implements Calls<ScrapsServer> {
     const { userId, ownerId, scrapIds } = check(deleteScrapsRequest, request);
     const deleted = await this.deleting.delete(userId, ownerId, scrapIds);
     return { deleted, total: await this.scrapbook.count(ownerId, userId) };
+  }
+
+  @GrpcMethod('Scraps', 'reportSpam')
+  async reportSpam(request: ReportSpamRequest): Promise<ReportSpamResponse> {
+    const { ownerId, scrapIds } = check(scrapsOfOwner, request);
+    const reported = await this.spam.report(ownerId, scrapIds);
+    return { reported, total: await this.scrapbook.count(ownerId, ownerId) };
+  }
+
+  @GrpcMethod('Scraps', 'listSpam')
+  async listSpam(request: ListSpamRequest): Promise<ListSpamResponse> {
+    const { ownerId } = check(listSpamRequest, request);
+    return { scraps: await this.spam.list(ownerId) };
+  }
+
+  @GrpcMethod('Scraps', 'deleteSpam')
+  async deleteSpam(request: DeleteSpamRequest): Promise<DeleteSpamResponse> {
+    const { ownerId, scrapIds } = check(scrapsOfOwner, request);
+    await this.spam.delete(ownerId, scrapIds);
+    return {};
+  }
+
+  @GrpcMethod('Scraps', 'getPrivacy')
+  async getPrivacy(request: GetPrivacyRequest): Promise<GetPrivacyResponse> {
+    const { userId } = check(getPrivacyRequest, request);
+    return { privacy: await this.privacy.of(userId) };
+  }
+
+  @GrpcMethod('Scraps', 'setPrivacy')
+  async setPrivacy(request: SetPrivacyRequest): Promise<SetPrivacyResponse> {
+    const { userId, privacy } = check(setPrivacyRequest, request);
+    await this.privacy.set(userId, privacy);
+    return {};
   }
 
   @GrpcMethod('Scraps', 'countScraps')

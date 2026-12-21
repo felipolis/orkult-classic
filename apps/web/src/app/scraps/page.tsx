@@ -11,7 +11,7 @@ import { fullName, profileLink } from '../../people/names.ts';
 import { pageOwner } from '../../people/owner.ts';
 import { relationBetween } from '../../people/person.ts';
 import { PersonColumn } from '../../people/person-column.tsx';
-import { scrapsLink } from '../../scraps/links.ts';
+import { scrapsLink, spamLink } from '../../scraps/links.ts';
 import { LiveScraps } from '../../scraps/live-scraps.tsx';
 import { PageSize } from '../../scraps/page-size.tsx';
 import { ScrapForm } from '../../scraps/scrap-form.tsx';
@@ -28,6 +28,8 @@ type ScrapsSearch = {
   older?: string;
   newer?: string;
   last?: string;
+  /** How many scraps "denunciar spam" just took away. */
+  spam?: string;
 };
 type ScrapsPageProps = { searchParams: Promise<ScrapsSearch> };
 
@@ -88,9 +90,11 @@ export default async function ScrapsPage({ searchParams }: ScrapsPageProps) {
       signedInAs={person.account.email}
       side={<PersonColumn owner={owner} relation={relation} />}
     >
-      <Frame>
-        <ScrapForm ownerId={ownerId} ownerFirstName={owner.card.firstName} />
-      </Frame>
+      {list.mayWrite && (
+        <Frame>
+          <ScrapForm ownerId={ownerId} ownerFirstName={owner.card.firstName} />
+        </Frame>
+      )}
       <Frame
         title={
           <>
@@ -113,11 +117,17 @@ export default async function ScrapsPage({ searchParams }: ScrapsPageProps) {
         }
       >
         <DeleteForm ownerId={ownerId} />
+        {own && params.spam !== undefined && (
+          <p className={styles.notice} role="status">
+            {t('spamReported', { count: Number(params.spam) || 0 })}{' '}
+            <a href={spamLink}>{t('spamFolder')}</a>
+          </p>
+        )}
         <div className={styles.toolbar}>
           {own && list.total > 0 ? <DeleteSelected /> : <span />}
-          <PageSize current={pageSize} />
+          {!list.closed && <PageSize current={pageSize} />}
         </div>
-        {list.total > 0 && (
+        {list.total > 0 && !list.closed && (
           <div className={styles.toolbar}>
             {own ? <SelectScraps /> : <span />}
             {pager}
@@ -125,7 +135,9 @@ export default async function ScrapsPage({ searchParams }: ScrapsPageProps) {
         )}
         {views.length === 0 ? (
           <p className={styles.empty}>
-            {t(own ? 'noneMine' : 'noneTheirs', { name: owner.card.firstName })}
+            {t(own ? 'noneMine' : list.closed ? 'closed' : 'noneTheirs', {
+              name: owner.card.firstName,
+            })}
           </p>
         ) : (
           <ul className={styles.list}>
@@ -140,7 +152,12 @@ export default async function ScrapsPage({ searchParams }: ScrapsPageProps) {
             ))}
           </ul>
         )}
-        {views.length > 0 && <div className={styles.bottom}>{pager}</div>}
+        {(views.length > 0 || own) && (
+          <div className={styles.bottom}>
+            {own ? <a href={spamLink}>{t('spamFolder')}</a> : <span />}
+            {views.length > 0 && pager}
+          </div>
+        )}
       </Frame>
     </PageLayout>
   );

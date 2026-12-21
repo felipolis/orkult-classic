@@ -80,7 +80,7 @@ export async function ResultList({ results, labels }: ResultListProps) {
             return (
               <li key={communityId}>
                 <a className={styles.photo} href={communityLink(communityId)}>
-                  <CommunityPhoto photo={card.photo} name={card.name} size="small" />
+                  <CommunityPhoto community={card} size="small" />
                 </a>
                 <div className={styles.about}>
                   <a className={styles.name} href={communityLink(communityId)}>

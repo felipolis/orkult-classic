@@ -1,6 +1,6 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
-import { AccountEvent } from '@orkult/contracts/accounts-events';
+import { AccountEvent, PersonErased } from '@orkult/contracts/accounts-events';
 import { connectTo } from '@orkult/contracts/calls';
 import {
   type EventDraft,
@@ -87,7 +87,7 @@ export async function startEventos() {
   const [postgres, redis, kafka, amigos] = await Promise.all([
     startPostgres(),
     startContainer('redis:8.12.2-alpine', [REDIS_PORT]),
-    startKafka('accounts'),
+    startKafka('accounts', 'accounts.erasures'),
     startFakeService<FriendsServer>(FriendsService, {
       closeFriends: ({ userId, among }) =>
         unlessDown(() => ({
@@ -118,6 +118,7 @@ export async function startEventos() {
   });
 
   const service = await runService(EventsModule, [EventsService]);
+  const receipts = await kafka.watch('accounts.erasures');
   const events = connectTo<EventsServer>(EventsService, address, DEADLINE_MS);
   let lastId = 1000;
 
@@ -173,6 +174,9 @@ export async function startEventos() {
         AccountEvent.encode({ event: { $case: 'deleted', value: { userId } } }).finish(),
       );
     },
+
+    /** The "erased in Eventos" answers sent to Contas since the last time. */
+    receipts: () => receipts().map(({ value }) => PersonErased.decode(value)),
 
     /** What was announced since the last time. */
     async announced() {

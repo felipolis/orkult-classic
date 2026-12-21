@@ -232,6 +232,13 @@ export class ForumService {
     });
   }
 
+  /** The staff removed it: it goes as when its author deletes it. Gone already is no error. */
+  async removeByStaff(topicId: string): Promise<void> {
+    await inTransaction(this.pool, async (transaction) => {
+      if (await this.topicRow(transaction, topicId, true)) await dropTopics(transaction, [topicId]);
+    });
+  }
+
   /**
    * Everything a person wrote in topics of others, for an erase: uncounted and noted, a batch at
    * a time, then taken away.

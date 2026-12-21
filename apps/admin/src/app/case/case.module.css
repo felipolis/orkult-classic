@@ -1,0 +1,178 @@
+.facts {
+  display: grid;
+  grid-template-columns: 140px 1fr;
+  gap: 5px 10px;
+  margin: 4px 6px 8px;
+  font-size: 12px;
+}
+
+.facts dt {
+  color: #7b7b7b;
+}
+
+.facts dd {
+  margin: 0;
+}
+
+.badge,
+.held {
+  display: inline-block;
+  margin-left: 6px;
+  padding: 0 5px;
+  border-radius: 3px;
+  font-size: 10px;
+  line-height: 15px;
+}
+
+.badge {
+  color: #fff;
+  background: #c33;
+}
+
+.held {
+  color: #334;
+  background: #dde3ee;
+}
+
+.copy {
+  display: flex;
+  gap: 12px;
+  align-items: flex-start;
+  margin: 4px 6px 8px;
+}
+
+.picture {
+  max-width: 400px;
+  max-height: 400px;
+  border: 1px solid #c9d7ea;
+}
+
+.copyTitle {
+  margin: 0 0 4px;
+  font-weight: 700;
+}
+
+.copyText {
+  margin: 0;
+  white-space: pre-wrap;
+}
+
+.lines,
+.history {
+  display: grid;
+  gap: 4px;
+  margin: 0 6px 8px;
+  padding: 0;
+  list-style: none;
+  font-size: 12px;
+}
+
+.lines {
+  padding: 8px;
+  border-radius: 4px;
+  background: #f3f9ff;
+}
+
+.when {
+  color: #7b7b7b;
+  font-size: 11px;
+}
+
+.none,
+.state {
+  margin: 4px 6px 8px;
+  color: #555;
+}
+
+.reports {
+  display: grid;
+  gap: 8px;
+  margin: 0 6px 8px;
+  padding: 0;
+  list-style: none;
+}
+
+.reports li {
+  padding: 6px 8px;
+  border-radius: 4px;
+  background: #f6f9fe;
+}
+
+.reports p {
+  margin: 0 0 3px;
+}
+
+.details {
+  color: #555;
+  white-space: pre-wrap;
+}
+
+.error {
+  margin: 4px 6px 8px;
+  padding: 5px 8px;
+  border: 1px solid #e3a5a5;
+  border-radius: 4px;
+  color: #a11;
+  background: #fff1f1;
+}
+
+.decide {
+  display: grid;
+  gap: 10px;
+  margin: 4px 6px 8px;
+}
+
+.decide fieldset {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.decide legend {
+  padding: 0 0 4px;
+  font-weight: 700;
+}
+
+.decide fieldset label {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+
+.decide select {
+  margin-left: 4px;
+  font: inherit;
+  font-size: 11px;
+}
+
+.note {
+  display: grid;
+  gap: 4px;
+}
+
+.note textarea {
+  max-width: 520px;
+  font: inherit;
+}
+
+.buttons {
+  display: flex;
+  gap: 6px;
+}
+
+.take {
+  margin: 4px 0 8px;
+}
+
+.take button {
+  margin-left: 6px;
+}
+
+.hold {
+  margin: 4px 6px 6px;
+  padding-top: 8px;
+  border-top: 1px solid #e2eaf5;
+  font-size: 11px;
+}

@@ -1,12 +1,14 @@
 // Creates the fictional people of Orkult through the same calls the site makes: sign-up with the
 // e-mail link, profile, the other tabs, photo, status, friend requests, groups, fans, karma, crush
 // lists, scraps, testimonials, albums, favorite videos, communities, updates of friends, private
-// messages, chat lines and events.
+// messages, chat lines, events and a few reports. One of them, Lu, is made one of the staff.
 // Running it again changes nothing, but for a new status a day for some friends, so the home has
 // updates.
 //   pnpm sample-people         (with pnpm dev or pnpm infra:up plus the services running)
+import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
+import { LogInDenial } from '@orkult/contracts/accounts';
 import { AnswerOutcome, RequestOutcome } from '@orkult/contracts/friends';
 import { keysOf } from '@orkult/contracts/profile-fields';
 import { Audience, CrushList, FeedDenial } from '@orkult/contracts/profiles';
@@ -28,11 +30,13 @@ import {
   profileTabs,
   ratings,
   type SamplePerson,
+  STAFF,
   sampleFeeds,
   scraps as sampleScraps,
   testimonials as sampleTestimonials,
   statuses,
 } from './people.ts';
+import { addReports } from './reports.ts';
 import { accounts, closeAll, friends, profiles, scraps, testimonials } from './services.ts';
 import { addFreshUpdates } from './updates.ts';
 
@@ -167,11 +171,28 @@ await addFreshUpdates(id);
 await addMessages(id);
 await addChat(id);
 await addEvents(id);
+await addReports(id);
+grantStaff(`${STAFF}@example.com`);
 
 closeAll();
 console.log(
   `${people.length} people ready. Sign in as any of them, such as alice@example.com, with the password "${PASSWORD}".`,
 );
+
+/**
+ * Only the command of Contas hands out the panel: no call of any service can. It runs through
+ * the pnpm that runs this, so no shell is needed.
+ */
+function grantStaff(email: string): void {
+  const pnpm = process.env.npm_execpath;
+  if (!pnpm) throw new Error('Run this with "pnpm sample-people"');
+  const args = ['--filter', '@orkult/accounts', 'grant-staff', email];
+  // Installed with npm, pnpm is a script for Node; on its own, a program.
+  const run = /\.[cm]?js$/.test(pnpm)
+    ? spawnSync(process.execPath, [pnpm, ...args], { stdio: 'inherit' })
+    : spawnSync(pnpm, args, { stdio: 'inherit' });
+  if (run.status !== 0) throw new Error(`${email} could not be made one of the staff`);
+}
 
 /** Signs in, or signs up with the link of the e-mail when there is no account yet. */
 async function accountOf({ email, language }: SamplePerson): Promise<string> {
@@ -182,11 +203,19 @@ async function accountOf({ email, language }: SamplePerson): Promise<string> {
     clientAddress: HERE,
   });
   if (login.outcome?.$case === 'session') return userIdOf(login.outcome.value.token);
+  // Signing up again would only send "already a member": the staff must lift it first.
+  if (login.suspendedUntil || login.outcome?.value === LogInDenial.LOG_IN_DENIAL_REMOVED) {
+    throw new Error(`${email} was suspended or removed by the staff; run this again after`);
+  }
 
   const asked = new Date();
   await accounts.signUp({ email, password: PASSWORD, language, clientAddress: HERE });
   const token = await signUpLinkFor(email, asked);
-  const confirmed = await accounts.confirmSignUp({ token, password: PASSWORD });
+  const confirmed = await accounts.confirmSignUp({
+    token,
+    password: PASSWORD,
+    clientAddress: HERE,
+  });
   if (confirmed.outcome?.$case !== 'session')
     throw new Error(`${email} could not confirm the sign-up`);
   return userIdOf(confirmed.outcome.value.token);
