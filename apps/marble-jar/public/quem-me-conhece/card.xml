@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- What Orkult reads to list the app; the views and the picture are on this same site. The
+     site adds the line that names the developer, from the address's "?developer=". -->
+<Module>
+  <ModulePrefs
+    title="Quem Me Conhece?"
+    author="Marble Jar"
+    description="Faça um quiz com 5 perguntas sobre você e descubra quais amigos te conhecem de verdade. Veja o ranking de quem acertou mais!"
+    thumbnail="logo.png">
+    <Require feature="opensocial-0.8" />
+  </ModulePrefs>
+  <Content type="url" view="canvas" href="canvas.html" />
+  <Content type="url" view="profile" href="profile.html" />
+</Module>

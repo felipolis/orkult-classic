@@ -2,10 +2,10 @@ import { AppState, CardDenial, ReviewOutcome } from '@orkult/contracts/apps';
 import { STAFF } from './people.ts';
 import { apps } from './services.ts';
 
-/** The site of the sample apps, as pnpm dev serves it: Orkult reads their cards from there. */
+/** The site of Marble Jar, the studio of the apps, as pnpm dev serves it: Orkult reads their cards from there. */
 const SITE = 'http://127.0.0.1:4703';
-/** The four apps of the made-up developer, made by Alice in Orkult. */
-const SAMPLE_APPS = ['quem-me-conhece', 'mimos', 'pipoca', 'xis-ou-bola'];
+/** The four apps of the studio, sent by Alice, its developer in Orkult. */
+const STUDIO_APPS = ['quem-me-conhece', 'mimos', 'pipoca', 'xis-ou-bola'];
 const DEVELOPER = 'alice';
 
 type Addition = { person: string; app: string; stars?: number; comment?: string };
@@ -25,13 +25,13 @@ const additions: Addition[] = [
 ];
 
 /**
- * The four sample apps, sent by Alice and approved by Lu of the staff, then added by some of her
+ * The four apps of Marble Jar, sent by Alice and approved by Lu of the staff, then added by some of her
  * friends. The cards are read from the site of the apps, so it must be running (pnpm dev runs it).
  * A second run finds them sent and approved, and adds nothing.
  */
 export async function addApps(id: (key: string) => string): Promise<void> {
   const appIds = new Map<string, string>();
-  for (const app of SAMPLE_APPS) {
+  for (const app of STUDIO_APPS) {
     appIds.set(app, await approvedApp(id(DEVELOPER), id(STAFF), app));
   }
 
@@ -58,13 +58,13 @@ export async function addApps(id: (key: string) => string): Promise<void> {
 
 /** The app of this card, sent by the developer and approved. */
 async function approvedApp(developerId: string, staffId: string, app: string): Promise<string> {
-  // The site of the sample apps names as the developer whoever the address says.
+  // The site of Marble Jar names as the developer whoever the address says.
   const cardUrl = `${SITE}/${app}/card.xml?developer=${developerId}`;
   const { outcome } = await apps.registerApp({ developerId, cardUrl });
   if (outcome?.$case === 'denial' && outcome.value !== CardDenial.CARD_DENIAL_ALREADY_REGISTERED) {
     throw new Error(
       outcome.value === CardDenial.CARD_DENIAL_UNREACHABLE
-        ? `${cardUrl} did not answer: run this with pnpm dev, which serves the sample apps`
+        ? `${cardUrl} did not answer: run this with pnpm dev, which serves Marble Jar`
         : `${cardUrl} was refused: ${outcome.value}`,
     );
   }

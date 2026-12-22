@@ -250,7 +250,7 @@ export async function startBusca() {
       const app: AppListed = {
         appId: busca.newId(),
         title: 'Pipoca',
-        author: 'Estúdio Jabuticaba',
+        author: 'Marble Jar',
         description: 'Anote os filmes que você viu.',
         thumbnailUrl: '',
         ...changes,

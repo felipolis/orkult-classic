@@ -47,7 +47,7 @@ const otherNodes = [
   { id: 'nominatim', label: 'Nominatim', tech: 'OpenStreetMap', kind: 'external', group: 'outside', lines: ['endereço vira ponto no mapa', '1 pedido por segundo'] },
   { id: 'osmtiles', label: 'Mapa', tech: 'tiles do OSM', kind: 'external', group: 'outside', lines: ['quadradinhos do mapa', '© OpenStreetMap'] },
   { id: 'gnews', label: 'Google Notícias', tech: 'link aberto pela pessoa', kind: 'external', group: 'outside', lines: ['o servidor nunca busca'] },
-  { id: 'appserver', label: 'Site do app', tech: 'apps/sample-apps', kind: 'external', group: 'outside', lines: ['cartão XML, páginas e servidor', 'nosso, tratado como de fora'] },
+  { id: 'appserver', label: 'Site do app', tech: 'apps/marble-jar', kind: 'external', group: 'outside', lines: ['cartão XML, páginas e servidor', 'nosso, tratado como de fora'] },
   { id: 'feedsite', label: 'Site do feed', tech: 'RSS ou Atom', kind: 'external', group: 'outside', lines: ['endereço digitado pela pessoa', 'lido só pelo Perfil'] },
 ] as const satisfies readonly SystemNode[];
 

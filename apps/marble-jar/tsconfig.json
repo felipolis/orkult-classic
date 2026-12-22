@@ -1,0 +1,13 @@
+{
+  "extends": "@orkult/tsconfig/base.json",
+  "compilerOptions": {
+    "lib": ["es2024", "dom", "dom.iterable"],
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "types": ["node", "astro/client"],
+    "noEmit": true,
+    "allowImportingTsExtensions": true,
+    "erasableSyntaxOnly": true
+  },
+  "include": ["src", "scripts", "tests", ".astro/types.d.ts", "astro.config.ts", "vitest.config.ts"]
+}

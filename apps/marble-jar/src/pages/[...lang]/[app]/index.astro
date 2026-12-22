@@ -1,0 +1,185 @@
+---
+import { Image } from 'astro:assets';
+import AppMarbles from '../../../site/app-marbles.astro';
+import { APPS, type StudioApp } from '../../../site/apps.ts';
+import { LANGUAGES, type Language, pathOf } from '../../../site/languages.ts';
+import Layout from '../../../site/layout.astro';
+import { TEXTS } from '../../../site/texts.ts';
+
+export function getStaticPaths() {
+  return LANGUAGES.flatMap((language) =>
+    APPS.map((app) => ({
+      params: { lang: pathOf(language), app: app.id },
+      props: { language, app },
+    })),
+  );
+}
+
+type Props = { language: Language; app: StudioApp };
+
+const { language, app } = Astro.props;
+const texts = TEXTS[language];
+const about = app.texts[language];
+const orkult = import.meta.env.PUBLIC_ORKULT ?? 'http://localhost:4700';
+// The site does not know the app's id in Orkult: the directory finds it by name.
+const addLink = `${orkult}/apps?${new URLSearchParams({ q: app.name })}`;
+---
+
+<Layout
+  language={language}
+  title={`${app.name} · Marble Jar`}
+  description={about.lead}
+  app={app.id}
+>
+  <section class="top" style={`--color: ${app.color}`}>
+    <div class="wide">
+      <Image src={app.marble} alt="" width={300} densities={[1, 2]} loading="eager" />
+      <div>
+        <h1>{app.name}</h1>
+        <p class="lead">{about.lead}</p>
+        <a class="button" href={addLink}>{texts.add}</a>
+        <p class="note">{texts.addNote}</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="wide inside" style={`--color: ${app.color}`}>
+    <figure class="window">
+      <Image src={app.canvas} alt={about.canvasAlt} width={app.canvas.width / 2} densities={[1, 2]} />
+    </figure>
+    <ul>
+      {
+        about.features.map((feature) => (
+          <li>
+            <h2>{feature.title}</h2>
+            <p>{feature.text}</p>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="profile">
+    <div class="wide">
+      <div>
+        <h2>{texts.onProfile}</h2>
+        <p>{about.profileText}</p>
+      </div>
+      <figure class="window">
+        <Image src={app.profile} alt={about.profileAlt} width={app.profile.width / 2} densities={[1, 2]} />
+      </figure>
+    </div>
+  </section>
+
+  <section class="wide others">
+    <h2>{texts.others}</h2>
+    <AppMarbles language={language} apps={APPS.filter((other) => other !== app)} size={120} />
+  </section>
+</Layout>
+
+<style>
+  .top {
+    color: #fff;
+    background: radial-gradient(circle at 25% 40%, rgb(255 255 255 / 22%), transparent 55%)
+      var(--color);
+  }
+
+  .top > div {
+    display: grid;
+    grid-template-columns: 300px 1fr;
+    gap: 56px;
+    align-items: center;
+    padding-block: 48px;
+  }
+
+  .top h1 {
+    font-size: clamp(40px, 6vw, 64px);
+  }
+
+  .lead {
+    max-width: 26em;
+    margin-block: 14px 24px;
+    font-size: 21px;
+  }
+
+  .note {
+    margin-top: 12px;
+    font-size: 15px;
+  }
+
+  /* A picture of the app, in a plain white window; its files are twice the size it has in Orkult. */
+  .window {
+    justify-self: center;
+    padding: 8px;
+    overflow: hidden;
+    background: #fff;
+    border: 1px solid #c9d0e2;
+    border-radius: 8px;
+    box-shadow: 0 6px 18px rgb(27 40 80 / 14%);
+  }
+
+  .inside {
+    display: grid;
+    grid-template-columns: minmax(0, 7fr) minmax(0, 4fr);
+    gap: 56px;
+    align-items: center;
+    padding-block: 64px;
+  }
+
+  .inside ul {
+    display: grid;
+    gap: 26px;
+  }
+
+  .inside h2 {
+    color: var(--color);
+    font-size: 25px;
+  }
+
+  .inside li p {
+    margin-top: 4px;
+  }
+
+  .profile {
+    padding-block: 52px;
+    background: #fdf3d6;
+  }
+
+  .profile > div {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 56px;
+    align-items: center;
+  }
+
+  .profile p {
+    margin-top: 10px;
+    font-size: 19px;
+  }
+
+  .others {
+    padding-block: 60px 68px;
+  }
+
+  .others > h2 {
+    margin-bottom: 30px;
+    text-align: center;
+  }
+
+  @media (max-width: 820px) {
+    .top > div,
+    .inside,
+    .profile > div {
+      grid-template-columns: minmax(0, 1fr);
+      gap: 28px;
+    }
+
+    .top img {
+      width: 180px;
+    }
+
+    .top > div {
+      padding-block: 28px 40px;
+    }
+  }
+</style>

@@ -1,0 +1,26 @@
+{
+  "name": "@orkult/marble-jar",
+  "private": true,
+  "description": "Marble Jar, the studio of the four apps: its site, the apps that Orkult shows in frames, and the server of Xis ou Bola. Delete this folder and Orkult still runs",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "scripts": {
+    "dev": "node --env-file=.env.development scripts/dev.ts",
+    "build": "astro build",
+    "typecheck": "astro sync && tsc --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "@fontsource/lilita-one": "^5.3.1",
+    "@orkult/app-sdk": "workspace:*"
+  },
+  "devDependencies": {
+    "@orkult/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "astro": "^7.5.2",
+    "typescript": "catalog:",
+    "vitest": "catalog:"
+  }
+}

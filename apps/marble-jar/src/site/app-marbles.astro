@@ -1,0 +1,74 @@
+---
+/** The apps as marbles in a row, each going to its page. */
+import { Image } from 'astro:assets';
+import type { StudioApp } from './apps.ts';
+import { type Language, pageLink } from './languages.ts';
+
+type Props = { language: Language; apps: StudioApp[]; size: number };
+
+const { language, apps, size } = Astro.props;
+---
+
+<ul style={`--size: ${size}px`}>
+  {
+    apps.map((app) => (
+      <li>
+        <a href={pageLink(language, app.id)} style={`--color: ${app.color}`}>
+          <Image src={app.marble} alt="" width={size} densities={[1, 2]} />
+          <h3>{app.name}</h3>
+          <p>{app.texts[language].line}</p>
+        </a>
+      </li>
+    ))
+  }
+</ul>
+
+<style>
+  ul {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 36px 20px;
+    justify-content: center;
+  }
+
+  li {
+    flex: 1 1 min(160px, 40vw);
+    max-width: 280px;
+  }
+
+  a {
+    display: grid;
+    justify-items: center;
+    text-align: center;
+    text-decoration: none;
+  }
+
+  img {
+    width: var(--size);
+    margin-bottom: 14px;
+    transition: transform 0.35s ease-out;
+  }
+
+  a:hover img {
+    transform: translateX(6px) rotate(14deg);
+  }
+
+  h3 {
+    color: var(--color);
+    font-size: 24px;
+  }
+
+  p {
+    color: var(--soft);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    img {
+      transition: none;
+    }
+
+    a:hover img {
+      transform: none;
+    }
+  }
+</style>

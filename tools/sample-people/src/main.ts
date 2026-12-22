@@ -1,7 +1,7 @@
 // Creates the fictional people of Orkult through the same calls the site makes: sign-up with the
 // e-mail link, profile, the other tabs, photo, status, friend requests, groups, fans, karma, crush
 // lists, scraps, testimonials, albums, favorite videos, communities, updates of friends, private
-// messages, chat lines, events, the four sample apps and a few reports. One of them, Lu, is made one of the staff.
+// messages, chat lines, events, the four apps of Marble Jar and a few reports. One of them, Lu, is made one of the staff.
 // Running it again changes nothing, but for a new status a day for some friends, so the home has
 // updates.
 //   pnpm sample-people         (with pnpm dev or pnpm infra:up plus the services running)

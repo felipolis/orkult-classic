@@ -23,7 +23,7 @@ Sem ligação com o Google nem com o Orkut original. Nenhuma conta, foto ou reca
 <td width="50%"><img src="docs/images/event.webp" alt="Um piquenique no Ibirapuera, com mapa e a resposta de cada convidado"><br><sub>Um evento, com mapa e convidados</sub></td>
 </tr>
 <tr>
-<td width="50%"><img src="docs/images/game.webp" alt="Uma partida de Xis ou Bola entre a Alice e o Ben"><br><sub>Xis ou Bola, um dos 4 apps de exemplo</sub></td>
+<td width="50%"><img src="docs/images/game.webp" alt="Uma partida de Xis ou Bola entre a Alice e o Ben"><br><sub>Xis ou Bola, um dos 4 apps do Marble Jar</sub></td>
 <td width="50%"><img src="docs/images/topic.webp" alt="Um tópico sobre como cada um toma o café, com quatro respostas"><br><sub>Um tópico do fórum</sub></td>
 </tr>
 </table>
@@ -39,7 +39,7 @@ pnpm dev
 
 Abra **<http://localhost:4700>**. Nenhum e-mail sai do seu computador: todos caem numa caixa de correio de mentira, em **<http://localhost:4725>**. É lá que está o link para confirmar a conta.
 
-Para ter gente com quem conversar, rode `pnpm sample-people` com o `pnpm dev` no ar: ele cria 13 pessoas de mentira, com fotos, amizades, recados, depoimentos, abas preenchidas, feeds, álbuns, vídeos favoritos, seis comunidades, mensagens, conversas, eventos, os 4 apps de exemplo (da Alice, já aprovados), algumas denúncias e atualizações das últimas 24 horas, pelos mesmos caminhos do site. A Lu (`lu@example.com`) é da equipe e abre o painel. Entre como `alice@example.com` (ou `ben@`, `chloe@`…), com a senha `orkult-sample`. Rodar de novo não muda nada.
+Para ter gente com quem conversar, rode `pnpm sample-people` com o `pnpm dev` no ar: ele cria 13 pessoas de mentira, com fotos, amizades, recados, depoimentos, abas preenchidas, feeds, álbuns, vídeos favoritos, seis comunidades, mensagens, conversas, eventos, os 4 apps do Marble Jar (enviados pela Alice, já aprovados), algumas denúncias e atualizações das últimas 24 horas, pelos mesmos caminhos do site. A Lu (`lu@example.com`) é da equipe e abre o painel. Entre como `alice@example.com` (ou `ben@`, `chloe@`…), com a senha `orkult-sample`. Rodar de novo não muda nada.
 
 Para ver o site cheio, rode `pnpm sample-crowd`: ele cria mais 300 pessoas em volta da Nina (`nina@example.com`, mesma senha), com centenas de amigos, recados e membros de comunidade. As 13 de cima ficam como estão.
 
@@ -185,8 +185,10 @@ Clique em cada parte para ver os detalhes. O site existe em português e em ingl
 <summary><b>Aplicativos</b></summary>
 
 - **Aplicativos**, no menu da esquerda: o diretório com os mais populares, os mais novos e os que os amigos adicionaram, a pesquisa de aplicativos, a página de cada um com as avaliações, e até 25 no seu perfil, que você põe em ordem e escolhe se aparecem para os outros. Cada app roda numa janela do site dele, separada do Orkult, e pode postar até 3 atualizações por dia para os amigos e mandar mensagens, se você deixar.
-- **Os 4 apps de exemplo**: Pipoca (a sua lista de filmes), Mimos (presentes para os amigos), Quem Me Conhece? (um teste sobre você) e Xis ou Bola (o jogo da velha contra um amigo). Moram num site à parte, em `apps/sample-apps`, como um desenvolvedor de 2008 faria.
+- **Os 4 apps do Marble Jar**, um estúdio inventado: Pipoca (a sua lista de filmes), Mimos (presentes para os amigos), Quem Me Conhece? (um teste sobre você) e Xis ou Bola (o jogo da velha contra um amigo). Moram no site do estúdio, em `apps/marble-jar`, que também é a vitrine deles: em <http://127.0.0.1:4703>, em português e inglês, com uma página para cada app.
 - **Modo desenvolvedor**: em <http://localhost:4700/apps/developers>, qualquer pessoa manda o endereço do cartão XML de um app, que traz o código dela para provar que é dona, testa sozinha e espera a equipe aprovar no painel ("aplicativos"). Quem usa pode denunciar um app, e a equipe o tira do ar.
+
+<img src="docs/images/marble-jar.webp" alt="O site do Marble Jar: um pote de bolinhas de gude e os quatro apps, cada um numa bolinha">
 
 </details>
 
@@ -230,7 +232,7 @@ Ele fica em <http://localhost:4810>. As decisões, com o motivo de cada uma, est
 ```text
 apps/web/               o site (Next.js), única parte que fala com o navegador
 apps/admin/             o painel da equipe (Next.js), em /painel
-apps/sample-apps/       os 4 apps de exemplo, num site à parte, e o servidor do Xis ou Bola
+apps/marble-jar/        o Marble Jar, estúdio dos 4 apps (Astro): a vitrine, os apps e o servidor do Xis ou Bola
 services/accounts/      Contas: e-mail, senha e sessões
 services/profiles/      Perfil: dados, foto, quem vê o quê, status, fãs, carma, visitas, paquera e feeds
 services/friends/       Amigos: pedidos, amizades, grupos e quem você ignora

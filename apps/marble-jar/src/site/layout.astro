@@ -1,0 +1,99 @@
+---
+import { Image } from 'astro:assets';
+import jar from './images/jar.png';
+import { LANGUAGES, type Language, pageLink } from './languages.ts';
+import './site.css';
+import { TEXTS } from './texts.ts';
+
+type Props = {
+  language: Language;
+  title: string;
+  description: string;
+  /** The app the page is about; the studio's home has none. */
+  app?: string;
+};
+
+const { language, title, description, app } = Astro.props;
+const texts = TEXTS[language];
+const home = pageLink(language);
+const others = LANGUAGES.filter((other) => other !== language);
+---
+
+<!doctype html>
+<html lang={language}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="icon" type="image/png" href="/favicon.png" />
+    {others.map((other) => <link rel="alternate" hreflang={other} href={pageLink(other, app)} />)}
+  </head>
+  <body>
+    <header>
+      <div class="wide bar">
+        <a class="brand" href={home}>
+          <Image src={jar} alt="" width={44} densities={[1, 2]} />
+          Marble Jar
+        </a>
+        <nav>
+          <a href={`${home}#apps`}>{texts.apps}</a>
+          <a href={`${home}#about`}>{texts.about}</a>
+          {
+            others.map((other) => (
+              <a href={pageLink(other, app)} hreflang={other} lang={other}>
+                {texts.otherLanguage}
+              </a>
+            ))
+          }
+        </nav>
+      </div>
+    </header>
+    <main><slot /></main>
+    <footer>
+      <p class="wide">{texts.footer}</p>
+    </footer>
+  </body>
+</html>
+
+<style>
+  .bar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 24px;
+    align-items: center;
+    justify-content: space-between;
+    padding-block: 10px;
+  }
+
+  .brand {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    font-size: 27px;
+    font-family: var(--display);
+    text-decoration: none;
+  }
+
+  nav {
+    display: flex;
+    gap: 22px;
+  }
+
+  nav a {
+    padding-block: 8px;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  nav a:hover {
+    text-decoration: underline;
+  }
+
+  footer {
+    padding-block: 28px;
+    color: #cdd4e8;
+    font-size: 15px;
+    background: var(--ink);
+  }
+</style>

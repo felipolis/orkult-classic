@@ -112,7 +112,7 @@ export async function startModeracao() {
         card: {
           appId,
           title,
-          author: 'Estúdio Jabuticaba',
+          author: 'Marble Jar',
           description: '',
           thumbnailUrl: '',
           screenshotUrl: '',

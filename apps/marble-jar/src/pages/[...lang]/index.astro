@@ -1,0 +1,150 @@
+---
+import { Image } from 'astro:assets';
+import AppMarbles from '../../site/app-marbles.astro';
+import { APPS } from '../../site/apps.ts';
+import hero from '../../site/images/hero.webp';
+import { LANGUAGES, type Language, pathOf } from '../../site/languages.ts';
+import Layout from '../../site/layout.astro';
+import { TEXTS } from '../../site/texts.ts';
+
+export function getStaticPaths() {
+  return LANGUAGES.map((language) => ({ params: { lang: pathOf(language) }, props: { language } }));
+}
+
+type Props = { language: Language };
+
+const { language } = Astro.props;
+const texts = TEXTS[language];
+---
+
+<Layout language={language} title={texts.title} description={texts.description}>
+  <section class="hero">
+    <Image src={hero} alt="" widths={[1000, 2000]} sizes="1000px" loading="eager" />
+    <div class="wide">
+      <h1>{texts.headline}</h1>
+      <p>{texts.lead}</p>
+      <a class="button" href="#apps">{texts.seeApps}</a>
+    </div>
+  </section>
+
+  <section class="wide apps" id="apps">
+    <h2>{texts.inTheJar}</h2>
+    <AppMarbles language={language} apps={APPS} size={190} />
+  </section>
+
+  <section class="about" id="about">
+    <div class="wide">
+      <h2>{texts.aboutTitle}</h2>
+      <p>{texts.aboutText}</p>
+      <ul>
+        {
+          texts.rules.map((rule) => (
+            <li>
+              <h3>{rule.title}</h3>
+              <p>{rule.text}</p>
+            </li>
+          ))
+        }
+      </ul>
+    </div>
+  </section>
+</Layout>
+
+<style>
+  .hero {
+    position: relative;
+    display: grid;
+    align-items: center;
+    min-height: 560px;
+    background: linear-gradient(#e6a51f, #f3bf35);
+  }
+
+  /* The whole jar at any width: the picture's own yellow fades into the section's. */
+  .hero > img {
+    position: absolute;
+    inset: 0 max(0px, (100% - 1500px) / 2) 0 auto;
+    width: auto;
+    max-width: none;
+    height: 100%;
+    mask-image: linear-gradient(to right, transparent, #000 35%);
+  }
+
+  .hero > div {
+    position: relative;
+    padding-block: 48px;
+  }
+
+  .hero h1 {
+    max-width: 11em;
+    font-size: clamp(38px, 5.4vw, 66px);
+  }
+
+  .hero p {
+    max-width: min(25em, 45vw);
+    margin-block: 18px 26px;
+    font-size: 20px;
+  }
+
+  .apps {
+    padding-block: 64px 72px;
+  }
+
+  .apps h2 {
+    margin-bottom: 36px;
+    text-align: center;
+  }
+
+  .about {
+    padding-block: 60px 68px;
+    background: #fdf3d6;
+  }
+
+  .about h2 + p {
+    max-width: 38em;
+    margin-top: 14px;
+    font-size: 19px;
+  }
+
+  .about ul {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 28px 40px;
+    margin-top: 36px;
+  }
+
+  .about li {
+    padding-top: 16px;
+    border-top: 3px solid var(--marigold);
+  }
+
+  .about li p {
+    margin-top: 6px;
+  }
+
+  @media (min-width: 1500px) {
+    .hero > img {
+      mask-image: linear-gradient(to right, transparent, #000 35%, #000 88%, transparent);
+    }
+  }
+
+  /* On a phone the words come first, and the jar stands under them. */
+  @media (max-width: 720px) {
+    .hero {
+      padding-bottom: 78vw;
+    }
+
+    .hero > img {
+      inset: auto 0 0 auto;
+      height: 84vw;
+      mask-image: linear-gradient(transparent, #000 25%);
+    }
+
+    .hero > div {
+      padding-block: 36px 0;
+    }
+
+    .hero p {
+      max-width: none;
+    }
+  }
+</style>

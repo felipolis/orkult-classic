@@ -37,7 +37,7 @@ const parser = new XMLParser({
  */
 @Injectable()
 export class CardReader implements OnApplicationShutdown {
-  /** The sample apps on a developer's computer: the only sites read without HTTPS. */
+  /** Marble Jar's apps on a developer's computer: the only sites read without HTTPS. */
   private readonly cardHosts = readSettings({ CARD_HOSTS: z.string().default('') }).CARD_HOSTS;
   private readonly plainHosts = new Set(
     this.cardHosts

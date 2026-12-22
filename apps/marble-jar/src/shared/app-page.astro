@@ -1,0 +1,20 @@
+---
+/** The page of an app inside Orkult's frame: the app draws itself in #app, from its script. */
+import './app.css';
+
+type Props = { title: string };
+
+const { title } = Astro.props;
+---
+
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <title>{title}</title>
+  </head>
+  <body>
+    <main id="app"><p class="muted">carregando…</p></main>
+    <slot />
+  </body>
+</html>

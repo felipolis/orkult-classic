@@ -5,8 +5,8 @@ import { grantStaff, openCaseOf } from './staff.ts';
 
 test.use({ locale: 'pt-BR' });
 
-/** The site of the sample apps, which pnpm dev serves; a query makes the card one of its own. */
-const SAMPLE_SITE = 'http://127.0.0.1:4703';
+/** The site of Marble Jar, the studio of the apps, which pnpm dev serves; a query makes the card one of its own. */
+const STUDIO_SITE = 'http://127.0.0.1:4703';
 
 test('an app goes from its developer, through the staff, to the directory and off the air', async ({
   page,
@@ -18,7 +18,7 @@ test('an app goes from its developer, through the staff, to the directory and of
   const lia = await secondPerson(browser, 'Lia');
   grantStaff(lia.email);
   await befriend(bia.page, page, dev.uid, 'Bia');
-  const card = `${SAMPLE_SITE}/pipoca/card.xml?e2e=${randomUUID()}`;
+  const card = `${STUDIO_SITE}/pipoca/card.xml?e2e=${randomUUID()}`;
   const cardUrl = `${card}&developer=${dev.uid}`;
 
   // A card that does not name Dev is not Dev's to send.
@@ -107,3 +107,21 @@ test('an app goes from its developer, through the staff, to the directory and of
 function waiting(staff: Page, cardUrl: string) {
   return staff.getByRole('listitem').filter({ hasText: cardUrl });
 }
+
+test('the site of the studio shows its apps in two languages and sends people to the directory', async ({
+  page,
+}) => {
+  await newMember(page, uniqueName('Gui'));
+  await page.goto(STUDIO_SITE);
+  await page.getByRole('link', { name: /Xis ou Bola/ }).click();
+  await expect(page.getByRole('heading', { level: 1, name: 'Xis ou Bola' })).toBeVisible();
+  await page.getByRole('link', { name: 'English' }).click();
+  await expect(page).toHaveURL(`${STUDIO_SITE}/en/xis-ou-bola/`);
+  await page.getByRole('link', { name: 'Add on orkult' }).click();
+  await expect(page).toHaveURL(/\/apps\?q=Xis\+ou\+Bola$/);
+  // Orkult shows the pictures of the apps from their own site.
+  const picture = await page.request.get(`${STUDIO_SITE}/xis-ou-bola/logo.png`, {
+    headers: { 'sec-fetch-site': 'cross-site', 'sec-fetch-dest': 'image' },
+  });
+  expect(picture.ok()).toBe(true);
+});

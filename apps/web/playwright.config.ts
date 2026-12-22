@@ -92,10 +92,10 @@ export default defineConfig({
       env: { ...SITE, SEARCH_ADDRESS: UNREACHABLE_ADDRESS },
       port: 4706,
     },
-    // The site of the sample apps and the server of Xis ou Bola, as pnpm dev runs them.
+    // The site of Marble Jar, with its apps, and the server of Xis ou Bola, as pnpm dev runs them.
     {
       command: 'pnpm dev',
-      cwd: '../sample-apps',
+      cwd: '../marble-jar',
       port: 4703,
       reuseExistingServer: true,
     },

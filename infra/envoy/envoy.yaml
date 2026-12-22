@@ -43,7 +43,7 @@ static_resources:
                   response_headers_to_add:
                     # No other site may show Orkult inside a frame or receive its forms. The frames
                     # Orkult shows are the YouTube videos of rich scraps and the apps, each on its
-                    # developer's HTTPS site; on a developer's computer, the sample apps are the one
+                    # developer's HTTPS site; on a developer's computer, Marble Jar's apps are the one
                     # address without HTTPS. One policy for every page: after a form, Next moves to
                     # the next page without loading it, keeping the policy of the page the form was
                     # on. Only the site's own components draw frames, each sandboxed.
