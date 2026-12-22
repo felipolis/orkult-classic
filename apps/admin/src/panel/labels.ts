@@ -1,5 +1,6 @@
 import { Action } from '@orkult/contracts/moderation';
 import { ContentKind, Reason } from '@orkult/contracts/reports';
+import { RecordStep, Role } from '@orkult/contracts/staff';
 
 // The panel is only for the staff, who work in Portuguese: it has no other language.
 
@@ -55,6 +56,29 @@ export const DECISION_NAMES: Record<Action, string> = {
   [Action.ACTION_REMOVE_ACCOUNT]: 'conta do autor excluída',
   [Action.ACTION_DISMISS]: 'arquivado: nada fere as regras',
   [Action.UNRECOGNIZED]: '—',
+};
+
+export const ROLE_NAMES: Record<Role, string> = {
+  [Role.ROLE_UNSPECIFIED]: '—',
+  [Role.ROLE_MODERATOR]: 'moderador(a)',
+  [Role.ROLE_ADMINISTRATOR]: 'administrador(a)',
+  [Role.ROLE_OWNER]: 'dono(a)',
+  [Role.UNRECOGNIZED]: '—',
+};
+
+/** A step of Equipe's record: the name of whom it was done to comes after it. */
+export const TEAM_STEPS: Record<RecordStep, string> = {
+  [RecordStep.RECORD_STEP_UNSPECIFIED]: '—',
+  [RecordStep.RECORD_STEP_LOGGED_IN]: 'entrou',
+  [RecordStep.RECORD_STEP_LOGGED_OUT]: 'saiu',
+  [RecordStep.RECORD_STEP_WRONG_CODE]: 'acertou a senha e errou o código',
+  [RecordStep.RECORD_STEP_INVITED]: 'convidou',
+  [RecordStep.RECORD_STEP_RENEWED_ACCESS]: 'deu novo acesso a',
+  [RecordStep.RECORD_STEP_TOOK_ACCESS]: 'escolheu a senha e ligou o telefone',
+  [RecordStep.RECORD_STEP_REMOVED]: 'removeu',
+  [RecordStep.RECORD_STEP_CREATED_OWNER]: 'criou a conta de',
+  [RecordStep.RECORD_STEP_RECOVERED_OWNER]: 'recuperou o acesso de',
+  [RecordStep.UNRECOGNIZED]: '—',
 };
 
 /** How Moderação writes each step down, and how the panel reads it. */

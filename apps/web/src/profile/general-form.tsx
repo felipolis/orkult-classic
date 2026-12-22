@@ -6,10 +6,9 @@ import {
   OLDEST_BIRTH_YEAR,
 } from '@orkult/contracts/people-rules';
 import type { General } from '@orkult/contracts/profiles';
-import { ErrorText, FieldRow, FormRow, FormRows, SmallButton } from '@orkult/ui';
+import { ErrorText, FieldRow, FormRow, FormRows, SendOnce, SmallButton } from '@orkult/ui';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useActionState } from 'react';
-import { SendOnce } from '../forms/send-once.tsx';
 import type { GeneralFormState } from './actions.ts';
 import type { Choices } from './choices.ts';
 

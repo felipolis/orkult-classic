@@ -16,6 +16,7 @@ const SERVICE_PORTS = {
   events: 4722,
   moderation: 4723,
   apps: 4724,
+  staff: 4728,
 };
 /** Where the site finds the services it talks to. */
 const ADDRESSES = {
@@ -74,7 +75,7 @@ export default defineConfig({
       port: 4701,
       reuseExistingServer: true,
     },
-    // The panel of the staff, behind /painel, with its own addresses.
+    // The panel of the staff, at admin.localhost:4700, with its own addresses.
     {
       command:
         'node --env-file=.env.development node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 4702',

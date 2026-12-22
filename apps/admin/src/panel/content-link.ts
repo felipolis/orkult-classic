@@ -1,4 +1,15 @@
+import 'server-only';
 import { type Content, ContentKind } from '@orkult/contracts/reports';
+import { readSettings } from '../server/settings.ts';
+
+/** A page of the site, which lives at another address. */
+export function siteLink(page: string): string {
+  return new URL(page, readSettings().SITE_URL).href;
+}
+
+export function profileLink(userId: string): string {
+  return siteLink(`/profile?uid=${userId}`);
+}
 
 /**
  * Where the content lives on the site, to see it as it is now; nothing for a chat, which only
@@ -7,17 +18,17 @@ import { type Content, ContentKind } from '@orkult/contracts/reports';
 export function contentLink({ kind, id, authorId, placeId }: Content): string | undefined {
   switch (kind) {
     case ContentKind.CONTENT_KIND_PROFILE:
-      return authorId ? `/profile?uid=${id}` : undefined;
+      return authorId ? profileLink(id) : undefined;
     case ContentKind.CONTENT_KIND_COMMUNITY:
-      return `/community?cmm=${id}`;
+      return siteLink(`/community?cmm=${id}`);
     case ContentKind.CONTENT_KIND_PHOTO:
-      return `/photo?pid=${id}`;
+      return siteLink(`/photo?pid=${id}`);
     case ContentKind.CONTENT_KIND_TOPIC:
-      return `/community/topic?tid=${id}`;
+      return siteLink(`/community/topic?tid=${id}`);
     case ContentKind.CONTENT_KIND_SCRAP:
-      return placeId ? `/scraps?uid=${placeId}` : undefined;
+      return placeId ? siteLink(`/scraps?uid=${placeId}`) : undefined;
     case ContentKind.CONTENT_KIND_APP:
-      return `/app/info?id=${id}`;
+      return siteLink(`/app/info?id=${id}`);
     default:
       return undefined;
   }

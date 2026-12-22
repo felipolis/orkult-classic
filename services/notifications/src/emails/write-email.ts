@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import type { WaitingEmail } from './emails.repository.js';
+import { type StaffEmailKind, staffTexts } from './staff-texts.js';
 import { stopLines, texts } from './texts.js';
 
 const LOGO = fileURLToPath(new URL('../../assets/logo.png', import.meta.url));
@@ -20,13 +21,25 @@ type Fill = Pick<
 /** The link that turns the e-mail off: that kind for a member, the address for anyone else. */
 export type StopLink = { token: string; turnsOff: 'kind' | 'address' };
 
-/** An e-mail with the look of 2008: the logo, and the text inside a light blue box. */
+/** Someone of the staff gets it, and its links go to the panel. */
+export function isForStaff(kind: Fill['kind']): kind is StaffEmailKind {
+  return kind in staffTexts;
+}
+
+/**
+ * An e-mail with the look of 2008: the logo, and the text inside a light blue box. Its links
+ * start at this address: the site, or the panel of the staff.
+ */
 export function writeEmail(
   { kind, language, token, senderId, senderName, message }: Fill,
-  siteUrl: string,
+  address: string,
   stop?: StopLink,
 ) {
-  const { subject, body: lines, footnote } = texts[language][kind];
+  const {
+    subject,
+    body: lines,
+    footnote,
+  } = isForStaff(kind) ? staffTexts[kind] : texts[language][kind];
   const body = message ? lines : lines.filter((line) => !/^"?\{message\}"?$/.test(line));
   const end = ['* * *', footnote, ...(stop ? [stopLines[language][stop.turnsOff]] : [])];
   // What someone else typed goes in after the links are found, so it never becomes one.
@@ -40,7 +53,7 @@ export function writeEmail(
         .replace('{token}', encodeURIComponent(token ?? ''))
         .replace('{uid}', encodeURIComponent(senderId ?? ''))
         .replace('{unsubscribe}', encodeURIComponent(stop?.token ?? '')),
-      siteUrl,
+      address,
     ).href;
   const asText = (line: string) =>
     eachPart(

@@ -18,6 +18,7 @@
     "infra:down": "docker compose -f infra/compose.yaml down",
     "sample-people": "pnpm --filter @orkult/sample-people start",
     "sample-crowd": "pnpm --filter @orkult/sample-people crowd",
+    "staff-code": "pnpm --filter @orkult/sample-people --silent staff-code",
     "search:rebuild": "pnpm --filter @orkult/search run rebuild-indexes"
   },
   "devDependencies": {

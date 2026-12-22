@@ -1,0 +1,253 @@
+syntax = "proto3";
+
+package orkult.staff.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// Who works on Orkult: the accounts of the staff's panel, apart from the accounts of Orkult.
+// The panel calls it; Moderação asks it who someone is before anything the staff do.
+service Staff {
+  // The e-mail, the password and the code of the phone, all at once: a denial never says which
+  // one was wrong.
+  rpc LogIn(LogInRequest) returns (LogInResponse);
+  // Whose session this is. Asked on every page; also keeps the session from ending for rest.
+  rpc GetSession(GetSessionRequest) returns (GetSessionResponse);
+  rpc LogOut(LogOutRequest) returns (LogOutResponse);
+
+  // What the link of an invitation, or of a new access, opens. Absent when it no longer works.
+  rpc GetAccess(GetAccessRequest) returns (GetAccessResponse);
+  // Chooses the password and connects the phone. Works once per link, and comes in.
+  rpc TakeAccess(TakeAccessRequest) returns (TakeAccessResponse);
+
+  // Someone who can come in now, for Moderação. Absent when removed or without access yet.
+  rpc GetMember(GetMemberRequest) returns (GetMemberResponse);
+  // The names of these people, for the panel, even of who was removed.
+  rpc GetNames(GetNamesRequest) returns (GetNamesResponse);
+
+  // The calls below are for administrators and the owner: PERMISSION_DENIED to anyone else, or
+  // about someone who is not below whoever asks.
+  rpc ListMembers(ListMembersRequest) returns (ListMembersResponse);
+  rpc Invite(InviteRequest) returns (InviteResponse);
+  // Ends the access of someone who lost the password or the phone, and sends a new link.
+  rpc RenewAccess(RenewAccessRequest) returns (RenewAccessResponse);
+  // At once: the sessions end too.
+  rpc RemoveMember(RemoveMemberRequest) returns (RemoveMemberResponse);
+  // Who came in, was invited and was removed, newest first.
+  rpc ListRecord(ListRecordRequest) returns (ListRecordResponse);
+}
+
+// In order: each one invites and removes only who is below.
+enum Role {
+  ROLE_UNSPECIFIED = 0;
+  // The cases and the apps.
+  ROLE_MODERATOR = 1;
+  // Also the record and the moderators.
+  ROLE_ADMINISTRATOR = 2;
+  // Only one, made by a command on the server. Everything, and the administrators.
+  ROLE_OWNER = 3;
+}
+
+message Member {
+  // A uuid, never the id of an account of Orkult.
+  string member_id = 1;
+  string email = 2;
+  // Empty until the person takes the access.
+  string name = 3;
+  Role role = 4;
+}
+
+message LogInRequest {
+  string email = 1;
+  string password = 2;
+  string code = 3;
+  string client_address = 4;
+}
+
+enum LogInDenial {
+  LOG_IN_DENIAL_UNSPECIFIED = 0;
+  // The e-mail, the password or the code.
+  LOG_IN_DENIAL_WRONG = 1;
+  LOG_IN_DENIAL_TOO_MANY_ATTEMPTS = 2;
+}
+
+message OpenedSession {
+  string token = 1;
+  // However much it is used.
+  google.protobuf.Timestamp expires_at = 2;
+}
+
+message LogInResponse {
+  oneof outcome {
+    OpenedSession session = 1;
+    LogInDenial denial = 2;
+  }
+}
+
+message GetSessionRequest {
+  string token = 1;
+}
+
+message GetSessionResponse {
+  optional Member member = 1;
+}
+
+message LogOutRequest {
+  string token = 1;
+  string client_address = 2;
+}
+
+message LogOutResponse {}
+
+message GetAccessRequest {
+  string token = 1;
+}
+
+message Access {
+  string email = 1;
+  // Already chosen, when it is a new access.
+  string name = 2;
+  Role role = 3;
+  // For the app of codes: as text to type, and as the address a QR code carries.
+  string code_key = 4;
+  string code_address = 5;
+}
+
+message GetAccessResponse {
+  optional Access access = 1;
+}
+
+message TakeAccessRequest {
+  string token = 1;
+  string name = 2;
+  string password = 3;
+  // Proves the phone is connected.
+  string code = 4;
+  string client_address = 5;
+}
+
+enum TakeAccessDenial {
+  TAKE_ACCESS_DENIAL_UNSPECIFIED = 0;
+  // Used, replaced by a newer one, or past its time.
+  TAKE_ACCESS_DENIAL_LINK_GONE = 1;
+  TAKE_ACCESS_DENIAL_WRONG_CODE = 2;
+  // Too common, or with the person's own e-mail or name in it.
+  TAKE_ACCESS_DENIAL_EASY_PASSWORD = 3;
+}
+
+message TakeAccessResponse {
+  oneof outcome {
+    OpenedSession session = 1;
+    TakeAccessDenial denial = 2;
+  }
+}
+
+message GetMemberRequest {
+  string member_id = 1;
+}
+
+message GetMemberResponse {
+  optional Member member = 1;
+}
+
+message GetNamesRequest {
+  repeated string member_ids = 1;
+}
+
+message GetNamesResponse {
+  repeated MemberName names = 1;
+}
+
+message MemberName {
+  string member_id = 1;
+  // The e-mail while there is no name.
+  string name = 2;
+}
+
+message ListMembersRequest {
+  string staff_id = 1;
+}
+
+message ListedMember {
+  Member member = 1;
+  // Absent once they have access; before that, when their link ends.
+  optional google.protobuf.Timestamp link_expires_at = 2;
+  // Absent when they never came in.
+  optional google.protobuf.Timestamp last_log_in_at = 3;
+}
+
+message ListMembersResponse {
+  // The owner first, then by role and name.
+  repeated ListedMember members = 1;
+}
+
+message InviteRequest {
+  string staff_id = 1;
+  string email = 2;
+  Role role = 3;
+  string client_address = 4;
+}
+
+message InviteResponse {
+  // False when the address already is of the staff, or was invited.
+  bool invited = 1;
+}
+
+message RenewAccessRequest {
+  string staff_id = 1;
+  string member_id = 2;
+  string client_address = 3;
+}
+
+message RenewAccessResponse {
+  // False when the person is no longer of the staff.
+  bool renewed = 1;
+}
+
+message RemoveMemberRequest {
+  string staff_id = 1;
+  string member_id = 2;
+  string client_address = 3;
+}
+
+message RemoveMemberResponse {
+  // False when somebody else removed them first.
+  bool removed = 1;
+}
+
+enum RecordStep {
+  RECORD_STEP_UNSPECIFIED = 0;
+  RECORD_STEP_LOGGED_IN = 1;
+  RECORD_STEP_LOGGED_OUT = 2;
+  // With the right password: somebody else may know it.
+  RECORD_STEP_WRONG_CODE = 3;
+  RECORD_STEP_INVITED = 4;
+  RECORD_STEP_RENEWED_ACCESS = 5;
+  // Chose the password and connected the phone.
+  RECORD_STEP_TOOK_ACCESS = 6;
+  RECORD_STEP_REMOVED = 7;
+  // By the command on the server, so by nobody of the staff.
+  RECORD_STEP_CREATED_OWNER = 8;
+  RECORD_STEP_RECOVERED_OWNER = 9;
+}
+
+message RecordEntry {
+  RecordStep step = 1;
+  // Empty when a command did it.
+  string staff_id = 2;
+  // Whom it was done to, if anyone.
+  string about_id = 3;
+  // Empty when a command did it.
+  string client_address = 4;
+  google.protobuf.Timestamp done_at = 5;
+}
+
+message ListRecordRequest {
+  string staff_id = 1;
+  string after = 2;
+}
+
+message ListRecordResponse {
+  repeated RecordEntry entries = 1;
+  // Empty on the last page.
+  string next = 2;
+}

@@ -24,18 +24,19 @@ import {
   type TakeCaseRequest,
   type TakeCaseResponse,
 } from '@orkult/contracts/moderation';
+import { manages } from '@orkult/contracts/staff-roles';
 import { check, databaseId } from '@orkult/service-kit';
 import { z } from 'zod';
 import { Audit } from './audit/audit.js';
 import { CasesService } from './cases/cases.service.js';
 import { DecisionsService } from './decisions/decisions.service.js';
-import { AccountsClient } from './people/accounts.client.js';
 import { AppsClient } from './people/apps.client.js';
+import { StaffClient } from './people/staff.client.js';
 
 const MAX_NOTE_LENGTH = 1000;
 const LONGEST_SUSPENSION_MS = 5 * 365 * 24 * 60 * 60 * 1000;
 
-const staffId = databaseId;
+const staffId = z.uuid();
 const caseId = databaseId;
 const page = z.string().max(500);
 const oneCase = z.object({ staffId, caseId });
@@ -84,7 +85,7 @@ const reviewAppRequest = z
 @Controller()
 export class ModerationController implements Calls<ModerationServer> {
   constructor(
-    private readonly accounts: AccountsClient,
+    private readonly staff: StaffClient,
     private readonly cases: CasesService,
     private readonly decisions: DecisionsService,
     private readonly audit: Audit,
@@ -94,43 +95,43 @@ export class ModerationController implements Calls<ModerationServer> {
   @GrpcMethod('Moderation', 'listCases')
   async listCases(request: ListCasesRequest): Promise<ListCasesResponse> {
     const { staffId, queue, after } = check(listCasesRequest, request);
-    await this.accounts.mustBeStaff(staffId);
+    await this.staff.mustBeStaff(staffId);
     return this.cases.list(staffId, queue, after);
   }
 
   @GrpcMethod('Moderation', 'getCase')
   async getCase(request: GetCaseRequest): Promise<GetCaseResponse> {
     const { staffId, caseId } = check(oneCase, request);
-    await this.accounts.mustBeStaff(staffId);
+    await this.staff.mustBeStaff(staffId);
     return this.cases.get(staffId, caseId);
   }
 
   @GrpcMethod('Moderation', 'takeCase')
   async takeCase(request: TakeCaseRequest): Promise<TakeCaseResponse> {
     const { staffId, caseId } = check(oneCase, request);
-    await this.accounts.mustBeStaff(staffId);
+    await this.staff.mustBeStaff(staffId);
     return { takenBy: await this.cases.take(staffId, caseId) };
   }
 
   @GrpcMethod('Moderation', 'releaseCase')
   async releaseCase(request: ReleaseCaseRequest): Promise<ReleaseCaseResponse> {
     const { staffId, caseId } = check(oneCase, request);
-    await this.accounts.mustBeStaff(staffId);
-    await this.cases.release(staffId, caseId);
+    const member = await this.staff.mustBeStaff(staffId);
+    await this.cases.release(staffId, caseId, manages(member));
     return {};
   }
 
   @GrpcMethod('Moderation', 'decide')
   async decide(request: DecideRequest): Promise<DecideResponse> {
     const decision = check(decideRequest, request);
-    await this.accounts.mustBeStaff(decision.staffId);
+    await this.staff.mustBeStaff(decision.staffId);
     return { denial: await this.decisions.decide(decision) };
   }
 
   @GrpcMethod('Moderation', 'holdCase')
   async holdCase(request: HoldCaseRequest): Promise<HoldCaseResponse> {
     const { staffId, caseId, held } = check(holdCaseRequest, request);
-    await this.accounts.mustBeStaff(staffId);
+    await this.staff.mustBeStaff(staffId);
     await this.cases.hold(staffId, caseId, held);
     return {};
   }
@@ -138,14 +139,14 @@ export class ModerationController implements Calls<ModerationServer> {
   @GrpcMethod('Moderation', 'listAudit')
   async listAudit(request: ListAuditRequest): Promise<ListAuditResponse> {
     const { staffId, after } = check(listAuditRequest, request);
-    await this.accounts.mustBeStaff(staffId);
+    await this.staff.mustManage(staffId);
     return this.audit.list(after);
   }
 
   @GrpcMethod('Moderation', 'listPendingApps')
   async listPendingApps(request: ListPendingAppsRequest): Promise<ListPendingAppsResponse> {
     const { staffId } = check(staffOnly, request);
-    await this.accounts.mustBeStaff(staffId);
+    await this.staff.mustBeStaff(staffId);
     return { apps: await this.apps.pending() };
   }
 
@@ -156,7 +157,7 @@ export class ModerationController implements Calls<ModerationServer> {
   @GrpcMethod('Moderation', 'reviewApp')
   async reviewApp(request: ReviewAppRequest): Promise<ReviewAppResponse> {
     const { staffId, appId, approved, refusal, sentAt } = check(reviewAppRequest, request);
-    await this.accounts.mustBeStaff(staffId);
+    await this.staff.mustBeStaff(staffId);
     const outcome = await this.apps.review({
       staffId,
       appId,

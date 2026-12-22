@@ -80,7 +80,6 @@ export class StaffService implements OnApplicationBootstrap, OnApplicationShutdo
       if (!app || (app.state !== 'pending' && !app.draft)) {
         return ReviewOutcome.REVIEW_OUTCOME_ALREADY_DECIDED;
       }
-      if (app.developer_id === review.staffId) return ReviewOutcome.REVIEW_OUTCOME_OWN_APP;
       if (app.sent_at.getTime() !== review.sentAt) return ReviewOutcome.REVIEW_OUTCOME_CHANGED;
       const seen = app.draft ?? undefined;
       await announceReviewed(transaction, review, seen?.title ?? app.title);

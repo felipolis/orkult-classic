@@ -1,14 +1,14 @@
 // Creates the fictional people of Orkult through the same calls the site makes: sign-up with the
 // e-mail link, profile, the other tabs, photo, status, friend requests, groups, fans, karma, crush
 // lists, scraps, testimonials, albums, favorite videos, communities, updates of friends, private
-// messages, chat lines, events, the four apps of Marble Jar and a few reports. One of them, Lu, is made one of the staff.
+// messages, chat lines, events, the four apps of Marble Jar and a few reports. The staff's panel gets an example account too, Lu's.
 // Running it again changes nothing, but for a new status a day for some friends, so the home has
 // updates.
 //   pnpm sample-people         (with pnpm dev or pnpm infra:up plus the services running)
-import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { keysOf } from '@orkult/contracts/profile-fields';
 import { Audience, CrushList, FeedDenial } from '@orkult/contracts/profiles';
+import { Role } from '@orkult/contracts/staff';
 import { accountOf, befriend, profileOf } from './accounts.ts';
 import { addCommunities } from './add-communities.ts';
 import { addApps } from './apps.ts';
@@ -27,7 +27,6 @@ import {
   people,
   profileTabs,
   ratings,
-  STAFF,
   sampleFeeds,
   scraps as sampleScraps,
   testimonials as sampleTestimonials,
@@ -35,6 +34,7 @@ import {
 } from './people.ts';
 import { addReports } from './reports.ts';
 import { closeAll, friends, profiles, scraps, testimonials } from './services.ts';
+import { STAFF_PASSWORD, staffMember } from './staff.ts';
 import { addFreshUpdates } from './updates.ts';
 
 const ids = new Map<string, string>();
@@ -150,26 +150,12 @@ await addFreshUpdates(id);
 await addMessages(id);
 await addChat(id);
 await addEvents(id);
-await addApps(id);
+const lu = await staffMember('lu@example.com', 'Lu Bishop', Role.ROLE_ADMINISTRATOR);
+await addApps(id, lu.memberId);
 await addReports(id);
-grantStaff(`${STAFF}@example.com`);
 
 closeAll();
 console.log(
-  `${people.length} people ready. Sign in as any of them, such as alice@example.com, with the password "${PASSWORD}".`,
+  `${people.length} people ready. Sign in as any of them, such as alice@example.com, with the password "${PASSWORD}".
+The staff's panel, http://admin.localhost:4700: ${lu.email}, with the password "${STAFF_PASSWORD}" and the code of "pnpm staff-code ${lu.email}".`,
 );
-
-/**
- * Only the command of Contas hands out the panel: no call of any service can. It runs through
- * the pnpm that runs this, so no shell is needed.
- */
-function grantStaff(email: string): void {
-  const pnpm = process.env.npm_execpath;
-  if (!pnpm) throw new Error('Run this with "pnpm sample-people"');
-  const args = ['--filter', '@orkult/accounts', 'grant-staff', email];
-  // Installed with npm, pnpm is a script for Node; on its own, a program.
-  const run = /\.[cm]?js$/.test(pnpm)
-    ? spawnSync(process.execPath, [pnpm, ...args], { stdio: 'inherit' })
-    : spawnSync(pnpm, args, { stdio: 'inherit' });
-  if (run.status !== 0) throw new Error(`${email} could not be made one of the staff`);
-}

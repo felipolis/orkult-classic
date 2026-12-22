@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { LogInDenial, type OpenedSession } from '@orkult/contracts/accounts';
+import { isPasswordRight, Limits } from '@orkult/service-kit';
 import { Pool } from 'pg';
-import { Limits, PASSWORDS_FROM_ANYWHERE, PASSWORDS_FROM_ONE_PLACE } from '../limits/limits.js';
-import { isPasswordRight } from '../password/password.js';
+import { PASSWORDS_FROM_ANYWHERE, PASSWORDS_FROM_ONE_PLACE } from '../limits/limits.js';
 import { SessionsService } from '../session/sessions.service.js';
 
 export type Attempt = { email: string; password: string; clientAddress: string };

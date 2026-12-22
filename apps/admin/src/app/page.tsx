@@ -5,11 +5,11 @@ import { notFound } from 'next/navigation';
 import { DECISION_NAMES, KIND_NAMES, REASON_NAMES } from '../panel/labels.ts';
 import { caseLink, type QueueName, queueLink } from '../panel/links.ts';
 import { PanelPage } from '../panel/panel-page.tsx';
-import { cardsById, nameOf } from '../panel/people.ts';
-import { requireStaff } from '../panel/staff.ts';
+import { cardsById, nameOf, staffById, staffNameOf } from '../panel/people.ts';
 import { dateWriter } from '../panel/when.ts';
 import { moderation } from '../server/services.ts';
-import { unlessInvalid } from '../server/unless-invalid.ts';
+import { unlessRefused } from '../server/unless-refused.ts';
+import { requireStaff } from '../session/session.ts';
 import styles from './queue.module.css';
 
 const QUEUES: Record<QueueName, { queue: Queue; title: string; empty: string }> = {
@@ -29,7 +29,6 @@ const QUEUES: Record<QueueName, { queue: Queue; title: string; empty: string }> 
 type QueuePageProps = { searchParams: Promise<{ fila?: string; depois?: string }> };
 
 export async function generateMetadata({ searchParams }: QueuePageProps): Promise<Metadata> {
-  await requireStaff();
   // The template of the layout reaches only the pages under it, not this one beside it.
   const { title } = QUEUES[queueNameOf((await searchParams).fila)];
   return { title: { absolute: `orkult - painel - ${title}` } };
@@ -45,19 +44,20 @@ export default async function QueuePage({ searchParams }: QueuePageProps) {
   const name = queueNameOf(params.fila);
   const { queue, title, empty } = QUEUES[name];
   // A page mark that cannot be one, typed or forged, is no page.
-  const page = await unlessInvalid(
-    moderation().listCases({ staffId: staff.userId, queue, after: params.depois ?? '' }),
+  const page = await unlessRefused(
+    moderation().listCases({ staffId: staff.memberId, queue, after: params.depois ?? '' }),
   );
   if (!page) notFound();
   const { cases, next } = page;
-  const [cards, write] = await Promise.all([
-    cardsById(cases.flatMap(({ content, takenBy }) => [content?.authorId ?? '', takenBy])),
+  const [cards, names, write] = await Promise.all([
+    cardsById(cases.map(({ content }) => content?.authorId ?? '')),
+    staffById(cases.map(({ takenBy }) => takenBy)),
     dateWriter(),
   ]);
   const decided = queue === Queue.QUEUE_CLOSED;
 
   return (
-    <PanelPage signedInAs={staff.email}>
+    <PanelPage staff={staff}>
       <Frame title={title} heading="h1" large>
         <Tabs
           label="Filas"
@@ -101,7 +101,7 @@ export default async function QueuePage({ searchParams }: QueuePageProps) {
                     {decided
                       ? DECISION_NAMES[each.decision]
                       : each.takenBy
-                        ? nameOf(cards, each.takenBy)
+                        ? staffNameOf(names, each.takenBy)
                         : '—'}
                   </td>
                 </tr>

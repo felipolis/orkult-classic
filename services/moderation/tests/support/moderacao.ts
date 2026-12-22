@@ -16,6 +16,7 @@ import {
   ModerationService,
 } from '@orkult/contracts/moderation';
 import { ContentKind, Reason, Report } from '@orkult/contracts/reports';
+import { type Member, Role, type StaffServer, StaffService } from '@orkult/contracts/staff';
 import { runService } from '@orkult/service-kit';
 import {
   freePort,
@@ -33,32 +34,26 @@ const DEADLINE_MS = 20_000;
 const IN_ORDER = 'tests';
 
 /**
- * The real service, with a Postgres, a Redis and a Kafka of its own. Contas is played by the
- * test: it knows who is of the staff and keeps what Moderação asked of each account. So is Apps:
- * it keeps the apps waiting, and what the staff decided of each.
+ * The real service, with a Postgres, a Redis and a Kafka of its own. The test plays the others:
+ * Equipe knows who is of the staff, Contas keeps what Moderação asked of each account, and Apps
+ * the apps waiting and what the staff decided of each.
  */
 export async function startModeracao() {
-  const staff = new Set<string>();
+  const staff = new Map<string, Member>();
   const asked: { call: 'suspend' | 'remove'; userId: string; until?: Date }[] = [];
   // Accounts Contas no longer has.
   const gone = new Set<string>();
   const waiting = new Map<string, PendingApp>();
   const reviewed: ReviewAppRequest[] = [];
 
-  const [postgres, redis, kafka, contas, apps] = await Promise.all([
+  const [postgres, redis, kafka, equipe, contas, apps] = await Promise.all([
     startPostgres(),
     startContainer('redis:8.12.2-alpine', [REDIS_PORT]),
     startKafka('reports', 'accounts', 'accounts.erasures', 'apps'),
+    startFakeService<StaffServer>(StaffService, {
+      getMember: async ({ memberId }) => ({ member: staff.get(memberId) }),
+    }),
     startFakeService<AccountsServer>(AccountsService, {
-      getAccount: async ({ userId }) => ({
-        account: {
-          userId,
-          email: `${userId}@example.com`,
-          language: 'pt-BR',
-          staff: staff.has(userId),
-          safetyFilter: true,
-        },
-      }),
       suspendAccount: async ({ userId, until }) => {
         asked.push({ call: 'suspend', userId, until });
         return { suspended: !gone.has(userId) };
@@ -89,6 +84,7 @@ export async function startModeracao() {
     REDIS_URL: `redis://127.0.0.1:${redis.getMappedPort(REDIS_PORT)}`,
     KAFKA_BROKERS: kafka.address,
     GRPC_ADDRESS: address,
+    STAFF_ADDRESS: equipe.address,
     ACCOUNTS_ADDRESS: contas.address,
     APPS_ADDRESS: apps.address,
   });
@@ -135,11 +131,16 @@ export async function startModeracao() {
       return String(lastId);
     },
 
-    /** Someone the "grant-staff" command made one of the staff. */
-    newStaff(): string {
-      lastId += 1;
-      staff.add(String(lastId));
-      return String(lastId);
+    /** Someone Equipe knows. */
+    newStaff(role = Role.ROLE_MODERATOR): string {
+      const memberId = randomUUID();
+      staff.set(memberId, { memberId, email: `${memberId}@example.com`, name: 'Lu', role });
+      return memberId;
+    },
+
+    /** Equipe no longer lets them in. */
+    removeStaff(memberId: string): void {
+      staff.delete(memberId);
     },
 
     /**

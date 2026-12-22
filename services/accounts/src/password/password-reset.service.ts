@@ -1,12 +1,21 @@
 import { Injectable } from '@nestjs/common';
 import type { Language } from '@orkult/contracts/account-rules';
-import { inTransaction } from '@orkult/service-kit';
+import {
+  createToken,
+  hashOf,
+  hashPassword,
+  inFuture,
+  inTransaction,
+  Limits,
+} from '@orkult/service-kit';
 import { Pool } from 'pg';
 import { requestEmail } from '../emails/request-email.js';
-import { Limits, PASSWORDS_FROM_ANYWHERE, PASSWORDS_FROM_ONE_PLACE } from '../limits/limits.js';
-import { inFuture, NOTICE_MS, PASSWORD_LINK_MS } from '../secrets/lifetimes.js';
-import { createToken, hashOf } from '../secrets/token.js';
-import { hashPassword } from './password.js';
+import {
+  EmailLimits,
+  PASSWORDS_FROM_ANYWHERE,
+  PASSWORDS_FROM_ONE_PLACE,
+} from '../limits/limits.js';
+import { NOTICE_MS, PASSWORD_LINK_MS } from '../secrets/lifetimes.js';
 
 type Member = { id: string; email: string; language: string };
 
@@ -15,6 +24,7 @@ export class PasswordResetService {
   constructor(
     private readonly pool: Pool,
     private readonly limits: Limits,
+    private readonly emails: EmailLimits,
   ) {}
 
   /**
@@ -22,7 +32,7 @@ export class PasswordResetService {
    * e-mail, so the answer and the time it takes tell the caller nothing.
    */
   async request(email: string, language: Language, clientAddress: string): Promise<void> {
-    await this.limits.countEmail('reset-password', email, clientAddress);
+    await this.emails.count('reset-password', email, clientAddress);
 
     await inTransaction(this.pool, async (transaction) => {
       const { rows } = await transaction.query<Member>(

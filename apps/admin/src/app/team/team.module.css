@@ -1,0 +1,67 @@
+.table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11px;
+}
+
+.table th {
+  padding: 5px 6px;
+  color: #36c;
+  text-align: left;
+  background: #e5eefa;
+  border-bottom: 1px solid #c9d7ea;
+}
+
+.table td {
+  padding: 7px 6px;
+  vertical-align: middle;
+  border-bottom: 1px solid #e2eaf5;
+}
+
+.table tbody tr:nth-child(even) {
+  background: #f6f9fe;
+}
+
+.email {
+  display: block;
+  margin-top: 2px;
+  color: #7b7b7b;
+}
+
+.table .change {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.change > * + * {
+  margin-left: 6px;
+}
+
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.done {
+  margin: 4px 6px 8px;
+  padding: 5px 8px;
+  color: #2d5f1e;
+  background: #f0f9ec;
+  border: 1px solid #a9cf9c;
+  border-radius: 4px;
+}
+
+.confirm {
+  display: grid;
+  gap: 10px;
+  margin: 2px 6px 8px;
+  line-height: 1.45;
+}
+
+.buttons {
+  display: flex;
+  gap: 6px;
+}

@@ -58,4 +58,5 @@ export const roles: Record<NodeId, string> = {
   notifications: 'Monta as atualizações, os avisos e os e-mails',
   realtime: 'Empurra novidades para cada aba aberta',
   moderation: 'Recebe denúncias e aplica as decisões da equipe',
+  staff: 'Diz quem é da equipe, com que papel, e abre o painel',
 };

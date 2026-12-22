@@ -194,11 +194,6 @@ describe('after a goodbye', () => {
   });
 });
 
-test('a member is not one of the staff until the command says so', async () => {
-  const { session } = await newMember();
-  expect((await contas.getSession({ token: session })).account?.staff).toBe(false);
-});
-
 test('the safety filter is on until the person turns it off', async () => {
   const { userId, session } = await newMember();
   expect((await contas.getSession({ token: session })).account?.safetyFilter).toBe(true);

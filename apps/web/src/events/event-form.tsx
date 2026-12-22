@@ -6,10 +6,9 @@ import {
   MAX_EVENT_TITLE,
   MAX_INVITED_AT_ONCE,
 } from '@orkult/contracts/event-rules';
-import { ErrorText, LinkButton, SmallButton, SmallButtonLink } from '@orkult/ui';
+import { ErrorText, LinkButton, SendOnce, SmallButton, SmallButtonLink } from '@orkult/ui';
 import { useTranslations } from 'next-intl';
 import { useActionState, useId, useState, useSyncExternalStore } from 'react';
-import { SendOnce } from '../forms/send-once.tsx';
 import { createEvent, editEvent } from './actions.ts';
 import styles from './event-form.module.css';
 

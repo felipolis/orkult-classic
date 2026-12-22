@@ -30,7 +30,7 @@ flow name clears it and leaves the whole system on screen, still ("Só o mapa").
   Opções). Dotted words show their meaning on hover.
 - **Click any piece** to see its job and what landed in it: table rows, Kafka
   offsets, cache keys, files, index documents.
-- In Opções: only the flow's pieces or the whole system (14 services), a live
+- In Opções: only the flow's pieces or the whole system (15 services), a live
   mode with many flows at once, light and dark themes.
 
 ## How it is built

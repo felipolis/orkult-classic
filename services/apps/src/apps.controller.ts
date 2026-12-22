@@ -123,7 +123,7 @@ const reviewRequest = z.object({
   appId: z.uuid(),
   approved: z.boolean(),
   refusal: z.string().trim().max(MAX_REVIEW_COMMENT),
-  staffId: databaseId,
+  staffId: z.uuid(),
   sentAt: z.number().int().positive(),
 });
 const reportRequest = z.object({

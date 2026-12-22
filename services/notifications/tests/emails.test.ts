@@ -15,6 +15,7 @@ import { EmailKind } from '@orkult/contracts/notifications';
 import { CrushEvent } from '@orkult/contracts/profiles-events';
 import { ContentKind } from '@orkult/contracts/reports';
 import { ScrapsEvent } from '@orkult/contracts/scraps-events';
+import { StaffEmailRequested } from '@orkult/contracts/staff-events';
 import { TestimonialsEvent } from '@orkult/contracts/testimonials-events';
 import { freePort, type startKafka, type startPostgres } from '@orkult/test-kit';
 import { afterAll, beforeAll, expect, test, vi } from 'vitest';
@@ -74,6 +75,32 @@ test('an event becomes an e-mail with its link, and the secret is erased after i
       token: null,
     }),
   );
+});
+
+test('the staff get theirs in Portuguese, with links to the panel, and nobody can turn them off', async () => {
+  const to = newAddress();
+  const send = (email: StaffEmailRequested['email']) =>
+    kafka.send(
+      'staff.emails',
+      Buffer.from(
+        StaffEmailRequested.encode({
+          to,
+          email,
+          expiresAt: new Date(Date.now() + 60_000),
+        }).finish(),
+      ),
+      randomUUID(),
+    );
+  await send({ $case: 'staffInvited', value: { token: 'a-secret', inviterName: 'Lu [x](/) <b>' } });
+  const [invited] = await received(to, 1);
+  expect(invited?.Subject).toBe('orkult - Lu [x](/) <b> convidou você para a equipe');
+  expect(invited?.HTML).toContain('href="http://admin.orkult.test/access?t=a-secret"');
+  expect(invited?.HTML).toContain('Lu [x](/) &lt;b&gt; convidou');
+  expect(invited?.Text).not.toContain('unsubscribe');
+
+  await send({ $case: 'staffWrongCode', value: { clientAddress: '203.0.113.7' } });
+  const warned = (await received(to, 2)).find(({ Subject }) => Subject.includes('senha'));
+  expect(warned?.Text).toContain('do endereço de rede 203.0.113.7.');
 });
 
 test('the same event many times, and many events at once, make one e-mail each', async () => {

@@ -1,11 +1,12 @@
 import { Action } from '@orkult/contracts/moderation';
 import { actionsFor } from '@orkult/contracts/moderation-actions';
 import { REPORTS_SHOWN } from '@orkult/contracts/moderation-rules';
+import { manages } from '@orkult/contracts/staff-roles';
 import { Frame, LinkButton, SmallButton } from '@orkult/ui';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { decide, holdCase, releaseCase, takeCase } from '../../panel/actions.ts';
-import { contentLink } from '../../panel/content-link.ts';
+import { contentLink, profileLink } from '../../panel/content-link.ts';
 import {
   ACTION_NAMES,
   auditStep,
@@ -15,20 +16,17 @@ import {
 } from '../../panel/labels.ts';
 import { queueLink } from '../../panel/links.ts';
 import { PanelPage } from '../../panel/panel-page.tsx';
-import { cardsById, nameOf } from '../../panel/people.ts';
-import { requireStaff } from '../../panel/staff.ts';
+import { cardsById, nameOf, staffById, staffNameOf } from '../../panel/people.ts';
 import { SUSPENSION_DAYS } from '../../panel/suspension.ts';
 import { dateWriter } from '../../panel/when.ts';
 import { moderation } from '../../server/services.ts';
-import { unlessInvalid } from '../../server/unless-invalid.ts';
+import { unlessRefused } from '../../server/unless-refused.ts';
+import { requireStaff } from '../../session/session.ts';
 import styles from './case.module.css';
 
 type CasePageProps = { searchParams: Promise<{ id?: string; erro?: string }> };
 
-export async function generateMetadata(): Promise<Metadata> {
-  await requireStaff();
-  return { title: 'caso' };
-}
+export const metadata: Metadata = { title: 'caso' };
 
 /** What a decision that did not happen says. */
 const ERRORS: Record<string, string> = {
@@ -46,25 +44,24 @@ const ERRORS: Record<string, string> = {
 export default async function CasePage({ searchParams }: CasePageProps) {
   const { id = '', erro } = await searchParams;
   const staff = await requireStaff();
-  const found = await unlessInvalid(moderation().getCase({ staffId: staff.userId, caseId: id }));
+  const found = await unlessRefused(moderation().getCase({ staffId: staff.memberId, caseId: id }));
   const summary = found?.summary;
   const content = summary?.content;
   if (!found || !summary || !content) notFound();
   const { evidence, reports } = found;
   // Every look is in the record; here only what was done to the case, or each visit would bury it.
   const history = found.history.filter(({ what }) => what !== 'looked');
-  const [cards, write] = await Promise.all([
+  const [cards, names, write] = await Promise.all([
     cardsById([
       content.authorId,
-      summary.takenBy,
       ...reports.flatMap(({ reporterId, genuineProfileId }) => [reporterId, genuineProfileId]),
       ...(evidence?.lines ?? []).map(({ authorId }) => authorId),
-      ...history.map(({ staffId }) => staffId),
     ]),
+    staffById([summary.takenBy, ...history.map(({ staffId }) => staffId)]),
     dateWriter(),
   ]);
   const decided = summary.decision !== Action.ACTION_UNSPECIFIED;
-  const mine = summary.takenBy === staff.userId;
+  const mine = summary.takenBy === staff.memberId;
   const live = contentLink(content);
   const actions = actionsFor(content);
   const image = evidence?.image.length
@@ -72,7 +69,7 @@ export default async function CasePage({ searchParams }: CasePageProps) {
     : undefined;
 
   return (
-    <PanelPage signedInAs={staff.email}>
+    <PanelPage staff={staff}>
       <Frame
         title={`${KIND_NAMES[content.kind]} de ${nameOf(cards, content.authorId)}`}
         heading="h1"
@@ -104,7 +101,7 @@ export default async function CasePage({ searchParams }: CasePageProps) {
             {decided
               ? DECISION_NAMES[summary.decision]
               : summary.takenBy
-                ? `com ${mine ? 'você' : nameOf(cards, summary.takenBy)}`
+                ? `com ${mine ? 'você' : staffNameOf(names, summary.takenBy)}`
                 : 'esperando alguém pegar'}
             {summary.held && <span className={styles.held}>retido para a Justiça</span>}
           </dd>
@@ -170,11 +167,7 @@ export default async function CasePage({ searchParams }: CasePageProps) {
               {report.genuineProfileId && (
                 <p>
                   Perfil verdadeiro:{' '}
-                  <a
-                    href={`/profile?uid=${report.genuineProfileId}`}
-                    target="_blank"
-                    rel="noopener"
-                  >
+                  <a href={profileLink(report.genuineProfileId)} target="_blank" rel="noopener">
                     {nameOf(cards, report.genuineProfileId)}
                   </a>
                 </p>
@@ -232,10 +225,13 @@ export default async function CasePage({ searchParams }: CasePageProps) {
             <input type="hidden" name="case" value={summary.caseId} />
             <p className={styles.state}>
               {summary.takenBy
-                ? `${nameOf(cards, summary.takenBy)} está com este caso.`
+                ? `${staffNameOf(names, summary.takenBy)} está com este caso.`
                 : 'Ninguém pegou este caso ainda.'}
             </p>
             {!summary.takenBy && <SmallButton>pegar o caso</SmallButton>}
+            {summary.takenBy && manages(staff) && (
+              <SmallButton formAction={releaseCase}>devolver à fila</SmallButton>
+            )}
           </form>
         )}
         <form action={holdCase} className={styles.hold}>
@@ -257,7 +253,7 @@ export default async function CasePage({ searchParams }: CasePageProps) {
               return (
                 <li key={index}>
                   <span className={styles.when}>{write(entry.doneAt)}</span>{' '}
-                  <b>{nameOf(cards, entry.staffId)}</b> {step}
+                  <b>{staffNameOf(names, entry.staffId)}</b> {step}
                   {until && ` até ${write(until)}`}
                   {entry.note && <span className={styles.details}> — {entry.note}</span>}
                 </li>

@@ -1,0 +1,37 @@
+syntax = "proto3";
+
+package orkult.staff.v1;
+
+import "google/protobuf/timestamp.proto";
+
+// Topic "staff.emails": an e-mail to someone of the staff. Kept for one day only, because of
+// the links.
+message StaffEmailRequested {
+  string to = 1;
+  // After this moment the e-mail is of no use and is not sent.
+  google.protobuf.Timestamp expires_at = 2;
+
+  oneof email {
+    StaffInvitedEmail staff_invited = 3;
+    StaffAccessRenewedEmail staff_access_renewed = 4;
+    StaffAccessTakenEmail staff_access_taken = 5;
+    StaffWrongCodeEmail staff_wrong_code = 6;
+  }
+}
+
+message StaffInvitedEmail {
+  string token = 1;
+  string inviter_name = 2;
+}
+
+message StaffAccessRenewedEmail {
+  string token = 1;
+}
+
+// The password and the phone of the account were just chosen.
+message StaffAccessTakenEmail {}
+
+// Someone got the password right and the code wrong.
+message StaffWrongCodeEmail {
+  string client_address = 1;
+}

@@ -32,6 +32,8 @@ create_topic apps
 create_topic messages --config retention.ms=$((7 * DAY_MS))
 # These carry the links that open an account: gone once the longest-lived link has expired.
 create_topic accounts.emails --config retention.ms=$DAY_MS --config segment.ms=$HOUR_MS
+# The links that open the staff's panel, just as short-lived.
+create_topic staff.emails --config retention.ms=$DAY_MS --config segment.ms=$HOUR_MS
 # Teasers and who likes whom: read once by Notificações, then gone.
 create_topic profiles.crushes --config retention.ms=$DAY_MS --config segment.ms=$HOUR_MS
 # Albums shared by e-mail: each carries the secret that opens the album.
@@ -41,6 +43,6 @@ create_topic communities.validations --config retention.ms=$DAY_MS --config segm
 
 # Debezium's sign of life for each database it follows. Without this topic it waits forever,
 # and the events wait with it.
-for service in accounts profiles friends scraps media communities events moderation apps; do
+for service in accounts profiles friends scraps media communities events moderation apps staff; do
   create_topic "__debezium-heartbeat.debezium.$service" --config retention.ms=$DAY_MS
 done

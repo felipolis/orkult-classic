@@ -34,7 +34,16 @@ intake: "serviço e denúncias" {
   grid-gap: 48
   store: "✔ Serviço Moderação\nPostgres; um caso por\nconteúdo denunciado" {class: [decided; flow]}
   reports: "✔ Denúncias chegando\nsó conectado; Kafka de todos;\ncópia da prova; limite diário" {class: [decided; flow]}
-  queue: "✔ Fila e painel\n/painel, papel \"equipe\" (404 aos outros);\ncaso travado por quem pega;\nninguém decide sobre si" {class: [decided; flow]}
+  queue: "✔ Fila e painel\nsó para a equipe;\ncaso travado por quem pega;\nsó quem pegou decide" {class: [decided; flow]}
+}
+
+staff: "equipe" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  address: "✔ Endereço e login próprios\nadmin. na frente do site; serviço Equipe;\nconta do Orkult não entra" {class: [decided; flow]}
+  door: "✔ Senha e código do telefone\nTOTP de uso único; sessão de 12 h,\n1 h parada; erro só um" {class: [decided; flow]}
+  roles: "✔ Dono, administrador, moderador\ncada um convida e remove só\nquem está abaixo" {class: [decided; flow]}
 }
 
 actions: "ações" {

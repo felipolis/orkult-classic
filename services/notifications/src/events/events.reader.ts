@@ -29,6 +29,7 @@ import {
   type TeaserSent,
 } from '@orkult/contracts/profiles-events';
 import { type ScrapSent, ScrapsEvent } from '@orkult/contracts/scraps-events';
+import { StaffEmailRequested } from '@orkult/contracts/staff-events';
 import { TestimonialsEvent, type TestimonialWritten } from '@orkult/contracts/testimonials-events';
 import { erasureReceipts, LiveNotices, type Repetition, readEvents } from '@orkult/service-kit';
 import { EmailsRepository, type NewEmail } from '../emails/emails.repository.js';
@@ -45,7 +46,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 
 /**
  * Listens to what Contas, Amigos, Perfil, Recados (scraps and testimonials), Mídia, Comunidades,
- * Eventos, Moderação and Apps announce, and turns it into e-mails, the updates of friends and notices to
+ * Eventos, Moderação, Apps and Equipe announce, and turns it into e-mails, the updates of friends and notices to
  * open pages.
  */
 @Injectable()
@@ -64,12 +65,17 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
   ) {}
 
   onApplicationBootstrap(): void {
-    // Whoever signs up or forgot the password is waiting for these: they never wait in line
+    // Whoever signs up, forgot the password or was invited to the staff is waiting for these: they never wait in line
     // behind the updates of someone with a thousand friends.
     const accountEmails = readEvents('notifications.emails', [
       {
         topic: 'accounts.emails',
         decode: readEmail,
+        handle: (email: NewEmail, id) => this.emails.add(id, email),
+      },
+      {
+        topic: 'staff.emails',
+        decode: readStaffEmail,
         handle: (email: NewEmail, id) => this.emails.add(id, email),
       },
     ]);
@@ -486,6 +492,21 @@ function readEmail(payload: Uint8Array): NewEmail {
     userId,
     token: 'token' in email.value ? email.value.token : undefined,
     sender: undefined,
+    expiresAt,
+  };
+}
+
+function readStaffEmail(payload: Uint8Array): NewEmail {
+  const { to, expiresAt, email } = StaffEmailRequested.decode(payload);
+  if (!email || !expiresAt) throw new Error('not an e-mail we know how to write');
+  return {
+    kind: email.$case,
+    language: 'pt-BR',
+    recipient: to,
+    userId: undefined,
+    token: 'token' in email.value ? email.value.token : undefined,
+    sender: 'inviterName' in email.value ? { name: email.value.inviterName } : undefined,
+    message: 'clientAddress' in email.value ? email.value.clientAddress : undefined,
     expiresAt,
   };
 }

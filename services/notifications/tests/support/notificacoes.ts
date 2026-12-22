@@ -61,6 +61,7 @@ export async function startNotificacoes(people: Record<string, Person>) {
       'profiles',
       'profiles.crushes',
       'scraps',
+      'staff.emails',
       'testimonials',
     ),
     startMailServer(),
@@ -71,7 +72,7 @@ export async function startNotificacoes(people: Record<string, Person>) {
         if (contasDown) throw new Error('Contas is down');
         const person = people[userId];
         const account = person && { userId, email: person.email, language: person.language };
-        return { account: account && { ...account, staff: false, safetyFilter: true } };
+        return { account: account && { ...account, safetyFilter: true } };
       },
     }),
     startFakeService<ProfilesServer>(ProfilesService, {
@@ -135,6 +136,7 @@ export async function startNotificacoes(people: Record<string, Person>) {
     SMTP_URL: mail.url,
     MAIL_FROM: 'orkult <noreply@orkult.local>',
     SITE_URL: 'http://orkult.test',
+    PANEL_URL: 'http://admin.orkult.test',
     GRPC_ADDRESS: address,
     ACCOUNTS_ADDRESS: contas.address,
     PROFILES_ADDRESS: perfil.address,

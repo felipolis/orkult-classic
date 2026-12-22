@@ -1,10 +1,9 @@
 'use client';
 
 import { MAX_REQUEST_MESSAGE_LENGTH } from '@orkult/contracts/people-rules';
-import { ErrorText, FieldRow, FormRows, SmallButton } from '@orkult/ui';
+import { ErrorText, FieldRow, FormRows, SendOnce, SmallButton } from '@orkult/ui';
 import { useTranslations } from 'next-intl';
 import { useActionState, useEffect, useRef, useState } from 'react';
-import { SendOnce } from '../forms/send-once.tsx';
 import { requestFriendship } from './actions.ts';
 import styles from './request-form.module.css';
 

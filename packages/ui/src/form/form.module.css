@@ -27,6 +27,13 @@
   border: 1px solid #97adc4;
 }
 
+/* There to be read, not changed. */
+.row input:read-only:not([type="checkbox"]) {
+  color: #666;
+  background: none;
+  border-color: transparent;
+}
+
 .controls {
   display: flex;
   flex-wrap: wrap;

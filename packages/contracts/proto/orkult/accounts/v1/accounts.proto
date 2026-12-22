@@ -46,8 +46,7 @@ message Account {
   string email = 2;
   // "pt-BR" or "en".
   string language = 3;
-  // One of the staff, who sees the moderation panel.
-  bool staff = 4;
+  reserved 4;
   // Hides what the staff marked unsafe behind a warning. On unless the person turns it off.
   bool safety_filter = 5;
 }

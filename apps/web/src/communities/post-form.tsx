@@ -1,10 +1,9 @@
 'use client';
 
 import { MAX_POST_LENGTH, MAX_TOPIC_TITLE_LENGTH } from '@orkult/contracts/community-rules';
-import { ErrorText, SmallButton, SmallButtonLink } from '@orkult/ui';
+import { ErrorText, SendOnce, SmallButton, SmallButtonLink } from '@orkult/ui';
 import { useTranslations } from 'next-intl';
 import { useActionState } from 'react';
-import { SendOnce } from '../forms/send-once.tsx';
 import { createTopic, reply } from './actions.ts';
 import styles from './post-form.module.css';
 

@@ -1,0 +1,14 @@
+.door {
+  max-width: 600px;
+  margin: 28px auto 40px;
+}
+
+.body {
+  display: grid;
+  gap: 10px;
+  line-height: 1.45;
+}
+
+.internal {
+  color: #7b7b7b;
+}

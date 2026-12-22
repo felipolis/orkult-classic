@@ -65,8 +65,7 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
     countScraps(ownerId, viewerId),
     mediaSummaryOf(ownerId, viewerId),
     // A visit counts once the page is drawn for somebody else; a failure only loses the visit.
-    // The staff leave none: a case looked into must not show up among the visitors.
-    own || person.account.staff
+    own
       ? undefined
       : profiles()
           .recordVisit({ ownerId, visitorId: viewerId })

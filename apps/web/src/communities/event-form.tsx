@@ -5,10 +5,9 @@ import {
   MAX_EVENT_TITLE_LENGTH,
   MAX_PLACE_LENGTH,
 } from '@orkult/contracts/community-rules';
-import { ErrorText, SmallButton, SmallButtonLink } from '@orkult/ui';
+import { ErrorText, SendOnce, SmallButton, SmallButtonLink } from '@orkult/ui';
 import { useTranslations } from 'next-intl';
 import { useActionState } from 'react';
-import { SendOnce } from '../forms/send-once.tsx';
 import { createEvent } from './actions.ts';
 import { MomentInput } from './moment-input.tsx';
 import styles from './post-form.module.css';

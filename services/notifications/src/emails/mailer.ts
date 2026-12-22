@@ -15,7 +15,7 @@ import {
   type WaitingEmail,
 } from './emails.repository.js';
 import { addressHashOf, UnsubscribeLinks } from './unsubscribe.js';
-import { type StopLink, writeEmail } from './write-email.js';
+import { isForStaff, type StopLink, writeEmail } from './write-email.js';
 
 const SECOND_MS = 1_000;
 const REST_MS = SECOND_MS;
@@ -32,6 +32,7 @@ export class Mailer implements OnApplicationBootstrap, OnApplicationShutdown {
     SMTP_URL: z.url({ protocol: /^smtps?$/ }),
     MAIL_FROM: z.string().min(1),
     SITE_URL: z.url({ protocol: /^https?$/ }),
+    PANEL_URL: z.url({ protocol: /^https?$/ }),
   });
   private readonly transport = createTransport({
     url: this.settings.SMTP_URL,
@@ -67,14 +68,15 @@ export class Mailer implements OnApplicationBootstrap, OnApplicationShutdown {
       this.logger.warn(`E-mail ${eventId} (${kind}) was given up after ${attempts} attempts`);
       return { status: 'given up' };
     }
+    const { SITE_URL, PANEL_URL } = this.settings;
     try {
       await this.transport.sendMail({
         from: this.settings.MAIL_FROM,
         to: { name: '', address: recipient },
         // If the service falls between sending and writing it down, the e-mail goes twice;
         // with the same id, most mailboxes show it once.
-        messageId: `<${eventId}@${new URL(this.settings.SITE_URL).hostname}>`,
-        ...writeEmail(email, this.settings.SITE_URL, this.stopLinkOf(email)),
+        messageId: `<${eventId}@${new URL(SITE_URL).hostname}>`,
+        ...writeEmail(email, isForStaff(kind) ? PANEL_URL : SITE_URL, this.stopLinkOf(email)),
       });
       return { status: 'sent' };
     } catch (error) {

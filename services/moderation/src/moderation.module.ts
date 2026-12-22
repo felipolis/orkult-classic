@@ -10,6 +10,7 @@ import { Retention } from './lifecycle/retention.js';
 import { ModerationController } from './moderation.controller.js';
 import { AccountsClient } from './people/accounts.client.js';
 import { AppsClient } from './people/apps.client.js';
+import { StaffClient } from './people/staff.client.js';
 
 @Module({
   imports: [PostgresModule, RedisModule],
@@ -17,6 +18,7 @@ import { AppsClient } from './people/apps.client.js';
   providers: [
     AccountsClient,
     AppsClient,
+    StaffClient,
     Audit,
     Intake,
     CasesService,

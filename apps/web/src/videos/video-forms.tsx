@@ -5,10 +5,9 @@ import {
   MAX_VIDEO_DESCRIPTION_LENGTH,
   MAX_VIDEO_TITLE_LENGTH,
 } from '@orkult/contracts/media-rules';
-import { ErrorText, SmallButton, SmallButtonLink } from '@orkult/ui';
+import { ErrorText, SendOnce, SmallButton, SmallButtonLink } from '@orkult/ui';
 import { useTranslations } from 'next-intl';
 import { useActionState } from 'react';
-import { SendOnce } from '../forms/send-once.tsx';
 import { addVideo, editVideo } from './actions.ts';
 import { videosLink } from './links.ts';
 import styles from './video-forms.module.css';

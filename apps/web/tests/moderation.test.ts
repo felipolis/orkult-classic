@@ -1,7 +1,8 @@
+import { Role } from '@orkult/contracts/staff';
 import { expect, test } from '@playwright/test';
 import { receivedBy } from './mailbox.ts';
 import { befriend, logIn, newMember, PASSWORD, secondPerson, uniqueName } from './member.ts';
-import { grantStaff, openCaseOf } from './staff.ts';
+import { asStaff, openCaseOf } from './staff.ts';
 
 test.use({ locale: 'pt-BR' });
 
@@ -12,8 +13,6 @@ test('a report reaches the staff, who remove the account; only the reporter hear
   const name = uniqueName('Ana');
   const ana = await newMember(page, name);
   const bia = await secondPerson(browser, 'Bia');
-  const lia = await secondPerson(browser, 'Lia');
-  grantStaff(lia.email);
 
   // Bia reports Ana's profile from the column of her page.
   await bia.page.goto(`/profile?uid=${ana.uid}`);
@@ -23,13 +22,15 @@ test('a report reaches the staff, who remove the account; only the reporter hear
   await bia.page.getByRole('button', { name: 'enviar' }).click();
   await expect(bia.page.getByText('Obrigado. Sua denúncia foi enviada.')).toBeVisible();
 
-  // Lia, of the staff, finds it in the queue, takes it and removes the account.
-  await openCaseOf(lia.page, `${name} Example`);
-  await expect(lia.page.getByText('Não conheço ninguém com esse nome.')).toBeVisible();
-  await lia.page.getByRole('button', { name: 'pegar o caso' }).click();
-  await lia.page.getByLabel('excluir a conta do autor').check();
-  await lia.page.getByRole('button', { name: 'decidir' }).click();
-  await expect(lia.page.getByText('Decidido:')).toBeVisible();
+  // Someone of the staff finds it in the queue, takes it and removes the account.
+  await asStaff(browser, Role.ROLE_MODERATOR, async (panel) => {
+    await openCaseOf(panel, `${name} Example`);
+    await expect(panel.getByText('Não conheço ninguém com esse nome.')).toBeVisible();
+    await panel.getByRole('button', { name: 'pegar o caso' }).click();
+    await panel.getByLabel('excluir a conta do autor').check();
+    await panel.getByRole('button', { name: 'decidir' }).click();
+    await expect(panel.getByText('Decidido:')).toBeVisible();
+  });
 
   // Bia is told by e-mail; nobody can see the profile any more; Ana learns it when she comes back.
   await receivedBy(bia.email, 1, 'sua denúncia foi analisada');
@@ -40,9 +41,6 @@ test('a report reaches the staff, who remove the account; only the reporter hear
   await expect(page).toHaveURL('/');
   await logIn(page, ana.email);
   await expect(page.getByText('Seu perfil foi excluído.')).toBeVisible();
-
-  // People outside the staff never see the panel: it is a page that does not exist.
-  expect((await bia.page.goto('/painel'))?.status()).toBe(404);
 });
 
 test('someone leaves for good: the password is asked, and the account is gone everywhere', async ({

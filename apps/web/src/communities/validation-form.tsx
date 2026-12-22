@@ -1,10 +1,9 @@
 'use client';
 
 import { MAX_EMAIL_LENGTH } from '@orkult/contracts/account-rules';
-import { ErrorText, SmallButton } from '@orkult/ui';
+import { ErrorText, SendOnce, SmallButton } from '@orkult/ui';
 import { useTranslations } from 'next-intl';
 import { useActionState } from 'react';
-import { SendOnce } from '../forms/send-once.tsx';
 import { askValidation } from './actions.ts';
 import styles from './validation-form.module.css';
 

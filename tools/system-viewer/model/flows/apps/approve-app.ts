@@ -83,7 +83,7 @@ export default defineFlow({
       to: 'envoy',
       kind: 'request',
       chapter: 'A Lu aprova no painel',
-      label: 'GET /painel/apps',
+      label: 'GET /apps',
       detail: 'A Lu, da equipe, abre a fila de aplicativos no painel.',
       after: [],
     },
@@ -92,7 +92,7 @@ export default defineFlow({
       to: 'moderation',
       kind: 'request',
       label: 'gRPC ListPendingApps',
-      detail: 'O painel pergunta à Moderação, que confere nas Contas se a Lu é mesmo da equipe e pede a fila ao Apps.',
+      detail: 'O painel pergunta à Moderação, que confere na Equipe se a Lu está mesmo lá e pede a fila ao Apps.',
       effect: { type: 'checks', checks: ['Lu · equipe'] },
     },
     {
@@ -138,7 +138,7 @@ export default defineFlow({
       kind: 'request',
       label: 'gRPC ReviewApp',
       detail: 'O Apps é o dono dos cartões, então é ele quem decide de fato.',
-      payload: { appId: APP, approved: true, staffId: 1002, sentAt: 1_797_265_640_000 },
+      payload: { appId: APP, approved: true, staffId: '7c1e…', sentAt: 1_797_265_640_000 },
     },
     {
       id: 'saved',
@@ -167,7 +167,7 @@ export default defineFlow({
       label: 'apps · reviewed, listed',
       detail: 'Saem os dois eventos, com o id do app como chave: tudo o que acontece com o Mimos chega na ordem.',
       effect: { type: 'append', topic: 'apps', partition: 0, offset: 905_402, key: APP },
-      payload: { reviewed: { appId: APP, staffId: 1002, approved: true, title: 'Mimos' }, listed: { appId: APP, title: 'Mimos', version: 41 } },
+      payload: { reviewed: { appId: APP, staffId: '7c1e…', approved: true, title: 'Mimos' }, listed: { appId: APP, title: 'Mimos', version: 41 } },
     },
     {
       from: 'apps',
@@ -192,7 +192,7 @@ export default defineFlow({
       kind: 'write',
       label: 'registro da equipe',
       detail: 'Fica guardado 5 anos: quem aprovou, o quê, e quando.',
-      effect: { type: 'row', table: 'moderation.audit', row: { staff_id: 1002, what: 'approved app', note: 'Mimos (a3f1…)', event_id: 'e7c2…' } },
+      effect: { type: 'row', table: 'moderation.audit', row: { staff_id: '7c1e…', what: 'approved app', note: 'Mimos (a3f1…)', event_id: 'e7c2…' } },
     },
     {
       from: 'kafka',

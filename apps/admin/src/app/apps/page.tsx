@@ -3,11 +3,12 @@ import { AppState } from '@orkult/contracts/apps';
 import { Frame, SmallButton } from '@orkult/ui';
 import type { Metadata } from 'next';
 import { reviewApp } from '../../panel/actions.ts';
+import { profileLink } from '../../panel/content-link.ts';
 import { PanelPage } from '../../panel/panel-page.tsx';
 import { cardsById, nameOf } from '../../panel/people.ts';
-import { requireStaff } from '../../panel/staff.ts';
 import { dateWriter } from '../../panel/when.ts';
 import { moderation } from '../../server/services.ts';
+import { requireStaff } from '../../session/session.ts';
 import styles from './apps.module.css';
 
 /** What the page says after a decision. */
@@ -16,13 +17,9 @@ const DONE: Record<string, string> = {
   recusado: 'Recusado: o desenvolvedor vê o motivo na página dele.',
   'ja-decidido': 'Alguém da equipe já tinha decidido este aplicativo.',
   mudou: 'O desenvolvedor mandou o cartão de novo enquanto você olhava. Veja como está agora.',
-  'e-seu': 'Este aplicativo é seu: outra pessoa da equipe decide sobre ele.',
 };
 
-export async function generateMetadata(): Promise<Metadata> {
-  await requireStaff();
-  return { title: 'Aplicativos' };
-}
+export const metadata: Metadata = { title: 'Aplicativos' };
 
 type AppsPageProps = { searchParams: Promise<{ feito?: string; erro?: string; app?: string }> };
 
@@ -33,14 +30,14 @@ type AppsPageProps = { searchParams: Promise<{ feito?: string; erro?: string; ap
 export default async function AppsPage({ searchParams }: AppsPageProps) {
   const { feito, erro, app: missingReasonFor } = await searchParams;
   const staff = await requireStaff();
-  const { apps } = await moderation().listPendingApps({ staffId: staff.userId });
+  const { apps } = await moderation().listPendingApps({ staffId: staff.memberId });
   const [cards, write] = await Promise.all([
     cardsById(apps.map(({ card }) => card?.developerId ?? '')),
     dateWriter(),
   ]);
 
   return (
-    <PanelPage signedInAs={staff.email}>
+    <PanelPage staff={staff}>
       <Frame
         title={`Aplicativos esperando (${apps.length}${apps.length < PENDING_APPS_SHOWN ? '' : ' ou mais'})`}
         heading="h1"
@@ -87,7 +84,7 @@ export default async function AppsPage({ searchParams }: AppsPageProps) {
                     <dl className={styles.facts}>
                       <dt>enviado por</dt>
                       <dd>
-                        <a href={`/profile?uid=${card.developerId}`}>
+                        <a href={profileLink(card.developerId)} rel="noopener" target="_blank">
                           {nameOf(cards, card.developerId)}
                         </a>{' '}
                         em {write(new Date(sentAt))}

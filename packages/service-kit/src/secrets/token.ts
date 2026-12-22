@@ -9,6 +9,11 @@ export function createToken(): { token: string; hash: Buffer } {
   return { token, hash: hashOf(token) };
 }
 
+/** When a secret made now stops working. */
+export function inFuture(durationMs: number): Date {
+  return new Date(Date.now() + durationMs);
+}
+
 export function hashOf(token: string): Buffer {
   return createHash('sha256').update(token).digest();
 }

@@ -17,7 +17,7 @@ const otherGroups = [
 const otherNodes = [
   // ── in the browser ──
   { id: 'web', label: 'site', tech: 'Next.js', kind: 'client', lang: 'ts', group: 'site', lines: ['visual castro de dez/2008', 'atualiza ao vivo pelo SSE'] },
-  { id: 'admin', label: 'Painel de moderação', tech: 'Next.js', kind: 'client', lang: 'ts', group: 'site', lines: ['só o papel "equipe"', 'casos, ações e aprovação de apps'] },
+  { id: 'admin', label: 'Painel de moderação', tech: 'Next.js', kind: 'client', lang: 'ts', group: 'site', lines: ['endereço e contas só da equipe', 'casos, apps, equipe e registro'] },
   { id: 'appframe', label: 'App no iframe', tech: 'OpenSocial 0.8 (JS)', kind: 'client', lang: 'ts', group: 'site', lines: ['outro domínio, isolado', 'fala pela ponte postMessage'] },
 
   // ── the door ──

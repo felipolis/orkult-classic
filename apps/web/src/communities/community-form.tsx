@@ -7,10 +7,9 @@ import {
   MAX_NAME_LENGTH,
   MEMBERS_MESSAGE_LIMIT,
 } from '@orkult/contracts/community-rules';
-import { ErrorText, SmallButton, SmallButtonLink } from '@orkult/ui';
+import { ErrorText, SendOnce, SmallButton, SmallButtonLink } from '@orkult/ui';
 import { useTranslations } from 'next-intl';
 import { useActionState, useState } from 'react';
-import { SendOnce } from '../forms/send-once.tsx';
 import { saveCommunity } from './actions.ts';
 import styles from './community-form.module.css';
 

@@ -47,7 +47,11 @@
     "./reach-rules": "./dist/reach-rules.js",
     "./apps": "./dist/generated/orkult/apps/v1/apps.js",
     "./apps-events": "./dist/generated/orkult/apps/v1/events.js",
-    "./app-rules": "./dist/app-rules.js"
+    "./app-rules": "./dist/app-rules.js",
+    "./staff": "./dist/generated/orkult/staff/v1/staff.js",
+    "./staff-events": "./dist/generated/orkult/staff/v1/events.js",
+    "./staff-roles": "./dist/staff-roles.js",
+    "./staff-rules": "./dist/staff-rules.js"
   },
   "scripts": {
     "build": "buf generate && tsc"

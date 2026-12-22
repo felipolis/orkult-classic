@@ -1,15 +1,20 @@
-import { CastroPage, Frame } from '@orkult/ui';
+import type { Member } from '@orkult/contracts/staff';
+import { manages } from '@orkult/contracts/staff-roles';
+import { CastroPage, Frame, LinkButton } from '@orkult/ui';
 import type { ReactNode } from 'react';
-import { appsLink, auditLink, queueLink } from './links.ts';
+import { logOut } from '../session/actions.ts';
+import { siteLink } from './content-link.ts';
+import { ROLE_NAMES } from './labels.ts';
+import { appsLink, queueLink, recordLink, teamLink } from './links.ts';
 import styles from './panel-page.module.css';
 
-type PanelPageProps = { signedInAs: string; children: ReactNode };
+type PanelPageProps = { staff: Member; children: ReactNode };
 
 /**
- * A page of the panel, in the castro layout of the site: its sections on the bar, the rules of
- * the work at the left, and a way back to the site.
+ * A page of the panel, in the castro layout of the site: the sections this role opens on the
+ * bar, the rules of the work at the left, and links to the site at the foot.
  */
-export function PanelPage({ signedInAs, children }: PanelPageProps) {
+export function PanelPage({ staff, children }: PanelPageProps) {
   return (
     <CastroPage
       menu={[
@@ -17,16 +22,23 @@ export function PanelPage({ signedInAs, children }: PanelPageProps) {
         { label: 'Meus casos', href: queueLink('meus') },
         { label: 'Decididos', href: queueLink('decididos') },
         { label: 'Aplicativos', href: appsLink() },
-        { label: 'Registro', href: auditLink() },
+        ...(manages(staff)
+          ? [
+              { label: 'Registro', href: recordLink('casos') },
+              { label: 'Equipe', href: teamLink() },
+            ]
+          : []),
       ]}
       menuEnd={
-        <span className={styles.who}>
-          <b>{signedInAs}</b> · <a href="/home">voltar ao orkult</a>
-        </span>
+        <form action={logOut} className={styles.who}>
+          <b title={staff.email}>{staff.name}</b> · {ROLE_NAMES[staff.role]} ·{' '}
+          <LinkButton>sair</LinkButton>
+        </form>
       }
       footer={[
-        { label: 'Centro de segurança', href: '/safety' },
-        { label: 'Termos de uso', href: '/terms' },
+        { label: 'Ver o orkult', href: siteLink('/') },
+        { label: 'Centro de segurança', href: siteLink('/safety') },
+        { label: 'Termos de uso', href: siteLink('/terms') },
       ]}
       footerEnd={[
         <span key="internal" className={styles.internal}>
@@ -52,6 +64,10 @@ function Rules() {
           <b>Passar-se por outra pessoa</b> tem resposta em até 15 dias úteis.
         </li>
         <li>Pegue o caso antes de decidir: só quem pegou pode decidir.</li>
+        <li>
+          Se o caso ou o aplicativo é seu, de alguém próximo, ou se foi você quem denunciou,{' '}
+          <b>deixe para outra pessoa</b>.
+        </li>
         <li>Quem denunciou recebe um e-mail; quem foi denunciado, não.</li>
         <li>Tudo o que você abre e decide fica no registro.</li>
       </ul>

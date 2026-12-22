@@ -1,10 +1,9 @@
 'use client';
 
 import { MAX_GROUP_NAME_LENGTH } from '@orkult/contracts/people-rules';
-import { ErrorText, SmallButton } from '@orkult/ui';
+import { ErrorText, SendOnce, SmallButton } from '@orkult/ui';
 import { useTranslations } from 'next-intl';
 import { useActionState } from 'react';
-import { SendOnce } from '../forms/send-once.tsx';
 import { createGroup, renameGroup } from './actions.ts';
 import styles from './group-form.module.css';
 

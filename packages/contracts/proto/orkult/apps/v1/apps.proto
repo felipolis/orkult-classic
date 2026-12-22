@@ -464,8 +464,7 @@ enum ReviewOutcome {
   REVIEW_OUTCOME_ALREADY_DECIDED = 2;
   // The developer sent the card again after the staff opened it.
   REVIEW_OUTCOME_CHANGED = 3;
-  // Nobody of the staff decides about an app of their own.
-  REVIEW_OUTCOME_OWN_APP = 4;
+  reserved 4;
 }
 
 message ReviewAppResponse {

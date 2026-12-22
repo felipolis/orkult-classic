@@ -11,7 +11,3 @@ export const NOTICE_MS = DAY_MS;
 export const REMEMBERED_SESSION_MS = 30 * DAY_MS;
 /** The browser forgets this one when it closes; the server, in a day. */
 export const SESSION_MS = DAY_MS;
-
-export function inFuture(durationMs: number): Date {
-  return new Date(Date.now() + durationMs);
-}

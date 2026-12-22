@@ -11,7 +11,7 @@ export type SamplePerson = {
   email: string;
   language: 'pt-BR' | 'en';
   general: General;
-  /** In photos/; Felix and Lu have none, to show the grey silhouette. */
+  /** In photos/; Felix has none, to show the grey silhouette. */
   photo?: string;
 };
 
@@ -190,24 +190,7 @@ const details: Details[] = [
     'pt-BR',
     '12.jpg',
   ],
-  // Of the staff of Orkult, who answers the reports: no friends, no photo.
-  [
-    'lu',
-    'Lu',
-    'Bishop',
-    F,
-    R.RELATIONSHIP_NO_ANSWER,
-    '1985-08-09',
-    'São Paulo',
-    'SP',
-    'BR',
-    'pt-BR',
-    undefined,
-  ],
 ];
-
-/** Made one of the staff, as only a command can. */
-export const STAFF = 'lu';
 
 export const people: SamplePerson[] = details.map(
   ([

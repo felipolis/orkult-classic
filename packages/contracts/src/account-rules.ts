@@ -22,7 +22,7 @@ export const MAX_PASSWORD_LENGTH = 128;
 export const SESSION_COOKIE = 'session';
 
 /**
- * Set by the browser itself, so times are written as its clock shows them: by the site, and read
- * by the staff's panel too.
+ * Set by the browser itself, so times are written as its clock shows them: by the site and by
+ * the staff's panel, each for itself.
  */
 export const TIME_ZONE_COOKIE = 'time-zone';

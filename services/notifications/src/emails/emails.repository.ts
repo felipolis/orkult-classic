@@ -3,11 +3,12 @@ import type { Language } from '@orkult/contracts/account-rules';
 import { inTransaction } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
 import { choiceOf } from '../settings/email-choices.js';
+import type { StaffEmailKind } from './staff-texts.js';
 import type { EmailKind } from './texts.js';
 import { addressHashOf } from './unsubscribe.js';
 
 /** E-mails to people outside Orkult: the address may ask for no more of them. */
-export const TO_ANYONE: ReadonlySet<EmailKind> = new Set([
+export const TO_ANYONE: ReadonlySet<AnyKind> = new Set([
   'invitation',
   'albumShared',
   'communityValidation',
@@ -16,14 +17,16 @@ export const TO_ANYONE: ReadonlySet<EmailKind> = new Set([
 /** At most one e-mail an hour of each kind one may turn off. */
 const LIMIT_MINUTES = 60;
 
+export type AnyKind = EmailKind | StaffEmailKind;
+
 export type NewEmail = {
-  kind: EmailKind;
+  kind: AnyKind;
   language: Language;
   recipient: string;
   userId: string | undefined;
   token: string | undefined;
   /** Who the e-mail is about, such as whoever asked to be a friend. */
-  sender: Sender | undefined;
+  sender: Sender | { userId?: undefined; name: string } | undefined;
   /** Words the sender wrote, such as a teaser. */
   message?: string;
   expiresAt: Date;
@@ -33,7 +36,7 @@ export type Sender = { userId: string; name: string };
 
 export type WaitingEmail = {
   eventId: string;
-  kind: EmailKind;
+  kind: AnyKind;
   language: Language;
   recipient: string;
   userId: string | null;

@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
+import { Role } from '@orkult/contracts/staff';
 import { expect, type Page, test } from '@playwright/test';
 import { befriend, newMember, secondPerson, uniqueName } from './member.ts';
-import { grantStaff, openCaseOf } from './staff.ts';
+import { asStaff, openCaseOf } from './staff.ts';
 
 test.use({ locale: 'pt-BR' });
 
@@ -15,8 +16,6 @@ test('an app goes from its developer, through the staff, to the directory and of
   test.setTimeout(180_000);
   const dev = await newMember(page, uniqueName('Dev'));
   const bia = await secondPerson(browser, 'Bia');
-  const lia = await secondPerson(browser, 'Lia');
-  grantStaff(lia.email);
   await befriend(bia.page, page, dev.uid, 'Bia');
   const card = `${STUDIO_SITE}/pipoca/card.xml?e2e=${randomUUID()}`;
   const cardUrl = `${card}&developer=${dev.uid}`;
@@ -40,34 +39,36 @@ test('an app goes from its developer, through the staff, to the directory and of
   ).searchParams.get('id');
   expect((await bia.page.goto(`/app/info?id=${appId}`))?.status()).toBe(404);
 
-  // Lia refuses it, and must say why; Dev reads the reason and sends the card again.
-  await lia.page.goto('/painel/apps');
-  await waiting(lia.page, cardUrl).getByRole('button', { name: 'recusar' }).click();
-  await expect(lia.page.getByText('Para recusar, escreva o motivo.')).toBeVisible();
-  await waiting(lia.page, cardUrl)
-    .getByLabel(/Motivo da recusa/)
-    .fill('Falta uma descrição.');
-  await waiting(lia.page, cardUrl).getByRole('button', { name: 'recusar' }).click();
-  await expect(lia.page.getByRole('status')).toContainText('Recusado:');
-  await page.reload();
-  await expect(sent.getByText('Motivo: Falta uma descrição.')).toBeVisible();
-  await sent.getByRole('button', { name: 'ler o cartão de novo' }).click();
-  await expect(page.getByText('Cartão lido de novo.')).toBeVisible();
+  await asStaff(browser, Role.ROLE_MODERATOR, async (panel) => {
+    // The staff refuse it, and must say why; Dev reads the reason and sends the card again.
+    await panel.goto('/apps');
+    await waiting(panel, cardUrl).getByRole('button', { name: 'recusar' }).click();
+    await expect(panel.getByText('Para recusar, escreva o motivo.')).toBeVisible();
+    await waiting(panel, cardUrl)
+      .getByLabel(/Motivo da recusa/)
+      .fill('Falta uma descrição.');
+    await waiting(panel, cardUrl).getByRole('button', { name: 'recusar' }).click();
+    await expect(panel.getByRole('status')).toContainText('Recusado:');
+    await page.reload();
+    await expect(sent.getByText('Motivo: Falta uma descrição.')).toBeVisible();
+    await sent.getByRole('button', { name: 'ler o cartão de novo' }).click();
+    await expect(page.getByText('Cartão lido de novo.')).toBeVisible();
 
-  // Approved, it is in the directory and its search for everyone.
-  await lia.page.goto('/painel/apps');
-  await waiting(lia.page, cardUrl).getByRole('button', { name: 'aprovar' }).click();
-  await expect(lia.page.getByRole('status')).toHaveText(
-    'Aprovado: o aplicativo já está no diretório.',
-  );
-  await expect(async () => {
-    await bia.page.goto('/apps?q=pipoca');
-    await expect(
-      bia.page
-        .getByRole('region', { name: /resultados para/ })
-        .locator(`a[href="/app/info?id=${appId}"]`),
-    ).toBeVisible({ timeout: 1 });
-  }).toPass({ timeout: 20_000 });
+    // Approved, it is in the directory and its search for everyone.
+    await panel.goto('/apps');
+    await waiting(panel, cardUrl).getByRole('button', { name: 'aprovar' }).click();
+    await expect(panel.getByRole('status')).toHaveText(
+      'Aprovado: o aplicativo já está no diretório.',
+    );
+    await expect(async () => {
+      await bia.page.goto('/apps?q=pipoca');
+      await expect(
+        bia.page
+          .getByRole('region', { name: /resultados para/ })
+          .locator(`a[href="/app/info?id=${appId}"]`),
+      ).toBeVisible({ timeout: 1 });
+    }).toPass({ timeout: 20_000 });
+  });
 
   // Bia adds it and uses it in its frame; Dev, her friend, sees what it posted.
   await bia.page.goto(`/app/info?id=${appId}`);
@@ -82,7 +83,7 @@ test('an app goes from its developer, through the staff, to the directory and of
     await expect(page.getByText('Central do Brasil')).toBeVisible({ timeout: 1 });
   }).toPass({ timeout: 20_000 });
 
-  // Bia reports it; Lia removes it, and it is gone for everyone.
+  // Bia reports it; the staff remove it, and it is gone for everyone.
   await bia.page.goto(`/app/info?id=${appId}`);
   await bia.page.getByRole('link', { name: 'denunciar este aplicativo' }).click();
   await bia.page.getByLabel('o aplicativo manda spam ou pede minha senha').check();
@@ -91,11 +92,14 @@ test('an app goes from its developer, through the staff, to the directory and of
     .getByRole('button', { name: 'enviar' })
     .click();
   await expect(bia.page.getByText('Obrigado. Sua denúncia foi enviada.')).toBeVisible();
-  await openCaseOf(lia.page, `${dev.firstName} Example`);
-  await lia.page.getByRole('button', { name: 'pegar o caso' }).click();
-  await lia.page.getByLabel('remover o conteúdo').check();
-  await lia.page.getByRole('button', { name: 'decidir' }).click();
-  await expect(lia.page.getByText('Decidido:')).toBeVisible();
+  await asStaff(browser, Role.ROLE_MODERATOR, async (panel) => {
+    await openCaseOf(panel, `${dev.firstName} Example`);
+    await panel.getByRole('button', { name: 'pegar o caso' }).click();
+    await panel.getByLabel('remover o conteúdo').check();
+    await panel.getByRole('button', { name: 'decidir' }).click();
+    await expect(panel.getByText('Decidido:')).toBeVisible();
+  });
+
   await expect(async () => {
     expect((await bia.page.goto(`/app/info?id=${appId}`))?.status()).toBe(404);
   }).toPass({ timeout: 20_000 });

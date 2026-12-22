@@ -8,7 +8,7 @@ import { z } from 'zod';
 
 const DEADLINE_MS = 2_000;
 
-/** What Moderação asks Contas: who is of the staff, and what happens to an account. */
+/** What Moderação asks Contas: to suspend an account, or to remove it. */
 @Injectable()
 export class AccountsClient implements OnApplicationShutdown {
   private readonly logger = new Logger(AccountsClient.name);
@@ -18,14 +18,6 @@ export class AccountsClient implements OnApplicationShutdown {
     this.settings.ACCOUNTS_ADDRESS,
     DEADLINE_MS,
   );
-
-  /** Asked on every call of the panel: a page that was let in once is not trusted again. */
-  async mustBeStaff(userId: string): Promise<void> {
-    const { account } = await this.ask(() => this.accounts.calls.getAccount({ userId }));
-    if (!account?.staff) {
-      throw new RpcException({ code: status.PERMISSION_DENIED, message: 'Only for the staff' });
-    }
-  }
 
   /** False when the account is gone, or removed. */
   async suspend(userId: string, until: Date): Promise<boolean> {

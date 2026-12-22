@@ -1,13 +1,19 @@
 import { Injectable } from '@nestjs/common';
 import type { Language } from '@orkult/contracts/account-rules';
 import { ConfirmSignUpDenial, type OpenedSession } from '@orkult/contracts/accounts';
-import { inTransaction } from '@orkult/service-kit';
+import {
+  createToken,
+  hashOf,
+  hashPassword,
+  inFuture,
+  inTransaction,
+  isPasswordRight,
+  Limits,
+} from '@orkult/service-kit';
 import { Pool } from 'pg';
 import { requestEmail } from '../emails/request-email.js';
-import { Limits, PASSWORDS_FROM_ONE_PLACE } from '../limits/limits.js';
-import { hashPassword, isPasswordRight } from '../password/password.js';
-import { inFuture, NOTICE_MS, SIGN_UP_LINK_MS } from '../secrets/lifetimes.js';
-import { createToken, hashOf } from '../secrets/token.js';
+import { EmailLimits, PASSWORDS_FROM_ONE_PLACE } from '../limits/limits.js';
+import { NOTICE_MS, SIGN_UP_LINK_MS } from '../secrets/lifetimes.js';
 import { SessionsService } from '../session/sessions.service.js';
 
 @Injectable()
@@ -15,6 +21,7 @@ export class SignUpService {
   constructor(
     private readonly pool: Pool,
     private readonly limits: Limits,
+    private readonly emails: EmailLimits,
     private readonly sessions: SessionsService,
   ) {}
 
@@ -28,7 +35,7 @@ export class SignUpService {
     language: Language,
     clientAddress: string,
   ): Promise<void> {
-    await this.limits.countEmail('sign-up', email, clientAddress);
+    await this.emails.count('sign-up', email, clientAddress);
     const passwordHash = await hashPassword(password);
 
     await inTransaction(this.pool, async (transaction) => {

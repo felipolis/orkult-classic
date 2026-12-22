@@ -32,6 +32,10 @@
   color: #7b7b7b;
 }
 
+.case {
+  white-space: nowrap;
+}
+
 .note {
   color: #555;
   white-space: pre-wrap;

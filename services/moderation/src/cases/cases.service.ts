@@ -12,7 +12,6 @@ import type { ConversationLine } from '@orkult/contracts/reports';
 import { inTransaction } from '@orkult/service-kit';
 import { Pool } from 'pg';
 import { Audit } from '../audit/audit.js';
-import { uninvolved } from './uninvolved.js';
 
 const PAGE = 30;
 
@@ -83,8 +82,6 @@ export class CasesService {
     const values: unknown[] = after ? keyOf(after, keyLength) : [];
     const where = [closed ? 'decision IS NOT NULL' : 'decision IS NULL'];
     if (after) where.push(afterKey);
-    // The cases about whoever looks are for the others.
-    where.push(`author_id IS DISTINCT FROM $${values.push(staffId)}`);
     if (queue === Queue.QUEUE_MINE) where.push(`taken_by = $${values.push(staffId)}`);
     const { rows } = await this.pool.query<Row & { cursor: string }>(
       `${SUMMARY.replace('SELECT', `SELECT ${key}::text AS cursor,`)}
@@ -99,17 +96,14 @@ export class CasesService {
     };
   }
 
-  /**
-   * The case as the staff sees it, written down as looked at. Not one about themself: it says
-   * who reported them.
-   */
+  /** The case as the staff sees it, written down as looked at. */
   async get(staffId: string, caseId: string): Promise<GetCaseResponse> {
     const { rows } = await this.pool.query<
       Row & { title: string; text: string; image: Buffer | null; lines: ConversationLine[] }
     >(
       `${SUMMARY.replace('SELECT', 'SELECT evidence_title AS title, evidence_text AS text, evidence_image AS image, evidence_lines AS lines,')}
-       WHERE c.id = $1 AND author_id IS DISTINCT FROM $2`,
-      [caseId, staffId],
+       WHERE c.id = $1`,
+      [caseId],
     );
     const found = rows[0];
     if (!found) return { evidence: undefined, reports: [], history: [] };
@@ -136,12 +130,12 @@ export class CasesService {
     };
   }
 
-  /** The first to take it holds it; the others are told who. Never their own case. */
+  /** The first to take it holds it; the others are told who. */
   async take(staffId: string, caseId: string): Promise<string> {
     return inTransaction(this.pool, async (transaction) => {
       const taken = await transaction.query(
         `UPDATE cases SET taken_by = $2
-         WHERE id = $1 AND decision IS NULL AND taken_by IS NULL AND ${uninvolved('$2')}`,
+         WHERE id = $1 AND decision IS NULL AND taken_by IS NULL`,
         [caseId, staffId],
       );
       if (taken.rowCount) await this.audit.write(transaction, { staffId, what: 'took', caseId });
@@ -153,11 +147,13 @@ export class CasesService {
     });
   }
 
-  async release(staffId: string, caseId: string): Promise<void> {
+  /** Back to the queue, by whoever holds it or, when that person is away or left, a manager. */
+  async release(staffId: string, caseId: string, manages: boolean): Promise<void> {
     await inTransaction(this.pool, async (transaction) => {
       const released = await transaction.query(
-        'UPDATE cases SET taken_by = NULL WHERE id = $1 AND taken_by = $2',
-        [caseId, staffId],
+        `UPDATE cases SET taken_by = NULL
+         WHERE id = $1 AND taken_by IS NOT NULL AND (taken_by = $2 OR $3)`,
+        [caseId, staffId, manages],
       );
       if (released.rowCount) {
         await this.audit.write(transaction, { staffId, what: 'released', caseId });
@@ -168,8 +164,8 @@ export class CasesService {
   async hold(staffId: string, caseId: string, held: boolean): Promise<void> {
     await inTransaction(this.pool, async (transaction) => {
       const changed = await transaction.query(
-        `UPDATE cases SET held = $3 WHERE id = $1 AND held <> $3 AND ${uninvolved('$2')}`,
-        [caseId, staffId, held],
+        'UPDATE cases SET held = $2 WHERE id = $1 AND held <> $2',
+        [caseId, held],
       );
       if (changed.rowCount) {
         await this.audit.write(transaction, { staffId, what: held ? 'held' : 'let go', caseId });

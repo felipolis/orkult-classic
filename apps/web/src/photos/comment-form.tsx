@@ -1,10 +1,9 @@
 'use client';
 
 import { MAX_PHOTO_COMMENT_LENGTH } from '@orkult/contracts/media-rules';
-import { ErrorText, SmallButton } from '@orkult/ui';
+import { ErrorText, SendOnce, SmallButton } from '@orkult/ui';
 import { useTranslations } from 'next-intl';
 import { useActionState } from 'react';
-import { SendOnce } from '../forms/send-once.tsx';
 import { commentPhoto } from './actions.ts';
 import styles from './comment-form.module.css';
 

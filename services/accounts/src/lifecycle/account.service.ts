@@ -15,7 +15,7 @@ export class AccountService {
 
   async get(userId: string): Promise<Account | undefined> {
     const { rows } = await this.pool.query<Account>(
-      `SELECT id AS "userId", email, language, staff, safety_filter AS "safetyFilter"
+      `SELECT id AS "userId", email, language, safety_filter AS "safetyFilter"
        FROM users WHERE id = $1`,
       [userId],
     );

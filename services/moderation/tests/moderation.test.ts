@@ -4,6 +4,7 @@ import { ReviewOutcome } from '@orkult/contracts/apps';
 import { Action, DecideDenial, Queue } from '@orkult/contracts/moderation';
 import { REPORTS_PER_DAY } from '@orkult/contracts/moderation-rules';
 import { ContentKind, Reason } from '@orkult/contracts/reports';
+import { Role } from '@orkult/contracts/staff';
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { workingDaysAfter } from '../src/cases/working-days.js';
 import { type Moderacao, startModeracao } from './support/moderacao.js';
@@ -13,7 +14,7 @@ let lu: string;
 
 beforeAll(async () => {
   moderacao = await startModeracao();
-  lu = moderacao.newStaff();
+  lu = moderacao.newStaff(Role.ROLE_ADMINISTRATOR);
 }, 120_000);
 
 afterAll(() => moderacao.stop());
@@ -136,9 +137,9 @@ describe('reports', () => {
 });
 
 describe('the panel', () => {
-  test('answers only the staff, asking Contas each time', async () => {
+  test('answers only the staff, asking Equipe each time', async () => {
     const answer = moderacao.listCases({
-      staffId: moderacao.newPerson(),
+      staffId: randomUUID(),
       queue: Queue.QUEUE_OPEN,
       after: '',
     });
@@ -225,41 +226,19 @@ describe('the panel', () => {
     expect(open.cases).toMatchObject([{ caseId, decision: Action.ACTION_UNSPECIFIED }]);
   });
 
-  test('nobody of the staff takes a case about themself, or one they reported', async () => {
-    const duda = moderacao.newStaff();
-    const about = await openCase({ authorId: duda });
-    const reported = await openCase({ reporterId: duda });
-
-    expect(await moderacao.takeCase({ staffId: duda, caseId: about })).toEqual({ takenBy: '' });
-    expect(await moderacao.takeCase({ staffId: duda, caseId: reported })).toEqual({ takenBy: '' });
-    for (const caseId of [about, reported]) {
-      await moderacao.holdCase({ staffId: duda, caseId, held: true });
-    }
-    const { rows } = await moderacao.database.query('SELECT held FROM cases');
-    expect(rows).toEqual([{ held: false }, { held: false }]);
-
-    // Who reported them is not theirs to read, nor is the case in their queue.
-    expect((await moderacao.getCase({ staffId: duda, caseId: about })).summary).toBeUndefined();
-    const { cases } = await moderacao.listCases({
-      staffId: duda,
-      queue: Queue.QUEUE_OPEN,
-      after: '',
-    });
-    expect(cases.map(({ caseId }) => caseId)).toEqual([reported]);
-  });
-
-  test('whoever reports the case they hold no longer decides it', async () => {
-    const duda = moderacao.newStaff();
-    const contentId = await moderacao.report({ reporterId: moderacao.newPerson() });
-    await moderacao.settle();
-    const caseId = await caseOf(contentId);
+  test('what someone held who is no longer of the staff comes back by a manager', async () => {
+    const [duda, bia] = [moderacao.newStaff(), moderacao.newStaff()];
+    const caseId = await openCase();
     await moderacao.takeCase({ staffId: duda, caseId });
-    await moderacao.report({ contentId, reporterId: duda });
-    await moderacao.settle();
+    moderacao.removeStaff(duda);
 
-    expect(await decide(duda, caseId, Action.ACTION_REMOVE)).toEqual({
-      denial: DecideDenial.DECIDE_DENIAL_NOT_TAKEN,
+    await expect(decide(duda, caseId, Action.ACTION_DISMISS)).rejects.toMatchObject({
+      code: status.PERMISSION_DENIED,
     });
+    await moderacao.releaseCase({ staffId: bia, caseId });
+    expect(await moderacao.takeCase({ staffId: bia, caseId })).toEqual({ takenBy: duda });
+    await moderacao.releaseCase({ staffId: lu, caseId });
+    expect(await moderacao.takeCase({ staffId: bia, caseId })).toEqual({ takenBy: bia });
   });
 
   test('refuses what does not fit the content', async () => {
@@ -355,6 +334,11 @@ test('opened again, a case shows the content as it is now, and whose it is', asy
 });
 
 describe('the record of the staff', () => {
+  test('is for whoever manages the team', async () => {
+    const listing = moderacao.listAudit({ staffId: moderacao.newStaff(), after: '' });
+    await expect(listing).rejects.toMatchObject({ code: status.PERMISSION_DENIED });
+  });
+
   test('keeps every look and every decision, newest first', async () => {
     const caseId = await openCase();
     await moderacao.getCase({ staffId: lu, caseId });
@@ -554,8 +538,8 @@ function decide(staffId: string, caseId: string, action: Action, suspendUntil?: 
 
 describe('apps waiting for the staff', () => {
   test('approved or refused once, by the staff only, and written down with the title', async () => {
-    const staffId = moderacao.newStaff();
-    const someone = moderacao.newPerson();
+    const staffId = moderacao.newStaff(Role.ROLE_ADMINISTRATOR);
+    const someone = randomUUID();
     const pipoca = moderacao.newApp('Pipoca');
     const spam = moderacao.newApp('Ganhe Seguidores');
 

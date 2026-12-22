@@ -1,18 +1,22 @@
 import '@orkult/ui/castro.css';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
+import { TimeZoneCookie } from '../panel/time-zone-cookie.tsx';
+import { timeZone } from '../panel/when.ts';
 
-// The pages name the panel only after they know whoever looks is of the staff.
 export const metadata: Metadata = {
-  title: { default: 'orkult', template: 'orkult - painel - %s' },
-  // Nobody outside the staff gets past the first page; search engines are told not to try.
+  title: { default: 'orkult - painel', template: 'orkult - painel - %s' },
+  // Nobody outside the staff gets past the login; search engines are told not to try.
   robots: { index: false, follow: false },
 };
 
-export default function Layout({ children }: { children: ReactNode }) {
+export default async function Layout({ children }: { children: ReactNode }) {
   return (
     <html lang="pt-BR">
-      <body>{children}</body>
+      <body>
+        <TimeZoneCookie used={await timeZone()} />
+        {children}
+      </body>
     </html>
   );
 }

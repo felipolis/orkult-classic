@@ -33,7 +33,7 @@ nav: "" {
   grid-columns: 3
   grid-gap: 48
   decisions: "↗ Decisões\n23 tomadas, nenhuma em aberto" {class: [drill; flow]; link: "diagram:architecture/orkult-decisions"}
-  services: "↗ Microsserviços\n14 definidos, um banco cada" {class: [drill; flow]; link: layers.services}
+  services: "↗ Microsserviços\n15 definidos, um banco cada" {class: [drill; flow]; link: layers.services}
   local: "↗ Ambiente local\nroda sem nuvem, um comando" {class: [drill; flow]; link: layers.local}
 }
 
@@ -58,7 +58,7 @@ clients: "1 · Clientes" {
   grid-columns: 2
   grid-gap: 48
   web: "⚙ site · Next.js\nvisual de dez/2008" {class: [svc; ts; flow]}
-  admin: "⚙ Painel de moderação\nNext.js em /painel, só papel \"equipe\"" {class: [svc; ts; flow]}
+  admin: "⚙ Painel de moderação\nNext.js em admin., login só da equipe" {class: [svc; ts; flow]}
 }
 
 # ── 2 · entrada ─────────────────────────────────────────────
@@ -76,7 +76,7 @@ services: "3 · Microsserviços" {
   class: layer
   grid-columns: 3
   grid-gap: 48
-  domains: "⚙ Microsserviços · NestJS\n14 serviços, um por domínio" {class: [planned; ts; flow]}
+  domains: "⚙ Microsserviços · NestJS\n15 serviços" {class: [planned; ts; flow]}
   apps: "⚙ Plataforma de apps\nOpenSocial 0.8, apps nossos isolados" {class: [planned; ts; flow]}
   queue: "Fila · Kafka + Debezium\nevento entre serviços, deixa reler" {class: [external; flow]}
 }
@@ -168,7 +168,8 @@ layers: {
       grid-gap: 48
       notifications: "⚙ Notificações · TypeScript\n\nbanco: Cassandra (uma caixa por pessoa)\nmais: Postgres (avisos, opções, saída), Redis\nworker: e-mails por SMTP\nescuta: Kafka (domínios 1 a 7, 11 a 13)\npublica: Redis pub/sub (avisos)\nchama: Amigos e Perfil (gRPC)" {class: [planned; ts]; width: 360; height: 160}
       realtime: "⚙ Tempo real · TypeScript\n\nSSE, uma conexão por aba\nescuta: Redis (canal por pessoa)\nguarda: últimos 200 avisos, 10 min\nreconexão: Last-Event-ID" {class: [planned; ts]; width: 360; height: 160}
-      moderation: "⚙ Moderação · TypeScript\n\nbanco: Postgres (casos, ações)\nmais: Redis (limites)\nescuta: Kafka (denúncias de todos)\npublica: Kafka (removido, inseguro)\nchama: Contas (gRPC, suspender, remover)\nchama: Apps (gRPC, aprovar app)\natende: painel de moderação" {class: [planned; ts]; width: 360; height: 160}
+      moderation: "⚙ Moderação · TypeScript\n\nbanco: Postgres (casos, ações)\nmais: Redis (limites)\nescuta: Kafka (denúncias de todos)\npublica: Kafka (removido, inseguro)\nchama: Contas (gRPC, suspender, remover)\nchama: Apps (gRPC, aprovar app)\nchama: Equipe (gRPC, papel de quem decide)\natende: painel de moderação" {class: [planned; ts]; width: 360; height: 160}
+      staff: "⚙ Equipe · TypeScript\n\nbanco: Postgres (equipe, papéis, senha,\nsessões, registro por 5 anos)\nmais: Redis (limites de tentativas)\npublica: Kafka (convites e avisos por e-mail)\natende: painel (login, equipe)\ne Moderação (gRPC, papel)" {class: [planned; ts]; width: 360; height: 160}
     }
   }
 

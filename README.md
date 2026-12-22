@@ -2,7 +2,7 @@
 
 <p align="center">
 Uma homenagem ao <b>Orkut de dezembro de 2008</b>.<br>
-Por fora, o visual da época. Por dentro, 14 microsserviços escritos do zero.
+Por fora, o visual da época. Por dentro, 15 microsserviços escritos do zero.
 </p>
 
 <img src="docs/images/home.webp" alt="A página inicial da Alice: amigos, comunidades, um pedido de amizade, eventos e uma conversa aberta no bate-papo">
@@ -39,7 +39,9 @@ pnpm dev
 
 Abra **<http://localhost:4700>**. Nenhum e-mail sai do seu computador: todos caem numa caixa de correio de mentira, em **<http://localhost:4725>**. É lá que está o link para confirmar a conta.
 
-Para ter gente com quem conversar, rode `pnpm sample-people` com o `pnpm dev` no ar: ele cria 13 pessoas de mentira, com fotos, amizades, recados, depoimentos, abas preenchidas, feeds, álbuns, vídeos favoritos, seis comunidades, mensagens, conversas, eventos, os 4 apps do Marble Jar (enviados pela Alice, já aprovados), algumas denúncias e atualizações das últimas 24 horas, pelos mesmos caminhos do site. A Lu (`lu@example.com`) é da equipe e abre o painel. Entre como `alice@example.com` (ou `ben@`, `chloe@`…), com a senha `orkult-sample`. Rodar de novo não muda nada.
+Para ter gente com quem conversar, rode `pnpm sample-people` com o `pnpm dev` no ar: ele cria 12 pessoas de mentira, com fotos, amizades, recados, depoimentos, abas preenchidas, feeds, álbuns, vídeos favoritos, seis comunidades, mensagens, conversas, eventos, os 4 apps do Marble Jar (enviados pela Alice, já aprovados), algumas denúncias e atualizações das últimas 24 horas, pelos mesmos caminhos do site. Entre como `alice@example.com` (ou `ben@`, `chloe@`…), com a senha `orkult-sample`. Rodar de novo não muda nada.
+
+O painel da equipe fica em <http://admin.localhost:4700> e tem contas só dele. As pessoas de exemplo trazem uma: a Lu, administradora (`lu@example.com`, senha `quintal com jabuticabeira`), e `pnpm staff-code lu@example.com` diz o código que o telefone dela mostraria agora. Para ter a sua conta, a de dono, rode `pnpm --filter @orkult/staff create-owner <e-mail>` e abra o link que ele mostra. Chrome, Edge e Firefox abrem esse endereço sozinhos; se o seu navegador não abrir, ponha `127.0.0.1 admin.localhost` no arquivo `hosts`.
 
 Para ver o site cheio, rode `pnpm sample-crowd`: ele cria mais 300 pessoas em volta da Nina (`nina@example.com`, mesma senha), com centenas de amigos, recados e membros de comunidade. As 13 de cima ficam como estão.
 
@@ -47,17 +49,19 @@ O Docker usa cerca de 5 GB de memória (o Cassandra e o OpenSearch ficam com cer
 
 O Envoy aceita 120 formulários por minuto de cada endereço. No seu computador ele só conta e não bloqueia, porque todos os testes saem do mesmo endereço: quem desliga o bloqueio é `infra/envoy/local-runtime/`. Fora dele, o limite vale.
 
-| Comando                                               | O que faz                                                                                                                            |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `pnpm dev`                                            | sobe o Docker, o site e os serviços, e recarrega quando o código muda (os contratos gRPC pedem reiniciar)                            |
-| `pnpm check`                                          | confere estilo, tipos e testes                                                                                                       |
-| `pnpm test:e2e`                                       | abre o site no Edge, passando pelo Envoy, e testa como uma pessoa usaria                                                             |
-| `pnpm format`                                         | arruma o estilo do código                                                                                                            |
-| `pnpm sample-people`                                  | cria as pessoas de exemplo (com o `pnpm dev` no ar)                                                                                  |
-| `pnpm sample-crowd`                                   | cria mais 300 pessoas em volta de uma só, para ver as telas cheias (com o `pnpm dev` no ar)                                          |
-| `pnpm --filter @orkult/accounts grant-staff <e-mail>` | põe alguém na equipe, que abre o painel; nenhuma tela nem serviço faz isso                                                           |
-| `pnpm search:rebuild`                                 | refaz os índices da pesquisa a partir dos serviços donos, sem tirá-la do ar (`people`, `communities`, `topics` ou `apps` para só um) |
-| `pnpm infra:down`                                     | desliga o Docker, sem apagar os dados                                                                                                |
+| Comando                                             | O que faz                                                                                                                            |
+| --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `pnpm dev`                                          | sobe o Docker, o site e os serviços, e recarrega quando o código muda (os contratos gRPC pedem reiniciar)                            |
+| `pnpm check`                                        | confere estilo, tipos e testes                                                                                                       |
+| `pnpm test:e2e`                                     | abre o site no Edge, passando pelo Envoy, e testa como uma pessoa usaria                                                             |
+| `pnpm format`                                       | arruma o estilo do código                                                                                                            |
+| `pnpm sample-people`                                | cria as pessoas de exemplo (com o `pnpm dev` no ar)                                                                                  |
+| `pnpm sample-crowd`                                 | cria mais 300 pessoas em volta de uma só, para ver as telas cheias (com o `pnpm dev` no ar)                                          |
+| `pnpm --filter @orkult/staff create-owner <e-mail>` | cria a conta de dono do painel, uma vez só, e mostra o link para escolher a senha e ligar o telefone                                 |
+| `pnpm --filter @orkult/staff recover-owner`         | dá um novo acesso ao dono que perdeu a senha ou o telefone                                                                           |
+| `pnpm staff-code <e-mail>`                          | diz o código do telefone de alguém da equipe, só neste computador                                                                    |
+| `pnpm search:rebuild`                               | refaz os índices da pesquisa a partir dos serviços donos, sem tirá-la do ar (`people`, `communities`, `topics` ou `apps` para só um) |
+| `pnpm infra:down`                                   | desliga o Docker, sem apagar os dados                                                                                                |
 
 ## O que dá para fazer
 
@@ -174,7 +178,7 @@ Clique em cada parte para ver os detalhes. O site existe em português e em ingl
 <summary><b>Denúncias, privacidade e o painel da equipe</b></summary>
 
 - **Denunciar abuso** em perfis, comunidades, tópicos, fotos e conversas do bate-papo, escolhendo o motivo; uma cópia do conteúdo vai junto. É preciso estar conectado; quem não está acha no "Centro de segurança" o canal de denúncias da SaferNet. Um recado de propaganda é marcado como spam direto na página de recados e fica numa pasta "spam" por 30 dias. Quem foi denunciado nunca sabe por quem.
-- **Painel da equipe**, em <http://localhost:4700/painel>: a fila de casos, com o conteúdo ilegal sempre primeiro; pegar um caso, ver a cópia e as denúncias, e decidir: remover, marcar como impróprio ou seguro, suspender a conta por alguns dias, excluir a conta ou arquivar. Cada passo fica num registro guardado por 5 anos, e o conteúdo ilegal fica retido para a Justiça. Quem denunciou recebe um e-mail quando a equipe decide; quem foi denunciado só descobre se a conta for excluída, ao tentar entrar. Para quem não é da equipe, o painel é uma página que não existe.
+- **Painel da equipe**, em <http://admin.localhost:4700>, separado do Orkult: contas próprias, com e-mail, senha e o código do telefone. São três papéis: o dono convida administradores e moderadores; administradores convidam moderadores; moderadores cuidam dos casos. O convite vai por e-mail e vale 24 horas, e quem é removido sai na mesma hora. Dentro, a fila de casos, com o conteúdo ilegal sempre primeiro; pegar um caso, ver a cópia e as denúncias, e decidir: remover, marcar como impróprio ou seguro, suspender a conta por alguns dias, excluir a conta ou arquivar. Cada passo fica num registro guardado por 5 anos, e o conteúdo ilegal fica retido para a Justiça. Quem denunciou recebe um e-mail quando a equipe decide; quem foi denunciado só descobre se a conta for excluída, ao tentar entrar. Outro registro, só para quem administra, diz quem entrou no painel, quem convidou e quem removeu.
 - **Filtro de segurança**, ligado para todos: fotos, perfis e comunidades marcados como impróprios aparecem atrás de um aviso, com "continuar" para ver. Desliga em "configurações". O dono sempre vê o que é seu.
 - **Excluir a conta**, com a senha: perfil, amigos, recados, depoimentos, fotos, vídeos, comunidades e eventos somem de todos os serviços. Só os registros de acesso (quem entrou, de onde e quando) ficam, até completarem 6 meses.
 - **Centro de segurança** e **Privacidade**, no rodapé: dicas, conselhos para os pais, como denunciar e o que o Orkult guarda.
@@ -232,7 +236,7 @@ Ele fica em <http://localhost:4810>. As decisões, com o motivo de cada uma, est
 
 ```text
 apps/web/               o site (Next.js), única parte que fala com o navegador
-apps/admin/             o painel da equipe (Next.js), em /painel
+apps/admin/             o painel da equipe (Next.js), em admin.
 apps/marble-jar/        o Marble Jar, estúdio dos 4 apps (Astro): a vitrine, os apps e o servidor do Xis ou Bola; como publicar está no README dele
 services/accounts/      Contas: e-mail, senha e sessões
 services/profiles/      Perfil: dados, foto, quem vê o quê, status, fãs, carma, visitas, paquera e feeds
@@ -247,6 +251,7 @@ services/events/        Eventos: eventos de pessoa, convidados, respostas e o en
 services/live/          Tempo real: avisa as páginas abertas, por Server-Sent Events
 services/notifications/ Notificações: atualizações dos amigos, e-mails e as opções de cada um
 services/moderation/    Moderação: denúncias, casos, decisões da equipe e o registro delas
+services/staff/         Equipe: quem trabalha no Orkult, os papéis, e o login do painel
 services/apps/          Apps: os cartões, quem tem cada app, os dados dos apps e a ponte com eles
 packages/contracts/     o que os serviços dizem uns aos outros (gRPC e eventos)
 packages/app-sdk/       o kit de quem faz um app, orkult.js: o que ele usa para falar com o Orkult de dentro da janela

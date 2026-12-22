@@ -1,9 +1,8 @@
 'use client';
 
-import { Frame, SmallButton } from '@orkult/ui';
+import { Frame, SendOnce, SmallButton } from '@orkult/ui';
 import { useTranslations } from 'next-intl';
 import { useActionState } from 'react';
-import { SendOnce } from '../forms/send-once.tsx';
 import { invite } from './actions.ts';
 import styles from './invite-box.module.css';
 

@@ -1,5 +1,4 @@
 import { AppState, CardDenial, ReviewOutcome } from '@orkult/contracts/apps';
-import { STAFF } from './people.ts';
 import { apps } from './services.ts';
 
 /** The site of Marble Jar, the studio of the apps, as pnpm dev serves it: Orkult reads their cards from there. */
@@ -25,14 +24,14 @@ const additions: Addition[] = [
 ];
 
 /**
- * The four apps of Marble Jar, sent by Alice and approved by Lu of the staff, then added by some of her
+ * The four apps of Marble Jar, sent by Alice and approved by the staff, then added by some of her
  * friends. The cards are read from the site of the apps, so it must be running (pnpm dev runs it).
  * A second run finds them sent and approved, and adds nothing.
  */
-export async function addApps(id: (key: string) => string): Promise<void> {
+export async function addApps(id: (key: string) => string, staffId: string): Promise<void> {
   const appIds = new Map<string, string>();
   for (const app of STUDIO_APPS) {
-    appIds.set(app, await approvedApp(id(DEVELOPER), id(STAFF), app));
+    appIds.set(app, await approvedApp(id(DEVELOPER), staffId, app));
   }
 
   for (const { person, app, stars, comment } of additions) {

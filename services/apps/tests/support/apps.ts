@@ -30,7 +30,7 @@ import { RestApi } from '../../src/rest/rest-api.js';
 const DEADLINE_MS = 20_000;
 export const SITE = 'http://localhost:4700';
 /** Who of the staff decides in these tests. */
-export const STAFF_ID = '900';
+export const STAFF_ID = '0b9c1c1e-6d1f-4c39-9c43-3f6f6d0a9a10';
 
 /** What a test card says; anything left out is a plain app with both views. */
 export type CardParts = {

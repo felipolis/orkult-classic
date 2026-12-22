@@ -246,7 +246,24 @@ export const services = [
       "publica: Kafka (removido, inseguro)",
       "chama: Contas (gRPC, suspender, remover)",
       "chama: Apps (gRPC, aprovar app)",
+      "chama: Equipe (gRPC, papel de quem decide)",
       "atende: painel de moderação"
+    ],
+    "kind": "service"
+  },
+  {
+    "id": "staff",
+    "label": "Equipe",
+    "tech": "TypeScript",
+    "lang": "ts",
+    "group": "care",
+    "lines": [
+      "banco: Postgres (equipe, papéis, senha,",
+      "sessões, registro por 5 anos)",
+      "mais: Redis (limites de tentativas)",
+      "publica: Kafka (convites e avisos por e-mail)",
+      "atende: painel (login, equipe)",
+      "e Moderação (gRPC, papel)"
     ],
     "kind": "service"
   }

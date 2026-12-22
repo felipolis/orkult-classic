@@ -6,14 +6,18 @@ import { cookies } from 'next/headers';
 const FIRST_GUESS = 'America/Sao_Paulo';
 
 /** Writes a moment as "20/12/2026 22:31", on the clock of whoever looks. */
-export async function dateWriter(): Promise<(moment: Date | undefined) => string> {
+/** The clock of whoever looks. */
+export async function timeZone(): Promise<string> {
   const told = (await cookies()).get(TIME_ZONE_COOKIE)?.value;
-  const format = formatIn(told) ?? formatIn(FIRST_GUESS);
+  return told && formatIn(told) ? told : FIRST_GUESS;
+}
+
+export async function dateWriter(): Promise<(moment: Date | undefined) => string> {
+  const format = formatIn(await timeZone());
   return (moment) => (moment && format ? format.format(moment) : '—');
 }
 
-function formatIn(timeZone: string | undefined): Intl.DateTimeFormat | undefined {
-  if (!timeZone) return undefined;
+function formatIn(timeZone: string): Intl.DateTimeFormat | undefined {
   try {
     return new Intl.DateTimeFormat('pt-BR', { dateStyle: 'short', timeStyle: 'short', timeZone });
   } catch {

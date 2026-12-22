@@ -7,7 +7,8 @@ import "orkult/apps/v1/apps.proto";
 import "orkult/moderation/v1/reports.proto";
 
 // The cases and what the staff decide about them. Only the panel calls it, and every call
-// says which of the staff makes it: Moderação asks Contas whether that person really is.
+// says which of the staff makes it, by their id in Equipe: Moderação asks Equipe who that is and
+// what their role allows.
 service Moderation {
   rpc ListCases(ListCasesRequest) returns (ListCasesResponse);
   // Also writes down that this person of the staff looked at it.
@@ -18,7 +19,7 @@ service Moderation {
   rpc Decide(DecideRequest) returns (DecideResponse);
   // Keeps the case and its copy past their time, for the law.
   rpc HoldCase(HoldCaseRequest) returns (HoldCaseResponse);
-  // Everything the staff did and looked at, newest first.
+  // Everything the staff did and looked at, newest first. For administrators and the owner.
   rpc ListAudit(ListAuditRequest) returns (ListAuditResponse);
 
   // The apps waiting for the staff, asked of Apps: new ones and changed cards, oldest first.

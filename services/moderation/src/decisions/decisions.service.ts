@@ -11,7 +11,6 @@ import type { Content } from '@orkult/contracts/reports';
 import { announce, inTransaction } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
 import { Audit } from '../audit/audit.js';
-import { uninvolved } from '../cases/uninvolved.js';
 import { AccountsClient } from '../people/accounts.client.js';
 
 /** How the record names each action. */
@@ -56,24 +55,21 @@ export class DecisionsService {
         content: Content;
         takenBy: string | null;
         decided: boolean;
-        involved: boolean;
         reporterIds: string[];
       }>(
         `SELECT json_build_object('kind', kind, 'id', content_id,
                   'authorId', coalesce(author_id::text, ''), 'placeId', place_id) AS content,
                 taken_by::text AS "takenBy", decision IS NOT NULL AS decided,
-                NOT ${uninvolved('$2')} AS involved,
                 ARRAY(SELECT DISTINCT reporter_id::text FROM reports
                       WHERE case_id = cases.id AND reporter_id IS NOT NULL
                         AND reported_at >= cases.opened_at) AS "reporterIds"
          FROM cases WHERE id = $1 FOR UPDATE`,
-        [caseId, staffId],
+        [caseId],
       );
       const found = rows[0];
       if (!found) return DecideDenial.DECIDE_DENIAL_NOT_TAKEN;
       if (found.decided) return DecideDenial.DECIDE_DENIAL_ALREADY_DECIDED;
-      // Someone of the staff may report what they are deciding: it is another's from then on.
-      if (found.takenBy !== staffId || found.involved) return DecideDenial.DECIDE_DENIAL_NOT_TAKEN;
+      if (found.takenBy !== staffId) return DecideDenial.DECIDE_DENIAL_NOT_TAKEN;
       const { content, reporterIds } = found;
       if (!actionsFor(content).includes(action)) return DecideDenial.DECIDE_DENIAL_NOT_FOR_THIS;
       // An account that is gone can be neither suspended nor removed: nothing is written.

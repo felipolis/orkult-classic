@@ -1,16 +1,15 @@
 import type { Metadata } from 'next';
 import styles from './not-found.module.css';
 
-/** Word for word the title of the site's own page, so nothing tells the panel apart. */
-export const metadata: Metadata = { title: { absolute: 'orkult - Página não encontrada' } };
+export const metadata: Metadata = { title: 'Página não encontrada' };
 
-/** Anyone who is not of the staff lands here too: the same page as an address that is wrong. */
+/** An address that is wrong, or a page this role does not open. */
 export default function NotFound() {
   return (
     <main className={styles.page}>
       <h1>Página não encontrada</h1>
       <p>
-        <a href="/home">Voltar ao orkult</a>
+        <a href="/">Voltar ao painel</a>
       </p>
     </main>
   );

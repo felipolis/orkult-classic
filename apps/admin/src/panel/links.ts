@@ -1,28 +1,37 @@
-/** Where the panel lives on the site. */
-export const PANEL_PATH = '/painel';
-
 /** The queues, as the address names them. */
 export type QueueName = 'abertos' | 'meus' | 'decididos';
 
-/**
- * Plain links do not get the panel's path by themselves, as Next's links would: these give it.
- * A form's action adds it on its own; a redirect does not, when the form was sent without script.
- */
+/** The two records: what was done to cases and apps, and who came in and who let them. */
+export type RecordName = 'casos' | 'equipe';
+
 export function queueLink(queue: QueueName, after?: string): string {
-  const search = new URLSearchParams({ fila: queue, ...(after ? { depois: after } : {}) });
-  return `${PANEL_PATH}?${search}`;
+  return `/?${new URLSearchParams({ fila: queue, ...(after ? { depois: after } : {}) })}`;
 }
 
-export function caseLink(caseId: string): string {
-  return `${PANEL_PATH}/case?id=${encodeURIComponent(caseId)}`;
+/** A case; with what went wrong when it was not decided. */
+export function caseLink(caseId: string, error?: string): string {
+  return `/case?${new URLSearchParams({ id: caseId, ...(error ? { erro: error } : {}) })}`;
 }
 
-export function auditLink(after?: string): string {
-  return after ? `${PANEL_PATH}/audit?depois=${after}` : `${PANEL_PATH}/audit`;
+export function recordLink(record: RecordName, after?: string): string {
+  return `/record?${new URLSearchParams({ de: record, ...(after ? { depois: after } : {}) })}`;
 }
 
 /** The apps waiting for the staff; with what was just done, or what went wrong. */
 export function appsLink(answer?: { feito?: string; erro?: string; app?: string }): string {
+  return withAnswer('/apps', answer);
+}
+
+/** The team; with what was just done, or about whom to confirm something. */
+export function teamLink(answer?: { feito?: string; remover?: string; acesso?: string }): string {
+  return withAnswer('/team', answer);
+}
+
+export function loginLink(): string {
+  return '/login';
+}
+
+function withAnswer(page: string, answer?: Record<string, string>): string {
   const search = new URLSearchParams(answer);
-  return search.size ? `${PANEL_PATH}/apps?${search}` : `${PANEL_PATH}/apps`;
+  return search.size ? `${page}?${search}` : page;
 }
