@@ -9,6 +9,7 @@ import { AppSearch } from '../../apps/app-search.tsx';
 import { developersLink, directoryLink } from '../../apps/links.ts';
 import { pageOf } from '../../communities/page-nav.tsx';
 import { PageLayout } from '../../page/page-layout.tsx';
+import { StepNav } from '../../page/step-nav.tsx';
 import { fullName, profileLink } from '../../people/names.ts';
 import { requirePerson } from '../../people/person.ts';
 import { PersonColumn } from '../../people/person-column.tsx';
@@ -120,21 +121,13 @@ export default async function DirectoryPage({ searchParams }: DirectoryPageProps
             ) : (
               t('popular')
             )}
-            {(number > 1 || nextPage) && (
-              <nav className={styles.pages} aria-label={t('pages')}>
-                {number > 1 ? (
-                  <a href={directoryLink(number - 1, words)}>&lt; {t('previous')}</a>
-                ) : (
-                  <span>&lt; {t('previous')}</span>
-                )}
-                <span className={styles.bar}>|</span>
-                {nextPage ? (
-                  <a href={directoryLink(number + 1, words)}>{t('next')} &gt;</a>
-                ) : (
-                  <span>{t('next')} &gt;</span>
-                )}
-              </nav>
-            )}
+            <StepNav
+              label={t('pages')}
+              steps={[
+                { text: `< ${t('previous')}`, to: number > 1 && directoryLink(number - 1, words) },
+                { text: `${t('next')} >`, to: nextPage && directoryLink(number + 1, words) },
+              ]}
+            />
           </span>
         }
       >

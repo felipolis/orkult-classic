@@ -232,6 +232,34 @@ describe('the panel', () => {
 
     expect(await moderacao.takeCase({ staffId: duda, caseId: about })).toEqual({ takenBy: '' });
     expect(await moderacao.takeCase({ staffId: duda, caseId: reported })).toEqual({ takenBy: '' });
+    for (const caseId of [about, reported]) {
+      await moderacao.holdCase({ staffId: duda, caseId, held: true });
+    }
+    const { rows } = await moderacao.database.query('SELECT held FROM cases');
+    expect(rows).toEqual([{ held: false }, { held: false }]);
+
+    // Who reported them is not theirs to read, nor is the case in their queue.
+    expect((await moderacao.getCase({ staffId: duda, caseId: about })).summary).toBeUndefined();
+    const { cases } = await moderacao.listCases({
+      staffId: duda,
+      queue: Queue.QUEUE_OPEN,
+      after: '',
+    });
+    expect(cases.map(({ caseId }) => caseId)).toEqual([reported]);
+  });
+
+  test('whoever reports the case they hold no longer decides it', async () => {
+    const duda = moderacao.newStaff();
+    const contentId = await moderacao.report({ reporterId: moderacao.newPerson() });
+    await moderacao.settle();
+    const caseId = await caseOf(contentId);
+    await moderacao.takeCase({ staffId: duda, caseId });
+    await moderacao.report({ contentId, reporterId: duda });
+    await moderacao.settle();
+
+    expect(await decide(duda, caseId, Action.ACTION_REMOVE)).toEqual({
+      denial: DecideDenial.DECIDE_DENIAL_NOT_TAKEN,
+    });
   });
 
   test('refuses what does not fit the content', async () => {
@@ -408,6 +436,83 @@ test('someone leaving: their reports stay without their name, cases about them s
   expect((await cases()).map(({ contentId }) => contentId)).toEqual([held, byDuda].sort());
 });
 
+test('the id of someone who left goes from the profile, the chat and the page reported', async () => {
+  const [ana, duda] = [moderacao.newPerson(), moderacao.newPerson()];
+  const chat = {
+    content: {
+      kind: ContentKind.CONTENT_KIND_CONVERSATION,
+      id: `${ana}:${duda}/${duda}`,
+      authorId: duda,
+      placeId: '',
+    },
+    reason: Reason.REASON_HATE,
+    evidence: {
+      title: '',
+      text: '',
+      image: Buffer.alloc(0),
+      lines: [ana, duda].map((authorId) => ({ authorId, text: 'oi', saidAt: new Date(0) })),
+    },
+  };
+  const onAnasPage = {
+    content: {
+      kind: ContentKind.CONTENT_KIND_SCRAP,
+      id: randomUUID(),
+      authorId: duda,
+      placeId: ana,
+    },
+    reason: Reason.REASON_SPAM,
+  };
+  const kept = async (id: string) => {
+    const { rows } = await moderacao.database.query('SELECT to_jsonb(cases) AS row FROM cases');
+    const without = rows.map(({ row }) => ({ ...row, id: 0 }));
+    return (
+      JSON.stringify(without).includes(`"${id}"`) || JSON.stringify(without).includes(`${id}:`)
+    );
+  };
+  await moderacao.report({
+    reporterId: ana,
+    content: {
+      kind: ContentKind.CONTENT_KIND_PROFILE,
+      id: duda,
+      authorId: duda,
+      placeId: '',
+    },
+    reason: Reason.REASON_FAKE,
+  });
+  await moderacao.report({ reporterId: ana, ...chat });
+  await moderacao.report({ reporterId: ana, ...onAnasPage });
+  await moderacao.settle();
+  expect(await kept(ana)).toBe(true);
+
+  moderacao.receipts();
+  await moderacao.deleteAccount(ana);
+  await vi.waitFor(() => expect(moderacao.receipts()).toHaveLength(1), 20_000);
+  expect(await kept(ana)).toBe(false);
+  // Her reports, read only now, bring nothing of hers either.
+  await moderacao.report({ reporterId: ana, ...chat });
+  await moderacao.report({
+    reporterId: ana,
+    ...onAnasPage,
+    content: { ...onAnasPage.content, id: randomUUID() },
+  });
+  await moderacao.settle();
+  expect(await kept(ana)).toBe(false);
+
+  await moderacao.deleteAccount(duda);
+  await vi.waitFor(() => expect(moderacao.receipts()).toHaveLength(1), 20_000);
+  expect(await kept(duda)).toBe(false);
+  // Of a profile gone with its owner, only the archive is left to decide.
+  const { rows } = await moderacao.database.query('SELECT id::text FROM cases WHERE kind = $1', [
+    ContentKind.CONTENT_KIND_PROFILE,
+  ]);
+  const caseId = rows[0].id;
+  await moderacao.takeCase({ staffId: lu, caseId });
+  expect(await decide(lu, caseId, Action.ACTION_MARK_UNSAFE)).toEqual({
+    denial: DecideDenial.DECIDE_DENIAL_NOT_FOR_THIS,
+  });
+  expect(await decide(lu, caseId, Action.ACTION_DISMISS)).toEqual({});
+});
+
 test('a report that comes after someone left brings nothing of theirs back', async () => {
   const [ana, duda] = [moderacao.newPerson(), moderacao.newPerson()];
   moderacao.receipts();
@@ -432,9 +537,13 @@ test('a report that comes after someone left brings nothing of theirs back', asy
 async function openCase(changes: Parameters<Moderacao['report']>[0] = {}): Promise<string> {
   const contentId = await moderacao.report({ reporterId: moderacao.newPerson(), ...changes });
   await moderacao.settle();
+  return caseOf(changes.content?.id ?? contentId);
+}
+
+async function caseOf(contentId: string): Promise<string> {
   const { rows } = await moderacao.database.query(
     'SELECT id::text FROM cases WHERE content_id = $1',
-    [changes.content?.id ?? contentId],
+    [contentId],
   );
   return rows[0].id;
 }

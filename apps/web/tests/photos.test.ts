@@ -1,4 +1,6 @@
+import { readFile } from 'node:fs/promises';
 import { expect, type Page, test } from '@playwright/test';
+import { choosePhotos } from './choose-photos.ts';
 import { receivedBy } from './mailbox.ts';
 import { befriend, newMember, secondPerson } from './member.ts';
 
@@ -82,6 +84,49 @@ test('a shared link opens the album signed out, until the contact is removed', a
   await expect(guest).toHaveURL('/');
 });
 
+test('several photos at once, then their captions, the cover and the order', async ({ page }) => {
+  await newMember(page, 'Ana');
+  const albumUrl = await createAlbum(page, 'Viagem', 'todos');
+
+  // Three are chosen and one of them removed before they go.
+  const file = (name: string, buffer: Buffer) => ({ name, mimeType: 'image/jpeg', buffer });
+  const photo = await readFile(PHOTO);
+  await choosePhotos(page, [file('a.jpg', photo), file('b.jpg', photo), file('c.jpg', photo)]);
+  await page.getByRole('button', { name: 'remover c.jpg' }).click();
+  await expect(page.getByText('você ainda pode escolher: 98')).toBeVisible();
+  await page.getByRole('button', { name: 'enviar fotos' }).click();
+  await expect(page.getByText('2 fotos enviadas.')).toBeVisible();
+  await expect(page.getByRole('list', { name: 'fotos escolhidas' })).toBeEmpty();
+  await expect(page.getByText('preparando…')).toHaveCount(0, { timeout: 30_000 });
+
+  await page.getByRole('link', { name: 'editar todas as fotos' }).click();
+  await page.getByLabel('legenda').first().fill('Praia');
+  await page.getByLabel('legenda').last().fill('Serra');
+  await page.getByLabel('usar como capa do álbum').last().check();
+  await page.getByRole('button', { name: 'salvar' }).click();
+  await expect(page).toHaveURL(albumUrl);
+  await expect(page.getByText('Serra')).toBeVisible();
+
+  // Dragged, the second photo goes first and stays there.
+  await page.getByRole('link', { name: 'reordenar fotos' }).click();
+  const names = () =>
+    page
+      .getByRole('main')
+      .getByRole('listitem')
+      .getByRole('img')
+      .evaluateAll((images) => images.map((image) => image.getAttribute('alt')));
+  expect(await names()).toEqual(['Praia', 'Serra']);
+  await page
+    .getByRole('img', { name: 'Serra' })
+    .locator('xpath=ancestor::li')
+    .dragTo(page.getByRole('img', { name: 'Praia' }).locator('xpath=ancestor::li'));
+  await expect.poll(names).toEqual(['Serra', 'Praia']);
+  await expect(async () => {
+    await page.reload();
+    expect(await names()).toEqual(['Serra', 'Praia']);
+  }).toPass({ timeout: 10_000 });
+});
+
 test('a scrap with a photo, and a favorite video on the profile', async ({ page, browser }) => {
   const ana = await newMember(page, 'Ana');
   const bia = await secondPerson(browser, 'Bia');
@@ -123,9 +168,9 @@ async function createAlbum(page: Page, title: string, audience: string): Promise
 
 /** Sends the photo to the album open on the page and waits for its sizes. */
 async function upload(page: Page): Promise<void> {
-  await page.getByLabel('Escolher fotos').setInputFiles(PHOTO);
+  await choosePhotos(page, PHOTO);
   await page.getByRole('button', { name: 'enviar fotos' }).click();
-  await expect(page.getByText('enviada')).toBeVisible();
+  await expect(page.getByText('1 foto enviada.')).toBeVisible();
   await expect(page.getByText('preparando…')).toBeHidden({ timeout: 30_000 });
   await expect(page.getByRole('img', { name: /Praia|Casamento/ }).first()).toBeVisible();
 }

@@ -12,7 +12,15 @@ import { editEventLink, eventLink } from './links.ts';
 // names. A forged id reads as the strictest answer Eventos gives.
 
 export type EventFormState = {
-  error?: 'noTitle' | 'tooLong' | 'badDate' | 'past' | 'tooMany' | 'tooManyGuests' | 'refused';
+  error?:
+    | 'noTitle'
+    | 'tooLong'
+    | 'badDate'
+    | 'past'
+    | 'tooMany'
+    | 'tooManyChanges'
+    | 'tooManyGuests'
+    | 'refused';
 };
 
 const DRAFT_ERRORS: Record<DraftDenial, EventFormState['error']> = {
@@ -22,6 +30,7 @@ const DRAFT_ERRORS: Record<DraftDenial, EventFormState['error']> = {
   [DraftDenial.DRAFT_DENIAL_BAD_DATE]: 'badDate',
   [DraftDenial.DRAFT_DENIAL_PAST]: 'past',
   [DraftDenial.DRAFT_DENIAL_TOO_MANY]: 'tooMany',
+  [DraftDenial.DRAFT_DENIAL_TOO_MANY_CHANGES]: 'tooManyChanges',
   [DraftDenial.UNRECOGNIZED]: 'refused',
 };
 

@@ -1,5 +1,5 @@
 import { COMMUNITIES_BOX_SIZE } from '@orkult/contracts/community-rules';
-import { Frame, SmallButtonLink } from '@orkult/ui';
+import { Frame } from '@orkult/ui';
 import { getTranslations } from 'next-intl/server';
 import { communities } from '../server/communities.ts';
 import styles from './communities-box.module.css';
@@ -28,7 +28,7 @@ export async function CommunitiesBox({ ownerId, own }: CommunitiesBoxProps) {
   const footer = (
     <>
       <a href={communitiesLink(own ? undefined : ownerId)}>{t('seeAll')}</a>
-      {own && <SmallButtonLink href={communitiesLink()}>{t('manage')}</SmallButtonLink>}
+      {own && <a href={communitiesLink()}>{t('manage')}</a>}
     </>
   );
 

@@ -9,6 +9,8 @@ service Notifications {
   // nothing hidden or removed since. The home asks for the last 24 hours, the page
   // "atualizações" for all the 30 days that are kept.
   rpc ListUpdates(ListUpdatesRequest) returns (ListUpdatesResponse);
+  // The updates of one friend, from their pages: nothing when they are not a friend.
+  rpc ListFriendUpdates(ListFriendUpdatesRequest) returns (ListFriendUpdatesResponse);
   // One's own updates, as friends got them, to hide any of them.
   rpc ListMyUpdates(ListMyUpdatesRequest) returns (ListMyUpdatesResponse);
   // Takes one of one's own updates out of every friend's updates.
@@ -96,6 +98,17 @@ message ListUpdatesResponse {
   repeated Update updates = 1;
   // Where the next page starts, as its "after"; absent on the last page. Not always the last
   // update shown: rows left out past it were already read.
+  optional string next = 2;
+}
+
+message ListFriendUpdatesRequest {
+  string viewer_id = 1;
+  string friend_id = 2;
+  optional string after = 3;
+}
+
+message ListFriendUpdatesResponse {
+  repeated Update updates = 1;
   optional string next = 2;
 }
 

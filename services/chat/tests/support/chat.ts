@@ -91,6 +91,7 @@ export async function startChat() {
   let lastId = 3_000;
 
   return {
+    service,
     ...chat.calls,
     database: postgres.pool,
     redis: live,

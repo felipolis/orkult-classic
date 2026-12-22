@@ -1,5 +1,6 @@
 import { createHash, createHmac, timingSafeEqual } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
+import { mailboxOf } from '@orkult/contracts/account-rules';
 import { readSettings } from '@orkult/service-kit';
 import { z } from 'zod';
 import { type ChosenKind, choiceOf } from '../settings/email-choices.js';
@@ -7,8 +8,9 @@ import { type ChosenKind, choiceOf } from '../settings/email-choices.js';
 /** What a link turns off: a kind of e-mail for a person, or every e-mail to an address. */
 export type Unsubscribe = { userId: string; kind: ChosenKind } | { addressHash: Buffer };
 
+/** Of the mailbox: whoever wants no more e-mails gets none at "ana+1@" either. */
 export function addressHashOf(address: string): Buffer {
-  return createHash('sha256').update(address.trim().toLowerCase()).digest();
+  return createHash('sha256').update(mailboxOf(address)).digest();
 }
 
 /** The signed links at the end of the e-mails: each works only for what it says, as sent. */

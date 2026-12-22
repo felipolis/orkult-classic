@@ -259,6 +259,19 @@ describe('who sees the feeds', () => {
   });
 });
 
+test('a title made to be slow to read, or with a null character, stops nobody', async () => {
+  const owner = await newPerson();
+  const started = Date.now();
+  const outcome = await add(
+    owner,
+    serve(`<rss version="2.0"><channel><title><![CDATA[${'<'.repeat(900_000)}]]></title>
+      <item><title>Pão&#0; de <![CDATA[<b>queijo</b>]]></title><link>https://blog.example.com/1</link></item>
+    </channel></rss>`),
+  );
+  expect(outcome?.$case).toBe('added');
+  expect(Date.now() - started).toBeLessThan(5_000);
+});
+
 describe('reading again', () => {
   test('new items join, items gone from the site stay, a broken site keeps what was read', async () => {
     const owner = await newPerson();

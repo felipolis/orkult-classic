@@ -19,7 +19,7 @@ export default defineFlow({
       chapter: 'Pedir um lugar para a foto',
       label: 'POST /album (startUpload)',
       detail:
-        'A Ana escolhe 3 fotos no álbum "Natal 2026" e clica em enviar. O navegador cuida de cada uma em paralelo, até 20 de uma vez; aqui seguimos a primeira. Antes do arquivo, ele pede um lugar para ela.',
+        'A Ana escolhe 3 fotos no álbum "Natal 2026" e clica em enviar. O navegador envia 4 por vez, de até 100 escolhidas; aqui seguimos a primeira. Antes do arquivo, ele pede um lugar para ela.',
       after: [],
       payload: { aid: ALBUM, contentType: 'image/jpeg', size: 3_984_211 },
     },

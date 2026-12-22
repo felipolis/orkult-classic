@@ -24,18 +24,21 @@ import { CassandraModule, migrateCassandra, PostgresModule, runService } from '@
 import {
   freePort,
   startCassandra,
+  startContainer,
   startFakeService,
   startKafka,
   startPostgres,
   startSeaweedfs,
   watchOutbox,
 } from '@orkult/test-kit';
+import { createClient } from 'redis';
 import sharp from 'sharp';
 import { Cleanup } from '../../src/lifecycle/cleanup.js';
 import { MediaModule } from '../../src/media.module.js';
 
 const DEADLINE_MS = 20_000;
 const PROCESSED_WITHIN_MS = 20_000;
+const REDIS_PORT = 6379;
 
 /** Videos YouTube knows in the tests, by id; one more forbids being embedded. */
 export const KNOWN_VIDEOS: Record<string, string> = {
@@ -52,7 +55,7 @@ type PlayedEvent = {
 };
 
 /**
- * The real service, with its own Postgres, Cassandra, Kafka and SeaweedFS. Perfil, Amigos and
+ * The real service, with its own Postgres, Cassandra, Redis, Kafka and SeaweedFS. Perfil, Amigos and
  * Eventos are played by the test, and so is YouTube's oEmbed. Debezium is played too: `deliver` sends what
  * the outbox announced to Kafka, where Mídia's own worker reads it.
  */
@@ -79,9 +82,10 @@ export async function startMidia() {
   });
   await new Promise<void>((done) => youtube.listen(0, '127.0.0.1', done));
 
-  const [cassandra, postgres, kafka, files, perfil, amigos, eventos] = await Promise.all([
+  const [cassandra, postgres, redis, kafka, files, perfil, amigos, eventos] = await Promise.all([
     startCassandra(),
     startPostgres(),
+    startContainer('redis:8.12.2-alpine', [REDIS_PORT]),
     startKafka('accounts', 'accounts.erasures', 'media', 'media.shares', 'reports', 'moderation'),
     startSeaweedfs('media', 'private'),
     startFakeService<ProfilesServer>(ProfilesService, {
@@ -127,6 +131,7 @@ export async function startMidia() {
     }),
   ]);
   const address = `127.0.0.1:${await freePort()}`;
+  const redisUrl = `redis://127.0.0.1:${redis.getMappedPort(REDIS_PORT)}`;
   Object.assign(process.env, {
     CASSANDRA_CONTACT_POINTS: cassandra.contactPoint,
     CASSANDRA_DATACENTER: cassandra.datacenter,
@@ -134,6 +139,7 @@ export async function startMidia() {
     CASSANDRA_COPIES: '1',
     DATABASE_URL: postgres.url,
     KAFKA_BROKERS: kafka.address,
+    REDIS_URL: redisUrl,
     FRIENDS_ADDRESS: amigos.address,
     PROFILES_ADDRESS: perfil.address,
     EVENTS_ADDRESS: eventos.address,
@@ -148,6 +154,8 @@ export async function startMidia() {
   const outbox = await watchOutbox(postgres.pool);
   const service = await runService(MediaModule, [MediaService], [CassandraModule, PostgresModule]);
   const media = connectTo<MediaServer>(MediaService, address, DEADLINE_MS);
+  const counters = createClient({ url: redisUrl });
+  await counters.connect();
   let lastId = 5_000;
   const announced: Awaited<ReturnType<typeof outbox>> = [];
 
@@ -279,6 +287,11 @@ export async function startMidia() {
       throw new Error(`photo ${photoId} was never processed`);
     },
 
+    /** As if the minute of commenting had passed for this person. */
+    async forgetFlood(userId: string): Promise<void> {
+      await counters.del(`media:comments:${userId}`);
+    },
+
     /** Every pending cleanup, now. */
     async cleanUp(): Promise<void> {
       await service.get(Cleanup).cleanAll(undefined, '0 seconds');
@@ -295,11 +308,13 @@ export async function startMidia() {
 
     async stop() {
       media.close();
+      counters.destroy();
       await service.close();
       youtube.close();
       await Promise.all([
         cassandra.stop(),
         postgres.stop(),
+        redis.stop(),
         kafka.stop(),
         files.stop(),
         perfil.stop(),

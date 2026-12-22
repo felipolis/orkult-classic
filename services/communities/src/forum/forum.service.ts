@@ -13,12 +13,12 @@ import {
   TOPICS_PER_PAGE,
 } from '@orkult/contracts/community-rules';
 import { plainText, render } from '@orkult/formatting';
-import { inTransaction } from '@orkult/service-kit';
+import { Flood, inTransaction } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
 import { moderates, placeOf, readDenial, writeDenial } from '../communities/place.js';
 import { announceTopics, announceTopicsGone, SEARCH_TEXT_LENGTH } from '../search/searchable.js';
-import { Flood } from './flood.js';
 import { type Cursor, type PostRef, PostStore, writtenAt } from './post-store.js';
+import { WRITES } from './writes-limit.js';
 
 type TopicRow = {
   id: string;
@@ -29,7 +29,8 @@ type TopicRow = {
   postCount: number;
   createdAt: Date;
   lastPostAt: Date;
-  lastAuthorId: string;
+  /** Null once they left Orkult. */
+  lastAuthorId: string | null;
 };
 
 const TOPIC_COLUMNS = `
@@ -46,7 +47,7 @@ function topicOf(row: TopicRow): Topic {
     postCount: row.postCount,
     createdAt: row.createdAt.getTime(),
     lastPostAt: row.lastPostAt.getTime(),
-    lastAuthorId: row.lastAuthorId,
+    lastAuthorId: row.lastAuthorId ?? '',
   };
 }
 
@@ -116,7 +117,7 @@ export class ForumService {
       await transaction.query('SELECT FROM communities WHERE id = $1 FOR SHARE', [communityId]);
       const denial = writeDenial(await placeOf(transaction, communityId, authorId, true), 'forum');
       if (denial) return denial;
-      if (await this.flood.tooFast(authorId)) return ContentDenial.CONTENT_DENIAL_TOO_FAST;
+      if (await this.flood.tooFast(WRITES, authorId)) return ContentDenial.CONTENT_DENIAL_TOO_FAST;
       await onItsWay(transaction, postId, topicId, authorId);
       const { rows } = await transaction.query<TopicRow>(
         `INSERT INTO topics (id, community_id, author_id, title, first_post_id, post_count,
@@ -179,7 +180,7 @@ export class ForumService {
       const place = await placeOf(transaction, row.communityId, authorId, true);
       const denial = writeDenial(place, 'forum');
       if (denial) return denial;
-      if (await this.flood.tooFast(authorId)) return ContentDenial.CONTENT_DENIAL_TOO_FAST;
+      if (await this.flood.tooFast(WRITES, authorId)) return ContentDenial.CONTENT_DENIAL_TOO_FAST;
       await onItsWay(transaction, postId, topicId, authorId);
       await transaction.query(
         `UPDATE topics SET post_count = post_count + 1, last_post_at = $2, last_author_id = $3

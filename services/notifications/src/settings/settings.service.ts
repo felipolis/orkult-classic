@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { EmailChoice, Settings } from '@orkult/contracts/notifications';
-import { inTransaction } from '@orkult/service-kit';
-import { Pool } from 'pg';
+import { inTransaction, lockPeople } from '@orkult/service-kit';
+import { Pool, type PoolClient } from 'pg';
 import { type ChosenKind, choiceByEnum, EMAIL_CHOICES } from './email-choices.js';
 
 type UpdateSettings = Omit<Settings, 'emails'>;
@@ -34,21 +34,25 @@ export class SettingsService {
 
   /** Leaves the group of the home as it is. */
   async saveUpdates(userId: string, choices: UpdateChoices): Promise<void> {
-    await this.pool.query(
-      `INSERT INTO settings (user_id, hide_my_updates, hide_friends_updates) VALUES ($1, $2, $3)
-       ON CONFLICT (user_id) DO UPDATE SET
-         hide_my_updates = excluded.hide_my_updates,
-         hide_friends_updates = excluded.hide_friends_updates`,
-      [userId, choices.hideMyUpdates, choices.hideFriendsUpdates],
+    await this.unlessGone(userId, (transaction) =>
+      transaction.query(
+        `INSERT INTO settings (user_id, hide_my_updates, hide_friends_updates) VALUES ($1, $2, $3)
+         ON CONFLICT (user_id) DO UPDATE SET
+           hide_my_updates = excluded.hide_my_updates,
+           hide_friends_updates = excluded.hide_friends_updates`,
+        [userId, choices.hideMyUpdates, choices.hideFriendsUpdates],
+      ),
     );
   }
 
   /** Leaves the other choices as they are. */
   async chooseGroup(userId: string, groupId: string | undefined): Promise<void> {
-    await this.pool.query(
-      `INSERT INTO settings (user_id, updates_group_id) VALUES ($1, $2)
-       ON CONFLICT (user_id) DO UPDATE SET updates_group_id = excluded.updates_group_id`,
-      [userId, groupId ?? null],
+    await this.unlessGone(userId, (transaction) =>
+      transaction.query(
+        `INSERT INTO settings (user_id, updates_group_id) VALUES ($1, $2)
+         ON CONFLICT (user_id) DO UPDATE SET updates_group_id = excluded.updates_group_id`,
+        [userId, groupId ?? null],
+      ),
     );
   }
 
@@ -66,7 +70,7 @@ export class SettingsService {
 
   /** Kinds left out keep what they were. */
   async saveEmails(userId: string, choices: EmailChoice[]): Promise<void> {
-    await inTransaction(this.pool, async (transaction) => {
+    await this.unlessGone(userId, async (transaction) => {
       for (const { kind, wanted } of choices) {
         const known = choiceByEnum(kind);
         if (known) await setChoice(transaction, userId, known.kind, wanted);
@@ -74,14 +78,8 @@ export class SettingsService {
     });
   }
 
-  /** Nothing for someone who left: their choices went with them. */
   async turnOff(userId: string, kind: ChosenKind): Promise<void> {
-    await this.pool.query(
-      `INSERT INTO email_choices (user_id, kind, wanted)
-       SELECT $1, $2, false WHERE NOT EXISTS (SELECT FROM erased_users WHERE user_id = $1)
-       ON CONFLICT (user_id, kind) DO UPDATE SET wanted = false`,
-      [userId, kind],
-    );
+    await this.unlessGone(userId, (transaction) => setChoice(transaction, userId, kind, false));
   }
 
   /** Of these people, those who chose "ocultar atualizações". */
@@ -94,18 +92,36 @@ export class SettingsService {
     return new Set(rows.map(({ id }) => id));
   }
 
-  /** In the erasing of the person. */
+  /** In the erasing of the person, once they are among the erased. */
   async erase(userId: string): Promise<void> {
     await inTransaction(this.pool, async (transaction) => {
+      await lockPeople(transaction, userId);
       await transaction.query('DELETE FROM settings WHERE user_id = $1', [userId]);
       await transaction.query('DELETE FROM email_choices WHERE user_id = $1', [userId]);
       await transaction.query('DELETE FROM email_limits WHERE user_id = $1', [userId]);
     });
   }
+
+  /**
+   * Writes a choice, unless the person left Orkult: their choices went with them. An erasing
+   * waits for this and then finds it, or this finds the erasing done.
+   */
+  private async unlessGone(
+    userId: string,
+    write: (transaction: PoolClient) => Promise<unknown>,
+  ): Promise<void> {
+    await inTransaction(this.pool, async (transaction) => {
+      await lockPeople(transaction, userId);
+      const { rowCount } = await transaction.query('SELECT FROM erased_users WHERE user_id = $1', [
+        userId,
+      ]);
+      if (!rowCount) await write(transaction);
+    });
+  }
 }
 
 async function setChoice(
-  client: Pick<Pool, 'query'>,
+  client: PoolClient,
   userId: string,
   kind: ChosenKind,
   wanted: boolean,

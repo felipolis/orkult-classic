@@ -27,6 +27,14 @@
   border-bottom: 0;
 }
 
+/* As wide as the widest photo, so that the names line up. */
 .photo {
   flex: none;
+  width: 80px;
+}
+
+.all {
+  padding: 2px 0 4px;
+  font-size: 11px;
+  font-weight: 700;
 }

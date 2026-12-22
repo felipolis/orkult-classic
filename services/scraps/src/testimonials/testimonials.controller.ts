@@ -30,8 +30,10 @@ const answerRequest = z.object({
   accept: z.boolean(),
 });
 const removeRequest = z.object({ userId: databaseId, testimonialId: z.uuid() });
-const listRequest = z.object({ ownerId: databaseId, viewerId: databaseId.optional() });
-const writtenRequest = z.object({ authorId: databaseId });
+/** Anything that is not a page is the first one. */
+const page = z.number().int().min(1).max(10_000).catch(1);
+const listRequest = z.object({ ownerId: databaseId, viewerId: databaseId.optional(), page });
+const writtenRequest = z.object({ authorId: databaseId, page });
 const countRequest = z.object({ ownerId: databaseId });
 
 /** Receives the gRPC calls about testimonials, refuses the malformed ones and hands the rest over. */
@@ -70,16 +72,16 @@ export class TestimonialsController implements Calls<TestimonialsServer> {
 
   @GrpcMethod('Testimonials', 'listTestimonials')
   async listTestimonials(request: ListTestimonialsRequest): Promise<ListTestimonialsResponse> {
-    const { ownerId, viewerId } = check(listRequest, request);
+    const { ownerId, viewerId, page } = check(listRequest, request);
     if (!(await this.privacy.allows(viewerId, ownerId, 'testimonialReaders')))
-      return { accepted: [], waiting: [], closed: true };
-    return { ...(await this.testimonials.list(ownerId, viewerId)), closed: false };
+      return { accepted: [], waiting: [], closed: true, acceptedTotal: 0, waitingTotal: 0 };
+    return { ...(await this.testimonials.list(ownerId, viewerId, page)), closed: false };
   }
 
   @GrpcMethod('Testimonials', 'listWritten')
   async listWritten(request: ListWrittenRequest): Promise<ListWrittenResponse> {
-    const { authorId } = check(writtenRequest, request);
-    return { written: await this.testimonials.written(authorId) };
+    const { authorId, page } = check(writtenRequest, request);
+    return this.testimonials.written(authorId, page);
   }
 
   @GrpcMethod('Testimonials', 'countWaiting')

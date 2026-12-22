@@ -50,7 +50,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  */
 @Injectable()
 export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdown {
-  private reading?: Repetition;
+  private readings: Repetition[] = [];
   private readonly receipts = erasureReceipts('notifications');
 
   constructor(
@@ -64,12 +64,16 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
   ) {}
 
   onApplicationBootstrap(): void {
-    this.reading = readEvents('notifications', [
+    // Whoever signs up or forgot the password is waiting for these: they never wait in line
+    // behind the updates of someone with a thousand friends.
+    const accountEmails = readEvents('notifications.emails', [
       {
         topic: 'accounts.emails',
         decode: readEmail,
         handle: (email: NewEmail, id) => this.emails.add(id, email),
       },
+    ]);
+    const everythingElse = readEvents('notifications', [
       {
         topic: 'accounts',
         decode: AccountEvent.decode,
@@ -180,10 +184,11 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
         },
       },
     ]);
+    this.readings = [accountEmails, everythingElse];
   }
 
   async onApplicationShutdown(): Promise<void> {
-    await this.reading?.stop();
+    await Promise.all(this.readings.map((reading) => reading.stop()));
     await this.receipts.close();
   }
 

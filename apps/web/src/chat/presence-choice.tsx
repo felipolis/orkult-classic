@@ -1,16 +1,17 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { useCallback, useRef, useState } from 'react';
+import { type ReactNode, useCallback, useRef, useState } from 'react';
 import { askChat } from './chat-api.ts';
 import { chose, useChat } from './chat-store.ts';
+import { NameWithPresence } from './name-with-presence.tsx';
 import styles from './presence-choice.module.css';
 import { PresenceDot } from './presence-dot.tsx';
 import { CHOICES, type ChoiceName } from './shapes.ts';
 import { useDismiss } from './use-dismiss.ts';
 
-/** "disponível ▾" under the person's name, as in the left column of late 2008. */
-export function PresenceChoice() {
+/** One's own name with "disponível ▾" under it, as in the left column of late 2008. */
+export function PresenceChoice({ name }: { name: ReactNode }) {
   const t = useTranslations('Chat');
   const { on, choice } = useChat();
   const [open, setOpen] = useState(false);
@@ -19,7 +20,7 @@ export function PresenceChoice() {
   const close = useCallback(() => setOpen(false), []);
   useDismiss(holder, open, close);
 
-  if (!on) return null;
+  if (!on) return <NameWithPresence>{name}</NameWithPresence>;
 
   const choose = async (next: ChoiceName) => {
     setOpen(false);
@@ -29,7 +30,7 @@ export function PresenceChoice() {
     if (!answer.ok) chose(before);
   };
 
-  return (
+  const chooser = (
     <div className={styles.holder} ref={holder}>
       <button
         type="button"
@@ -37,10 +38,9 @@ export function PresenceChoice() {
         aria-expanded={open}
         onClick={() => setOpen(!open)}
       >
-        <PresenceDot presence={choice} />
         {t(`choice.${choice}`)}
         <span aria-hidden className={styles.arrow}>
-          ▾
+          ▼
         </span>
       </button>
       {open && (
@@ -61,5 +61,11 @@ export function PresenceChoice() {
         </ul>
       )}
     </div>
+  );
+
+  return (
+    <NameWithPresence presence={choice} line={chooser}>
+      {name}
+    </NameWithPresence>
   );
 }

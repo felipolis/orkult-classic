@@ -70,6 +70,8 @@ export const ILLEGAL_REASONS: readonly Reason[] = [
 
 /** Reports counted per person per day; past it they are thanked and not counted. */
 export const REPORTS_PER_DAY = 30;
+/** Reports a case shows the staff, the newest: a thousand say no more than these. */
+export const REPORTS_SHOWN = 100;
 export const MAX_REPORT_DETAILS_LENGTH = 1000;
 /** Someone pretending to be another person is answered within this, as Orkut promised in 2008. */
 export const IMPERSONATION_WORKING_DAYS = 15;

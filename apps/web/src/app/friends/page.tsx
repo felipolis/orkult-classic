@@ -82,6 +82,7 @@ export default async function FriendsPage({ searchParams }: FriendsPageProps) {
   return (
     <PageLayout
       signedInAs={person.account.email}
+      tab={own ? 'friends' : undefined}
       side={<PersonColumn owner={owner} relation={relation} />}
       end={own && <GroupsBox groups={groups} current={groupId} />}
     >

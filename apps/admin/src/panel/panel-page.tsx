@@ -28,7 +28,11 @@ export function PanelPage({ signedInAs, children }: PanelPageProps) {
         { label: 'Centro de segurança', href: '/safety' },
         { label: 'Termos de uso', href: '/terms' },
       ]}
-      footerEnd={<span className={styles.internal}>painel da equipe · uso interno</span>}
+      footerEnd={[
+        <span key="internal" className={styles.internal}>
+          painel da equipe · uso interno
+        </span>,
+      ]}
       side={<Rules />}
     >
       {children}

@@ -1,8 +1,8 @@
-/* Measured on the left column of 2008: 124px of text with 5px each side, rows of 17px. */
+/* Measured on the left column of 2008: 124px of text with 5px each side, rows of 19px. */
 .info {
   display: grid;
   gap: 2px;
-  padding: 0 5px;
+  padding: 0 5px 6px;
   font-size: 11px;
   line-height: 14px;
 }
@@ -17,31 +17,30 @@
 }
 
 .about {
-  padding-bottom: 6px;
   color: #8c8c8c;
-  border-bottom: 1px solid #d9e6f7;
-  margin: 0 -5px;
-  padding-inline: 5px;
 }
 
-.buttons {
-  margin-top: 6px;
+.group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 3px;
+  padding: 7px 5px 8px;
+  border-top: 1px solid #d9e6f7;
 }
 
-.button {
+.group:last-child {
+  padding-bottom: 2px;
+}
+
+.item {
   display: flex;
   align-items: flex-start;
   gap: 5px;
-  min-height: 22px;
-  margin-top: -1px;
-  padding: 2px 4px 3px;
   font-size: 11px;
   line-height: 16px;
-  background: #eff7ff;
-  border: 1px solid #d9e6f7;
 }
 
-.button img {
+.item img {
   flex: none;
 }
 
@@ -54,14 +53,12 @@
   margin-left: auto;
 }
 
-.waiting {
-  color: #8c8c8c;
+.new {
+  color: #c1006a;
+  font-size: 9px;
+  font-weight: 700;
 }
 
-/* A long feed title ends in an ellipsis; the whole title shows on hover. */
-.feed {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.waiting {
+  color: #8c8c8c;
 }

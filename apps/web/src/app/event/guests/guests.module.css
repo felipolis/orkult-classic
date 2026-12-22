@@ -1,0 +1,17 @@
+/* As the members of a community: photo and name, rows light and dark in turn. */
+.guests {
+  border-top: 1px solid #d4e1ee;
+}
+
+.guests li {
+  display: grid;
+  grid-template-columns: 50px 1fr;
+  gap: 10px;
+  align-items: center;
+  padding: 4px 5px;
+  border-bottom: 1px solid #d4e1ee;
+}
+
+.guests li:nth-child(odd) {
+  background: #eff7ff;
+}

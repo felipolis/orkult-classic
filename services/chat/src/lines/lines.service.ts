@@ -76,7 +76,7 @@ export class LinesService {
     if (await this.store.isErased(senderId, toId)) {
       // One of the two left while the line was on its way: the conversation goes again, with
       // whatever this line brought back of it.
-      await this.store.erase(senderId, toId);
+      await this.store.erase(senderId, toId, line.number);
       return denied(LineDenial.LINE_DENIAL_NOT_FRIENDS);
     }
     await this.store.markRead(conversationId, senderId, line.number);

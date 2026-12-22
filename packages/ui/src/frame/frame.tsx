@@ -7,6 +7,8 @@ type FrameProps = {
   heading?: 'h1' | 'h2';
   /** As large as "Bem-vindo(a), Eduardo" or the name on a profile. */
   large?: boolean;
+  /** The very round top right corner of the box "Bem-vindo(a)". */
+  roundCorner?: boolean;
   /** Where the page is, under the title: "Início > Meu perfil". */
   trail?: ReactNode;
   /** At the top right, beside the title, such as the box "pesquisar aplicativos". */
@@ -18,12 +20,23 @@ type FrameProps = {
 
 /** The white rounded box that holds everything in castro. */
 export function Frame(props: FrameProps) {
-  const { title, heading: Heading = 'h2', large = false, trail, tools, footer, children } = props;
+  const {
+    title,
+    heading: Heading = 'h2',
+    large,
+    roundCorner,
+    trail,
+    tools,
+    footer,
+    children,
+  } = props;
   // The title names the box, so a screen reader can jump from box to box.
   const titleId = useId();
   return (
     <section
-      className={tools ? `${styles.frame} ${styles.withTools}` : styles.frame}
+      className={[styles.frame, tools && styles.withTools, roundCorner && styles.roundCorner]
+        .filter(Boolean)
+        .join(' ')}
       aria-labelledby={title ? titleId : undefined}
     >
       {title && (

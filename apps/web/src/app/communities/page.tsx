@@ -79,6 +79,7 @@ export default async function CommunitiesPage({ searchParams }: CommunitiesPageP
   return (
     <PageLayout
       signedInAs={person.account.email}
+      tab={own ? 'communities' : undefined}
       side={<PersonColumn owner={owner} relation={relation} />}
     >
       <Frame

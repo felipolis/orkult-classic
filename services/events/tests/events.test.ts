@@ -1,5 +1,5 @@
 import { status } from '@grpc/grpc-js';
-import { EVENTS_PER_DAY } from '@orkult/contracts/event-rules';
+import { EVENT_CHANGES_PER_DAY, EVENTS_PER_DAY } from '@orkult/contracts/event-rules';
 import { DraftDenial, GuestAnswer, News, Privacy } from '@orkult/contracts/events';
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import { dayFromToday, draft, type Eventos, startEventos } from './support/eventos.js';
@@ -564,6 +564,22 @@ describe('the map', () => {
       expect(event?.place).toBeUndefined();
     }
   });
+});
+
+it(`tells the guests of at most ${EVENT_CHANGES_PER_DAY} changes a day, even all at once`, async () => {
+  const [ana, bia] = ownerWith(1);
+  const eventId = await eventos.made(ana, {}, [bia as string]);
+  await eventos.announced();
+  const answers = await Promise.all(
+    Array.from({ length: EVENT_CHANGES_PER_DAY + 5 }, (_, n) =>
+      eventos.editEvent({ ownerId: ana, eventId, draft: draft({ details: `mudança ${n}` }) }),
+    ),
+  );
+
+  expect(
+    answers.filter(({ denial }) => denial === DraftDenial.DRAFT_DENIAL_TOO_MANY_CHANGES),
+  ).toHaveLength(5);
+  expect(await eventos.announced()).toHaveLength(EVENT_CHANGES_PER_DAY);
 });
 
 describe('someone leaving Orkult', () => {

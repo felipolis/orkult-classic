@@ -5,7 +5,7 @@
 
 .more {
   padding: 0;
-  color: #36c;
+  color: var(--link);
   font: inherit;
   background: none;
   border: 0;
@@ -37,8 +37,4 @@
 
 .items li:hover {
   background: #eff7ff;
-}
-
-.done {
-  color: #8c8c8c;
 }

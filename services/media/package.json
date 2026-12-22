@@ -31,6 +31,7 @@
     "@types/node": "catalog:",
     "@types/pg": "^8.23.1",
     "node-pg-migrate": "^9.0.1",
+    "redis": "^6.4.0",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

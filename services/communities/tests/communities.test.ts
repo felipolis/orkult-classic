@@ -190,6 +190,14 @@ describe('creating a community', () => {
   });
 });
 
+test('someone not signed in reads what a community says of itself', async () => {
+  const ana = comunidades.newPerson();
+  const communityId = await comunidades.newCommunity(ana);
+  const seen = await comunidades.getCommunity({ communityId });
+  expect(seen.community).toMatchObject({ id: communityId, memberCount: 1 });
+  expect(seen.standing).toBe(Standing.STANDING_OUTSIDE);
+});
+
 describe('joining', () => {
   test('an open community takes anyone in at once, and counts them', async () => {
     const ana = comunidades.newPerson();
@@ -1366,7 +1374,7 @@ describe('someone who leaves Orkult', () => {
     });
     if (left.outcome?.$case !== 'topic') throw new Error('no topic');
     expect(left.outcome.value.posts.map(({ authorId }) => authorId)).toEqual([bia]);
-    expect(left.outcome.value.topic?.postCount).toBe(1);
+    expect(left.outcome.value.topic).toMatchObject({ postCount: 1, lastAuthorId: '' });
     const polls = await comunidades.listPolls({ communityId, viewerId: bia, page: 1, limit: 0 });
     if (polls.outcome?.$case !== 'polls') throw new Error('no polls');
     expect(polls.outcome.value.polls.map(({ id }) => id)).toEqual([biasPollId]);

@@ -8,7 +8,7 @@ import { Stars } from './stars.tsx';
 
 /**
  * "mais popular" of the directory (oct/2008): the 120×60 picture, the name in bold, "Por" the
- * author, what it does, and the stars at the right; rows light blue and white in turn.
+ * author, what it does, and the stars at the right; rows light blue with a white gap.
  */
 export async function AppRows({ cards }: { cards: AppCard[] }) {
   const t = await getTranslations('Apps');

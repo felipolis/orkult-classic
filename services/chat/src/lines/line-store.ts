@@ -127,11 +127,13 @@ export class LineStore {
   /**
    * The conversation of these two goes, with all it left behind: lines, reads, page ids and
    * each one's note of the other. The conversation row goes last, so a fall before it leaves
-   * the rest to be found again.
+   * the rest to be found again. With the number of a line written late, when an earlier erasing
+   * already took the conversation row, its block goes too.
    */
-  async erase(userId: string, otherId: string): Promise<void> {
+  async erase(userId: string, otherId: string, late = 0n): Promise<void> {
     const conversationId = conversationOf(userId, otherId);
-    const last = (await this.lastNumber(conversationId)) ?? 0n;
+    const known = (await this.lastNumber(conversationId)) ?? 0n;
+    const last = known > late ? known : late;
     for (let block = 0; block <= blockOf(last); block += 1) {
       await this.client.execute('DELETE FROM lines WHERE conversation_id = ? AND block = ?', [
         conversationId,

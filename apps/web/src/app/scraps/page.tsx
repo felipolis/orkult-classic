@@ -4,9 +4,9 @@ import { Frame } from '@orkult/ui';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import type { ReactNode } from 'react';
 import { onLineAmong } from '../../chat/presence.ts';
 import { PageLayout } from '../../page/page-layout.tsx';
+import { StepNav } from '../../page/step-nav.tsx';
 import { fullName, profileLink } from '../../people/names.ts';
 import { pageOwner } from '../../people/owner.ts';
 import { relationBetween } from '../../people/person.ts';
@@ -20,6 +20,8 @@ import { viewsOf } from '../../scraps/scrap-view.ts';
 import { DeleteForm, DeleteSelected, SelectScraps } from '../../scraps/selecting.tsx';
 import { unlessInvalid } from '../../server/connect.ts';
 import { scraps } from '../../server/scraps.ts';
+import { settingsLink } from '../../settings/links.ts';
+import { REACH, reachNamed } from '../../settings/reach.ts';
 import styles from './scraps.module.css';
 
 type ScrapsSearch = {
@@ -53,13 +55,14 @@ export default async function ScrapsPage({ searchParams }: ScrapsPageProps) {
   const size = SCRAP_PAGE_SIZES.find((each) => String(each) === params.size);
   const pageSize = size ?? DEFAULT_SCRAP_PAGE_SIZE;
 
-  const [list, relation] = await Promise.all([
+  const [list, relation, privacy] = await Promise.all([
     // A scrap id that cannot be one, typed into the address: the page does not exist.
     unlessInvalid(
       scraps().listScraps({ viewerId, ownerId, pageSize, page: pageOf(params) }),
       undefined,
     ),
     own ? undefined : relationBetween(viewerId, ownerId),
+    own ? scraps().getPrivacy({ userId: ownerId }) : undefined,
   ]);
   if (!list) notFound();
   const views = await viewsOf(list.scraps, viewerId);
@@ -73,21 +76,27 @@ export default async function ScrapsPage({ searchParams }: ScrapsPageProps) {
   const first = views[0]?.id;
   const last = views.at(-1)?.id;
   const pager = list.total > 0 && (
-    <nav className={styles.pager} aria-label={t('pages')}>
-      <Step to={list.hasNewer && link({})}>{t('first')}</Step>
-      <Step to={list.hasNewer && first !== undefined && link({ newer: first })}>
-        &lt; {t('previous')}
-      </Step>
-      <Step to={list.hasOlder && last !== undefined && link({ older: last })}>
-        {t('next')} &gt;
-      </Step>
-      <Step to={list.hasOlder && link({ last: '1' })}>{t('last')}</Step>
-    </nav>
+    <StepNav
+      label={t('pages')}
+      steps={[
+        { text: t('first'), to: list.hasNewer && link({}) },
+        {
+          text: `< ${t('previous')}`,
+          to: list.hasNewer && first !== undefined && link({ newer: first }),
+        },
+        {
+          text: `${t('next')} >`,
+          to: list.hasOlder && last !== undefined && link({ older: last }),
+        },
+        { text: t('last'), to: list.hasOlder && link({ last: '1' }) },
+      ]}
+    />
   );
 
   return (
     <PageLayout
       signedInAs={person.account.email}
+      tab={own ? 'scraps' : undefined}
       side={<PersonColumn owner={owner} relation={relation} />}
     >
       {list.mayWrite && (
@@ -103,6 +112,14 @@ export default async function ScrapsPage({ searchParams }: ScrapsPageProps) {
         }
         heading="h1"
         large
+        tools={
+          privacy && (
+            <span className={styles.writers}>
+              {t(`writers.${reachNamed(REACH, privacy.privacy?.writers, 'everyone')}`)} -{' '}
+              <a href={settingsLink('privacy')}>{t('changeSettings')}</a>
+            </span>
+          )
+        }
         trail={
           <>
             <a href="/home">{t('home')}</a> &gt;{' '}
@@ -169,9 +186,4 @@ function pageOf({ older, newer, last }: ScrapsSearch): ListScrapsRequest['page']
   if (newer) return { $case: 'newerThan', value: newer };
   if (last) return { $case: 'oldest', value: true };
   return { $case: 'newest', value: true };
-}
-
-/** A link of the pager, or grey text where there is no page to go to. */
-function Step({ to, children }: { to: string | false; children: ReactNode }) {
-  return to ? <a href={to}>{children}</a> : <span className={styles.nowhere}>{children}</span>;
 }

@@ -7,10 +7,10 @@ import {
   MAX_PLACE_LENGTH,
   PER_PAGE,
 } from '@orkult/contracts/community-rules';
-import { inTransaction } from '@orkult/service-kit';
+import { Flood, inTransaction } from '@orkult/service-kit';
 import { Pool } from 'pg';
 import { moderates, placeOf, readDenial, writeDenial } from '../communities/place.js';
-import { Flood } from '../forum/flood.js';
+import { WRITES } from '../forum/writes-limit.js';
 
 type EventRow = {
   id: string;
@@ -99,7 +99,7 @@ export class CommunityEventsService {
     return inTransaction(this.pool, async (transaction) => {
       const denial = writeDenial(await placeOf(transaction, communityId, authorId, true), 'events');
       if (denial) return denial;
-      if (await this.flood.tooFast(authorId)) return ContentDenial.CONTENT_DENIAL_TOO_FAST;
+      if (await this.flood.tooFast(WRITES, authorId)) return ContentDenial.CONTENT_DENIAL_TOO_FAST;
       const { rows } = await transaction.query<EventRow>(
         `INSERT INTO community_events (id, community_id, author_id, title, description, place, starts_at)
          VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING ${EVENT_COLUMNS}`,

@@ -1,5 +1,5 @@
 import { getTranslations } from 'next-intl/server';
-import { MenuItem } from '../people/menu-item.tsx';
+import { MenuGroup, MenuItem } from '../people/menu-item.tsx';
 import { profileLink } from '../people/names.ts';
 import { requirePerson } from '../people/person.ts';
 import { addedApps } from './added.ts';
@@ -26,10 +26,11 @@ export async function AppsMenu({ ownerId, own }: AppsMenuProps) {
   const cards = added.flatMap(({ card }) => (card ? [card] : []));
 
   return (
-    <>
-      <MenuItem aux={own && <a href={myAppsLink}>{t('edit')}</a>}>
-        <span className={styles.header}>{t('menu')}</span>
-      </MenuItem>
+    <MenuGroup>
+      <li className={styles.header}>
+        {t('menu')}
+        {own && <a href={myAppsLink}>{t('edit')}</a>}
+      </li>
       {cards.slice(0, LISTED).map((card) => (
         <MenuItem key={card.appId} icon={appIcon}>
           <a
@@ -51,6 +52,6 @@ export async function AppsMenu({ ownerId, own }: AppsMenuProps) {
           <a href={directoryLink()}>{t('add')}</a>
         </MenuItem>
       )}
-    </>
+    </MenuGroup>
   );
 }

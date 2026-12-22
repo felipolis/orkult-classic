@@ -1,15 +1,12 @@
 import { type GetAppResponse, View } from '@orkult/contracts/apps';
-import { Frame, LinkButton } from '@orkult/ui';
+import { Frame } from '@orkult/ui';
 import type { Metadata } from 'next';
-import Image from 'next/image';
 import { notFound, redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import { removeApp } from '../../apps/actions.ts';
 import { AppFrame } from '../../apps/app-frame.tsx';
-import trashIcon from '../../apps/icons/trash.png';
-import { appInfoLink, myAppsLink } from '../../apps/links.ts';
+import { AppTools } from '../../apps/app-tools.tsx';
+import { appInfoLink } from '../../apps/links.ts';
 import { PageLayout } from '../../page/page-layout.tsx';
-import wrenchIcon from '../../people/icons/wrench.png';
 import { fullName, profileLink } from '../../people/names.ts';
 import { pageOwner } from '../../people/owner.ts';
 import { relationBetween } from '../../people/person.ts';
@@ -70,16 +67,7 @@ export default async function CanvasPage({ searchParams }: CanvasPageProps) {
       {card.title}
       {own && (
         <span className={styles.tools}>
-          <a href={myAppsLink} title={t('settings')}>
-            <Image src={wrenchIcon} width={16} height={16} alt={t('settings')} />
-          </a>
-          <form action={removeApp}>
-            <input type="hidden" name="id" value={card.appId} />
-            <input type="hidden" name="back" value="mine" />
-            <LinkButton title={t('remove')}>
-              <Image src={trashIcon} width={16} height={16} alt={t('remove')} />
-            </LinkButton>
-          </form>
+          <AppTools appId={card.appId} back="mine" />
         </span>
       )}
     </span>

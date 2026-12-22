@@ -1,5 +1,5 @@
 import type { Card } from '@orkult/contracts/profiles';
-import { Frame, SmallButtonLink } from '@orkult/ui';
+import { Frame } from '@orkult/ui';
 import { getTranslations } from 'next-intl/server';
 import styles from './friends-box.module.css';
 import { profileLink } from './names.ts';
@@ -24,7 +24,8 @@ export async function FriendsBox({ ownerId, own, cards, total }: FriendsBoxProps
   const footer = (
     <>
       <a href={own ? '/friends' : `/friends?uid=${ownerId}`}>{t('seeAll')}</a>
-      {own && <SmallButtonLink href="/friends/groups">{t('manage')}</SmallButtonLink>}
+      {own && <a href="/friends/groups">{t('manage')}</a>}
+      {own && <a href="/search?tab=people">{t('findMore')}</a>}
     </>
   );
 

@@ -36,3 +36,6 @@ export const TOKEN_HOURS = 1;
 export const APPS_PER_DEVELOPER = 25;
 /** Recipients of one message of an app: as many as the day allows. */
 export const MAX_APP_MESSAGE_RECIPIENTS = APP_MESSAGES_PER_DAY;
+
+/** Apps waiting that the panel shows, the oldest; the others come as these are decided. */
+export const PENDING_APPS_SHOWN = 50;

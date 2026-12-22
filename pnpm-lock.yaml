@@ -927,6 +927,9 @@ importers:
       node-pg-migrate:
         specifier: ^9.0.1
         version: 9.0.1(@types/pg@8.23.1)(pg@8.23.1)
+      redis:
+        specifier: ^6.4.0
+        version: 6.4.0
       typescript:
         specifier: 'catalog:'
         version: 7.0.2

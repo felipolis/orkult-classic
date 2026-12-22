@@ -8,8 +8,13 @@
   color: #666;
 }
 
-.share {
-  padding: 8px 0 12px;
+/* "compartilhar álbum | editar todas as fotos | reordenar fotos", and the pages at the right. */
+.toolbar {
+  display: flex;
+  align-items: flex-end;
+  gap: 8px;
+  min-height: 18px;
+  padding: 8px 0 6px;
 }
 
 .empty {

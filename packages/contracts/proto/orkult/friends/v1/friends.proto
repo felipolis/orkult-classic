@@ -77,6 +77,8 @@ enum RequestOutcome {
   REQUEST_OUTCOME_TOO_MANY_FRIENDS = 4;
   // The asker ignores the other person.
   REQUEST_OUTCOME_YOU_IGNORE = 5;
+  // The asker asked too many people today.
+  REQUEST_OUTCOME_TOO_MANY_TODAY = 6;
 }
 
 message AnswerRequestRequest {

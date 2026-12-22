@@ -1,12 +1,19 @@
-import { SectionMode } from '@orkult/contracts/communities';
+import { type Community, SectionMode } from '@orkult/contracts/communities';
 import { EVENTS_ON_PAGE, POLLS_ON_PAGE, TOPICS_ON_PAGE } from '@orkult/contracts/community-rules';
+import type { Card } from '@orkult/contracts/profiles';
 import { Frame, SmallButtonLink } from '@orkult/ui';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getFormatter, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
-import { type CommunityView, communityView, isMember } from '../../communities/community.ts';
-import { CommunityColumn } from '../../communities/community-column.tsx';
+import { getAccount } from '../../account/session.ts';
+import {
+  type CommunityView,
+  communityView,
+  isMember,
+  publicCommunity,
+} from '../../communities/community.ts';
+import { CommunityColumn, PublicCommunityColumn } from '../../communities/community-column.tsx';
 import { communityLabels } from '../../communities/community-labels.ts';
 import { CommunityNote } from '../../communities/community-note.tsx';
 import { EventList } from '../../communities/event-list.tsx';
@@ -35,8 +42,11 @@ type CommunityPageProps = {
 };
 
 export async function generateMetadata({ searchParams }: CommunityPageProps): Promise<Metadata> {
-  const view = await communityView((await searchParams).cmm);
-  return { title: view?.community.name ?? (await getTranslations('NotFound'))('title') };
+  const { cmm } = await searchParams;
+  const community = (await getAccount())
+    ? (await communityView(cmm))?.community
+    : await publicCommunity(cmm);
+  return { title: community?.name ?? (await getTranslations('NotFound'))('title') };
 }
 
 /**
@@ -47,22 +57,33 @@ export async function generateMetadata({ searchParams }: CommunityPageProps): Pr
 export default async function CommunityPage({ searchParams }: CommunityPageProps) {
   const params = await searchParams;
   const { cmm, note } = params;
-  const view = await communityView(cmm);
-  if (!view) notFound();
-  const { unsafe, ownerId } = view.community;
+  const view = (await getAccount()) ? await communityView(cmm) : undefined;
+  const community = view ? view.community : await publicCommunity(cmm);
+  if (!community) notFound();
+  const { unsafe, ownerId } = community;
   if (params[WARNED] !== '1' && (await hidesUnsafe(unsafe, ownerId))) {
     const onward = pastWarning('/community', { cmm });
-    return <UnsafeWarning kind="community" viewer={view.person} onward={onward} />;
+    return <UnsafeWarning kind="community" viewer={view?.person} onward={onward} />;
   }
   const t = await getTranslations('Community');
   const labels = await communityLabels();
-  const { community, person } = view;
   const trail = (
     <>
       <a href="/home">{t('home')}</a> &gt; <a href={communitiesLink()}>{t('communities')}</a> &gt;{' '}
       {labels.category(community.category)} &gt; {community.name}
     </>
   );
+  // Someone not signed in reads what the community says of itself, and no name of anyone in it.
+  if (!view) {
+    return (
+      <PageLayout side={<PublicCommunityColumn community={community} />}>
+        <Frame title={community.name} heading="h1" large trail={trail}>
+          <Description community={community} />
+        </Frame>
+      </PageLayout>
+    );
+  }
+  const { person } = view;
 
   return (
     <PageLayout
@@ -72,7 +93,7 @@ export default async function CommunityPage({ searchParams }: CommunityPageProps
     >
       <Frame title={community.name} heading="h1" large trail={trail}>
         <CommunityNote note={note} />
-        <Description view={view} />
+        <Description community={community} people={await namesOf(community)} />
       </Frame>
       {view.seesContent ? (
         <Sections view={view} />
@@ -85,38 +106,37 @@ export default async function CommunityPage({ searchParams }: CommunityPageProps
   );
 }
 
-async function Description({ view }: { view: CommunityView }) {
+type Names = { owner?: ReactNode; moderators: ReactNode[] };
+
+/** The owner and the moderators, each linked to their profile. */
+async function namesOf({ ownerId, moderatorIds }: Community): Promise<Names> {
+  const cards = await cardsOf([...(ownerId ? [ownerId] : []), ...moderatorIds]);
+  const link = (card: Card) => (
+    <a key={card.userId} href={profileLink(card.userId)}>
+      {fullName(card)}
+    </a>
+  );
+  const owner = cards.find(({ userId }) => userId === ownerId);
+  return {
+    owner: owner && link(owner),
+    moderators: cards.filter(({ userId }) => userId !== ownerId).map(link),
+  };
+}
+
+async function Description({ community, people }: { community: Community; people?: Names }) {
   const t = await getTranslations('Community');
   const labels = await communityLabels();
   const format = await getFormatter();
-  const { community } = view;
-  const people = await cardsOf([
-    ...(community.ownerId ? [community.ownerId] : []),
-    ...community.moderatorIds,
-  ]);
-  const link = (userId: string) => {
-    const card = people.find((each) => each.userId === userId);
-    return card && <a href={profileLink(userId)}>{fullName(card)}</a>;
-  };
-  const moderators = community.moderatorIds.flatMap((userId) => {
-    const name = link(userId);
-    return name ? [{ userId, name }] : [];
-  });
   const rows: [string, ReactNode][] = [
     [t('description'), <span className={styles.text}>{community.description}</span>],
     [t('category'), labels.category(community.category)],
-    [t('owner'), (community.ownerId && link(community.ownerId)) || t('noOwner')],
-    ...(moderators.length > 0
+    ...(people ? [[t('owner'), people.owner ?? t('noOwner')] as [string, ReactNode]] : []),
+    ...(people?.moderators.length
       ? [
-          [
-            t('moderators'),
-            moderators.map(({ userId, name }, index) => (
-              <span key={userId}>
-                {index > 0 && ', '}
-                {name}
-              </span>
-            )),
-          ] as [string, ReactNode],
+          [t('moderators'), people.moderators.map((name, index) => [index > 0 && ', ', name])] as [
+            string,
+            ReactNode,
+          ],
         ]
       : []),
     [t('access'), labels.access(community)],

@@ -1,4 +1,5 @@
 import { getTranslations } from 'next-intl/server';
+import { StepNav } from '../page/step-nav.tsx';
 import styles from './pager.module.css';
 
 type PagerProps = {
@@ -12,9 +13,14 @@ type PagerProps = {
 export async function Pager({ first, next }: PagerProps) {
   const t = await getTranslations('Updates');
   return (
-    <nav className={styles.pager} aria-label={t('pages')}>
-      {first ? <a href={first}>{t('first')}</a> : <span>{t('first')}</span>}
-      {next ? <a href={next}>{t('next')} &gt;</a> : <span>{t('next')} &gt;</span>}
-    </nav>
+    <div className={styles.pager}>
+      <StepNav
+        label={t('pages')}
+        steps={[
+          { text: t('first'), to: first },
+          { text: `${t('next')} >`, to: next },
+        ]}
+      />
+    </div>
   );
 }

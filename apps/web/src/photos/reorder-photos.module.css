@@ -1,0 +1,58 @@
+.photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 116px);
+  justify-content: start;
+  gap: 10px;
+  margin: 0;
+  padding: 12px 4px;
+  list-style: none;
+  background: #eff7ff;
+}
+
+.photo {
+  display: grid;
+  grid-template-rows: 80px auto;
+  gap: 4px;
+  place-items: center;
+  padding: 6px;
+  cursor: move;
+  background: #fff;
+  border: 1px solid #c6c6c6;
+}
+
+.photo img {
+  max-width: 102px;
+  max-height: 78px;
+  pointer-events: none;
+}
+
+.dragged {
+  opacity: 0.4;
+}
+
+.over {
+  border-color: #5888c6;
+  box-shadow: 0 0 0 2px #a8c2e3;
+}
+
+.arrows {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #666;
+  font-size: 11px;
+}
+
+.arrows button {
+  padding: 0 3px;
+  color: var(--link);
+  font-size: 9px;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+.arrows button[aria-disabled="true"] {
+  color: #ccc;
+  cursor: default;
+}

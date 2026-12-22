@@ -12,7 +12,8 @@ import styles from './topic-table.module.css';
 export async function TopicTable({ topics }: { topics: Topic[] }) {
   const t = await getTranslations('Forum');
   const format = await getFormatter();
-  const cards = await cardsOf([...new Set(topics.map(({ lastAuthorId }) => lastAuthorId))]);
+  const authorIds = topics.map(({ lastAuthorId }) => lastAuthorId).filter(Boolean);
+  const cards = await cardsOf([...new Set(authorIds)]);
   const nameOf = new Map(cards.map((card) => [card.userId, card.firstName]));
 
   return (

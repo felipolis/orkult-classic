@@ -38,7 +38,7 @@ requests: "pedidos" {
   class: layer
   grid-columns: 3
   grid-gap: 48
-  request: "✔ Pedido · vence em 30 dias\njob diário limpa; Kafka avisa o e-mail" {class: [decided; flow]}
+  request: "✔ Pedido · vence em 30 dias\naté 100 por dia; Kafka avisa o e-mail" {class: [decided; flow]}
   accept: "✔ Aceitar numa transação\namizade + grupo; publica amizade criada" {class: [decided; flow]}
   remove: "✔ Desfazer\nlimpa o cache; publica amizade desfeita" {class: [decided; flow]}
 }
@@ -58,5 +58,5 @@ lists: "listas e convites" {
   grid-gap: 48
   bookmarks: "✔ Favoritos\nlista privada no Postgres" {class: [decided; flow]}
   ignore: "✔ Ignorados · regra num lugar só\nos outros perguntam via gRPC, com cache" {class: [decided; flow]}
-  invite: "✔ Convite por e-mail via Kafka\nimportar contatos fica de fora" {class: [decided; flow]}
+  invite: "✔ Convite por e-mail via Kafka\num por caixa e semana, \"+tag\" não conta;\nimportar contatos fica de fora" {class: [decided; flow]}
 }

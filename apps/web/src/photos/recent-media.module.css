@@ -1,37 +1,27 @@
-/* Two rows of four small photos, each in a box of its own. */
-.photos {
+/* Rows of four, 100px each with 10px between, in the middle of the box: measured on ago/2008. */
+.row {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
+  grid-template-columns: repeat(4, 100px);
+  justify-content: center;
+  gap: 10px;
+  padding: 2px 0 8px;
 }
 
-.photos li {
+.row a {
   display: grid;
   place-items: center;
-  height: 96px;
-  background: #f0f0f0;
-}
-
-.photos img {
-  max-width: 120px;
-  max-height: 90px;
-}
-
-.videos {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 8px;
-}
-
-.videos a {
-  display: grid;
-  justify-items: center;
-  gap: 3px;
   font-size: 11px;
+  line-height: 12px;
   text-align: center;
 }
 
-.videos span {
+.row img {
+  max-width: 100px;
+  max-height: 75px;
+}
+
+.name {
+  color: #666;
   display: -webkit-box;
   overflow: hidden;
   -webkit-line-clamp: 2;

@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
-import { EVENTS_PER_DAY } from '@orkult/contracts/event-rules';
+import { EVENT_CHANGES_PER_DAY, EVENTS_PER_DAY } from '@orkult/contracts/event-rules';
 import {
   DraftDenial,
   type EventDraft,
@@ -9,7 +9,7 @@ import {
   type GetEventResponse,
   News,
 } from '@orkult/contracts/events';
-import { inTransaction, lockPeople, refuse } from '@orkult/service-kit';
+import { Flood, type FloodLimit, inTransaction, lockPeople, refuse } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
 import { FriendsClient } from '../people/friends.client.js';
 import { Geocoding } from '../places/geocoding.js';
@@ -31,6 +31,12 @@ import { erasedAmong, guestOf, lockEvent, readEvent, toldOf } from './event-stor
 /** The box of the home shows at most this many. */
 const BOX_SIZE = 50;
 
+const CHANGES: FloodLimit = {
+  name: 'events:changes',
+  times: EVENT_CHANGES_PER_DAY,
+  everySeconds: 24 * 60 * 60,
+};
+
 /** An event's life: made, changed and cancelled by its owner; read as each viewer may. */
 @Injectable()
 export class EventsService {
@@ -40,6 +46,7 @@ export class EventsService {
     private readonly pool: Pool,
     private readonly friends: FriendsClient,
     private readonly geocoding: Geocoding,
+    private readonly flood: Flood,
   ) {}
 
   /** Friends invited at once are only friends of the owner whom neither ignores. */
@@ -115,6 +122,9 @@ export class EventsService {
       const before = await lockEvent(transaction, eventId, 'update');
       if (!before || before.ownerId !== ownerId || !isOn(before)) return { refused: true };
       const told = toldChanges(before, checked);
+      if (told && (await this.flood.tooFast(CHANGES, ownerId))) {
+        return { denial: DraftDenial.DRAFT_DENIAL_TOO_MANY_CHANGES, refused: false };
+      }
       const moved = before.address !== checked.address;
       await transaction.query(
         `UPDATE events SET title = $2, privacy = $3, starts_on = $4, starts_at = $5,

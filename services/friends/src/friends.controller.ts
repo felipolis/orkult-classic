@@ -1,6 +1,6 @@
 import { Controller } from '@nestjs/common';
 import { GrpcMethod } from '@nestjs/microservices';
-import { languages } from '@orkult/contracts/account-rules';
+import { languages, MAX_EMAIL_LENGTH } from '@orkult/contracts/account-rules';
 import type { Calls } from '@orkult/contracts/calls';
 import type {
   AllFriendsRequest,
@@ -115,7 +115,7 @@ const deleteGroupRequest = z.object({ ownerId: databaseId, groupId: databaseId }
 const setFriendGroupsRequest = z.object({ ownerId: databaseId, friendId: databaseId, groupIds });
 const inviteRequest = z.object({
   userId: databaseId,
-  email: z.email(),
+  email: z.string().max(MAX_EMAIL_LENGTH).pipe(z.email()),
   language: z.enum(languages),
 });
 

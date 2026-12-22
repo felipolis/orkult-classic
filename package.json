@@ -1,6 +1,7 @@
 {
   "name": "orkult",
   "private": true,
+  "license": "MIT",
   "description": "Homenagem ao Orkut de 2008: o visual da época por fora, microsserviços por dentro",
   "type": "module",
   "packageManager": "pnpm@12.29.0",
@@ -16,6 +17,7 @@
     "infra:up": "node infra/up.ts",
     "infra:down": "docker compose -f infra/compose.yaml down",
     "sample-people": "pnpm --filter @orkult/sample-people start",
+    "sample-crowd": "pnpm --filter @orkult/sample-people crowd",
     "search:rebuild": "pnpm --filter @orkult/search run rebuild-indexes"
   },
   "devDependencies": {

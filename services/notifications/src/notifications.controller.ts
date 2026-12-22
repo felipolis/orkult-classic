@@ -9,6 +9,8 @@ import {
   type GetSettingsResponse,
   type HideUpdateRequest,
   type HideUpdateResponse,
+  type ListFriendUpdatesRequest,
+  type ListFriendUpdatesResponse,
   type ListMyUpdatesRequest,
   type ListMyUpdatesResponse,
   type ListUpdatesRequest,
@@ -36,6 +38,11 @@ const updateId = z.uuid({ version: 'v7' });
 const listUpdatesRequest = z.object({
   viewerId: databaseId,
   since: z.number().int().min(0).optional(),
+  after: updateId.optional(),
+});
+const listFriendUpdatesRequest = z.object({
+  viewerId: databaseId,
+  friendId: databaseId,
   after: updateId.optional(),
 });
 const listMyUpdatesRequest = z.object({ ownerId: databaseId, after: updateId.optional() });
@@ -69,6 +76,12 @@ export class NotificationsController implements Calls<NotificationsServer> {
   listUpdates(request: ListUpdatesRequest): Promise<ListUpdatesResponse> {
     const { viewerId, since, after } = check(listUpdatesRequest, request);
     return this.updates.list(viewerId, since, after);
+  }
+
+  @GrpcMethod('Notifications', 'listFriendUpdates')
+  listFriendUpdates(request: ListFriendUpdatesRequest): Promise<ListFriendUpdatesResponse> {
+    const { viewerId, friendId, after } = check(listFriendUpdatesRequest, request);
+    return this.updates.ofFriend(viewerId, friendId, after);
   }
 
   @GrpcMethod('Notifications', 'listMyUpdates')

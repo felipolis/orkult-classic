@@ -120,7 +120,6 @@ export async function removePhoto(): Promise<void> {
   redirect('/profile/edit');
 }
 
-/** The general tab as typed. Perfil checks every value; numbers that are not are refused there. */
 /** Every field of the tab as the form sent it, and every key. */
 async function saveFields(userId: string, tab: Tab, form: FormData): Promise<void> {
   const fields = fieldsOf(tab).map(({ name, kind }) => ({
@@ -134,6 +133,7 @@ async function saveFields(userId: string, tab: Tab, form: FormData): Promise<voi
   await profiles().updateFields({ userId, tab, fields, keys });
 }
 
+/** The general tab as typed. Perfil checks every value; numbers that are not are refused there. */
 function generalOf(form: FormData): General {
   const number = (field: string) => Number(read(form, field));
   return {

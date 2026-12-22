@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { PostgresModule, RedisModule } from '@orkult/service-kit';
+import { Flood, PostgresModule, RedisModule } from '@orkult/service-kit';
 import { EventsService } from './events/events.service.js';
 import { EventsController } from './events.controller.js';
 import { GuestsService } from './guests/guests.service.js';
@@ -13,6 +13,7 @@ import { PlacesWorker } from './places/places.worker.js';
   imports: [PostgresModule, RedisModule],
   controllers: [EventsController],
   providers: [
+    Flood,
     FriendsClient,
     Geocoding,
     EventsService,

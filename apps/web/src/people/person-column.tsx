@@ -1,36 +1,39 @@
 import { type GetRelationResponse, PendingRequest, Relation } from '@orkult/contracts/friends';
-import { Frame, LinkButton } from '@orkult/ui';
+import { Frame } from '@orkult/ui';
 import { getTranslations } from 'next-intl/server';
+import type { ReactNode } from 'react';
 import { AppsMenu } from '../apps/apps-menu.tsx';
+import addIcon from '../apps/icons/add.png';
+import { NameWithPresence } from '../chat/name-with-presence.tsx';
 import { OpenChat } from '../chat/open-chat.tsx';
-import { chatPersonOf, chatsWith } from '../chat/presence.ts';
+import { chatPersonOf, onLineAmong } from '../chat/presence.ts';
 import { PresenceChoice } from '../chat/presence-choice.tsx';
 import eventsIcon from '../communities/icons/events.png';
-import { CrushMenu, crushMenuOf } from '../crushes/crush-menu.tsx';
 import { eventsLink } from '../events/links.ts';
-import feedIcon from '../feeds/feed.png';
-import { feedLink } from '../feeds/links.ts';
 import { messagesLink, writeMessageLink } from '../messages/links.ts';
 import { unreadMessages } from '../messages/unread.ts';
 import { reportLink } from '../moderation/links.ts';
 import { photosLink } from '../photos/links.ts';
-import { scrapsLink } from '../scraps/links.ts';
+import { scrapsLink, spamLink } from '../scraps/links.ts';
 import { settingsLink } from '../settings/links.ts';
 import { testimonialsLink, writeTestimonialLink } from '../testimonials/links.ts';
-import { updatesLink } from '../updates/links.ts';
+import { friendUpdatesLink, updatesLink } from '../updates/links.ts';
 import { videosLink } from '../videos/links.ts';
-import { ignore, stopIgnoring } from './actions.ts';
+import chatIcon from './icons/chat.png';
 import listIcon from './icons/list.png';
 import messagesIcon from './icons/messages.png';
 import photosIcon from './icons/photos.png';
 import profileIcon from './icons/profile.png';
+import reportIcon from './icons/report.png';
 import scrapsIcon from './icons/scraps.png';
+import spamIcon from './icons/spam.png';
 import testimonialsIcon from './icons/testimonials.png';
 import updatesIcon from './icons/updates.png';
 import videosIcon from './icons/videos.png';
 import wrenchIcon from './icons/wrench.png';
 import { InviteBox } from './invite-box.tsx';
-import { MenuItem } from './menu-item.tsx';
+import { MenuGroup, MenuItem } from './menu-item.tsx';
+import { MoreMenu } from './more-menu.tsx';
 import { fullName, profileLink } from './names.ts';
 import type { FullProfile } from './person.ts';
 import styles from './person-column.module.css';
@@ -45,15 +48,20 @@ type PersonColumnProps = {
 };
 
 /**
- * The left column of the pages of a person: the photo, who they are, and what can be done there.
- * Only what is built is in it; fotos, vídeos and the rest come with their stages.
+ * The left column of the pages of a person: the photo, who they are, and what can be done there,
+ * in the plain rows and thin lines of the captures of Aug and Dec 2008. On someone else's page,
+ * what to do with them comes first (oct/2008).
  */
 export async function PersonColumn({ owner, relation }: PersonColumnProps) {
-  const t = await getTranslations('PersonColumn');
   const { card } = owner;
   const { who, place } = await summarize(owner);
-  const own = !relation || relation.relation === Relation.RELATION_SELF;
-  const unread = own ? await unreadMessages(card.userId) : undefined;
+  const stranger = relation && relation.relation !== Relation.RELATION_SELF ? relation : undefined;
+  const presence =
+    stranger?.relation === Relation.RELATION_FRIEND
+      ? (await onLineAmong([card.userId])).get(card.userId)
+      : undefined;
+  const name = <a href={profileLink(card.userId)}>{fullName(card)}</a>;
+  const t = await getTranslations('Chat');
 
   return (
     <>
@@ -62,131 +70,170 @@ export async function PersonColumn({ owner, relation }: PersonColumnProps) {
           <a className={styles.photo} href={profileLink(card.userId)}>
             <PersonPhoto card={card} size="large" />
           </a>
-          <a href={profileLink(card.userId)}>{fullName(card)}</a>
-          {own && <PresenceChoice />}
+          {stranger ? (
+            <NameWithPresence presence={presence} line={presence && t(`presence.${presence}`)}>
+              {name}
+            </NameWithPresence>
+          ) : (
+            <PresenceChoice name={name} />
+          )}
           <p className={styles.about}>
             {who}
             {place && <br />}
             {place}
           </p>
         </div>
-        <ul className={styles.buttons}>
-          <MenuItem icon={profileIcon} aux={own && <a href="/profile/edit">{t('edit')}</a>}>
-            <a href={profileLink(card.userId)}>{t('profile')}</a>
-          </MenuItem>
-          <MenuItem icon={scrapsIcon}>
-            <a href={scrapsLink(own ? undefined : card.userId)}>{t('scraps')}</a>
-          </MenuItem>
-          <MenuItem icon={photosIcon}>
-            <a href={photosLink(own ? undefined : card.userId)}>{t('photos')}</a>
-          </MenuItem>
-          <MenuItem icon={videosIcon}>
-            <a href={videosLink(own ? undefined : card.userId)}>{t('videos')}</a>
-          </MenuItem>
-          <MenuItem icon={testimonialsIcon}>
-            <a href={testimonialsLink(own ? undefined : card.userId)}>{t('testimonials')}</a>
-          </MenuItem>
-          <MenuItem icon={eventsIcon}>
-            <a href={eventsLink(own ? undefined : card.userId)}>{t('events')}</a>
-          </MenuItem>
-          <AppsMenu ownerId={card.userId} own={own} />
-          {own ? (
-            <>
-              <MenuItem icon={messagesIcon}>
-                <a href={messagesLink()}>
-                  {unread ? t('messagesUnread', { count: unread }) : t('messages')}
-                </a>
-              </MenuItem>
-              <MenuItem icon={updatesIcon}>
-                <a href={updatesLink()}>{t('updates')}</a>
-              </MenuItem>
-              <MenuItem icon={wrenchIcon}>
-                <a href={settingsLink()}>{t('settings')}</a>
-              </MenuItem>
-              <MenuItem icon={listIcon}>
-                <a href="/lists">{t('lists')}</a>
-              </MenuItem>
-            </>
-          ) : (
-            <OtherActions owner={owner} relation={relation} />
-          )}
-          {/* Each feed is a button of its own, as in 2007 and the Help of 2008. */}
-          {owner.feeds.map((feed) => (
-            <MenuItem key={feed.id} icon={feedIcon}>
-              <a className={styles.feed} href={feedLink(card.userId, feed.id)} title={feed.title}>
-                {feed.title}
-              </a>
-            </MenuItem>
-          ))}
-          {own && (
-            <MenuItem icon={owner.feeds.length === 0 ? feedIcon : undefined}>
-              <a href="/feeds">{t('editFeeds')}</a>
-            </MenuItem>
-          )}
-        </ul>
+        {stranger ? (
+          <TheirMenu owner={owner} relation={stranger} chats={presence !== undefined} />
+        ) : (
+          <OwnMenu userId={card.userId} />
+        )}
       </Frame>
-      {own && <InviteBox />}
+      {!stranger && <InviteBox />}
     </>
   );
 }
 
-type OtherActionsProps = { owner: FullProfile; relation: GetRelationResponse };
-
-async function OtherActions({ owner, relation }: OtherActionsProps) {
+async function OwnMenu({ userId }: { userId: string }) {
   const t = await getTranslations('PersonColumn');
-  const uid = owner.card.userId;
-  const friendship = (() => {
-    if (relation.relation === Relation.RELATION_FRIEND) return undefined;
-    switch (relation.pending) {
-      case PendingRequest.PENDING_REQUEST_FROM_VIEWER:
-        return <span className={styles.waiting}>{t('requestSent')}</span>;
-      case PendingRequest.PENDING_REQUEST_FROM_OWNER:
-        return <a href="/home">{t('answerRequest')}</a>;
-      default:
-        return relation.viewerIgnoresOwner ? undefined : (
-          <a href={`/friends/add?uid=${uid}`}>{t('addFriend')}</a>
-        );
-    }
-  })();
-
-  // Only a friend writes one; one the owner ignores writes too, and Recados keeps it hidden.
-  const writes = relation.relation === Relation.RELATION_FRIEND;
-  const [lists, chats] = await Promise.all([crushMenuOf(uid), writes ? chatsWith(uid) : false]);
-
+  const unread = await unreadMessages(userId);
   return (
     <>
-      {chats && (
-        <MenuItem>
-          <OpenChat person={chatPersonOf(owner.card)} label={t('chat')} />
+      <MenuGroup>
+        <PageItems
+          profile={<a href="/profile/edit">{t('edit')}</a>}
+          events={<span className={styles.new}>{t('new')}</span>}
+        />
+      </MenuGroup>
+      <AppsMenu ownerId={userId} own />
+      <MenuGroup>
+        <MenuItem icon={listIcon}>
+          <a href="/lists">{t('lists')}</a>
         </MenuItem>
-      )}
-      {friendship && <MenuItem>{friendship}</MenuItem>}
-      {!relation.viewerIgnoresOwner && (
-        <MenuItem>
-          <a href={writeMessageLink({ uid })}>{t('sendMessage')}</a>
+        <MenuItem icon={messagesIcon}>
+          <a href={messagesLink()}>
+            {unread ? t('messagesUnread', { count: unread }) : t('messages')}
+          </a>
         </MenuItem>
-      )}
-      {writes && (
-        <MenuItem>
-          <a href={writeTestimonialLink(uid)}>{t('writeTestimonial')}</a>
+        <MenuItem icon={updatesIcon}>
+          <a href={updatesLink()}>{t('updates')}</a>
         </MenuItem>
-      )}
-      {/* "chat · write testimonial · report abuse · more »", as a capture of Oct 2008 shows. */}
-      <MenuItem>
-        <a href={reportLink('profile', uid)}>{t('report')}</a>
+        <MenuItem icon={wrenchIcon}>
+          <a href={settingsLink()}>{t('settings')}</a>
+        </MenuItem>
+        <MenuItem icon={spamIcon}>
+          <a href={spamLink}>{t('spam')}</a>
+        </MenuItem>
+      </MenuGroup>
+    </>
+  );
+}
+
+type PageItemsProps = {
+  /** Whose pages; none for one's own. */
+  uid?: string;
+  /** At the right end of "perfil" and after "eventos", on one's own. */
+  profile?: ReactNode;
+  events?: ReactNode;
+};
+
+/** "perfil · recados · fotos · vídeos · depoimentos · eventos", on every page of a person. */
+async function PageItems({ uid, profile, events }: PageItemsProps) {
+  const t = await getTranslations('PersonColumn');
+  return (
+    <>
+      <MenuItem icon={profileIcon} aux={profile}>
+        <a href={uid ? profileLink(uid) : '/profile'}>{t('profile')}</a>
       </MenuItem>
-      {lists && (
-        <MenuItem>
-          <CrushMenu uid={uid} {...lists} />
-        </MenuItem>
-      )}
-      <MenuItem>
-        <form action={relation.viewerIgnoresOwner ? stopIgnoring : ignore}>
-          <input type="hidden" name="uid" value={uid} />
-          <input type="hidden" name="back" value="profile" />
-          <LinkButton>{t(relation.viewerIgnoresOwner ? 'stopIgnoring' : 'ignore')}</LinkButton>
-        </form>
+      <MenuItem icon={scrapsIcon}>
+        <a href={scrapsLink(uid)}>{t('scraps')}</a>
+      </MenuItem>
+      <MenuItem icon={photosIcon}>
+        <a href={photosLink(uid)}>{t('photos')}</a>
+      </MenuItem>
+      <MenuItem icon={videosIcon}>
+        <a href={videosLink(uid)}>{t('videos')}</a>
+      </MenuItem>
+      <MenuItem icon={testimonialsIcon}>
+        <a href={testimonialsLink(uid)}>{t('testimonials')}</a>
+      </MenuItem>
+      <MenuItem icon={eventsIcon}>
+        <a href={eventsLink(uid)}>{t('events')}</a>
+        {events}
       </MenuItem>
     </>
   );
+}
+
+type TheirMenuProps = { owner: FullProfile; relation: GetRelationResponse; chats: boolean };
+
+async function TheirMenu({ owner, relation, chats }: TheirMenuProps) {
+  const t = await getTranslations('PersonColumn');
+  const uid = owner.card.userId;
+  const friend = relation.relation === Relation.RELATION_FRIEND;
+
+  return (
+    <>
+      {/* "chat · write testimonial · report abuse · more »", as a capture of Oct 2008 shows. */}
+      <MenuGroup>
+        {chats && (
+          <MenuItem icon={chatIcon}>
+            <OpenChat person={chatPersonOf(owner.card)} label={t('chat')} />
+          </MenuItem>
+        )}
+        {!friend && <Friendship uid={uid} relation={relation} />}
+        {!relation.viewerIgnoresOwner && (
+          <MenuItem icon={messagesIcon}>
+            <a href={writeMessageLink({ uid })}>{t('sendMessage')}</a>
+          </MenuItem>
+        )}
+        {/* Only a friend writes one; one the owner ignores writes too, and Recados keeps it hidden. */}
+        {friend && (
+          <MenuItem icon={testimonialsIcon}>
+            <a href={writeTestimonialLink(uid)}>{t('writeTestimonial')}</a>
+          </MenuItem>
+        )}
+        <MenuItem icon={reportIcon}>
+          <a href={reportLink('profile', uid)}>{t('report')}</a>
+        </MenuItem>
+        <MenuItem>
+          <MoreMenu uid={uid} ignoring={relation.viewerIgnoresOwner} />
+        </MenuItem>
+      </MenuGroup>
+      <MenuGroup>
+        <PageItems uid={uid} />
+        {friend && (
+          <MenuItem icon={updatesIcon}>
+            <a href={friendUpdatesLink(uid)}>{t('updates')}</a>
+          </MenuItem>
+        )}
+      </MenuGroup>
+      <AppsMenu ownerId={uid} own={false} />
+    </>
+  );
+}
+
+/** Asking to be friends, or where that stands. */
+async function Friendship({ uid, relation }: { uid: string; relation: GetRelationResponse }) {
+  const t = await getTranslations('PersonColumn');
+  switch (relation.pending) {
+    case PendingRequest.PENDING_REQUEST_FROM_VIEWER:
+      return (
+        <MenuItem>
+          <span className={styles.waiting}>{t('requestSent')}</span>
+        </MenuItem>
+      );
+    case PendingRequest.PENDING_REQUEST_FROM_OWNER:
+      return (
+        <MenuItem icon={addIcon}>
+          <a href="/home">{t('answerRequest')}</a>
+        </MenuItem>
+      );
+    default:
+      return relation.viewerIgnoresOwner ? null : (
+        <MenuItem icon={addIcon}>
+          <a href={`/friends/add?uid=${uid}`}>{t('addFriend')}</a>
+        </MenuItem>
+      );
+  }
 }

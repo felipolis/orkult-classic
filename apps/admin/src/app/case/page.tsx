@@ -1,6 +1,6 @@
 import { Action } from '@orkult/contracts/moderation';
-import { ACTIONS_OF, ON_THE_AUTHOR } from '@orkult/contracts/moderation-actions';
-import type { ReportableKind } from '@orkult/contracts/moderation-rules';
+import { actionsFor } from '@orkult/contracts/moderation-actions';
+import { REPORTS_SHOWN } from '@orkult/contracts/moderation-rules';
 import { Frame, LinkButton, SmallButton } from '@orkult/ui';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
@@ -66,9 +66,7 @@ export default async function CasePage({ searchParams }: CasePageProps) {
   const decided = summary.decision !== Action.ACTION_UNSPECIFIED;
   const mine = summary.takenBy === staff.userId;
   const live = contentLink(content);
-  const actions = [...ACTIONS_OF[content.kind as ReportableKind], Action.ACTION_DISMISS].filter(
-    (action) => content.authorId || !ON_THE_AUTHOR.includes(action),
-  );
+  const actions = actionsFor(content);
   const image = evidence?.image.length
     ? `data:image/jpeg;base64,${Buffer.from(evidence.image).toString('base64')}`
     : undefined;
@@ -144,14 +142,21 @@ export default async function CasePage({ searchParams }: CasePageProps) {
             {evidence.lines.map((line, index) => (
               <li key={index}>
                 <span className={styles.when}>{write(line.saidAt)}</span>{' '}
-                <b>{nameOf(cards, line.authorId)}:</b> {line.text}
+                <b>{line.authorId ? nameOf(cards, line.authorId) : 'quem saiu do orkult'}:</b>{' '}
+                {line.text}
               </li>
             ))}
           </ol>
         )}
       </Frame>
 
-      <Frame title={`Denúncias (${reports.length})`}>
+      <Frame
+        title={
+          reports.length < REPORTS_SHOWN
+            ? `Denúncias (${reports.length})`
+            : `Denúncias (as ${REPORTS_SHOWN} mais recentes)`
+        }
+      >
         <ul className={styles.reports}>
           {reports.map((report) => (
             <li key={`${report.reporterId}-${report.reportedAt?.getTime()}`}>

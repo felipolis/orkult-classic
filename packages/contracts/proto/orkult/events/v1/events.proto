@@ -72,6 +72,8 @@ enum DraftDenial {
   DRAFT_DENIAL_PAST = 4;
   // Too many events made in a day.
   DRAFT_DENIAL_TOO_MANY = 5;
+  // Too many changes in a day that the guests would be told of.
+  DRAFT_DENIAL_TOO_MANY_CHANGES = 6;
 }
 
 message CreateEventRequest {

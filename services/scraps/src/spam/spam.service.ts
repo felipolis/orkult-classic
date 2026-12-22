@@ -133,6 +133,10 @@ export class SpamService {
       'INSERT INTO spam_by_author (author_id, owner_id, scrap_id) VALUES (?, ?, ?)',
       [person(row.authorId), person(row.ownerId), scrap(row.scrapId)],
     );
+    // An erasing that ran meanwhile did not find this one: it goes now.
+    if (await this.store.isErased(row.ownerId, row.authorId)) {
+      await this.delete(row.ownerId, [row.scrapId]);
+    }
   }
 }
 

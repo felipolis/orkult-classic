@@ -1,6 +1,9 @@
 import type { GetSummaryResponse } from '@orkult/contracts/media';
-import { Frame } from '@orkult/ui';
 import { getTranslations } from 'next-intl/server';
+import { CollapsibleBox } from '../page/collapsible-box.tsx';
+import { SeeApp } from '../page/see-app.tsx';
+import photosIcon from '../people/icons/photos.png';
+import videosIcon from '../people/icons/videos.png';
 import { videosLink } from '../videos/links.ts';
 import { photoLink, photosLink } from './links.ts';
 import styles from './recent-media.module.css';
@@ -15,7 +18,7 @@ type RecentMediaProps = {
 
 /**
  * "minhas fotos recentes (13)", two rows of four, and "meus vídeos recentes (15)" (jun/2008),
- * each with "ver todas" at the bottom. Nothing shows where there is nothing to see.
+ * each with "ver o aplicativo inteiro »" at the bottom. Nothing shows where there is nothing to see.
  */
 export async function RecentMedia({ summary, ownerId, own, firstName }: RecentMediaProps) {
   const t = await getTranslations('RecentMedia');
@@ -23,11 +26,12 @@ export async function RecentMedia({ summary, ownerId, own, firstName }: RecentMe
   return (
     <>
       {summary.recentPhotos.length > 0 && (
-        <Frame
-          title={`${own ? t('myPhotos') : t('theirPhotos', { name: firstName })} (${summary.photoCount})`}
-          footer={<a href={photosLink(uid)}>{t('seeAllPhotos')} »</a>}
+        <CollapsibleBox
+          title={own ? t('myPhotos') : t('theirPhotos', { name: firstName })}
+          count={summary.photoCount}
+          footer={<SeeApp icon={photosIcon} href={photosLink(uid)} />}
         >
-          <ul className={styles.photos}>
+          <ul className={styles.row}>
             {summary.recentPhotos.map((photo) => (
               <li key={photo.id}>
                 <a href={photoLink(photo.id)}>
@@ -41,14 +45,15 @@ export async function RecentMedia({ summary, ownerId, own, firstName }: RecentMe
               </li>
             ))}
           </ul>
-        </Frame>
+        </CollapsibleBox>
       )}
       {summary.recentVideos.length > 0 && (
-        <Frame
-          title={`${own ? t('myVideos') : t('theirVideos', { name: firstName })} (${summary.videoCount})`}
-          footer={<a href={videosLink(uid)}>{t('seeAllVideos')} »</a>}
+        <CollapsibleBox
+          title={own ? t('myVideos') : t('theirVideos', { name: firstName })}
+          count={summary.videoCount}
+          footer={<SeeApp icon={videosIcon} href={videosLink(uid)} />}
         >
-          <ul className={styles.videos}>
+          <ul className={styles.row}>
             {summary.recentVideos.map((video) => (
               <li key={video.id}>
                 <a href={videosLink(uid, video.id)}>
@@ -56,15 +61,15 @@ export async function RecentMedia({ summary, ownerId, own, firstName }: RecentMe
                   <img
                     src={`https://i.ytimg.com/vi/${video.youtubeId}/default.jpg`}
                     alt=""
-                    width={120}
-                    height={90}
+                    width={100}
+                    height={75}
                   />
-                  <span>{video.title}</span>
+                  <span className={styles.name}>{video.title}</span>
                 </a>
               </li>
             ))}
           </ul>
-        </Frame>
+        </CollapsibleBox>
       )}
     </>
   );

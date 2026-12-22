@@ -2,6 +2,8 @@
 
 /** "Write the testimonial (up to 1024 characters)" (Orkut help 11800, Dec/2007). */
 export const MAX_TESTIMONIAL_LENGTH = 1_024;
+/** How many a page of testimonials lists [inferred]. */
+export const TESTIMONIALS_PER_PAGE = 20;
 
 /** "Atualmente, existe um limite de 1024 caracteres em recados" (Orkut help in pt-BR, 11/10/2007). */
 export const MAX_SCRAP_LENGTH = 1_024;

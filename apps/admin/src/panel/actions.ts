@@ -106,6 +106,8 @@ function doneOf(outcome: ReviewOutcome | undefined, approved: boolean): string {
       return approved ? 'aprovado' : 'recusado';
     case ReviewOutcome.REVIEW_OUTCOME_CHANGED:
       return 'mudou';
+    case ReviewOutcome.REVIEW_OUTCOME_OWN_APP:
+      return 'e-seu';
     default:
       return 'ja-decidido';
   }

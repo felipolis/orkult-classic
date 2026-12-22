@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { CassandraModule, PostgresModule } from '@orkult/service-kit';
+import { CassandraModule, Flood, PostgresModule, RedisModule } from '@orkult/service-kit';
 import { AlbumAccess } from './albums/album-access.js';
 import { AlbumsService } from './albums/albums.service.js';
 import { CommentsService } from './comments/comments.service.js';
@@ -22,9 +22,10 @@ import { VideosService } from './videos/videos.service.js';
 import { YouTube } from './videos/youtube.js';
 
 @Module({
-  imports: [CassandraModule, PostgresModule],
+  imports: [CassandraModule, PostgresModule, RedisModule],
   controllers: [MediaController],
   providers: [
+    Flood,
     PeopleClient,
     PhotoSettingsService,
     EventsClient,

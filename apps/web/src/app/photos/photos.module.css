@@ -1,36 +1,4 @@
-/* "Fotos", out/2008: tabs over a blue line, rows of albums on light blue with a framed cover. */
-.tabs {
-  display: flex;
-  gap: 3px;
-  margin: 4px 0 0;
-  padding-left: 2px;
-  border-bottom: 1px solid #5888c6;
-}
-
-.tab,
-.otherTab {
-  padding: 3px 8px 2px;
-  font-weight: 700;
-  border: 1px solid #a9bfd6;
-  border-bottom: 0;
-  border-radius: 5px 5px 0 0;
-}
-
-.tab {
-  color: #fff;
-  background: #7b9bd0;
-  border-color: #7b9bd0;
-}
-
-.otherTab {
-  color: #36c;
-  background: #fff;
-}
-
-.otherTab:hover {
-  color: #039;
-}
-
+/* "Fotos", out/2008: rows of albums on light blue, with a framed cover. */
 .create {
   padding: 12px 0 10px;
 }
@@ -59,7 +27,7 @@
   display: grid;
   grid-template-columns: 250px 1fr;
   gap: 8px;
-  align-items: center;
+  align-items: start;
   min-height: 145px;
   padding: 10px 0;
   background: #eff7ff;
@@ -71,6 +39,11 @@
   padding: 4px;
   background: #fff;
   border: 1px solid #c6c6c6;
+}
+
+.cover img {
+  max-width: 157px;
+  max-height: 118px;
 }
 
 .about {

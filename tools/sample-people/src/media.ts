@@ -79,7 +79,7 @@ export async function addMedia(id: (key: string) => string): Promise<void> {
 type Into = { $case: 'albumId'; value: string } | { $case: 'scrapsAlbum'; value: true };
 
 /** As the browser does: a signed address, the file sent there, Mídia told; then its sizes made. */
-async function upload(ownerId: string, into: Into, file: string): Promise<string> {
+export async function upload(ownerId: string, into: Into, file: string): Promise<string> {
   const image = await readFile(new URL(`../albums/${file}`, import.meta.url));
   const { outcome } = await media.startUpload({
     ownerId,

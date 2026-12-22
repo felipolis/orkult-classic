@@ -1,11 +1,16 @@
 .again {
   display: flex;
   gap: 8px;
-  align-items: center;
+  align-items: baseline;
   padding: 10px 5px;
 }
 
-.again input {
+.words {
+  display: grid;
+  justify-items: end;
+}
+
+.again input[type="search"] {
   width: 260px;
   padding: 2px 4px;
   border: 1px solid #a5bfdd;

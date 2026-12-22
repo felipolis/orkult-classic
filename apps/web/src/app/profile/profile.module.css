@@ -1,8 +1,19 @@
 .ownBar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
   padding: 0 0 8px 5px;
+}
+
+/* A button of its own above the table, at the right (ago/2008). */
+.editBar {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -4px;
+  padding-bottom: 4px;
+}
+
+.feeds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
 }
 
 .seenAs {

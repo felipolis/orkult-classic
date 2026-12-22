@@ -198,8 +198,12 @@ export class BridgeService {
         return [session.viewerId];
       case Group.GROUP_OWNER:
         return [session.ownerId];
+      // The list of friends is what one lets an app read by adding it: from someone who only
+      // opened a friend's box, it gets a name and a photo.
       case Group.GROUP_VIEWER_FRIENDS:
-        return this.people.friendsOf(session.viewerId);
+        return (await this.additions.addition(session.viewerId, session.appId))
+          ? this.people.friendsOf(session.viewerId)
+          : [];
       case Group.GROUP_OWNER_FRIENDS:
         return this.people.friendsOf(session.ownerId);
       default:

@@ -46,6 +46,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
   return (
     <PageLayout
       signedInAs={account.email}
+      tab="home"
       side={<PersonColumn owner={profile} />}
       end={
         <>
@@ -55,7 +56,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
       }
     >
       <LiveRedraw />
-      <Frame title={t('welcome', { name: profile.card.firstName })} heading="h1" large>
+      <Frame title={t('welcome', { name: profile.card.firstName })} heading="h1" large roundCorner>
         <div className={styles.welcome}>
           {full !== undefined && (
             <p role="alert" className={styles.alert}>

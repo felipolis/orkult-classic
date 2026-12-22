@@ -1,10 +1,9 @@
 import { Module } from '@nestjs/common';
-import { CassandraModule, PostgresModule, RedisModule } from '@orkult/service-kit';
+import { CassandraModule, Flood, PostgresModule, RedisModule } from '@orkult/service-kit';
 import { CommunitiesService } from './communities/communities.service.js';
 import { CommunitiesController } from './communities.controller.js';
 import { CommunityEventsService } from './community-events/community-events.service.js';
 import { EventsReader } from './events/events.reader.js';
-import { Flood } from './forum/flood.js';
 import { ForumService } from './forum/forum.service.js';
 import { PostStore } from './forum/post-store.js';
 import { Cleanup } from './lifecycle/cleanup.js';

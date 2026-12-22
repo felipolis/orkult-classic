@@ -5,6 +5,7 @@ import { SendDenial } from '@orkult/contracts/scraps';
 import { redirect } from 'next/navigation';
 import { read, readAll } from '../forms/read.ts';
 import { requirePerson } from '../people/person.ts';
+import { unlessInvalid } from '../server/connect.ts';
 import { scraps } from '../server/scraps.ts';
 import { scrapsLink, spamLink } from './links.ts';
 import { type ScrapView, viewsOf } from './scrap-view.ts';
@@ -64,7 +65,10 @@ export async function previewScrap(
 ): Promise<{ html: string } | { denial: Denial } | { tryAgain: true }> {
   const { account } = await requirePerson();
   try {
-    const { outcome } = await scraps().previewScrap({ authorId: account.userId, ownerId, text });
+    const { outcome } = await unlessInvalid(
+      scraps().previewScrap({ authorId: account.userId, ownerId, text }),
+      { outcome: undefined },
+    );
     return outcome?.$case === 'html'
       ? { html: outcome.value }
       : { denial: denialOf(outcome?.value) };

@@ -9,7 +9,7 @@ type TabsProps = {
   label: string;
 };
 
-/** The tabs of a castro page, as "editar perfil" and "configurações": the open one is dark blue. */
+/** The tabs of a castro page, as "editar perfil" and "configurações": the open one is blue. */
 export function Tabs({ tabs, current, label }: TabsProps) {
   return (
     <nav className={styles.tabs} aria-label={label}>

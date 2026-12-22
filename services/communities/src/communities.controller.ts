@@ -141,7 +141,7 @@ const photoRequest = z.object({
   image: z.instanceof(Uint8Array),
 });
 const ownerRequest = z.object({ ownerId: databaseId, ...community });
-const viewerRequest = z.object({ ...community, viewerId: databaseId });
+const getCommunityRequest = z.object({ ...community, viewerId: databaseId.optional() });
 const cardsRequest = z.object({ communityIds: z.array(databaseId).max(1_000) });
 const userRequest = z.object({ userId: databaseId, ...community });
 const askValidationRequest = z.object({ userId: databaseId, ...community, address: text });
@@ -314,7 +314,7 @@ export class CommunitiesController implements Calls<CommunitiesServer> {
 
   @GrpcMethod('Communities', 'getCommunity')
   async getCommunity(request: GetCommunityRequest): Promise<GetCommunityResponse> {
-    const { communityId, viewerId } = check(viewerRequest, request);
+    const { communityId, viewerId } = check(getCommunityRequest, request);
     return this.communities.get(communityId, viewerId);
   }
 

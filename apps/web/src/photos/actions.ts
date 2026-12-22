@@ -8,6 +8,7 @@ import {
   TagDenial,
   UploadDenial,
 } from '@orkult/contracts/media';
+import { PHOTOS_PER_PAGE } from '@orkult/contracts/media-rules';
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import { read, readAll } from '../forms/read.ts';
@@ -20,7 +21,7 @@ import { albumLink, photoLink, photosLink, shareAlbumLink } from './links.ts';
 // form names. A forged id reads as the strictest denial.
 
 export type AlbumFormState = {
-  error?: 'noTitle' | 'tooLong' | 'nobodyChosen' | 'noProfile';
+  error?: 'noTitle' | 'tooLong' | 'nobodyChosen' | 'noProfile' | 'tooMany';
 };
 
 const AUDIENCES: Record<string, AlbumAudience> = {
@@ -35,6 +36,7 @@ const ALBUM_ERRORS: Record<AlbumDenial, AlbumFormState['error']> = {
   [AlbumDenial.ALBUM_DENIAL_TOO_LONG]: 'tooLong',
   [AlbumDenial.ALBUM_DENIAL_NOBODY_CHOSEN]: 'nobodyChosen',
   [AlbumDenial.ALBUM_DENIAL_NO_PROFILE]: 'noProfile',
+  [AlbumDenial.ALBUM_DENIAL_TOO_MANY]: 'tooMany',
   [AlbumDenial.UNRECOGNIZED]: 'noProfile',
 };
 
@@ -136,6 +138,34 @@ export async function editPhoto(form: FormData): Promise<void> {
   redirect(photoLink(photoId));
 }
 
+/** "editar todas as fotos": the captions of one page of the album, and which photo is its cover. */
+export async function editPhotos(form: FormData): Promise<void> {
+  const { account } = await requirePerson();
+  const cover = read(form, 'cover');
+  // The page sends no more than it shows.
+  const photoIds = readAll(form, 'pid').slice(0, PHOTOS_PER_PAGE);
+  await Promise.all(
+    photoIds.map((photoId) =>
+      unlessInvalid(
+        media().editPhoto({
+          ownerId: account.userId,
+          photoId,
+          caption: read(form, `caption:${photoId}`),
+          cover: photoId === cover,
+        }),
+        undefined,
+      ),
+    ),
+  );
+  redirect(albumLink(read(form, 'aid'), undefined, Number(read(form, 'page')) || 1));
+}
+
+/** A photo dropped in its new place, counted from 1: kept at once, with no button to save. */
+export async function placePhoto(photoId: string, position: number): Promise<void> {
+  const { account } = await requirePerson();
+  await media().movePhoto({ ownerId: account.userId, photoId, position });
+}
+
 /** "mover para": the photo's place in its album, counted from 1. */
 export async function movePhoto(form: FormData): Promise<void> {
   const { account } = await requirePerson();
@@ -156,13 +186,17 @@ export async function deletePhoto(form: FormData): Promise<void> {
   redirect(albumLink(read(form, 'aid')));
 }
 
-export type CommentFormState = { error?: 'empty' | 'tooLong' | 'notAllowed'; typed?: string };
+export type CommentFormState = {
+  error?: 'empty' | 'tooLong' | 'notAllowed' | 'tooFast';
+  typed?: string;
+};
 
 const COMMENT_ERRORS: Record<CommentDenial, CommentFormState['error']> = {
   [CommentDenial.COMMENT_DENIAL_UNSPECIFIED]: 'notAllowed',
   [CommentDenial.COMMENT_DENIAL_EMPTY]: 'empty',
   [CommentDenial.COMMENT_DENIAL_TOO_LONG]: 'tooLong',
   [CommentDenial.COMMENT_DENIAL_NOT_ALLOWED]: 'notAllowed',
+  [CommentDenial.COMMENT_DENIAL_TOO_FAST]: 'tooFast',
   [CommentDenial.UNRECOGNIZED]: 'notAllowed',
 };
 

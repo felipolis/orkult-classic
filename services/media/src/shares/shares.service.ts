@@ -1,5 +1,6 @@
 import { randomBytes, randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
+import { MAX_EMAIL_LENGTH } from '@orkult/contracts/account-rules';
 import { type Share, ShareDenial } from '@orkult/contracts/media';
 import { AlbumShared } from '@orkult/contracts/media-events';
 import {
@@ -13,7 +14,7 @@ import { z } from 'zod';
 import { shareKeyHash } from '../albums/album-access.js';
 import { anyErased } from '../lifecycle/erased.js';
 
-const address = z.email();
+const address = z.string().max(MAX_EMAIL_LENGTH).pipe(z.email());
 
 /**
  * "compartilhar álbum" (dez/2008): an e-mail to each address, written by the owner, with a link

@@ -73,22 +73,28 @@ message ListTestimonialsRequest {
   string owner_id = 1;
   // Absent for a visitor who is not signed in.
   optional string viewer_id = 2;
+  // Of the accepted ones, from 1.
+  uint32 page = 3;
 }
 
 message ListTestimonialsResponse {
   repeated Testimonial accepted = 1;
-  // Only for the owner.
+  // Only for the owner: the newest, the others coming as these are answered.
   repeated Testimonial waiting = 2;
   // The owner shows the testimonials to a closer circle than the viewer's: nothing is listed.
   bool closed = 3;
+  uint32 accepted_total = 4;
+  uint32 waiting_total = 5;
 }
 
 message ListWrittenRequest {
   string author_id = 1;
+  uint32 page = 2;
 }
 
 message ListWrittenResponse {
   repeated Testimonial written = 1;
+  uint32 total = 2;
 }
 
 message CountWaitingRequest {

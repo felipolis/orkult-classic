@@ -783,8 +783,51 @@ test('someone outside Orkult stops every invitation to the address with its link
     result: { $case: 'addressBlocked', value: true },
   });
   await invite();
+  // The same mailbox under another tag.
+  const tagged = address.replace('@', '+outra@');
+  await announceFriends({
+    $case: 'invited',
+    value: { fromUserId: '502', email: tagged, language: 'en' },
+  });
   await settleEmails();
   expect(await mail.receivedBy(address)).toHaveLength(1);
+  expect(await mail.receivedBy(tagged)).toEqual([]);
+});
+
+test('the e-mails of an account never wait behind other news that cannot be handled yet', async () => {
+  notificacoes.contasAnswers(false);
+  try {
+    await announceFriends({
+      $case: 'requestSent',
+      value: { fromUserId: '501', toUserId: '502', message: '' },
+    });
+    await received(await ask({}), 1);
+  } finally {
+    notificacoes.contasAnswers(true);
+  }
+  await settleEmails();
+});
+
+test('choices sent from a page left open do not come back after the account is erased', async () => {
+  const userId = '31499';
+  await notificacoes.saveUpdateSettings({ userId, hideMyUpdates: true, hideFriendsUpdates: true });
+  const event = { event: { $case: 'deleted' as const, value: { userId } } };
+  await kafka.send('accounts', Buffer.from(AccountEvent.encode(event).finish()), randomUUID());
+  const kept = async () =>
+    (
+      await notificacoes.postgres.pool.query(
+        `SELECT FROM settings WHERE user_id = $1
+         UNION ALL SELECT FROM email_choices WHERE user_id = $1`,
+        [userId],
+      )
+    ).rowCount;
+  await vi.waitFor(async () => expect(await kept()).toBe(0), 10_000);
+
+  await notificacoes.saveUpdateSettings({ userId, hideMyUpdates: true, hideFriendsUpdates: true });
+  await notificacoes.chooseUpdatesGroup({ userId, groupId: undefined });
+  const { settings } = await notificacoes.getSettings({ userId });
+  await notificacoes.saveEmailSettings({ userId, emails: settings?.emails ?? [] });
+  expect(await kept()).toBe(0);
 });
 
 /**

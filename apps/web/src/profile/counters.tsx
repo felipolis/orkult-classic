@@ -7,6 +7,7 @@ import { messagesLink } from '../messages/links.ts';
 import messagesIcon from '../people/icons/messages.png';
 import photosIcon from '../people/icons/photos.png';
 import scrapsIcon from '../people/icons/scraps.png';
+import tagIcon from '../people/icons/tag.png';
 import videosIcon from '../people/icons/videos.png';
 import { photosLink } from '../photos/links.ts';
 import { videosLink } from '../videos/links.ts';
@@ -21,7 +22,7 @@ type CountersProps = {
   /** Absent when Recados did not answer: the profile still shows, without that number. */
   scraps: number | undefined;
   /** Absent when Mídia did not answer: the photos and videos are left out. */
-  media: Pick<GetSummaryResponse, 'photoCount' | 'videoCount'> | undefined;
+  media: Pick<GetSummaryResponse, 'photoCount' | 'videoCount' | 'photosOfCount'> | undefined;
   fans: number;
   /** Only on the home page: one's messages not read yet; absent when Mensagens did not answer. */
   unreadMessages?: number;
@@ -81,6 +82,15 @@ export async function Counters({
           {fans}
         </span>
       </li>
+      {karma && media && (
+        <li>
+          <span className={styles.label}>{t('photosOf')}</span>
+          <a href={photosLink(ownerId, 'of')} className={styles.count}>
+            <Image src={tagIcon} alt="" width={16} height={16} />
+            {media.photosOfCount}
+          </a>
+        </li>
+      )}
       {unreadMessages !== undefined && (
         <li>
           <span className={styles.label}>{t('messages')}</span>

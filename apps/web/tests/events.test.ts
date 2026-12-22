@@ -1,5 +1,6 @@
 import { fileURLToPath } from 'node:url';
 import { expect, type Page, test } from '@playwright/test';
+import { choosePhotos } from './choose-photos.ts';
 import { befriend, newMember, secondPerson } from './member.ts';
 
 test.use({ locale: 'pt-BR' });
@@ -49,6 +50,9 @@ test('an invitation from a friend: answer, photos, a change and the cancellation
   await expect(guests(page).getByRole('heading', { name: 'confirmados (1)' })).toBeVisible();
   await expect(guests(page).getByRole('heading', { name: 'não responderam (1)' })).toBeVisible();
 
+  // Left open, the page of the event would show Ana the answer, and her home would not tell her.
+  await page.goto('/profile');
+
   // Bia finds the invitation on her home, opens it and says yes.
   await bia.page.goto('/home');
   await expect(eventsBox(bia.page)).toContainText('Ana Example convidou você para');
@@ -74,9 +78,9 @@ test('an invitation from a friend: answer, photos, a change and the cancellation
   // Going, Bia adds a photo; it shows on the event with her name.
   await bia.page.goto(eventUrl);
   await bia.page.getByRole('link', { name: 'enviar fotos' }).click();
-  await bia.page.getByLabel('Escolher fotos').setInputFiles(SAMPLE_PHOTO);
+  await choosePhotos(bia.page, SAMPLE_PHOTO);
   await bia.page.getByRole('button', { name: 'enviar fotos' }).click();
-  await expect(bia.page.getByText('beach-sunset.jpg: enviada')).toBeVisible();
+  await expect(bia.page.getByText('1 foto enviada.')).toBeVisible();
   const photos = page.getByRole('region', { name: 'fotos do evento' });
   await expect(async () => {
     await page.goto(eventUrl);

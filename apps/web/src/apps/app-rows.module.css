@@ -4,11 +4,8 @@
   grid-template-columns: 120px 1fr;
   gap: 10px;
   padding: 5px;
-  border-top: 1px solid #d4e1ee;
-}
-
-.rows > li:nth-child(odd) {
   background: #eff7ff;
+  border-top: 3px solid #fff;
 }
 
 .about {
@@ -16,6 +13,8 @@
   align-content: start;
   gap: 1px;
   min-width: 0;
+  font-size: 13px;
+  line-height: 16px;
 }
 
 .top {
@@ -31,8 +30,7 @@
 }
 
 .author {
-  color: #8c8c8c;
-  font-size: 11px;
+  color: #7b7b7b;
 }
 
 .description {

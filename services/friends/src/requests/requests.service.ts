@@ -1,7 +1,12 @@
 import { Injectable } from '@nestjs/common';
 import { AnswerOutcome, type FriendRequest, RequestOutcome } from '@orkult/contracts/friends';
-import { MAX_FRIENDS, REQUEST_LIFETIME_DAYS } from '@orkult/contracts/people-rules';
-import { inTransaction } from '@orkult/service-kit';
+import {
+  MAX_FRIENDS,
+  REQUEST_LIFETIME_DAYS,
+  REQUESTS_PER_DAY,
+  REQUESTS_SHOWN,
+} from '@orkult/contracts/people-rules';
+import { Flood, type FloodLimit, inTransaction } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
 import { announceFriends, pairKey } from '../events/announce.js';
 import { befriend, friendCount, lockPeopleStillHere } from '../people/people.js';
@@ -15,11 +20,18 @@ export const HIDDEN_FROM_IGNORER = `NOT EXISTS (
   SELECT FROM ignores WHERE user_id = requests.to_id AND ignored_id = requests.from_id
 )`;
 
+const REQUESTS: FloodLimit = {
+  name: 'friends:requests',
+  times: REQUESTS_PER_DAY,
+  everySeconds: 24 * 60 * 60,
+};
+
 @Injectable()
 export class RequestsService {
   constructor(
     private readonly pool: Pool,
     private readonly cache: RelationCache,
+    private readonly flood: Flood,
   ) {}
 
   /**
@@ -60,6 +72,10 @@ export class RequestsService {
       }
       if ((await friendCount(transaction, fromId)) >= MAX_FRIENDS) {
         return RequestOutcome.REQUEST_OUTCOME_TOO_MANY_FRIENDS;
+      }
+
+      if (await this.flood.tooFast(REQUESTS, fromId)) {
+        return RequestOutcome.REQUEST_OUTCOME_TOO_MANY_TODAY;
       }
 
       // Asking again while the first request waits changes nothing and tells nobody.
@@ -119,8 +135,8 @@ export class RequestsService {
     const { rows } = await this.pool.query<FriendRequest>(
       `SELECT from_id::text AS "fromUserId", message FROM requests
        WHERE to_id = $1 AND expires_at > now() AND ${HIDDEN_FROM_IGNORER}
-       ORDER BY sent_at DESC`,
-      [userId],
+       ORDER BY sent_at DESC LIMIT $2`,
+      [userId, REQUESTS_SHOWN],
     );
     return rows;
   }

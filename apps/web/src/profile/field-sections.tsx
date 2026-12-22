@@ -1,10 +1,11 @@
 import { fieldsOf, type Tab } from '@orkult/contracts/profile-fields';
 import type { Field } from '@orkult/contracts/profiles';
 import { getTranslations } from 'next-intl/server';
+import type { ReactNode } from 'react';
 import { valueWriter } from './field-labels.ts';
 import styles from './field-sections.module.css';
 
-export type Row = { label: string; value: string };
+export type Row = { label: string; value: ReactNode };
 
 /** The table of 2008: labels on the right of a column, rows light and dark in turn. */
 export function FieldTable({ rows }: { rows: Row[] }) {

@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { status } from '@grpc/grpc-js';
 import { Injectable, Logger } from '@nestjs/common';
 import { RpcException } from '@nestjs/microservices';
+import { mailboxOf } from '@orkult/contracts/account-rules';
 import { Redis } from '@orkult/service-kit';
 
 const MINUTE_S = 60;
@@ -77,11 +78,9 @@ export class Limits {
     email: string,
     clientAddress: string,
   ): Promise<void> {
-    // "ana+1@" and "ana+2@" usually reach the same mailbox.
-    const mailbox = email.replace(/\+[^@]*@/, '@');
     const allowed =
       (await this.allows(EMAILS_FROM_ONE_PLACE, clientAddress)) &&
-      (await this.allows(EMAILS_TO_ONE_MAILBOX, form, mailbox));
+      (await this.allows(EMAILS_TO_ONE_MAILBOX, form, mailboxOf(email)));
     if (!allowed) {
       throw new RpcException({ code: status.RESOURCE_EXHAUSTED, message: 'Too many e-mails' });
     }

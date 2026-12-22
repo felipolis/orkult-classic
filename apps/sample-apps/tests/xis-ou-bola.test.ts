@@ -1,6 +1,9 @@
-import { describe, expect, test } from 'vitest';
+import { createServer } from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { EMPTY, play, statusOf, winningLine } from '../src/xis-ou-bola/rules.ts';
 import { Games } from '../src/xis-ou-bola/server/games.ts';
+import { Orkult } from '../src/xis-ou-bola/server/orkult.ts';
 
 const ana = '1';
 const bia = '2';
@@ -77,5 +80,38 @@ describe('games', () => {
     expect(games.of(ana, [bia, caio])).toHaveLength(2);
     expect(games.of(ana, [])).toEqual([]);
     games.close();
+  });
+});
+
+describe('who plays', () => {
+  const CARD = 'http://apps.test/xis-ou-bola/card.xml';
+  /** What Orkult says the app of each token is. */
+  const CARDS: Record<string, string> = {
+    ours: CARD,
+    named: `${CARD}?developer=1`,
+    other: 'http://apps.test/mimos/card.xml',
+    disguised: `http://elsewhere.test/card.xml?${CARD}`,
+  };
+  const api = createServer((request, response) => {
+    const card = CARDS[request.headers.authorization?.replace('Bearer ', '') ?? ''];
+    response.statusCode = card ? 200 : 401;
+    const entry =
+      request.url === '/app' ? { cardUrl: card } : [{ userId: ana, name: 'Ana', hasApp: true }];
+    response.end(JSON.stringify({ entry }));
+  });
+  let orkult: Orkult;
+
+  beforeAll(async () => {
+    await new Promise<void>((resolve) => api.listen(0, '127.0.0.1', resolve));
+    orkult = new Orkult(`http://127.0.0.1:${(api.address() as AddressInfo).port}`, CARD);
+  });
+  afterAll(() => api.close());
+
+  test.each(['ours', 'named'])('a token of this app opens the game: %s', async (token) => {
+    expect((await orkult.seatOf(token))?.player).toEqual({ userId: ana, name: 'Ana' });
+  });
+
+  test.each(['other', 'disguised', 'revoked'])('no other token does: %s', async (token) => {
+    expect(await orkult.seatOf(token)).toBeNull();
   });
 });

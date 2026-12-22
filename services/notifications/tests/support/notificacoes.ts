@@ -35,6 +35,7 @@ export async function startNotificacoes(people: Record<string, Person>) {
   const groups = new Map<string, { ownerId: string; members: Set<string> }>();
   /** Album id → its title and, for an album of chosen friends, who they are. */
   const albums = new Map<string, { title: string; chosen?: Set<string> }>();
+  let contasDown = false;
   const pair = (a: string, b: string) => [a, b].sort().join(':');
   const friendsOf = (userId: string) =>
     [...friendships].flatMap((each) => {
@@ -67,6 +68,7 @@ export async function startNotificacoes(people: Record<string, Person>) {
   const [contas, perfil, amigos, midia] = await Promise.all([
     startFakeService<AccountsServer>(AccountsService, {
       getAccount: async ({ userId }) => {
+        if (contasDown) throw new Error('Contas is down');
         const person = people[userId];
         const account = person && { userId, email: person.email, language: person.language };
         return { account: account && { ...account, staff: false, safetyFilter: true } };
@@ -175,6 +177,10 @@ export async function startNotificacoes(people: Record<string, Person>) {
     },
     deleteGroup(groupId: string) {
       groups.delete(groupId);
+    },
+    /** Contas stops answering, or answers again. */
+    contasAnswers(answers: boolean) {
+      contasDown = !answers;
     },
     /** Contas no longer knows the person. */
     forget(userId: string) {

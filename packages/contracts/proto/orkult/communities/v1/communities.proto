@@ -282,7 +282,8 @@ message DeleteCommunityResponse {
 
 message GetCommunityRequest {
   string community_id = 1;
-  string viewer_id = 2;
+  // Absent for someone not signed in, who stands outside.
+  optional string viewer_id = 2;
 }
 
 message GetCommunityResponse {
@@ -585,6 +586,7 @@ message Topic {
   uint32 post_count = 5;
   int64 created_at = 6;
   int64 last_post_at = 7;
+  // Empty once they left Orkult.
   string last_author_id = 8;
 }
 

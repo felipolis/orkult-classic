@@ -526,6 +526,9 @@ describe('what an app reads', () => {
     expect(await ids(Group.GROUP_OWNER)).toEqual([ana]);
     expect(await ids(Group.GROUP_VIEWER)).toEqual([bia]);
     expect(await ids(Group.GROUP_OWNER_FRIENDS)).toEqual([caio]);
+    // Bia never added it: her friends are not the app's to read, until she does.
+    expect(await ids(Group.GROUP_VIEWER_FRIENDS)).toEqual([]);
+    await apps.add(bia, appId);
     expect(await ids(Group.GROUP_VIEWER_FRIENDS)).toEqual([dani]);
   });
 });
@@ -784,6 +787,18 @@ describe('the REST API of an app’s own server', () => {
 });
 
 describe('the staff and leaving', () => {
+  test('nobody of the staff decides about an app of their own', async () => {
+    const appId = await apps.approvedApp();
+    const { card } = await apps.getApp({ viewerId: apps.newPerson(), appId });
+    const staffId = card?.developerId ?? '';
+    await apps.database.query(`UPDATE apps SET state = 'pending' WHERE id = $1`, [appId]);
+    const sentAt =
+      (await apps.pendingApps({})).apps.find((app) => app.card?.appId === appId)?.sentAt ?? 0;
+
+    const own = { appId, staffId, approved: true, refusal: '', sentAt };
+    expect(await apps.reviewApp(own)).toEqual({ outcome: ReviewOutcome.REVIEW_OUTCOME_OWN_APP });
+  });
+
   test('an app in the directory is reported with a copy of its card, never by its developer', async () => {
     const ana = apps.newPerson();
     const appId = await apps.approvedApp(randomUUID(), { title: 'Ganhe Seguidores' });

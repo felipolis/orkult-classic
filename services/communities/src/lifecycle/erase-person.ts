@@ -58,6 +58,9 @@ export class ErasePerson {
         transaction,
         topics.map(({ id }) => id),
       );
+      await transaction.query('UPDATE topics SET last_author_id = NULL WHERE last_author_id = $1', [
+        userId,
+      ]);
       await transaction.query('DELETE FROM polls WHERE author_id = $1', [userId]);
       const { rows: votes } = await transaction.query<{ pollId: string; position: number }>(
         'DELETE FROM poll_votes WHERE user_id = $1 RETURNING poll_id::text AS "pollId", position',

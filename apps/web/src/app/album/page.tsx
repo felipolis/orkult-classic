@@ -1,7 +1,8 @@
 import { Frame, SmallButton, SmallButtonLink } from '@orkult/ui';
 import type { Metadata } from 'next';
-import { notFound } from 'next/navigation';
+import { notFound, redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
+import { pageOf } from '../../communities/page-nav.tsx';
 import { eventOfAlbum } from '../../events/event-album.ts';
 import { eventLink, eventsLink } from '../../events/links.ts';
 import { PageLayout } from '../../page/page-layout.tsx';
@@ -9,10 +10,19 @@ import { fullName, profileLink } from '../../people/names.ts';
 import { cardsOf } from '../../people/person.ts';
 import { PersonColumn } from '../../people/person-column.tsx';
 import { deletePhoto } from '../../photos/actions.ts';
+import { AlbumPager, lastAlbumPage } from '../../photos/album-pager.tsx';
 import { albumTitleOf } from '../../photos/album-title.ts';
 import { BigButton } from '../../photos/big-button.tsx';
-import { photoLink, photosLink, shareAlbumLink } from '../../photos/links.ts';
+import {
+  albumLink,
+  editPhotosLink,
+  photoLink,
+  photosLink,
+  reorderPhotosLink,
+  shareAlbumLink,
+} from '../../photos/links.ts';
 import { RefreshWhileProcessing } from '../../photos/refresh-while-processing.tsx';
+import { SharedWith } from '../../photos/shared-with.tsx';
 import { Thumb } from '../../photos/thumb.tsx';
 import { UploadForm } from '../../photos/upload-form.tsx';
 import { ownerSeenBy, whoViews } from '../../photos/viewing.ts';
@@ -20,15 +30,17 @@ import { unlessInvalid } from '../../server/connect.ts';
 import { media } from '../../server/media.ts';
 import styles from './album.module.css';
 
-type AlbumPageProps = { searchParams: Promise<{ aid?: string; k?: string }> };
+type AlbumPageProps = { searchParams: Promise<AlbumSearch> };
+type AlbumSearch = { aid?: string; k?: string; page?: string };
 
-async function albumOf({ aid, k }: { aid?: string; k?: string }) {
+async function albumOf({ aid, k, page }: AlbumSearch) {
   const { person, viewerId, shareKey } = await whoViews(k);
-  const answer = await unlessInvalid(media().getAlbum({ albumId: aid ?? '', viewerId, shareKey }), {
-    album: undefined,
-    photos: [],
-  });
-  return { person, viewerId, shareKey, ...answer };
+  const number = pageOf(page);
+  const answer = await unlessInvalid(
+    media().getAlbum({ albumId: aid ?? '', viewerId, shareKey, page: number }),
+    { album: undefined, photos: [], total: 0 },
+  );
+  return { person, viewerId, shareKey, page: number, ...answer };
 }
 
 export async function generateMetadata({ searchParams }: AlbumPageProps): Promise<Metadata> {
@@ -45,8 +57,12 @@ export async function generateMetadata({ searchParams }: AlbumPageProps): Promis
  * filled by its guests: each takes away their own photos, and the owner of the event any of them.
  */
 export default async function AlbumPage({ searchParams }: AlbumPageProps) {
-  const { person, viewerId, shareKey, album, photos } = await albumOf(await searchParams);
+  const { person, viewerId, shareKey, page, album, photos, total } = await albumOf(
+    await searchParams,
+  );
   if (!album) notFound();
+  // The last photo of the last page was deleted, or the page was typed.
+  if (page > lastAlbumPage(total)) redirect(albumLink(album.id, shareKey, lastAlbumPage(total)));
   const t = await getTranslations('Album');
   const title = await albumTitleOf(album);
   const own = viewerId === album.ownerId;
@@ -56,7 +72,7 @@ export default async function AlbumPage({ searchParams }: AlbumPageProps) {
   const side = event
     ? person && { owner: person.profile, relation: undefined }
     : person && (await ownerSeenBy(person, album.ownerId));
-  const ready = photos.filter((photo) => !photo.processing);
+  const processing = photos.filter((photo) => photo.processing).length;
   const removes = (ownerId: string) => own || (event !== undefined && viewerId === ownerId);
   const edits = (ownerId: string) => (event ? viewerId === ownerId : own);
   const trail = event ? (
@@ -91,22 +107,36 @@ export default async function AlbumPage({ searchParams }: AlbumPageProps) {
       side={side && <PersonColumn owner={side.owner} relation={side.relation} />}
     >
       <Frame
-        title={`${title} (${t('photoCount', { count: ready.length })})`}
+        title={`${title} (${t('photoCount', { count: album.photoCount })})`}
         heading="h1"
         large
         trail={trail}
+        tools={own && !event && <SharedWith album={album} />}
       >
         {album.description && <p className={styles.description}>{album.description}</p>}
         {!person && card && (
           <p className={styles.sharedNote}>{t('sharedBy', { name: fullName(card) })}</p>
         )}
-        {own && !event && (
-          <div className={styles.share}>
-            <BigButton href={shareAlbumLink(album.id)} small>
-              {t('share')}
-            </BigButton>
-          </div>
-        )}
+        <div className={styles.toolbar}>
+          {own && !event && (
+            <>
+              <BigButton href={shareAlbumLink(album.id)} small>
+                {t('share')}
+              </BigButton>
+              {album.photoCount > 0 && (
+                <>
+                  <SmallButtonLink href={editPhotosLink(album.id, page)}>
+                    {t('editAll')}
+                  </SmallButtonLink>
+                  <SmallButtonLink href={reorderPhotosLink(album.id)}>
+                    {t('reorder')}
+                  </SmallButtonLink>
+                </>
+              )}
+            </>
+          )}
+          <AlbumPager page={page} total={total} link={(to) => albumLink(album.id, shareKey, to)} />
+        </div>
         {photos.length === 0 ? (
           <p className={styles.empty}>{own || event?.mayAddPhotos ? t('emptyMine') : t('empty')}</p>
         ) : (
@@ -144,7 +174,7 @@ export default async function AlbumPage({ searchParams }: AlbumPageProps) {
             ))}
           </ul>
         )}
-        <RefreshWhileProcessing waiting={photos.length - ready.length} />
+        <RefreshWhileProcessing waiting={processing} />
       </Frame>
       {event?.mayAddPhotos ? (
         <Frame title={t('upload')}>

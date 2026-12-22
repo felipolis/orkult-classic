@@ -173,6 +173,8 @@ enum AlbumDenial {
   // CHOSEN with nobody chosen.
   ALBUM_DENIAL_NOBODY_CHOSEN = 3;
   ALBUM_DENIAL_NO_PROFILE = 4;
+  // The most albums one person may have.
+  ALBUM_DENIAL_TOO_MANY = 5;
 }
 
 message CreateAlbumRequest {
@@ -222,11 +224,15 @@ message GetAlbumRequest {
   optional string viewer_id = 2;
   // The secret of a link from "compartilhar álbum", for someone not signed in.
   optional string share_key = 3;
+  // From 1, twelve photos each. Absent, all of them.
+  optional uint32 page = 4;
 }
 
 message GetAlbumResponse {
   optional Album album = 1;
   repeated Photo photos = 2;
+  // Of all pages, with those still being made that this viewer sees.
+  uint32 total = 3;
 }
 
 enum UploadDenial {
@@ -276,6 +282,8 @@ message GetPhotoRequest {
   string photo_id = 1;
   optional string viewer_id = 2;
   optional string share_key = 3;
+  // Only the comments written before this one; absent, the newest.
+  optional string comments_before = 4;
 }
 
 message GetScrapPhotosRequest {
@@ -312,9 +320,13 @@ message GetPhotoResponse {
   optional string previous_id = 4;
   optional string next_id = 5;
   repeated Tag tags = 6;
+  // A page of them, the newest first.
   repeated PhotoComment comments = 7;
   // Whether the viewer is inside the circle the photo's owner lets comment.
   bool may_comment = 8;
+  uint32 comment_total = 9;
+  // Whether there are comments older than these.
+  bool older_comments = 10;
 }
 
 message Tag {
@@ -370,6 +382,7 @@ enum CommentDenial {
   COMMENT_DENIAL_TOO_LONG = 2;
   // Outside the circle the owner lets comment, or a photo this person may not see.
   COMMENT_DENIAL_NOT_ALLOWED = 3;
+  COMMENT_DENIAL_TOO_FAST = 4;
 }
 
 message CommentPhotoRequest {

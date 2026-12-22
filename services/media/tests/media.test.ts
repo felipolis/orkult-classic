@@ -12,8 +12,11 @@ import {
   VideosAudience,
 } from '@orkult/contracts/media';
 import {
+  COMMENTS_PER_MINUTE,
+  MAX_ALBUMS,
   MAX_SHARE_ADDRESSES,
   MAX_VIDEOS,
+  PHOTOS_PER_PAGE,
   RECENT_PHOTOS,
   SHARES_PER_DAY,
 } from '@orkult/contracts/media-rules';
@@ -130,6 +133,61 @@ describe('albums', () => {
     });
   });
 
+  test(`at most ${MAX_ALBUMS}, even two at once, and all listed with their covers`, async () => {
+    const [ana, bia] = people(2);
+    midia.befriend(ana, bia);
+    const album = await midia.newAlbum(ana, CHOSEN, [bia]);
+    const first = await midia.upload(ana, album);
+    const second = await midia.upload(ana, album);
+    await midia.editPhoto({ ownerId: ana, photoId: second, caption: '', cover: true });
+    await midia.database.query(
+      `INSERT INTO albums (id, owner_id, title, description, audience)
+       SELECT gen_random_uuid(), $1, 'Praia', '', 'everyone' FROM generate_series(1, $2)`,
+      [ana, MAX_ALBUMS - 2],
+    );
+
+    const draft = {
+      title: 'Mais um',
+      description: '',
+      audience: EVERYONE,
+      chosenIds: [],
+      chosenGroupIds: [],
+    };
+    const made = await Promise.all([1, 2, 3].map(() => midia.createAlbum({ ownerId: ana, draft })));
+    expect(made.map(({ outcome }) => outcome?.$case).sort()).toEqual([
+      'created',
+      'denial',
+      'denial',
+    ]);
+    expect(made.map(({ outcome }) => outcome?.value)).toContain(AlbumDenial.ALBUM_DENIAL_TOO_MANY);
+
+    const { albums } = await midia.listAlbums({ ownerId: ana, viewerId: ana });
+    expect(albums).toHaveLength(MAX_ALBUMS);
+    const shown = albums.find(({ id }) => id === album);
+    expect(shown).toMatchObject({ photoCount: 2, audience: CHOSEN, chosenIds: [bia] });
+    expect(shown?.cover?.thumb).toContain(second);
+    await midia.deletePhoto({ ownerId: ana, photoId: second });
+    const after = (await midia.listAlbums({ ownerId: ana, viewerId: bia })).albums;
+    expect(after.find(({ id }) => id === album)).toMatchObject({ photoCount: 1, chosenIds: [] });
+    expect(after.find(({ id }) => id === album)?.cover?.thumb).toContain(first);
+  });
+
+  test('covers picked, photos moved and deleted at once: every call is answered', async () => {
+    const [ana] = people(1);
+    const album = await midia.newAlbum(ana);
+    const photoIds = await Promise.all([1, 2, 3, 4, 5, 6].map(() => midia.upload(ana, album)));
+    await Promise.all(
+      photoIds.flatMap((photoId, n) => [
+        midia.editPhoto({ ownerId: ana, photoId, caption: 'oi', cover: true }),
+        midia.movePhoto({ ownerId: ana, photoId, position: 6 - n }).catch((error) => {
+          // Deleted meanwhile: that, and not a deadlock.
+          expect(error.code).toBe(status.INVALID_ARGUMENT);
+        }),
+        ...(n === 0 ? [midia.deletePhoto({ ownerId: ana, photoId: photoIds[5] as string })] : []),
+      ]),
+    ).catch((error) => expect(error.code).toBe(status.INVALID_ARGUMENT));
+  });
+
   test('a title is needed and kept short; someone without a profile has no albums', async () => {
     const [ana] = people(1);
     const draft = { description: '', audience: EVERYONE, chosenIds: [], chosenGroupIds: [] };
@@ -168,6 +226,7 @@ describe('sending photos', () => {
       6,
       expect.stringContaining('Orkult test camera'),
     ]);
+    await midia.announced();
     const photoId = await midia.upload(ana, album, photo(3000, 2000));
 
     const { photo: shown, album: inAlbum } = await midia.getPhoto({ photoId, viewerId: ana });
@@ -316,6 +375,19 @@ describe('sending photos', () => {
     expect(position).toBe(2);
   });
 
+  test('an album opens 12 photos at a time, or all of them for whoever asks no page', async () => {
+    const ana = midia.newPerson();
+    const album = await midia.newAlbum(ana);
+    await Promise.all(Array.from({ length: PHOTOS_PER_PAGE + 1 }, () => midia.upload(ana, album)));
+    const at = (page?: number) => midia.getAlbum({ albumId: album, viewerId: ana, page });
+    const all = (await at()).photos.map(({ id }) => id);
+    expect(all).toHaveLength(PHOTOS_PER_PAGE + 1);
+    const [first, second, beyond] = await Promise.all([at(1), at(2), at(3)]);
+    expect([...first.photos, ...second.photos].map(({ id }) => id)).toEqual(all);
+    expect(first.photos).toHaveLength(PHOTOS_PER_PAGE);
+    expect(beyond).toMatchObject({ photos: [], total: PHOTOS_PER_PAGE + 1 });
+  });
+
   test('a deleted photo leaves nothing behind once cleaned up', async () => {
     const [ana, bia] = people(2);
     midia.befriend(ana, bia);
@@ -448,6 +520,46 @@ describe('comments and tags', () => {
     expect(await comments()).toEqual([ana, bia]);
     await midia.removeComment({ userId: ana, photoId, commentId });
     expect(await comments()).toEqual([ana]);
+  });
+
+  test('many comments come in pages, the newest first, and none is left out', async () => {
+    const [ana] = people(1);
+    const photoId = await midia.upload(ana, await midia.newAlbum(ana));
+    const typed = Array.from({ length: 45 }, (_, n) => String(n));
+    for (const text of typed) {
+      await midia.forgetFlood(ana);
+      await midia.commentPhoto({ authorId: ana, photoId, text });
+    }
+
+    const read: string[] = [];
+    const sizes: number[] = [];
+    let commentsBefore: string | undefined;
+    do {
+      const page = await midia.getPhoto({ photoId, viewerId: ana, commentsBefore });
+      expect(page.commentTotal).toBe(typed.length);
+      read.push(...page.comments.map(({ html }) => html));
+      sizes.push(page.comments.length);
+      commentsBefore = page.olderComments ? page.comments.at(-1)?.id : undefined;
+    } while (commentsBefore);
+    expect(sizes).toEqual([20, 20, 5]);
+    expect(read).toEqual(typed.toReversed());
+  });
+
+  test(`at most ${COMMENTS_PER_MINUTE} comments a minute, even all at once`, async () => {
+    const [ana] = people(1);
+    const photoId = await midia.upload(ana, await midia.newAlbum(ana));
+    const answers = await Promise.all(
+      Array.from({ length: COMMENTS_PER_MINUTE + 5 }, () =>
+        midia.commentPhoto({ authorId: ana, photoId, text: 'oi' }),
+      ),
+    );
+
+    const denied = answers.filter(({ outcome }) => outcome?.$case === 'denial');
+    expect(denied).toHaveLength(5);
+    expect(denied[0]?.outcome?.value).toBe(CommentDenial.COMMENT_DENIAL_TOO_FAST);
+    expect((await midia.getPhoto({ photoId, viewerId: ana })).commentTotal).toBe(
+      COMMENTS_PER_MINUTE,
+    );
   });
 
   test('friends tag their friends; whoever may see the photo hears of it and finds it', async () => {
@@ -998,6 +1110,17 @@ describe('leaving Orkult', () => {
       photos: [],
     });
     expect((await midia.getPhoto({ photoId: caiosPhoto, viewerId: caio })).photo).toBeUndefined();
+    // Eventos may still name the owner for a moment: the album is not made again.
+    const late = await midia.startUpload({
+      ownerId: caio,
+      into: uploadInto({ eventId }),
+      contentType: 'image/jpeg',
+      size: 1_000,
+    });
+    expect(late.outcome).toEqual({
+      $case: 'denial',
+      value: UploadDenial.UPLOAD_DENIAL_NO_ALBUM,
+    });
   });
 
   test('everything of theirs goes, and nothing of theirs can be written after', async () => {

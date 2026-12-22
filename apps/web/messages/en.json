@@ -14,7 +14,11 @@
     "profile": "Profile",
     "scraps": "Scrapbook",
     "friends": "Friends",
-    "communities": "Communities"
+    "communities": "Communities",
+    "open": "Go to orkult.com",
+    "blog": "Blog",
+    "developers": "Developers",
+    "help": "Help"
   },
   "Login": {
     "connect": "<b>Connect</b> with friends and family using scraps and instant messaging",
@@ -133,7 +137,9 @@
     "testimonial": "<name>{person}</name> accepted a <testimonials>testimonial</testimonials> from <author>{authorName}</author>",
     "going": "<name>{person}</name> is going to <event>{title}</event>",
     "app": "<name>{person}</name> {title}",
-    "appVia": "via the app <app>{appTitle}</app>"
+    "appVia": "via the app <app>{appTitle}</app>",
+    "ofFriend": "{name}'s updates",
+    "noneOf": "{name} had no updates in the last 30 days."
   },
   "Settings": {
     "title": "settings",
@@ -303,7 +309,6 @@
     "scraps": "scrapbook",
     "testimonials": "testimonials",
     "writeTestimonial": "write testimonial",
-    "editFeeds": "edit feeds",
     "photos": "photos",
     "videos": "videos",
     "settings": "settings",
@@ -313,7 +318,10 @@
     "sendMessage": "send message",
     "chat": "chat",
     "events": "events",
-    "report": "report abuse"
+    "report": "report abuse",
+    "more": "more »",
+    "new": "new!",
+    "spam": "spam"
   },
   "InviteBox": {
     "title": "invite friends",
@@ -329,7 +337,8 @@
     "seeAll": "view all",
     "manage": "manage",
     "noneMine": "You don't have any friends yet.",
-    "noneTheirs": "No friends yet."
+    "noneTheirs": "No friends yet.",
+    "findMore": "find more friends »"
   },
   "RequestsBox": {
     "title": "new friend requests",
@@ -377,7 +386,10 @@
     "place": "location",
     "relationship": "relationship status",
     "nothingShown": "Nothing on this profile is shown to you.",
-    "seeAll": "view entire profile"
+    "seeAll": "view entire profile",
+    "feeds": "feeds",
+    "editFeeds": "edit feeds",
+    "addFeeds": "add feeds"
   },
   "Friends": {
     "mine": "My friends",
@@ -408,6 +420,7 @@
     "errors": {
       "tooManyFriends": "You already have 1,000 friends, the most orkult allows.",
       "youIgnore": "You ignore this person. Stop ignoring them to send a request.",
+      "tooManyToday": "You have sent many friend requests today. Try again tomorrow.",
       "invalid": "The message can have up to 100 characters."
     }
   },
@@ -467,7 +480,13 @@
     "confirmSpam": "{count, plural, one {Report this scrap as spam? It leaves your page right away.} other {Report the # selected scraps as spam? They leave your page right away.}}",
     "spamReported": "{count, plural, =0 {No scrap was reported.} one {The scrap was reported as spam and left your page.} other {The # scraps were reported as spam and left your page.}}",
     "spamFolder": "spam folder",
-    "closed": "{name}'s scraps are not open to you."
+    "closed": "{name}'s scraps are not open to you.",
+    "writers": {
+      "everyone": "everyone can add scraps",
+      "friendsOfFriends": "friends of friends can add scraps",
+      "friends": "only friends can add scraps"
+    },
+    "changeSettings": "change settings"
   },
   "ScrapForm": {
     "label": "Scrap",
@@ -558,7 +577,8 @@
     "karmaHidden": "Shown once {least} friends have rated",
     "photos": "photos",
     "videos": "videos",
-    "messages": "messages"
+    "messages": "messages",
+    "photosOf": "photos of me"
   },
   "Rating": {
     "fan": "fan",
@@ -968,8 +988,7 @@
     "shownHereFor": "here for",
     "nothingMore": "There is nothing more you can see on this profile."
   },
-  "CrushMenu": {
-    "more": "more »",
+  "CrushItems": {
     "teaser": "send teaser",
     "crushes": {
       "add": "add to crush list",
@@ -1007,7 +1026,7 @@
     "title": "feeds",
     "feed": "feed",
     "mine": "my feeds",
-    "explanation": "Enter the URL of up to {most} sites. The titles of the feeds show on your profile, and orkut reads each one about once a day.",
+    "explanation": "Enter the URL of up to {most} sites. The titles of the feeds show on your profile, and orkult reads each one about once a day.",
     "none": "You haven't added any feeds yet.",
     "remove": "remove",
     "addTitle": "add feed",
@@ -1048,6 +1067,7 @@
       "noTitle": "Give the album a title.",
       "tooLong": "The title or description is too long.",
       "nobodyChosen": "Choose at least one friend or group.",
+      "tooMany": "You already have 500 albums, the most orkult allows.",
       "noProfile": "Create your profile before creating albums."
     }
   },
@@ -1075,7 +1095,7 @@
       "friends": "friends",
       "chosen": "selected friends"
     },
-    "change": "change",
+    "change": "Change",
     "view": "View album",
     "addMore": "Add more photos",
     "edit": "Edit album",
@@ -1106,17 +1126,28 @@
     "deleteAlbum": "delete album",
     "cancel": "cancel",
     "confirmDelete": "Delete the album <b>{title}</b> and {count, plural, =0 {no photos} one {its photo} other {its # photos}}? Their comments and tags go too, and this cannot be undone.",
-    "events": "Events"
+    "events": "Events",
+    "editAll": "edit all photos",
+    "reorder": "reorder photos",
+    "reorderHow": "Drag each photo to where you want it. The new order is saved right away.",
+    "backToAlbum": "back to the album",
+    "caption": "caption",
+    "useAsCover": "use as album cover",
+    "save": "save"
   },
   "Upload": {
-    "hint": "Up to {count} photos at a time, in JPG, PNG or GIF, up to {megabytes} MB each.",
+    "hint": "You can upload multiple JPG, GIF, or PNG files, up to {megabytes} MB each. Do not upload photos containing cartoons, celebrities, nudity, artwork or copyrighted images.",
     "choose": "Choose photos",
-    "send": "send photos",
-    "sending": "sending…",
-    "tooManyAtOnce": "Choose at most {count} photos at a time.",
+    "add": "add photos",
+    "chosen": "chosen photos",
+    "remove": "remove",
+    "removeOne": "remove {name}",
+    "left": "Number of photos you can still choose: {count}",
+    "send": "upload photos",
+    "sending": "uploading…",
+    "sent": "{count, plural, one {# photo uploaded} other {# photos uploaded}}.",
+    "tooManyAtOnce": "Only {count} photos fit at a time. The rest were left out.",
     "state": {
-      "sending": "sending…",
-      "sent": "sent",
       "failed": "could not be sent; try again",
       "tooBig": "too big",
       "notAPhoto": "not a JPG, PNG or GIF photo",
@@ -1177,13 +1208,17 @@
     "delete": "delete",
     "comments": "Comments",
     "noComments": "No comments yet.",
+    "commentPages": "Pages of comments",
+    "newest": "newest comments",
+    "older": "older comments",
     "removeComment": "delete",
     "commentLabel": "Your comment",
     "postComment": "post comment",
     "commentErrors": {
       "empty": "Write something.",
       "tooLong": "The comment is too long.",
-      "notAllowed": "Only the owner's friends comment here."
+      "notAllowed": "Only the owner's friends comment here.",
+      "tooFast": "You are commenting too fast. Wait a minute."
     },
     "addTag": "add tag",
     "drawHint": "Drag over the photo to mark where the person is.",
@@ -1233,10 +1268,8 @@
   "RecentMedia": {
     "myPhotos": "my recent photos",
     "theirPhotos": "{name}'s recent photos",
-    "seeAllPhotos": "see all",
     "myVideos": "my recent videos",
-    "theirVideos": "{name}'s recent videos",
-    "seeAllVideos": "see all"
+    "theirVideos": "{name}'s recent videos"
   },
   "CommunityNotes": {
     "joined": "You are now a member of this community.",
@@ -1638,7 +1671,9 @@
     "orientation": "sexual orientation",
     "categoryFilter": "community category",
     "refineNote": "Only people who show this to everyone on their profile appear.",
-    "pastTheEnd": "This page has no results. Go back to the <link>last page</link>."
+    "pastTheEnd": "This page has no results. Go back to the <link>last page</link>.",
+    "filterOn": "safety filter on",
+    "filterOff": "safety filter off"
   },
   "Messages": {
     "title": "Messages",
@@ -1766,6 +1801,7 @@
     "details": "details",
     "guests": "guests",
     "nobody": "nobody yet",
+    "andMore": "and {count} more",
     "chooseGuests": "choose guests",
     "noFriends": "You have no friends to invite yet.",
     "create": "create event",
@@ -1778,6 +1814,7 @@
       "badDate": "Check the date: it must exist and be within the next 2 years.",
       "past": "That date has passed.",
       "tooMany": "You have created too many events today. Try tomorrow.",
+      "tooManyChanges": "You have changed too many events today. Try tomorrow.",
       "tooManyGuests": "The event was saved, but it cannot take that many guests.",
       "refused": "This event could not be saved."
     }
@@ -1826,6 +1863,8 @@
     "cancelSure": "Yes, cancel this event. This cannot be undone."
   },
   "Guests": {
+    "home": "Home",
+    "events": "Events",
     "title": "guests",
     "me": "me",
     "answers": {
@@ -1839,7 +1878,8 @@
       "maybe": "maybe",
       "no": "not going",
       "none": "haven't responded"
-    }
+    },
+    "seeAll": "view all"
   },
   "EventPhotos": {
     "title": "event photos",
@@ -2132,9 +2172,7 @@
     "report": "report this application"
   },
   "Canvas": {
-    "home": "Home",
-    "settings": "application settings",
-    "remove": "remove application"
+    "home": "Home"
   },
   "MyApps": {
     "title": "my applications",
@@ -2150,15 +2188,9 @@
     "remove": "remove"
   },
   "ProfileApps": {
-    "expand": "open {title}",
-    "collapse": "collapse {title}",
     "opening": "opening…",
     "unavailable": "This application cannot be opened right now.",
-    "settings": "application settings",
-    "menu": "options",
-    "hide": "hide from profile",
-    "remove": "remove application",
-    "report": "report"
+    "report": "report abuse"
   },
   "Developers": {
     "title": "developers",
@@ -2195,5 +2227,34 @@
       "tooMany": "You already sent the most applications you can.",
       "takenDown": "That application was taken off orkult and cannot be read again."
     }
+  },
+  "Box": {
+    "expand": "open {title}",
+    "collapse": "collapse {title}",
+    "seeApp": "view full application »"
+  },
+  "AppTools": {
+    "settings": "application settings",
+    "remove": "remove application"
+  },
+  "AlbumPager": {
+    "pages": "album pages",
+    "showing": "showing <b>{first}-{last}</b> of <b>{total}</b>",
+    "first": "first",
+    "previous": "previous",
+    "next": "next",
+    "last": "last"
+  },
+  "SharedWith": {
+    "with": "shared with",
+    "everyone": "everyone",
+    "friends": "my friends",
+    "chosen": "{count, plural, one {# friend} other {# friends}}",
+    "andContacts": "{who} and {count, plural, one {# contact} other {# contacts}}"
+  },
+  "Reorder": {
+    "earlier": "move {name}, at position {position}, earlier",
+    "later": "move {name}, at position {position}, later",
+    "failed": "The new order could not be saved. Try again."
   }
 }

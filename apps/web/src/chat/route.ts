@@ -42,7 +42,6 @@ export async function chatRoute(
   }
 }
 
-/** The body of a request, as JSON; anything else is an empty object, which nothing accepts. */
 /** The longest line, four bytes a letter, with room for the rest: a bigger body is no chat. */
 const MOST_BODY_BYTES = 16 * 1024;
 

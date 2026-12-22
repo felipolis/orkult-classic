@@ -1,0 +1,16 @@
+/* The ball before the name in bold, and under it what the person is doing (dec/2008). */
+.name {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  font-weight: 700;
+}
+
+.name > span {
+  flex: none;
+}
+
+.presence {
+  padding-left: 13px;
+  color: #000;
+}

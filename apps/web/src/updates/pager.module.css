@@ -1,14 +1,5 @@
 .pager {
   display: flex;
   justify-content: flex-end;
-  gap: 6px;
   margin-top: 6px;
-  font-size: 11px;
-  color: #7b7b7b;
-}
-
-.pager > * + *::before {
-  margin-right: 6px;
-  color: #7b7b7b;
-  content: "|";
 }

@@ -160,7 +160,7 @@ export const services = [
     "group": "together",
     "lines": [
       "banco: Postgres (álbuns, fotos, marcações, vídeos)",
-      "mais: Cassandra (comentários), S3 (fotos)",
+      "mais: Cassandra (comentários), S3 (fotos), Redis (limite)",
       "worker: fotos (com verificação); jobs: S3",
       "publica: Kafka (fotos novas, vídeo, marcação)",
       "escuta: Kafka (foto insegura)",

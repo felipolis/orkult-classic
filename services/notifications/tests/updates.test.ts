@@ -289,6 +289,27 @@ test('whoever stops being a friend, or is left out of the group chosen, leaves t
   expect((await box(ana)).updates.map(({ actorId }) => actorId)).toEqual([bia]);
 });
 
+test("a friend's own page has their updates, by the same rules as the box", async () => {
+  const [stranger] = newPeople(1) as [string];
+  const ofBia = async (viewerId: string) =>
+    (await notificacoes.listFriendUpdates({ viewerId, friendId: bia })).updates;
+  const chosen = randomUUID();
+  notificacoes.album(chosen, 'Só para a Ana', [ana]);
+  await status(bia, 'na página dela');
+  await photos(bia, chosen, 1);
+
+  await vi.waitFor(async () => expect(await ofBia(ana)).toHaveLength(2), 20_000);
+  expect((await ofBia(caio)).map(({ what }) => what?.$case)).toEqual(['status']);
+  expect(await ofBia(stranger)).toEqual([]);
+
+  await notificacoes.saveUpdateSettings({
+    userId: bia,
+    hideMyUpdates: true,
+    hideFriendsUpdates: false,
+  });
+  expect(await ofBia(ana)).toEqual([]);
+});
+
 test('what was removed leaves every box: album, video, testimonial', async () => {
   const albumId = randomUUID();
   const videoId = randomUUID();

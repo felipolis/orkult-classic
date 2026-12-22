@@ -10,7 +10,9 @@ import {
 import {
   MAX_ALBUM_DESCRIPTION_LENGTH,
   MAX_ALBUM_TITLE_LENGTH,
+  MAX_ALBUMS,
   MAX_CHOSEN,
+  PHOTOS_PER_PAGE,
 } from '@orkult/contracts/media-rules';
 import { inTransaction, lockPeople, refuse } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
@@ -55,19 +57,24 @@ export class AlbumsService {
     if (typeof checked !== 'object') return checked;
     if (!(await this.people.hasProfile(ownerId))) return AlbumDenial.ALBUM_DENIAL_NO_PROFILE;
     const id = randomUUID();
-    const made = await inTransaction(this.pool, async (transaction) => {
-      // An erasing of the owner waits for this, or this sees it.
+    const denial = await inTransaction(this.pool, async (transaction) => {
+      // An erasing of the owner waits for this, or this sees it; two albums at once take turns.
       await lockPeople(transaction, ownerId);
-      if (await anyErased(transaction, ownerId)) return false;
+      if (await anyErased(transaction, ownerId)) return AlbumDenial.ALBUM_DENIAL_NO_PROFILE;
+      const { rows } = await transaction.query<{ count: number }>(
+        `SELECT count(*)::int AS count FROM albums WHERE owner_id = $1 AND kind = 'own'`,
+        [ownerId],
+      );
+      if ((rows[0]?.count ?? 0) >= MAX_ALBUMS) return AlbumDenial.ALBUM_DENIAL_TOO_MANY;
       await transaction.query(
         `INSERT INTO albums (id, owner_id, title, description, audience)
          VALUES ($1, $2, $3, $4, $5)`,
         [id, ownerId, checked.title, checked.description, checked.audience],
       );
       await setViewers(transaction, id, checked.chosenIds);
-      return true;
+      return undefined;
     });
-    if (!made) return AlbumDenial.ALBUM_DENIAL_NO_PROFILE;
+    if (denial !== undefined) return denial;
     return this.presentOwn((await this.row(id)) ?? refuse('album gone'));
   }
 
@@ -118,33 +125,42 @@ export class AlbumsService {
       [ownerId],
     );
     const seen = await this.access.seenOf(rows, ownerId, viewer);
-    const own = viewer.viewerId === ownerId;
-    return Promise.all(seen.map((row) => (own ? this.presentOwn(row) : this.present(row))));
+    return viewer.viewerId === ownerId ? this.presentAllOwn(seen) : this.presentAll(seen);
   }
 
-  /** The album and its photos in their order; its owner also sees those still processed. */
-  /** Without an id, the album the viewer's shared link opens. */
+  /**
+   * The album and its photos in their order, one page or all; its owner also sees those still
+   * processed. Without an id, the album the viewer's shared link opens.
+   */
   async get(
     albumId: string | undefined,
     viewer: Viewer,
-  ): Promise<{ album?: Album; photos: Photo[] }> {
+    page: number | undefined,
+  ): Promise<{ album?: Album; photos: Photo[]; total: number }> {
     const id = albumId ?? (viewer.shareKey && (await this.access.sharedBy(viewer.shareKey)));
     const row = id ? await this.row(id) : undefined;
-    if (!row || !(await this.access.canSee(row, viewer))) return { photos: [] };
+    if (!row || !(await this.access.canSee(row, viewer))) return { photos: [], total: 0 };
     const own = viewer.viewerId === row.ownerId;
     // Whoever sent a photo to an event's album sees it while it is being made, as the owner does.
-    const { rows } = await this.pool.query<PhotoRow>(
-      `SELECT ${PHOTO_COLUMNS} FROM photos p
-       WHERE p.album_id = $1 AND p.claimed AND p.state <> 'rejected'
-         AND ($2 OR p.state = 'ready' OR p.owner_id = $3)
-       ORDER BY p.position, p.added_at DESC`,
-      [row.id, own, viewer.viewerId ?? null],
-    );
+    const seen = `p.album_id = $1 AND p.claimed AND p.state <> 'rejected'
+         AND ($2 OR p.state = 'ready' OR p.owner_id = $3)`;
+    const seenBy = [row.id, own, viewer.viewerId ?? null];
+    const [{ rows }, { rows: counted }] = await Promise.all([
+      this.pool.query<PhotoRow>(
+        `SELECT ${PHOTO_COLUMNS} FROM photos p WHERE ${seen}
+         ORDER BY p.position, p.added_at DESC LIMIT $4 OFFSET $5`,
+        [...seenBy, page && PHOTOS_PER_PAGE, page ? (page - 1) * PHOTOS_PER_PAGE : 0],
+      ),
+      this.pool.query<{ total: number }>(
+        `SELECT count(*)::int AS total FROM photos p WHERE ${seen}`,
+        seenBy,
+      ),
+    ]);
     const [album, photos] = await Promise.all([
       own ? this.presentOwn(row) : this.present(row),
       Promise.all(rows.map((photo) => presentPhoto(photo, this.files))),
     ]);
-    return { album, photos };
+    return { album, photos, total: counted[0]?.total ?? 0 };
   }
 
   /** "fotos do evento": the album, if it has a photo yet, and its newest photos. */
@@ -176,52 +192,70 @@ export class AlbumsService {
     return rows[0];
   }
 
-  /** As anyone but the owner sees it: without who else sees it. */
   async present(row: AlbumRow): Promise<Album> {
-    const { rows } = await this.pool.query<{ count: number; cover: string | null }>(
-      `SELECT count(*)::int AS count,
-         coalesce(
-           (SELECT id::text FROM photos WHERE id = $2 AND state = 'ready' AND claimed),
-           (SELECT id::text FROM photos WHERE album_id = $1 AND state = 'ready' AND claimed
-            ORDER BY added_at LIMIT 1)
-         ) AS cover
-       FROM photos WHERE album_id = $1 AND state = 'ready' AND claimed`,
-      [row.id, row.coverId],
-    );
-    const { count = 0, cover = null } = rows[0] ?? {};
-    const coverUnsafe =
-      cover !== null &&
-      (await this.pool.query('SELECT FROM photos WHERE id = $1 AND unsafe', [cover])).rowCount ===
-        1;
-    return {
-      id: row.id,
-      ownerId: row.ownerId,
-      kind: kinds[row.kind],
-      ...(row.eventId ? { eventId: row.eventId } : {}),
-      title: row.title,
-      description: row.description,
-      photoCount: count,
-      createdAt: row.createdAt.getTime(),
-      updatedAt: row.updatedAt.getTime(),
-      chosenIds: [],
-      ...(cover ? { cover: await this.files.files(cover) } : {}),
-      coverUnsafe,
-    };
+    const [album] = await this.presentAll([row]);
+    return album as Album;
   }
 
   async presentOwn(row: AlbumRow): Promise<Album> {
-    const [album, { rows }] = await Promise.all([
-      this.present(row),
-      this.pool.query<{ userId: string }>(
-        'SELECT user_id::text AS "userId" FROM album_viewers WHERE album_id = $1',
-        [row.id],
+    const [album] = await this.presentAllOwn([row]);
+    return album as Album;
+  }
+
+  /** As anyone but their owner sees them: without who else does. One query, however many. */
+  private async presentAll(albums: AlbumRow[]): Promise<Album[]> {
+    const { rows } = await this.pool.query<{
+      albumId: string;
+      count: number;
+      cover: string;
+      coverUnsafe: boolean;
+    }>(
+      // The cover the owner picked, while it is there; otherwise the first photo.
+      `SELECT DISTINCT ON (p.album_id) p.album_id AS "albumId", p.id AS cover,
+         p.unsafe AS "coverUnsafe", count(*) OVER (PARTITION BY p.album_id)::int AS count
+       FROM photos p JOIN albums a ON a.id = p.album_id
+       WHERE p.album_id = ANY($1::uuid[]) AND p.state = 'ready' AND p.claimed
+       ORDER BY p.album_id, (p.id = a.cover_id) IS TRUE DESC, p.added_at`,
+      [albums.map(({ id }) => id)],
+    );
+    const photosOf = new Map(rows.map((row) => [row.albumId, row]));
+    return Promise.all(
+      albums.map(async (album) => {
+        const photos = photosOf.get(album.id);
+        return {
+          id: album.id,
+          ownerId: album.ownerId,
+          kind: kinds[album.kind],
+          ...(album.eventId ? { eventId: album.eventId } : {}),
+          title: album.title,
+          description: album.description,
+          photoCount: photos?.count ?? 0,
+          createdAt: album.createdAt.getTime(),
+          updatedAt: album.updatedAt.getTime(),
+          chosenIds: [],
+          ...(photos ? { cover: await this.files.files(photos.cover) } : {}),
+          coverUnsafe: photos?.coverUnsafe ?? false,
+        };
+      }),
+    );
+  }
+
+  private async presentAllOwn(albums: AlbumRow[]): Promise<Album[]> {
+    const [presented, { rows }] = await Promise.all([
+      this.presentAll(albums),
+      this.pool.query<{ albumId: string; userIds: string[] }>(
+        `SELECT album_id AS "albumId", array_agg(user_id::text) AS "userIds"
+         FROM album_viewers WHERE album_id = ANY($1::uuid[]) GROUP BY album_id`,
+        [albums.map(({ id }) => id)],
       ),
     ]);
-    return {
+    const chosen = new Map(rows.map(({ albumId, userIds }) => [albumId, userIds]));
+    const audienceOf = new Map(albums.map(({ id, audience }) => [id, audiences[audience]]));
+    return presented.map((album) => ({
       ...album,
-      audience: audiences[row.audience],
-      chosenIds: rows.map(({ userId }) => userId),
-    };
+      audience: audienceOf.get(album.id),
+      chosenIds: chosen.get(album.id) ?? [],
+    }));
   }
 
   private async check(ownerId: string, draft: AlbumDraft): Promise<Checked | AlbumDenial> {

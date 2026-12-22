@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import { MAX_TESTIMONIAL_LENGTH } from '@orkult/contracts/scrap-rules';
+import { MAX_TESTIMONIAL_LENGTH, TESTIMONIALS_PER_PAGE } from '@orkult/contracts/scrap-rules';
 import { type Testimonial, WriteTestimonialDenial } from '@orkult/contracts/testimonials';
 import { TestimonialsEvent } from '@orkult/contracts/testimonials-events';
 import { render } from '@orkult/formatting';
@@ -136,28 +136,44 @@ export class TestimonialsService {
     if (ownerId && ownerId !== userId) await this.live.tell(ownerId, { changed: 'testimonials' });
   }
 
-  async list(
-    ownerId: string,
-    viewerId: string | undefined,
-  ): Promise<{ accepted: Testimonial[]; waiting: Testimonial[] }> {
+  /** A page of the accepted ones and, for the owner, the newest of those waiting. */
+  async list(ownerId: string, viewerId: string | undefined, page: number) {
     const own = viewerId === ownerId;
-    const { rows } = await this.pool.query<Row>(
-      `SELECT ${COLUMNS} FROM testimonials
-       WHERE owner_id = $1 AND ($2 OR accepted_at IS NOT NULL) AND NOT hidden
-       ORDER BY coalesce(accepted_at, written_at) DESC`,
-      [ownerId, own],
-    );
+    const [accepted, waiting, totals] = await Promise.all([
+      this.page('owner_id = $1 AND accepted_at IS NOT NULL AND NOT hidden', ownerId, page),
+      own ? this.page('owner_id = $1 AND accepted_at IS NULL AND NOT hidden', ownerId, 1) : [],
+      this.pool.query<{ accepted: number; waiting: number }>(
+        `SELECT count(accepted_at)::int AS accepted, (count(*) - count(accepted_at))::int AS waiting
+         FROM testimonials WHERE owner_id = $1 AND NOT hidden`,
+        [ownerId],
+      ),
+    ]);
+    const total = totals.rows[0];
     return {
-      accepted: rows.filter((row) => row.acceptedAt).map(present),
-      waiting: rows.filter((row) => !row.acceptedAt).map(present),
+      accepted,
+      waiting,
+      acceptedTotal: total?.accepted ?? 0,
+      waitingTotal: own ? (total?.waiting ?? 0) : 0,
     };
   }
 
-  async written(authorId: string): Promise<Testimonial[]> {
+  async written(authorId: string, page: number) {
+    const [written, { rows }] = await Promise.all([
+      this.page('author_id = $1', authorId, page),
+      this.pool.query<{ total: number }>(
+        'SELECT count(*)::int AS total FROM testimonials WHERE author_id = $1',
+        [authorId],
+      ),
+    ]);
+    return { written, total: rows[0]?.total ?? 0 };
+  }
+
+  /** The newest first; "which" is one of the conditions above, about the person $1. */
+  private async page(which: string, userId: string, page: number): Promise<Testimonial[]> {
     const { rows } = await this.pool.query<Row>(
-      `SELECT ${COLUMNS} FROM testimonials WHERE author_id = $1
-       ORDER BY coalesce(accepted_at, written_at) DESC`,
-      [authorId],
+      `SELECT ${COLUMNS} FROM testimonials WHERE ${which}
+       ORDER BY coalesce(accepted_at, written_at) DESC, id DESC LIMIT $2 OFFSET $3`,
+      [userId, TESTIMONIALS_PER_PAGE, (page - 1) * TESTIMONIALS_PER_PAGE],
     );
     return rows.map(present);
   }

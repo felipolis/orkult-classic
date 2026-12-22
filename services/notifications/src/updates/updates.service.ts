@@ -37,6 +37,15 @@ export class UpdatesService {
     );
   }
 
+  /** What one friend did, left out by the same rules as in the box, but for the group chosen. */
+  async ofFriend(viewerId: string, friendId: string, after: string | undefined) {
+    return pageOf(
+      after,
+      (before) => this.store.ownOf(friendId, before, READ_AT_ONCE),
+      (read) => this.shown(viewerId, read, undefined),
+    );
+  }
+
   private async shown(viewerId: string, read: StoredUpdate[], groupId: string | undefined) {
     if (read.length === 0) return [];
     const actorIds = [...new Set(read.map(({ actorId }) => actorId))];

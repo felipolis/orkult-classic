@@ -14,7 +14,11 @@
     "profile": "Perfil",
     "scraps": "Página de recados",
     "friends": "Amigos",
-    "communities": "Comunidades"
+    "communities": "Comunidades",
+    "open": "Acesse orkult.com",
+    "blog": "Blog",
+    "developers": "Desenvolvedores",
+    "help": "Ajuda"
   },
   "Login": {
     "connect": "<b>Conecte-se</b> aos seus amigos e familiares usando recados e mensagens instantâneas",
@@ -133,7 +137,9 @@
     "testimonial": "<name>{person}</name> aceitou um <testimonials>depoimento</testimonials> de <author>{authorName}</author>",
     "going": "<name>{person}</name> vai a <event>{title}</event>",
     "app": "<name>{person}</name> {title}",
-    "appVia": "pelo aplicativo <app>{appTitle}</app>"
+    "appVia": "pelo aplicativo <app>{appTitle}</app>",
+    "ofFriend": "atualizações de {name}",
+    "noneOf": "{name} não teve atualizações nos últimos 30 dias."
   },
   "Settings": {
     "title": "configurações",
@@ -303,7 +309,6 @@
     "scraps": "recados",
     "testimonials": "depoimentos",
     "writeTestimonial": "criar depoimento",
-    "editFeeds": "editar feeds",
     "photos": "fotos",
     "videos": "vídeos",
     "settings": "configurações",
@@ -313,7 +318,10 @@
     "sendMessage": "enviar mensagem",
     "chat": "chat",
     "events": "eventos",
-    "report": "denunciar abuso"
+    "report": "denunciar abuso",
+    "more": "mais »",
+    "new": "novo!",
+    "spam": "spam"
   },
   "InviteBox": {
     "title": "convidar amigos",
@@ -329,7 +337,8 @@
     "seeAll": "ver todos",
     "manage": "gerenciar",
     "noneMine": "Você ainda não tem amigos.",
-    "noneTheirs": "Nenhum amigo ainda."
+    "noneTheirs": "Nenhum amigo ainda.",
+    "findMore": "encontrar mais amigos »"
   },
   "RequestsBox": {
     "title": "novos pedidos de amizade",
@@ -377,7 +386,10 @@
     "place": "local",
     "relationship": "relacionamento",
     "nothingShown": "Nada do perfil está à vista para você.",
-    "seeAll": "ver perfil inteiro"
+    "seeAll": "ver perfil inteiro",
+    "feeds": "feeds",
+    "editFeeds": "editar feeds",
+    "addFeeds": "adicionar feeds"
   },
   "Friends": {
     "mine": "Meus amigos",
@@ -408,6 +420,7 @@
     "errors": {
       "tooManyFriends": "Você já tem 1.000 amigos, o máximo do orkult.",
       "youIgnore": "Você ignora esta pessoa. Pare de ignorá-la para pedir amizade.",
+      "tooManyToday": "Você já fez muitos pedidos de amizade hoje. Tente de novo amanhã.",
       "invalid": "A mensagem pode ter no máximo 100 caracteres."
     }
   },
@@ -467,7 +480,13 @@
     "confirmSpam": "{count, plural, one {Denunciar este recado como spam? Ele sai da sua página na hora.} other {Denunciar os # recados selecionados como spam? Eles saem da sua página na hora.}}",
     "spamReported": "{count, plural, =0 {Nenhum recado foi denunciado.} one {O recado foi denunciado como spam e saiu da sua página.} other {Os # recados foram denunciados como spam e saíram da sua página.}}",
     "spamFolder": "pasta spam",
-    "closed": "Os recados de {name} não estão abertos para você."
+    "closed": "Os recados de {name} não estão abertos para você.",
+    "writers": {
+      "everyone": "todos podem enviar recados",
+      "friendsOfFriends": "amigos dos amigos podem enviar recados",
+      "friends": "só amigos podem enviar recados"
+    },
+    "changeSettings": "alterar configurações"
   },
   "ScrapForm": {
     "label": "Recado",
@@ -558,7 +577,8 @@
     "karmaHidden": "Aparece quando {least} amigos tiverem votado",
     "photos": "fotos",
     "videos": "vídeos",
-    "messages": "mensagens"
+    "messages": "mensagens",
+    "photosOf": "fotos comigo"
   },
   "Rating": {
     "fan": "fã",
@@ -965,11 +985,10 @@
     },
     "height": "{value} centímetros",
     "whoSees": "quem vê: {field}",
-    "shownHereFor": "interesses no orkut",
+    "shownHereFor": "interesses no orkult",
     "nothingMore": "Não há mais nada que você possa ver neste perfil."
   },
-  "CrushMenu": {
-    "more": "mais »",
+  "CrushItems": {
     "teaser": "enviar cantada",
     "crushes": {
       "add": "adicionar a paqueras",
@@ -1007,7 +1026,7 @@
     "title": "feeds",
     "feed": "feed",
     "mine": "meus feeds",
-    "explanation": "Digite a URL de até {most} sites. Os títulos dos feeds aparecem no seu perfil, e o orkut lê cada um mais ou menos uma vez por dia.",
+    "explanation": "Digite a URL de até {most} sites. Os títulos dos feeds aparecem no seu perfil, e o orkult lê cada um mais ou menos uma vez por dia.",
     "none": "Você ainda não adicionou nenhum feed.",
     "remove": "excluir",
     "addTitle": "adicionar feed",
@@ -1048,6 +1067,7 @@
       "noTitle": "Dê um título ao álbum.",
       "tooLong": "O título ou a descrição passou do tamanho.",
       "nobodyChosen": "Escolha pelo menos um amigo ou grupo.",
+      "tooMany": "Você já tem 500 álbuns, o máximo do orkult.",
       "noProfile": "Crie seu perfil antes de criar álbuns."
     }
   },
@@ -1075,7 +1095,7 @@
       "friends": "amigos",
       "chosen": "amigos selecionados"
     },
-    "change": "alterar",
+    "change": "Alterar",
     "view": "Ver álbum",
     "addMore": "Adicionar mais fotos",
     "edit": "Editar álbum",
@@ -1106,17 +1126,28 @@
     "deleteAlbum": "excluir álbum",
     "cancel": "cancelar",
     "confirmDelete": "Excluir o álbum <b>{title}</b> e {count, plural, =0 {nenhuma foto} one {sua foto} other {suas # fotos}}? Os comentários e marcações vão junto, e não dá para desfazer.",
-    "events": "Eventos"
+    "events": "Eventos",
+    "editAll": "editar todas as fotos",
+    "reorder": "reordenar fotos",
+    "reorderHow": "Arraste cada foto para o lugar que quiser. A nova ordem é salva na hora.",
+    "backToAlbum": "voltar ao álbum",
+    "caption": "legenda",
+    "useAsCover": "usar como capa do álbum",
+    "save": "salvar"
   },
   "Upload": {
-    "hint": "Até {count} fotos por vez, em JPG, PNG ou GIF, de até {megabytes} MB cada.",
+    "hint": "Você pode enviar várias fotos em JPG, GIF ou PNG, de até {megabytes} MB cada. Não envie fotos de celebridades, nudez, desenhos ou imagens protegidas por direitos autorais.",
     "choose": "Escolher fotos",
+    "add": "adicionar fotos",
+    "chosen": "fotos escolhidas",
+    "remove": "remover",
+    "removeOne": "remover {name}",
+    "left": "Número de fotos que você ainda pode escolher: {count}",
     "send": "enviar fotos",
     "sending": "enviando…",
-    "tooManyAtOnce": "Escolha no máximo {count} fotos por vez.",
+    "sent": "{count, plural, one {# foto enviada} other {# fotos enviadas}}.",
+    "tooManyAtOnce": "Só cabem {count} fotos por vez. As que passaram disso ficaram de fora.",
     "state": {
-      "sending": "enviando…",
-      "sent": "enviada",
       "failed": "não foi possível enviar; tente de novo",
       "tooBig": "grande demais",
       "notAPhoto": "não é uma foto em JPG, PNG ou GIF",
@@ -1177,13 +1208,17 @@
     "delete": "excluir",
     "comments": "Comentários",
     "noComments": "Nenhum comentário ainda.",
+    "commentPages": "Páginas de comentários",
+    "newest": "comentários mais novos",
+    "older": "comentários mais antigos",
     "removeComment": "excluir",
     "commentLabel": "Seu comentário",
     "postComment": "postar comentário",
     "commentErrors": {
       "empty": "Escreva alguma coisa.",
       "tooLong": "O comentário passou do tamanho.",
-      "notAllowed": "Só os amigos do dono comentam aqui."
+      "notAllowed": "Só os amigos do dono comentam aqui.",
+      "tooFast": "Você está comentando rápido demais. Espere um minuto."
     },
     "addTag": "adicionar marcação",
     "drawHint": "Arraste sobre a foto para marcar onde a pessoa está.",
@@ -1233,10 +1268,8 @@
   "RecentMedia": {
     "myPhotos": "minhas fotos recentes",
     "theirPhotos": "fotos recentes de {name}",
-    "seeAllPhotos": "ver todas",
     "myVideos": "meus vídeos recentes",
-    "theirVideos": "vídeos recentes de {name}",
-    "seeAllVideos": "ver todos"
+    "theirVideos": "vídeos recentes de {name}"
   },
   "CommunityNotes": {
     "joined": "Agora você participa desta comunidade.",
@@ -1638,7 +1671,9 @@
     "orientation": "orientação sexual",
     "categoryFilter": "categoria da comunidade",
     "refineNote": "Só aparece quem mostra essa informação para todos no perfil.",
-    "pastTheEnd": "Esta página não tem resultados. Volte para a <link>última página</link>."
+    "pastTheEnd": "Esta página não tem resultados. Volte para a <link>última página</link>.",
+    "filterOn": "filtro de segurança ativado",
+    "filterOff": "filtro de segurança desativado"
   },
   "Messages": {
     "title": "Mensagens",
@@ -1766,6 +1801,7 @@
     "details": "detalhes",
     "guests": "convidados",
     "nobody": "ninguém ainda",
+    "andMore": "e mais {count}",
     "chooseGuests": "escolher convidados",
     "noFriends": "Você ainda não tem amigos para convidar.",
     "create": "criar evento",
@@ -1778,6 +1814,7 @@
       "badDate": "Confira a data: ela precisa existir e estar nos próximos 2 anos.",
       "past": "Essa data já passou.",
       "tooMany": "Você já criou eventos demais hoje. Tente amanhã.",
+      "tooManyChanges": "Você já mudou eventos demais hoje. Tente amanhã.",
       "tooManyGuests": "O evento salvo, mas não cabem tantos convidados.",
       "refused": "Não foi possível salvar este evento."
     }
@@ -1826,6 +1863,8 @@
     "cancelSure": "Sim, quero cancelar este evento. Não dá para desfazer."
   },
   "Guests": {
+    "home": "Início",
+    "events": "Eventos",
     "title": "convidados",
     "me": "eu",
     "answers": {
@@ -1839,7 +1878,8 @@
       "maybe": "talvez",
       "no": "não vão",
       "none": "não responderam"
-    }
+    },
+    "seeAll": "ver todos"
   },
   "EventPhotos": {
     "title": "fotos do evento",
@@ -2132,9 +2172,7 @@
     "report": "denunciar este aplicativo"
   },
   "Canvas": {
-    "home": "Início",
-    "settings": "configurações do aplicativo",
-    "remove": "remover aplicativo"
+    "home": "Início"
   },
   "MyApps": {
     "title": "meus aplicativos",
@@ -2150,15 +2188,9 @@
     "remove": "remover"
   },
   "ProfileApps": {
-    "expand": "abrir {title}",
-    "collapse": "recolher {title}",
     "opening": "abrindo…",
     "unavailable": "Não foi possível abrir este aplicativo agora.",
-    "settings": "configurações do aplicativo",
-    "menu": "opções",
-    "hide": "esconder do perfil",
-    "remove": "remover aplicativo",
-    "report": "denunciar"
+    "report": "denunciar abuso"
   },
   "Developers": {
     "title": "desenvolvedores",
@@ -2195,5 +2227,34 @@
       "tooMany": "Você já enviou o máximo de aplicativos.",
       "takenDown": "Esse aplicativo foi retirado do orkult e não pode ser lido de novo."
     }
+  },
+  "Box": {
+    "expand": "abrir {title}",
+    "collapse": "recolher {title}",
+    "seeApp": "ver o aplicativo inteiro »"
+  },
+  "AppTools": {
+    "settings": "configurações do aplicativo",
+    "remove": "remover aplicativo"
+  },
+  "AlbumPager": {
+    "pages": "páginas do álbum",
+    "showing": "exibindo <b>{first}-{last}</b> de <b>{total}</b>",
+    "first": "primeira",
+    "previous": "anterior",
+    "next": "próxima",
+    "last": "última"
+  },
+  "SharedWith": {
+    "with": "compartilhado com",
+    "everyone": "todos",
+    "friends": "meus amigos",
+    "chosen": "{count, plural, one {# amigo} other {# amigos}}",
+    "andContacts": "{who} e {count, plural, one {# contato} other {# contatos}}"
+  },
+  "Reorder": {
+    "earlier": "mover {name}, na posição {position}, para antes",
+    "later": "mover {name}, na posição {position}, para depois",
+    "failed": "Não foi possível salvar a nova ordem. Tente de novo."
   }
 }

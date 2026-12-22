@@ -5,8 +5,8 @@ import { render } from '@orkult/formatting';
 import { Cassandra } from '@orkult/service-kit';
 import { types } from 'cassandra-driver';
 
-/** A photo page shows this many, the newest first [inferred]. */
-const SHOWN = 200;
+/** A photo page shows this many, the newest first; the older ones are a link away [inferred]. */
+const SHOWN = 20;
 /** How many rows are read at a time from what someone wrote. */
 const BATCH = 500;
 
@@ -27,13 +27,26 @@ export class CommentsService {
     return this.cassandra.client;
   }
 
-  async of(photoId: string): Promise<PhotoComment[]> {
-    const { rows } = await this.client.execute(
-      'SELECT comment_id, author_id, text FROM comments_by_photo WHERE photo_id = ? LIMIT ?',
-      [uuid(photoId), SHOWN],
-      { prepare: true },
-    );
-    return rows.map((row) => {
+  /** A page of them, written before one of them or the newest, and whether older ones remain. */
+  async of(
+    photoId: string,
+    before: string | undefined,
+  ): Promise<{ comments: PhotoComment[]; olderComments: boolean; commentTotal: number }> {
+    const from = before ? [uuid(before)] : [];
+    const [{ rows }, counted] = await Promise.all([
+      this.client.execute(
+        `SELECT comment_id, author_id, text FROM comments_by_photo
+         WHERE photo_id = ? ${before ? 'AND comment_id < ?' : ''} LIMIT ?`,
+        [uuid(photoId), ...from, SHOWN + 1],
+        { prepare: true },
+      ),
+      this.client.execute(
+        'SELECT count(*) AS total FROM comments_by_photo WHERE photo_id = ?',
+        [uuid(photoId)],
+        { prepare: true },
+      ),
+    ]);
+    const comments = rows.slice(0, SHOWN).map((row) => {
       const id = row.get('comment_id').toString();
       return {
         id,
@@ -43,6 +56,11 @@ export class CommentsService {
         writtenAt: writtenAt(id),
       };
     });
+    return {
+      comments,
+      olderComments: rows.length > SHOWN,
+      commentTotal: Number(counted.first()?.get('total') ?? 0),
+    };
   }
 
   async write(photoId: string, authorId: string, text: string): Promise<PhotoComment> {

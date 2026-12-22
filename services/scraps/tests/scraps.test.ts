@@ -461,8 +461,11 @@ describe('counters', () => {
     await sent(caio, bia, 'escondido');
     await recados.breakCounters(bia, caio);
 
-    await recados.service.get(CounterCheck).checkAll(undefined, 0);
-    expect((await recados.countScraps({ ownerId: bia, viewerId: bia })).total).toBe(2);
+    // The time of a change is Cassandra's: while its clock is ahead of ours, the page waits.
+    await vi.waitFor(async () => {
+      await recados.service.get(CounterCheck).checkAll(undefined, 0);
+      expect((await recados.countScraps({ ownerId: bia, viewerId: bia })).total).toBe(2);
+    }, 5_000);
     expect((await recados.countScraps({ ownerId: bia, viewerId: caio })).total).toBe(3);
   });
 
@@ -569,6 +572,20 @@ describe('leaving Orkult', () => {
     }, READ_WITHIN_MS);
   });
 
+  test('a scrap put in the folder while its author leaves goes too', async () => {
+    const [ana, bia] = people(2);
+    const scraps = await Promise.all([1, 2, 3].map((n) => sent(bia, ana, `spam ${n}`)));
+
+    await Promise.all([
+      recados.deleteAccount(bia),
+      ...scraps.map(({ id }) => recados.reportSpam({ ownerId: ana, scrapIds: [id] })),
+    ]);
+
+    await vi.waitFor(async () => {
+      expect((await recados.listSpam({ ownerId: ana })).scraps).toEqual([]);
+    }, READ_WITHIN_MS);
+  });
+
   test('the scrapbook goes, and so does everything the person wrote elsewhere', async () => {
     const [ana, bia, caio] = people(3);
     await sent(bia, ana, 'na página da ana');
@@ -658,13 +675,13 @@ describe('privacy tab', () => {
       privacy: { ...everyone, testimonialReaders: Reach.REACH_FRIENDS },
     });
     expect(
-      await recados.testimonials.listTestimonials({ ownerId: ana, viewerId: estranha }),
+      await recados.testimonials.listTestimonials({ ownerId: ana, viewerId: estranha, page: 1 }),
     ).toMatchObject({ accepted: [], closed: true });
-    expect(await recados.testimonials.listTestimonials({ ownerId: ana })).toMatchObject({
+    expect(await recados.testimonials.listTestimonials({ ownerId: ana, page: 1 })).toMatchObject({
       closed: true,
     });
     expect(
-      await recados.testimonials.listTestimonials({ ownerId: ana, viewerId: amiga }),
+      await recados.testimonials.listTestimonials({ ownerId: ana, viewerId: amiga, page: 1 }),
     ).toMatchObject({ closed: false });
   });
 

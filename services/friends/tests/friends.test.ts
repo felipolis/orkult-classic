@@ -12,6 +12,7 @@ import {
   INVITATIONS_PER_DAY,
   MAX_FRIENDS,
   MAX_GROUPS,
+  REQUESTS_PER_DAY,
 } from '@orkult/contracts/people-rules';
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { ExpiredRowsCleaner } from '../src/lifecycle/expired-rows.cleaner.js';
@@ -460,6 +461,26 @@ describe('at the same time', () => {
     expect(await amigos.announced()).toHaveLength(1);
   });
 
+  test('"ana+1@" and "ana+2@" are one mailbox: one invitation a week', async () => {
+    const [ana] = await people(1);
+    const invite = (tag: string) =>
+      amigos.invite({ userId: ana, email: `caixa${ana}${tag}@example.com`, language: 'pt-BR' });
+
+    for (const tag of ['', '+1', '+2']) expect((await invite(tag)).sent).toBe(true);
+    expect(await amigos.announced()).toHaveLength(1);
+    await expect(invite('x'.repeat(300))).rejects.toMatchObject({ code: status.INVALID_ARGUMENT });
+  });
+
+  test(`at most ${REQUESTS_PER_DAY} requests a day, even all at once`, async () => {
+    const [ana] = await people(1);
+    const others = Array.from({ length: REQUESTS_PER_DAY + 5 }, (_, n) => String(880_000 + n));
+    const outcomes = await Promise.all(others.map((other) => ask(ana, other)));
+
+    const sent = outcomes.filter((outcome) => outcome === RequestOutcome.REQUEST_OUTCOME_SENT);
+    expect(sent).toHaveLength(REQUESTS_PER_DAY);
+    expect(outcomes).toContain(RequestOutcome.REQUEST_OUTCOME_TOO_MANY_TODAY);
+  });
+
   test('a group made before the news of the profile leaves room for the five of 2008', async () => {
     const early = '777777';
     expect((await createGroup(early, 'cedo')).outcome?.$case).toBe('group');
@@ -563,6 +584,13 @@ describe('leaving Orkult', () => {
     });
 
     expect(await ask(ana, bia)).toBe(RequestOutcome.REQUEST_OUTCOME_SENT);
+    // Nor can a page left open write anything of theirs.
+    await expect(createGroup(bia, 'tarde demais')).rejects.toMatchObject({
+      code: status.INVALID_ARGUMENT,
+    });
+    expect(await amigos.invite({ userId: bia, email: 'x@example.com', language: 'en' })).toEqual({
+      sent: false,
+    });
     const { rowCount } = await amigos.database.query(
       'SELECT FROM requests WHERE to_id = $1 UNION ALL SELECT FROM people WHERE user_id = $1',
       [bia],

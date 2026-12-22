@@ -14,6 +14,7 @@ import { ResultList } from '../../search/result-list.tsx';
 import { ResultsPager } from '../../search/results-pager.tsx';
 import { unlessInvalid } from '../../server/connect.ts';
 import { search } from '../../server/search.ts';
+import { settingsLink } from '../../settings/links.ts';
 import styles from './search.module.css';
 
 type SearchPageProps = { searchParams: Promise<Record<string, string | string[] | undefined>> };
@@ -59,6 +60,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
       <Frame
         title={query.words ? t('title', { words: query.words }) : t('searchPage')}
         heading="h1"
+        large
         trail={
           <>
             <a href="/home">{t('home')}</a> &gt; {t('searchPage')}
@@ -76,7 +78,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
             }))}
           />
         )}
-        <SearchAgain query={query} />
+        <SearchAgain query={query} filtered={person.account.safetyFilter} />
         {answer === 'down' && <p className={styles.down}>{t('down')}</p>}
         {found && (
           <>
@@ -125,8 +127,11 @@ function lastPageOf(total: number): number {
   return Math.min(Math.ceil(total / RESULTS_PER_PAGE), LAST_PAGE);
 }
 
-/** "Pesquisar novamente:", with the tab and filters of this search kept. */
-async function SearchAgain({ query }: { query: SearchQuery }) {
+/**
+ * "Pesquisar novamente:", with the tab and filters of this search kept, and how the safety filter
+ * stands, linked to where it is changed.
+ */
+async function SearchAgain({ query, filtered }: { query: SearchQuery; filtered: boolean }) {
   const t = await getTranslations('Search');
   return (
     <search>
@@ -135,14 +140,17 @@ async function SearchAgain({ query }: { query: SearchQuery }) {
           <input key={name} type="hidden" name={name} value={value} />
         ))}
         <label htmlFor="search-again">{t('again')}</label>
-        <input
-          id="search-again"
-          type="search"
-          name="q"
-          defaultValue={query.words}
-          maxLength={MAX_QUERY_LENGTH}
-          required
-        />
+        <span className={styles.words}>
+          <input
+            id="search-again"
+            type="search"
+            name="q"
+            defaultValue={query.words}
+            maxLength={MAX_QUERY_LENGTH}
+            required
+          />
+          <a href={settingsLink('general')}>{t(filtered ? 'filterOn' : 'filterOff')}</a>
+        </span>
         <SmallButton>{t('search')}</SmallButton>
       </form>
     </search>

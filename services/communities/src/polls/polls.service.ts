@@ -13,10 +13,10 @@ import {
   MIN_POLL_OPTIONS,
   PER_PAGE,
 } from '@orkult/contracts/community-rules';
-import { inTransaction } from '@orkult/service-kit';
+import { Flood, inTransaction } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
 import { moderates, placeOf, readDenial, writeDenial } from '../communities/place.js';
-import { Flood } from '../forum/flood.js';
+import { WRITES } from '../forum/writes-limit.js';
 
 type PollRow = {
   id: string;
@@ -94,7 +94,7 @@ export class PollsService {
     return inTransaction(this.pool, async (transaction) => {
       const denial = writeDenial(await placeOf(transaction, communityId, authorId, true), 'polls');
       if (denial) return denial;
-      if (await this.flood.tooFast(authorId)) return ContentDenial.CONTENT_DENIAL_TOO_FAST;
+      if (await this.flood.tooFast(WRITES, authorId)) return ContentDenial.CONTENT_DENIAL_TOO_FAST;
       const { rows } = await transaction.query<PollRow>(
         `INSERT INTO polls (id, community_id, author_id, question, ends_at)
          VALUES ($1, $2, $3, $4, $5) RETURNING ${POLL_COLUMNS}`,

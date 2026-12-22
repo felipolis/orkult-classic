@@ -1,3 +1,4 @@
+import { PENDING_APPS_SHOWN } from '@orkult/contracts/app-rules';
 import { AppState } from '@orkult/contracts/apps';
 import { Frame, SmallButton } from '@orkult/ui';
 import type { Metadata } from 'next';
@@ -15,6 +16,7 @@ const DONE: Record<string, string> = {
   recusado: 'Recusado: o desenvolvedor vê o motivo na página dele.',
   'ja-decidido': 'Alguém da equipe já tinha decidido este aplicativo.',
   mudou: 'O desenvolvedor mandou o cartão de novo enquanto você olhava. Veja como está agora.',
+  'e-seu': 'Este aplicativo é seu: outra pessoa da equipe decide sobre ele.',
 };
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -39,7 +41,11 @@ export default async function AppsPage({ searchParams }: AppsPageProps) {
 
   return (
     <PanelPage signedInAs={staff.email}>
-      <Frame title={`Aplicativos esperando (${apps.length})`} heading="h1" large>
+      <Frame
+        title={`Aplicativos esperando (${apps.length}${apps.length < PENDING_APPS_SHOWN ? '' : ' ou mais'})`}
+        heading="h1"
+        large
+      >
         <p className={styles.intro}>
           Abra cada aplicativo no site do desenvolvedor antes de decidir. Só os aprovados entram no
           diretório; até lá, só quem o enviou consegue usá-lo.

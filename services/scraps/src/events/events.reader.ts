@@ -52,7 +52,8 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
         // The staff removed a reported scrap: it leaves the owner's "spam" folder too.
         handle: async ({ event }: ModerationEvent) => {
           const content = event?.$case === 'removed' ? event.value.content : undefined;
-          if (content?.kind !== ContentKind.CONTENT_KIND_SCRAP) return;
+          // Without a place, the owner of the page left, and the scrap with them.
+          if (content?.kind !== ContentKind.CONTENT_KIND_SCRAP || !content.placeId) return;
           await this.spam.delete(content.placeId, [content.id]);
         },
       },

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { type Group, GroupDenial, StarterGroup } from '@orkult/contracts/friends';
 import { MAX_GROUPS } from '@orkult/contracts/people-rules';
-import { inTransaction } from '@orkult/service-kit';
+import { inTransaction, refuse } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
 import { lockPeopleStillHere } from '../people/people.js';
 
@@ -34,7 +34,7 @@ export class GroupsService {
    */
   async create(ownerId: string, name: string): Promise<Group | GroupDenial> {
     return inTransaction(this.pool, async (transaction) => {
-      await lockPeopleStillHere(transaction, ownerId);
+      if (!(await lockPeopleStillHere(transaction, ownerId))) refuse('the owner left Orkult');
       await this.makeStarterGroups(transaction, ownerId);
       const { rows } = await transaction.query<{ count: number }>(
         'SELECT count(*)::int AS count FROM groups WHERE owner_id = $1',

@@ -275,7 +275,7 @@ export class CommunitiesService {
     });
   }
 
-  async get(communityId: string, viewerId: string): Promise<GetCommunityResponse> {
+  async get(communityId: string, viewerId: string | undefined): Promise<GetCommunityResponse> {
     const place = await placeOf(this.pool, communityId, viewerId);
     if (!place) {
       return {
@@ -295,7 +295,7 @@ export class CommunitiesService {
         : undefined,
       this.pool.query('SELECT FROM ownership_offers WHERE community_id = $1 AND to_id = $2', [
         communityId,
-        viewerId,
+        viewerId ?? null,
       ]),
     ]);
     return {

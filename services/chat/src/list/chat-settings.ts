@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { inTransaction, lockPeople } from '@orkult/service-kit';
 import { Pool } from 'pg';
 
 /** What the person chose under their name. */
@@ -30,18 +31,39 @@ export class ChatSettings {
   }
 
   async choose(userId: string, choice: ChoiceName): Promise<void> {
-    await this.pool.query(
+    await this.save(
+      userId,
       `INSERT INTO settings (user_id, choice) VALUES ($1, $2)
        ON CONFLICT (user_id) DO UPDATE SET choice = EXCLUDED.choice`,
-      [userId, choice],
+      choice,
     );
   }
 
   async saveAudience(userId: string, audience: AudienceName): Promise<void> {
-    await this.pool.query(
+    await this.save(
+      userId,
       `INSERT INTO settings (user_id, audience) VALUES ($1, $2)
        ON CONFLICT (user_id) DO UPDATE SET audience = EXCLUDED.audience`,
-      [userId, audience],
+      audience,
     );
+  }
+
+  /** In the erasing of the person, once they are among the erased. */
+  async erase(userId: string): Promise<void> {
+    await inTransaction(this.pool, async (transaction) => {
+      await lockPeople(transaction, userId);
+      await transaction.query('DELETE FROM settings WHERE user_id = $1', [userId]);
+    });
+  }
+
+  /** Nothing for someone who left: an erasing waits for this, or this finds it done. */
+  private async save(userId: string, query: string, chosen: string): Promise<void> {
+    await inTransaction(this.pool, async (transaction) => {
+      await lockPeople(transaction, userId);
+      const { rowCount } = await transaction.query('SELECT FROM erased_users WHERE user_id = $1', [
+        userId,
+      ]);
+      if (!rowCount) await transaction.query(query, [userId, chosen]);
+    });
   }
 }

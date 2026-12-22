@@ -1,27 +1,26 @@
-import { type Guest, GuestAnswer } from '@orkult/contracts/events';
+import type { Guest } from '@orkult/contracts/events';
 import { Frame } from '@orkult/ui';
 import { getTranslations } from 'next-intl/server';
 import { profileLink } from '../people/names.ts';
 import { cardsOf } from '../people/person.ts';
 import { PersonPhoto } from '../people/person-photo.tsx';
+import { ANSWER_NAMES, answerName, idsWhoAnswered } from './guests.ts';
 import styles from './guests-box.module.css';
+import { guestsLink } from './links.ts';
 
-const SECTIONS = [
-  ['yes', GuestAnswer.GUEST_ANSWER_YES],
-  ['maybe', GuestAnswer.GUEST_ANSWER_MAYBE],
-  ['no', GuestAnswer.GUEST_ANSWER_NO],
-  ['none', GuestAnswer.GUEST_ANSWER_NONE],
-] as const;
+/** How many of each answer show in the column; "ver todos" opens the rest [inferred]. */
+const SHOWN = 10;
 
-type GuestsBoxProps = { guests: Guest[]; viewerId: string };
+type GuestsBoxProps = { eventId: string; guests: Guest[]; viewerId: string };
 
 /**
  * "convidados (5)" at the right of an event (nov/2008): "eu" with one's own answer, then
  * "confirmados", "talvez", "não vão" and "não responderam", each only when it has someone.
  */
-export async function GuestsBox({ guests, viewerId }: GuestsBoxProps) {
+export async function GuestsBox({ eventId, guests, viewerId }: GuestsBoxProps) {
   const t = await getTranslations('Guests');
-  const cards = await cardsOf(guests.map(({ userId }) => userId));
+  const sections = ANSWER_NAMES.map((name) => ({ name, ids: idsWhoAnswered(guests, name) }));
+  const cards = await cardsOf(sections.flatMap(({ ids }) => ids.slice(0, SHOWN)));
   const cardOf = new Map(cards.map((card) => [card.userId, card]));
   const mine = guests.find(({ userId }) => userId === viewerId);
   const title = (
@@ -38,16 +37,13 @@ export async function GuestsBox({ guests, viewerId }: GuestsBoxProps) {
           <p className={styles.mine}>{t(`answers.${answerName(mine.answer)}`)}</p>
         </section>
       )}
-      {SECTIONS.map(([name, answer]) => {
-        const people = guests.flatMap(({ userId, answer: given }) => {
-          const card = given === answer ? cardOf.get(userId) : undefined;
-          return card ? [card] : [];
-        });
+      {sections.map(({ name, ids }) => {
+        const people = ids.slice(0, SHOWN).flatMap((id) => cardOf.get(id) ?? []);
         if (people.length === 0) return null;
         return (
           <section key={name}>
             <h3 className={styles.section}>
-              {t(`sections.${name}`)} <span className={styles.count}>({people.length})</span>
+              {t(`sections.${name}`)} <span className={styles.count}>({ids.length})</span>
             </h3>
             <ul className={styles.people}>
               {people.map((card) => (
@@ -61,22 +57,14 @@ export async function GuestsBox({ guests, viewerId }: GuestsBoxProps) {
                 </li>
               ))}
             </ul>
+            {ids.length > SHOWN && (
+              <p className={styles.all}>
+                <a href={guestsLink(eventId, name)}>{t('seeAll')}</a>
+              </p>
+            )}
           </section>
         );
       })}
     </Frame>
   );
-}
-
-export function answerName(answer: GuestAnswer): 'yes' | 'maybe' | 'no' | 'none' {
-  switch (answer) {
-    case GuestAnswer.GUEST_ANSWER_YES:
-      return 'yes';
-    case GuestAnswer.GUEST_ANSWER_MAYBE:
-      return 'maybe';
-    case GuestAnswer.GUEST_ANSWER_NO:
-      return 'no';
-    default:
-      return 'none';
-  }
 }

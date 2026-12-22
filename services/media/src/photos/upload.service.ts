@@ -17,6 +17,7 @@ import { ImageScreening } from '../moderation/image-screening.js';
 import { evidenceOf, photoContent, reportPhoto } from '../moderation/report-photo.js';
 import { EventsClient } from '../people/events.client.js';
 import { PeopleClient } from '../people/people.client.js';
+import { lockAlbum } from './lock-album.js';
 import { makeSizes } from './sizes.js';
 
 const TYPES = new Set<string>(ALBUM_PHOTO_TYPES);
@@ -60,9 +61,11 @@ export class UploadService {
     if (event && !event.adds) return UploadDenial.UPLOAD_DENIAL_NO_ALBUM;
     const photoId = randomUUID();
     const started = await inTransaction(this.pool, async (transaction) => {
-      // Uploads at once take turns, so the hour never passes its limit.
-      await lockPeople(transaction, ownerId);
-      if (await anyErased(transaction, ownerId)) return UploadDenial.UPLOAD_DENIAL_NO_ALBUM;
+      // Uploads at once take turns, so the hour never passes its limit. The album of an event is
+      // its owner's: nobody makes it again after they left.
+      const people = event ? [ownerId, event.ownerId] : [ownerId];
+      await lockPeople(transaction, ...people);
+      if (await anyErased(transaction, ...people)) return UploadDenial.UPLOAD_DENIAL_NO_ALBUM;
       const albumId =
         'albumId' in into
           ? into.albumId
@@ -143,6 +146,7 @@ export class UploadService {
     }
     await this.files.putSizes(photoId, sized.files);
     await inTransaction(this.pool, async (transaction) => {
+      await lockAlbum(transaction, photoId);
       const { rows: ready } = await transaction.query<{ albumId: string; kind: KindName }>(
         `UPDATE photos p SET state = 'ready', width = $2, height = $3
          FROM albums a

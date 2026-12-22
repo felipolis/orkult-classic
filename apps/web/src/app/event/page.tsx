@@ -9,7 +9,8 @@ import { answerEvent, joinEvent } from '../../events/actions.ts';
 import { clockOf, msOf } from '../../events/days.ts';
 import { EventMap } from '../../events/event-map.tsx';
 import { EventPhotos } from '../../events/event-photos.tsx';
-import { answerName, GuestsBox } from '../../events/guests-box.tsx';
+import { answerName } from '../../events/guests.ts';
+import { GuestsBox } from '../../events/guests-box.tsx';
 import { editEventLink, eventsLink } from '../../events/links.ts';
 import { FormattedHtml } from '../../formatting/formatted-html.tsx';
 import { LiveRedraw } from '../../live/use-live-redraw.ts';
@@ -68,7 +69,7 @@ export default async function EventPage({ searchParams }: EventPageProps) {
     <PageLayout
       signedInAs={person.account.email}
       side={<PersonColumn owner={person.profile} />}
-      end={<GuestsBox guests={event.guests} viewerId={viewerId} />}
+      end={<GuestsBox eventId={event.id} guests={event.guests} viewerId={viewerId} />}
     >
       <LiveRedraw />
       <Frame
@@ -100,7 +101,14 @@ export default async function EventPage({ searchParams }: EventPageProps) {
           <dt>{t('privacy')}:</dt>
           <dd>{t(`privacies.${PRIVACY_NAMES[event.privacy] ?? 'private'}`)}</dd>
           <dt>{t('date')}:</dt>
-          <dd>{format.dateTime(msOf(event.date), { timeZone: 'UTC', dateStyle: 'full' })}</dd>
+          <dd>
+            {format.dateTime(msOf(event.date), {
+              timeZone: 'UTC',
+              day: '2-digit',
+              month: '2-digit',
+              year: '2-digit',
+            })}
+          </dd>
           {time && (
             <>
               <dt>{t('time')}:</dt>

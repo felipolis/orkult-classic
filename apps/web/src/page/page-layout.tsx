@@ -5,11 +5,16 @@ import { logOut } from '../account/actions.ts';
 import { ChatDock } from '../chat/chat-dock.tsx';
 import { LanguageSwitch } from '../i18n/language-switch.tsx';
 import { HeaderSearch } from '../search/header-search.tsx';
-import { signUpLink, useAboutLinks } from './links.ts';
+import { signUpLink, useAboutLinks, useFooterLinks } from './links.ts';
 import styles from './page-layout.module.css';
+
+type Tab = 'home' | 'profile' | 'scraps' | 'friends' | 'communities';
+const TABS: Tab[] = ['home', 'profile', 'scraps', 'friends', 'communities'];
 
 type PageLayoutProps = {
   signedInAs?: string;
+  /** The entry of the blue bar this page is, in bold: only the five pages themselves. */
+  tab?: Tab;
   /** The left column. Without one, the pages about Orkult. */
   side?: ReactNode;
   end?: ReactNode;
@@ -20,17 +25,11 @@ type PageLayoutProps = {
  * What every castro page has around its content. Asks nothing to any service, so it never fails;
  * the chat bar of whoever is signed in asks by itself, from the browser.
  */
-export function PageLayout({ signedInAs, side, end, children }: PageLayoutProps) {
+export function PageLayout({ signedInAs, tab, side, end, children }: PageLayoutProps) {
   const t = useTranslations('Links');
   const aboutLinks = useAboutLinks();
   const menu = signedInAs
-    ? [
-        { label: t('home'), href: '/home' },
-        { label: t('profile'), href: '/profile' },
-        { label: t('scraps'), href: '/scraps' },
-        { label: t('friends'), href: '/friends' },
-        { label: t('communities'), href: '/communities' },
-      ]
+    ? TABS.map((each) => ({ label: t(each), href: `/${each}`, current: each === tab }))
     : [
         { label: t('home'), href: '/' },
         { label: t('join'), href: signUpLink },
@@ -58,8 +57,13 @@ export function PageLayout({ signedInAs, side, end, children }: PageLayoutProps)
       menu={menu}
       menuEnd={account}
       search={signedInAs && <HeaderSearch />}
-      footer={aboutLinks}
-      footerEnd={<LanguageSwitch />}
+      footer={useFooterLinks()}
+      footerEnd={[
+        <LanguageSwitch key="language" />,
+        <a key="help" href="/help">
+          {t('help')}
+        </a>,
+      ]}
       side={side ?? about}
       end={end}
       dock={signedInAs && <ChatDock owner={signedInAs} />}

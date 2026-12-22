@@ -63,8 +63,15 @@ test('whom Ana ignores cannot reach her, and an ex-friend leaves both lists', as
   const bia = await secondPerson(browser, 'Bia');
 
   await page.goto(`/profile?uid=${bia.uid}`);
+  await page.getByRole('button', { name: 'mais »' }).hover();
   await page.getByRole('button', { name: 'ignorar' }).click();
-  await expect(page.getByRole('button', { name: 'parar de ignorar' })).toBeVisible();
+  // Until the page comes back, the menu under the pointer is still the old one.
+  await expect(async () => {
+    await page.getByRole('button', { name: 'mais »' }).hover();
+    await expect(page.getByRole('button', { name: 'parar de ignorar' })).toBeVisible({
+      timeout: 1_000,
+    });
+  }).toPass();
 
   // Bia is not told: her request seems sent, but never arrives.
   await askFrom(bia.page, ana.uid);

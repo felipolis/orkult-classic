@@ -35,15 +35,23 @@ export class Orkult {
       this.get(token, 'people/@viewer/@self'),
       this.get(token, 'people/@viewer/@friends'),
     ]);
-    const card = (app as { entry?: { cardUrl?: unknown } } | null)?.entry?.cardUrl;
     const [player] = playersIn(viewer);
-    if (card !== this.cardUrl || !player) return null;
+    if (!this.isThisApp(app) || !player) return null;
     const seat = {
       player,
       friends: new Map(playersIn(friends).map((friend) => [friend.userId, friend])),
     };
     this.remember(token, seat);
     return seat;
+  }
+
+  /**
+   * Whether the token is of an app with this card. What comes after "?" only says whose copy of
+   * the card it is: the site serves the same app for them all.
+   */
+  private isThisApp(answer: unknown): boolean {
+    const card = (answer as { entry?: { cardUrl?: unknown } } | null)?.entry?.cardUrl;
+    return typeof card === 'string' && card.split('?')[0] === this.cardUrl;
   }
 
   private async get(token: string, path: string): Promise<unknown> {

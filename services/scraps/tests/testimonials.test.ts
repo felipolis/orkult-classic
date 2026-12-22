@@ -1,5 +1,5 @@
 import { status } from '@grpc/grpc-js';
-import { MAX_TESTIMONIAL_LENGTH } from '@orkult/contracts/scrap-rules';
+import { MAX_TESTIMONIAL_LENGTH, TESTIMONIALS_PER_PAGE } from '@orkult/contracts/scrap-rules';
 import { type Testimonial, WriteTestimonialDenial } from '@orkult/contracts/testimonials';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { type Recados, startRecados } from './support/recados.js';
@@ -32,6 +32,33 @@ async function written(authorId: string, ownerId: string, text: string): Promise
 
 const denial = (value: WriteTestimonialDenial) => ({ $case: 'denial', value });
 
+test('many testimonials come in pages, and the totals count them all', async () => {
+  const bia = recados.newPerson();
+  const authors = Array.from({ length: TESTIMONIALS_PER_PAGE + 3 }, () => recados.newPerson());
+  for (const author of authors) {
+    recados.befriend(author, bia);
+    const { id } = await written(author, bia, 'oi');
+    await recados.testimonials.answerTestimonial({ ownerId: bia, testimonialId: id, accept: true });
+    // Another, left waiting.
+    await written(author, bia, 'de novo');
+  }
+  const [first, second] = await Promise.all(
+    [1, 2].map((page) =>
+      recados.testimonials.listTestimonials({ ownerId: bia, viewerId: bia, page }),
+    ),
+  );
+  expect(first).toMatchObject({ acceptedTotal: authors.length, waitingTotal: authors.length });
+  expect(first?.waiting).toHaveLength(TESTIMONIALS_PER_PAGE);
+  expect(
+    [...(first?.accepted ?? []), ...(second?.accepted ?? [])].map(({ authorId }) => authorId),
+  ).toEqual(authors.toReversed());
+  // A visitor is not told how many wait.
+  expect(await recados.testimonials.listTestimonials({ ownerId: bia, page: 1 })).toMatchObject({
+    waiting: [],
+    waitingTotal: 0,
+  });
+});
+
 describe('writing a testimonial', () => {
   test('waits for the owner: only they see it, and they are told', async () => {
     const [ana, bia] = friends();
@@ -44,12 +71,20 @@ describe('writing a testimonial', () => {
       html: '<b>Amiga</b> demais &lt;i&gt;!&lt;/i&gt; <img class="smiley" src="/img/smileys/smile.png" alt="[:)]" />',
     });
 
-    expect(await recados.testimonials.listTestimonials({ ownerId: bia, viewerId: ana })).toEqual({
+    expect(
+      await recados.testimonials.listTestimonials({ ownerId: bia, viewerId: ana, page: 1 }),
+    ).toEqual({
       accepted: [],
       waiting: [],
       closed: false,
+      acceptedTotal: 0,
+      waitingTotal: 0,
     });
-    const own = await recados.testimonials.listTestimonials({ ownerId: bia, viewerId: bia });
+    const own = await recados.testimonials.listTestimonials({
+      ownerId: bia,
+      viewerId: bia,
+      page: 1,
+    });
     expect(own.waiting.map(({ id }) => id)).toEqual([testimonial.id]);
     expect((await recados.testimonials.countWaiting({ ownerId: bia })).total).toBe(1);
     expect(await recados.announcedTestimonials()).toEqual([
@@ -88,10 +123,14 @@ describe('writing a testimonial', () => {
     expect(outcome?.$case).toBe('written');
     if (outcome?.$case !== 'written') return;
 
-    const seen = await recados.testimonials.listTestimonials({ ownerId: bia, viewerId: bia });
-    expect(seen).toEqual({ accepted: [], waiting: [], closed: false });
+    const seen = await recados.testimonials.listTestimonials({
+      ownerId: bia,
+      viewerId: bia,
+      page: 1,
+    });
+    expect(seen).toMatchObject({ accepted: [], waiting: [], waitingTotal: 0, closed: false });
     expect((await recados.testimonials.countWaiting({ ownerId: bia })).total).toBe(0);
-    const { written } = await recados.testimonials.listWritten({ authorId: ana });
+    const { written } = await recados.testimonials.listWritten({ authorId: ana, page: 1 });
     expect(written.map(({ id, accepted }) => ({ id, accepted }))).toEqual([
       { id: outcome.value.id, accepted: false },
     ]);
@@ -102,7 +141,9 @@ describe('writing a testimonial', () => {
       testimonialId: outcome.value.id,
       accept: true,
     });
-    expect((await recados.testimonials.listTestimonials({ ownerId: bia })).accepted).toEqual([]);
+    expect(
+      (await recados.testimonials.listTestimonials({ ownerId: bia, page: 1 })).accepted,
+    ).toEqual([]);
     expect(await recados.announcedTestimonials()).toEqual([]);
     expect(await recados.liveNotices(bia)).toBe(noticesBefore);
   });
@@ -161,7 +202,7 @@ describe('answering', () => {
         accept: true,
       }),
     ]);
-    const seen = await recados.testimonials.listTestimonials({ ownerId: bia });
+    const seen = await recados.testimonials.listTestimonials({ ownerId: bia, page: 1 });
     expect(seen.accepted.map(({ id, accepted }) => ({ id, accepted }))).toEqual([
       { id: second.id, accepted: true },
     ]);
@@ -189,7 +230,9 @@ describe('answering', () => {
       accept: false,
     });
     expect((await recados.testimonials.countWaiting({ ownerId: bia })).total).toBe(0);
-    expect((await recados.testimonials.listWritten({ authorId: ana })).written).toEqual([]);
+    expect((await recados.testimonials.listWritten({ authorId: ana, page: 1 })).written).toEqual(
+      [],
+    );
   });
 
   test('a malformed id is refused', async () => {
@@ -212,18 +255,24 @@ describe('removing', () => {
     });
 
     await recados.testimonials.removeTestimonial({ userId: other, testimonialId: byAna.id });
-    expect((await recados.testimonials.listTestimonials({ ownerId: bia })).accepted).toHaveLength(
-      1,
-    );
-    expect((await recados.testimonials.listWritten({ authorId: ana })).written).toHaveLength(1);
+    expect(
+      (await recados.testimonials.listTestimonials({ ownerId: bia, page: 1 })).accepted,
+    ).toHaveLength(1);
+    expect(
+      (await recados.testimonials.listWritten({ authorId: ana, page: 1 })).written,
+    ).toHaveLength(1);
 
     await recados.announcedTestimonials();
     await recados.testimonials.removeTestimonial({ userId: ana, testimonialId: byAna.id });
-    expect((await recados.testimonials.listTestimonials({ ownerId: bia })).accepted).toEqual([]);
+    expect(
+      (await recados.testimonials.listTestimonials({ ownerId: bia, page: 1 })).accepted,
+    ).toEqual([]);
 
     const again = await written(ana, bia, 'de novo');
     await recados.testimonials.removeTestimonial({ userId: bia, testimonialId: again.id });
-    expect((await recados.testimonials.listWritten({ authorId: ana })).written).toEqual([]);
+    expect((await recados.testimonials.listWritten({ authorId: ana, page: 1 })).written).toEqual(
+      [],
+    );
     // Only the accepted one was ever an update.
     expect((await recados.announcedTestimonials()).map(({ event }) => event)).toEqual([
       { $case: 'removed', value: { testimonialId: byAna.id, ownerId: bia } },

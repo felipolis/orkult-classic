@@ -36,6 +36,17 @@ export const communityView = cache(
   },
 );
 
+/** The same for someone not signed in: only what the community says of itself. */
+export const publicCommunity = cache(
+  async (communityId: string | undefined): Promise<Community | undefined> => {
+    const { community } = await unlessInvalid(
+      communities().getCommunity({ communityId: communityId ?? '' }),
+      { community: undefined },
+    );
+    return community;
+  },
+);
+
 export function isMember(standing: Standing): boolean {
   return standing >= Standing.STANDING_MEMBER;
 }

@@ -7,17 +7,14 @@
 //   pnpm sample-people         (with pnpm dev or pnpm infra:up plus the services running)
 import { spawnSync } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { readFile } from 'node:fs/promises';
-import { LogInDenial } from '@orkult/contracts/accounts';
-import { AnswerOutcome, RequestOutcome } from '@orkult/contracts/friends';
 import { keysOf } from '@orkult/contracts/profile-fields';
 import { Audience, CrushList, FeedDenial } from '@orkult/contracts/profiles';
+import { accountOf, befriend, profileOf } from './accounts.ts';
 import { addCommunities } from './add-communities.ts';
 import { addApps } from './apps.ts';
 import { addChat } from './chat.ts';
 import { addEvents } from './events.ts';
 import { serveSampleFeeds } from './feeds.ts';
-import { signUpLinkFor } from './mailbox.ts';
 import { addMedia } from './media.ts';
 import { addMessages } from './messages.ts';
 import {
@@ -30,7 +27,6 @@ import {
   people,
   profileTabs,
   ratings,
-  type SamplePerson,
   STAFF,
   sampleFeeds,
   scraps as sampleScraps,
@@ -38,10 +34,8 @@ import {
   statuses,
 } from './people.ts';
 import { addReports } from './reports.ts';
-import { accounts, closeAll, friends, profiles, scraps, testimonials } from './services.ts';
+import { closeAll, friends, profiles, scraps, testimonials } from './services.ts';
 import { addFreshUpdates } from './updates.ts';
-
-const HERE = '127.0.0.1';
 
 const ids = new Map<string, string>();
 for (const person of people) {
@@ -51,23 +45,7 @@ for (const person of people) {
 }
 const id = (key: string) => ids.get(key) ?? '';
 
-for (const [asking, answering] of friendships) {
-  const { outcome } = await friends.requestFriendship({
-    fromUserId: id(asking),
-    toUserId: id(answering),
-    message: '',
-  });
-  if (outcome === RequestOutcome.REQUEST_OUTCOME_SENT) {
-    const answer = await friends.answerRequest({
-      userId: id(answering),
-      fromUserId: id(asking),
-      accept: true,
-      groupIds: [],
-    });
-    if (answer.outcome !== AnswerOutcome.ANSWER_OUTCOME_FRIENDS)
-      throw new Error(`${answering} could not accept ${asking}`);
-  }
-}
+for (const [asking, answering] of friendships) await befriend(id(asking), id(answering));
 
 for (const { owner, friend, starter } of groups) {
   const { groups: owned } = await friends.listGroups({
@@ -149,7 +127,7 @@ if ((await scraps.countScraps({ ownerId: id('alice'), viewerId: id('alice') })).
 
 for (const { from, to, text, accepted } of sampleTestimonials) {
   // Written before, waiting or accepted: left as it is.
-  const { written } = await testimonials.listWritten({ authorId: id(from) });
+  const { written } = await testimonials.listWritten({ authorId: id(from), page: 1 });
   if (written.some(({ ownerId }) => ownerId === id(to))) continue;
   const { outcome } = await testimonials.writeTestimonial({
     authorId: id(from),
@@ -194,50 +172,4 @@ function grantStaff(email: string): void {
     ? spawnSync(process.execPath, [pnpm, ...args], { stdio: 'inherit' })
     : spawnSync(pnpm, args, { stdio: 'inherit' });
   if (run.status !== 0) throw new Error(`${email} could not be made one of the staff`);
-}
-
-/** Signs in, or signs up with the link of the e-mail when there is no account yet. */
-async function accountOf({ email, language }: SamplePerson): Promise<string> {
-  const login = await accounts.logIn({
-    email,
-    password: PASSWORD,
-    remember: false,
-    clientAddress: HERE,
-  });
-  if (login.outcome?.$case === 'session') return userIdOf(login.outcome.value.token);
-  // Signing up again would only send "already a member": the staff must lift it first.
-  if (login.suspendedUntil || login.outcome?.value === LogInDenial.LOG_IN_DENIAL_REMOVED) {
-    throw new Error(`${email} was suspended or removed by the staff; run this again after`);
-  }
-
-  const asked = new Date();
-  await accounts.signUp({ email, password: PASSWORD, language, clientAddress: HERE });
-  const token = await signUpLinkFor(email, asked);
-  const confirmed = await accounts.confirmSignUp({
-    token,
-    password: PASSWORD,
-    clientAddress: HERE,
-  });
-  if (confirmed.outcome?.$case !== 'session')
-    throw new Error(`${email} could not confirm the sign-up`);
-  return userIdOf(confirmed.outcome.value.token);
-}
-
-async function userIdOf(token: string): Promise<string> {
-  const { account } = await accounts.getSession({ token });
-  if (!account) throw new Error('A session just opened has no account');
-  await accounts.logOut({ token });
-  return account.userId;
-}
-
-async function profileOf({ general, photo }: SamplePerson, userId: string): Promise<void> {
-  const { profile } = await profiles.getProfile({ ownerId: userId, viewerId: userId });
-  if (profile) return;
-  const { outcome } = await profiles.createProfile({ userId, general, acceptsTerms: true });
-  if (outcome?.$case !== 'created')
-    throw new Error(`${general.firstName} could not make a profile`);
-  if (photo) {
-    const image = await readFile(new URL(`../photos/${photo}`, import.meta.url));
-    await profiles.setPhoto({ userId, image });
-  }
 }

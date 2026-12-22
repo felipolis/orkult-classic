@@ -15,7 +15,13 @@ import { requirePerson } from './person.ts';
 /** What a form about friends shows after it is sent. */
 export type FriendsFormState = { error?: FriendsFormError; done?: boolean };
 type FriendsFormError =
-  'tooManyFriends' | 'youIgnore' | 'tooManyGroups' | 'nameTaken' | 'invalid' | 'tooManyInvitations';
+  | 'tooManyFriends'
+  | 'youIgnore'
+  | 'tooManyGroups'
+  | 'nameTaken'
+  | 'invalid'
+  | 'tooManyInvitations'
+  | 'tooManyToday';
 
 export async function requestFriendship(
   _: FriendsFormState,
@@ -31,6 +37,8 @@ export async function requestFriendship(
         return { error: 'tooManyFriends' } as const;
       case RequestOutcome.REQUEST_OUTCOME_YOU_IGNORE:
         return { error: 'youIgnore' } as const;
+      case RequestOutcome.REQUEST_OUTCOME_TOO_MANY_TODAY:
+        return { error: 'tooManyToday' } as const;
       default:
         return { done: true };
     }

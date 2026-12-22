@@ -1,0 +1,51 @@
+.pages {
+  display: flex;
+  padding-bottom: 6px;
+}
+
+.photos {
+  display: grid;
+  gap: 3px;
+}
+
+.photos > li {
+  display: grid;
+  grid-template-columns: 170px minmax(0, 1fr);
+  gap: 12px;
+  padding: 8px;
+  background: #eff7ff;
+}
+
+.thumb {
+  justify-self: center;
+  align-self: start;
+  padding: 3px;
+  background: #fff;
+  border: 1px solid #c6c6c6;
+}
+
+.thumb img {
+  max-width: 150px;
+  max-height: 113px;
+}
+
+.fields {
+  display: grid;
+  gap: 5px;
+  align-content: start;
+}
+
+.fields textarea {
+  width: 100%;
+  max-width: 420px;
+  padding: 2px 4px;
+  font: inherit;
+  resize: vertical;
+  border: 1px solid #a5bfdd;
+}
+
+.buttons {
+  display: flex;
+  gap: 8px;
+  padding: 10px 5px 6px;
+}

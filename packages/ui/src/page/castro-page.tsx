@@ -1,8 +1,8 @@
-import type { ReactNode } from 'react';
+import type { ReactElement, ReactNode } from 'react';
 import { SmallLogo } from '../brand/small-logo.tsx';
 import styles from './castro-page.module.css';
 
-export type PageLink = { label: string; href: string };
+export type PageLink = { label: string; href: string; current?: boolean };
 
 type CastroPageProps = {
   menu: PageLink[];
@@ -11,8 +11,8 @@ type CastroPageProps = {
   /** After it, the box "pesquisa do orkut". */
   search?: ReactNode;
   footer: PageLink[];
-  /** What comes after the footer links, such as the language switch. */
-  footerEnd: ReactNode;
+  /** What comes after the footer links, such as the language switch, one entry each. */
+  footerEnd: ReactElement[];
   side: ReactNode;
   /** The column on the right, such as a box of friends. */
   end?: ReactNode;
@@ -58,15 +58,19 @@ export function CastroPage(props: CastroPageProps) {
   );
 }
 
-function Links({ links, end }: { links: PageLink[]; end?: ReactNode }) {
+function Links({ links, end }: { links: PageLink[]; end?: ReactElement[] }) {
   return (
     <ul className={styles.links}>
-      {links.map(({ label, href }) => (
+      {links.map(({ label, href, current }) => (
         <li key={href}>
-          <a href={href}>{label}</a>
+          <a href={href} aria-current={current ? 'page' : undefined}>
+            {label}
+          </a>
         </li>
       ))}
-      {end && <li>{end}</li>}
+      {end?.map((entry) => (
+        <li key={entry.key}>{entry}</li>
+      ))}
     </ul>
   );
 }

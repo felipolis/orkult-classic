@@ -7,10 +7,14 @@ import {
   type PhotoComment,
   TagDenial,
 } from '@orkult/contracts/media';
-import { MAX_CAPTION_LENGTH, MAX_PHOTO_COMMENT_LENGTH } from '@orkult/contracts/media-rules';
+import {
+  COMMENTS_PER_MINUTE,
+  MAX_CAPTION_LENGTH,
+  MAX_PHOTO_COMMENT_LENGTH,
+} from '@orkult/contracts/media-rules';
 import { reaches } from '@orkult/contracts/reach-rules';
-import { inTransaction, lockPeople, refuse } from '@orkult/service-kit';
-import { Pool, type PoolClient } from 'pg';
+import { Flood, type FloodLimit, inTransaction, lockPeople, refuse } from '@orkult/service-kit';
+import { Pool } from 'pg';
 import { AlbumAccess, type AlbumRow, type Viewer } from '../albums/album-access.js';
 import { AlbumsService, cleanUpLater } from '../albums/albums.service.js';
 import { CommentsService } from '../comments/comments.service.js';
@@ -19,6 +23,7 @@ import { FileStore } from '../files/file-store.js';
 import { anyErased } from '../lifecycle/erased.js';
 import { PeopleClient } from '../people/people.client.js';
 import { TagsService } from '../tags/tags.service.js';
+import { lockAlbum } from './lock-album.js';
 import { PHOTO_COLUMNS, type PhotoRow, presentPhoto } from './photo-row.js';
 import { PhotoSettingsService } from './photo-settings.service.js';
 
@@ -26,6 +31,12 @@ type SeenPhoto = { photo: PhotoRow; album: AlbumRow };
 
 /** "fotos comigo" shows this many, the newest tag first [inferred]. */
 const PHOTOS_OF_SHOWN = 200;
+
+const COMMENTS: FloodLimit = {
+  name: 'media:comments',
+  times: COMMENTS_PER_MINUTE,
+  everySeconds: 60,
+};
 
 /** One photo: seen with its neighbours, tags and comments; changed and taken away by its owner. */
 @Injectable()
@@ -39,6 +50,7 @@ export class PhotosService {
     private readonly comments: CommentsService,
     private readonly people: PeopleClient,
     private readonly settings: PhotoSettingsService,
+    private readonly flood: Flood,
   ) {}
 
   /** The photo, ready, in an album this viewer may see; undefined otherwise. */
@@ -98,9 +110,18 @@ export class PhotosService {
     );
   }
 
-  async get(photoId: string, viewer: Viewer): Promise<GetPhotoResponse> {
+  async get(photoId: string, viewer: Viewer, commentsBefore?: string): Promise<GetPhotoResponse> {
     const seen = await this.seen(photoId, viewer);
-    if (!seen) return { position: 0, tags: [], comments: [], mayComment: false };
+    if (!seen) {
+      return {
+        position: 0,
+        tags: [],
+        comments: [],
+        commentTotal: 0,
+        olderComments: false,
+        mayComment: false,
+      };
+    }
     const { photo, album } = seen;
     const { rows } = await this.pool.query<{ id: string }>(
       `SELECT id FROM photos WHERE album_id = $1 AND state = 'ready' AND claimed
@@ -109,11 +130,11 @@ export class PhotosService {
     );
     const index = rows.findIndex(({ id }) => id === photoId);
     const own = viewer.viewerId === album.ownerId;
-    const [shown, shownAlbum, tags, comments, mayComment] = await Promise.all([
+    const [shown, shownAlbum, tags, commented, mayComment] = await Promise.all([
       presentPhoto(photo, this.files),
       own ? this.albums.presentOwn(album) : this.albums.present(album),
       this.tags.of(photoId),
-      this.comments.of(photoId),
+      this.comments.of(photoId, commentsBefore),
       viewer.viewerId ? this.mayComment(photo.ownerId, viewer.viewerId) : false,
     ]);
     return {
@@ -123,7 +144,7 @@ export class PhotosService {
       ...(index > 0 ? { previousId: rows[index - 1]?.id } : {}),
       ...(index < rows.length - 1 ? { nextId: rows[index + 1]?.id } : {}),
       tags,
-      comments,
+      ...commented,
       mayComment,
     };
   }
@@ -132,6 +153,7 @@ export class PhotosService {
     const caption = typed.trim();
     if (caption.length > MAX_CAPTION_LENGTH) refuse('caption too long');
     await inTransaction(this.pool, async (transaction) => {
+      if (cover) await lockAlbum(transaction, photoId);
       const { rows } = await transaction.query<{ albumId: string }>(
         `UPDATE photos SET caption = $3 WHERE id = $1 AND owner_id = $2
          RETURNING album_id AS "albumId"`,
@@ -152,11 +174,12 @@ export class PhotosService {
   /** The album is held while it is numbered again, so two moves at once keep a clean order. */
   async move(ownerId: string, photoId: string, position: number): Promise<void> {
     await inTransaction(this.pool, async (transaction) => {
-      const albumId = await this.lockAlbumOf(transaction, ownerId, photoId);
+      const album = await lockAlbum(transaction, photoId);
+      if (album?.ownerId !== ownerId) refuse('no such photo of this owner');
       const { rows } = await transaction.query<{ id: string; shown: boolean }>(
         `SELECT id, state = 'ready' AND claimed AS shown FROM photos WHERE album_id = $1
          ORDER BY position, added_at DESC`,
-        [albumId],
+        [album.id],
       );
       // The position is the one the page shows, among the photos shown; those still being made
       // stay first, as the newest.
@@ -176,6 +199,7 @@ export class PhotosService {
   /** By whoever sent it, or, in an event's album, by the owner of the event too. */
   async delete(userId: string, photoId: string): Promise<void> {
     await inTransaction(this.pool, async (transaction) => {
+      await lockAlbum(transaction, photoId);
       const { rowCount } = await transaction.query(
         `DELETE FROM photos p USING albums a
          WHERE p.id = $1 AND a.id = p.album_id
@@ -189,6 +213,7 @@ export class PhotosService {
   /** The staff removed it: it goes as when its owner deletes it. Gone already is no error. */
   async removeByStaff(photoId: string): Promise<void> {
     await inTransaction(this.pool, async (transaction) => {
+      await lockAlbum(transaction, photoId);
       const { rowCount } = await transaction.query('DELETE FROM photos WHERE id = $1', [photoId]);
       if (rowCount) await cleanUpLater(transaction, [photoId]);
     });
@@ -218,6 +243,7 @@ export class PhotosService {
     if (await anyErased(this.pool, authorId, seen.photo.ownerId)) {
       return CommentDenial.COMMENT_DENIAL_NOT_ALLOWED;
     }
+    if (await this.flood.tooFast(COMMENTS, authorId)) return CommentDenial.COMMENT_DENIAL_TOO_FAST;
     const written = await this.comments.write(photoId, authorId, text);
     // An erase that ran meanwhile did not find this comment: it goes now.
     if (await anyErased(this.pool, authorId, seen.photo.ownerId)) {
@@ -315,14 +341,5 @@ export class PhotosService {
     return Promise.all(
       rows.filter((_, index) => seen[index]).map((row) => presentPhoto(row, this.files)),
     );
-  }
-
-  private async lockAlbumOf(transaction: PoolClient, ownerId: string, photoId: string) {
-    const { rows } = await transaction.query<{ albumId: string }>(
-      `SELECT a.id AS "albumId" FROM albums a JOIN photos p ON p.album_id = a.id
-       WHERE p.id = $1 AND a.owner_id = $2 FOR UPDATE OF a`,
-      [photoId, ownerId],
-    );
-    return rows[0]?.albumId ?? refuse('no such photo of this owner');
   }
 }

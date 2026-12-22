@@ -3,6 +3,7 @@ import {
   type OnApplicationBootstrap,
   type OnApplicationShutdown,
 } from '@nestjs/common';
+import { PENDING_APPS_SHOWN } from '@orkult/contracts/app-rules';
 import { type PendingApp, ReviewOutcome } from '@orkult/contracts/apps';
 import { AppsAnnouncement } from '@orkult/contracts/apps-events';
 import { announce, inTransaction, lockPeople, type Repetition, repeat } from '@orkult/service-kit';
@@ -49,7 +50,8 @@ export class StaffService implements OnApplicationBootstrap, OnApplicationShutdo
   async pending(): Promise<PendingApp[]> {
     const { rows } = await this.pool.query<AppRow>(
       `SELECT ${APP_COLUMNS} FROM apps a WHERE a.state = 'pending' OR a.draft IS NOT NULL
-       ORDER BY a.sent_at, a.id`,
+       ORDER BY a.sent_at, a.id LIMIT $1`,
+      [PENDING_APPS_SHOWN],
     );
     return rows.map((row) => {
       const app = row.draft ? withCard(row, row.draft) : row;
@@ -78,6 +80,7 @@ export class StaffService implements OnApplicationBootstrap, OnApplicationShutdo
       if (!app || (app.state !== 'pending' && !app.draft)) {
         return ReviewOutcome.REVIEW_OUTCOME_ALREADY_DECIDED;
       }
+      if (app.developer_id === review.staffId) return ReviewOutcome.REVIEW_OUTCOME_OWN_APP;
       if (app.sent_at.getTime() !== review.sentAt) return ReviewOutcome.REVIEW_OUTCOME_CHANGED;
       const seen = app.draft ?? undefined;
       await announceReviewed(transaction, review, seen?.title ?? app.title);

@@ -19,20 +19,20 @@ type ProfileTestimonialsProps = { owner: Card; viewerId: string; own: boolean };
 export async function ProfileTestimonials({ owner, viewerId, own }: ProfileTestimonialsProps) {
   const t = await getTranslations('Testimonials');
   const list = await testimonials()
-    .listTestimonials({ ownerId: owner.userId, viewerId })
+    .listTestimonials({ ownerId: owner.userId, viewerId, page: 1 })
     .catch(() => undefined);
   if (!list) return null;
-  const accepted = await viewsOf(list.accepted);
+  const accepted = await viewsOf(list.accepted.slice(0, SHOWN));
   const link = testimonialsLink(own ? undefined : owner.userId);
   return (
     <Frame
       title={
         <>
           {t('testimonials')}
-          {!list.closed && ` (${accepted.length})`}
+          {!list.closed && ` (${list.acceptedTotal})`}
         </>
       }
-      footer={accepted.length > SHOWN && <a href={link}>{t('seeAll')}</a>}
+      footer={list.acceptedTotal > SHOWN && <a href={link}>{t('seeAll')}</a>}
     >
       {accepted.length === 0 ? (
         <p className={styles.empty}>
@@ -40,7 +40,7 @@ export async function ProfileTestimonials({ owner, viewerId, own }: ProfileTesti
         </p>
       ) : (
         <ul className={styles.list}>
-          {accepted.slice(0, SHOWN).map((testimonial) => (
+          {accepted.map((testimonial) => (
             <TestimonialItem
               key={testimonial.id}
               testimonial={testimonial}

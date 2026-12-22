@@ -3,6 +3,7 @@ import { Cassandra } from '@orkult/service-kit';
 import { Pool } from 'pg';
 import { person } from '../ids.js';
 import { LineStore } from '../lines/line-store.js';
+import { ChatSettings } from '../list/chat-settings.js';
 import { PresenceStore } from '../presence/presence-store.js';
 
 /** Someone left Orkult: their conversations go, with both sides, and so do their lists. */
@@ -13,6 +14,7 @@ export class ErasePerson {
     private readonly pool: Pool,
     private readonly lines: LineStore,
     private readonly presence: PresenceStore,
+    private readonly settings: ChatSettings,
   ) {}
 
   async erase(userId: string): Promise<void> {
@@ -30,7 +32,7 @@ export class ErasePerson {
     for (const otherId of await this.lines.talksOf(userId)) await this.lines.erase(userId, otherId);
 
     await Promise.all([
-      this.pool.query('DELETE FROM settings WHERE user_id = $1', [userId]),
+      this.settings.erase(userId),
       this.pool.query('DELETE FROM lists WHERE owner_id = $1 OR friend_id = $1', [userId]),
       this.pool.query('DELETE FROM list_choices WHERE owner_id = $1 OR friend_id = $1', [userId]),
       this.pool.query('DELETE FROM lists_ranked WHERE owner_id = $1', [userId]),

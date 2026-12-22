@@ -10,6 +10,7 @@ import { reportLink } from '../../moderation/links.ts';
 import { hidesUnsafe } from '../../moderation/safety-filter.ts';
 import { pastWarning, UnsafeWarning, WARNED } from '../../moderation/unsafe-warning.tsx';
 import { PageLayout } from '../../page/page-layout.tsx';
+import { StepNav } from '../../page/step-nav.tsx';
 import { fullName, profileLink } from '../../people/names.ts';
 import { cardsOf } from '../../people/person.ts';
 import { PersonColumn } from '../../people/person-column.tsx';
@@ -24,7 +25,7 @@ import {
 import { albumTitleOf } from '../../photos/album-title.ts';
 import { choosableOf } from '../../photos/choosable.ts';
 import { CommentForm } from '../../photos/comment-form.tsx';
-import { albumLink, photoLink, photosLink } from '../../photos/links.ts';
+import { albumLink, olderCommentsLink, photoLink, photosLink } from '../../photos/links.ts';
 import { TaggedPhoto } from '../../photos/tagged-photo.tsx';
 import { ownerSeenBy, whoViews } from '../../photos/viewing.ts';
 import { unlessInvalid } from '../../server/connect.ts';
@@ -32,13 +33,19 @@ import { media } from '../../server/media.ts';
 import styles from './photo.module.css';
 
 type PhotoPageProps = {
-  searchParams: Promise<{ pid?: string; k?: string; edit?: string; [WARNED]?: string }>;
+  searchParams: Promise<{
+    pid?: string;
+    k?: string;
+    edit?: string;
+    before?: string;
+    [WARNED]?: string;
+  }>;
 };
 
-async function photoOf({ pid, k }: { pid?: string; k?: string }) {
+async function photoOf({ pid, k, before }: { pid?: string; k?: string; before?: string }) {
   const { person, viewerId, shareKey } = await whoViews(k);
   const answer = await unlessInvalid(
-    media().getPhoto({ photoId: pid ?? '', viewerId, shareKey }),
+    media().getPhoto({ photoId: pid ?? '', viewerId, shareKey, commentsBefore: before }),
     undefined,
   );
   return { person, viewerId, shareKey, answer };
@@ -94,6 +101,7 @@ export default async function PhotoPage({ searchParams }: PhotoPageProps) {
     const card = cardOf.get(tag.personId);
     return card && tag.area ? [{ ...tag, area: tag.area, name: fullName(card) }] : [];
   });
+  const oldest = answer.comments.at(-1);
   const trail = event ? (
     <>
       <a href="/home">{t('home')}</a> &gt; <a href={eventsLink()}>{t('events')}</a> &gt;{' '}
@@ -231,7 +239,7 @@ export default async function PhotoPage({ searchParams }: PhotoPageProps) {
             </div>
           ))}
       </Frame>
-      <Frame title={`${t('comments')} (${answer.comments.length})`}>
+      <Frame title={`${t('comments')} (${answer.commentTotal})`}>
         {answer.comments.length === 0 ? (
           <p className={styles.none}>{t('noComments')}</p>
         ) : (
@@ -270,6 +278,24 @@ export default async function PhotoPage({ searchParams }: PhotoPageProps) {
               );
             })}
           </ul>
+        )}
+        {(params.before || answer.olderComments) && (
+          <StepNav
+            label={t('commentPages')}
+            steps={[
+              {
+                text: `« ${t('newest')}`,
+                to: params.before ? photoLink(photo.id, shareKey) : false,
+              },
+              {
+                text: `${t('older')} »`,
+                to:
+                  answer.olderComments && oldest
+                    ? olderCommentsLink(photo.id, oldest.id, shareKey)
+                    : false,
+              },
+            ]}
+          />
         )}
         {answer.mayComment && <CommentForm photoId={photo.id} />}
       </Frame>

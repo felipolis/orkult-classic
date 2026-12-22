@@ -1,10 +1,11 @@
-import { SectionMode, Standing } from '@orkult/contracts/communities';
+import { type Community, SectionMode, Standing } from '@orkult/contracts/communities';
 import { Frame, LinkButton } from '@orkult/ui';
 import Image, { type StaticImageData } from 'next/image';
 import { getLocale, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { writeMessageLink } from '../messages/links.ts';
 import { reportLink } from '../moderation/links.ts';
+import reportIcon from '../people/icons/report.png';
 import { claimOwnership, join, leave } from './actions.ts';
 import { type CommunityView, isMember, isModerator, messagesMembers } from './community.ts';
 import styles from './community-column.module.css';
@@ -29,9 +30,30 @@ import {
  * enquetes, eventos and membros. Under them, what the person signed in can do there
  * [the place of "participar" is reported, its look inferred].
  */
-export async function CommunityColumn({ view }: { view: CommunityView }) {
+export function CommunityColumn({ view }: { view: CommunityView }) {
+  return (
+    <Column community={view.community}>
+      <Actions view={view} />
+    </Column>
+  );
+}
+
+/** The same column for someone not signed in (out/2008): whatever they open asks to sign in. */
+export async function PublicCommunityColumn({ community }: { community: Community }) {
   const t = await getTranslations('CommunityColumn');
-  const { community } = view;
+  return (
+    <Column community={community}>
+      <Row href={reportLink('community', community.id)} icon={reportIcon}>
+        {t('report')}
+      </Row>
+    </Column>
+  );
+}
+
+type ColumnProps = { community: Community; children: ReactNode };
+
+async function Column({ community, children }: ColumnProps) {
+  const t = await getTranslations('CommunityColumn');
   const { id, sections } = community;
   const shown = (mode: SectionMode | undefined) => mode !== SectionMode.SECTION_MODE_OFF;
 
@@ -66,9 +88,7 @@ export async function CommunityColumn({ view }: { view: CommunityView }) {
           {t('membersLink')}
         </Row>
       </ul>
-      <ul className={styles.links}>
-        <Actions view={view} />
-      </ul>
+      <ul className={styles.links}>{children}</ul>
       {community.news && <News name={community.name} />}
     </Frame>
   );
@@ -153,7 +173,7 @@ async function Actions({ view }: { view: CommunityView }) {
   // Even a member reports what the owner wrote there; the owner has the edit page.
   if (standing !== Standing.STANDING_OWNER) {
     items.push(
-      <Row key="report" href={reportLink('community', id)}>
+      <Row key="report" href={reportLink('community', id)} icon={reportIcon}>
         {t('report')}
       </Row>,
     );

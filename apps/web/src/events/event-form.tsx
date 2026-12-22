@@ -13,6 +13,9 @@ import { SendOnce } from '../forms/send-once.tsx';
 import { createEvent, editEvent } from './actions.ts';
 import styles from './event-form.module.css';
 
+/** How many names of guests show; the others are only counted. */
+const NAMES_SHOWN = 10;
+
 export type PrivacyName = 'open' | 'public' | 'private';
 type Friend = { id: string; name: string };
 
@@ -159,7 +162,9 @@ export function EventForm(props: EventFormProps) {
         <span className={styles.label}>{t('guests')}</span>
         <div className={styles.line}>
           <span className={styles.aside}>
-            {guestNames.length === 0 ? t('nobody') : guestNames.join(', ')}
+            {guestNames.length === 0 ? t('nobody') : guestNames.slice(0, NAMES_SHOWN).join(', ')}
+            {guestNames.length > NAMES_SHOWN &&
+              ` ${t('andMore', { count: guestNames.length - NAMES_SHOWN })}`}
           </span>
           <SmallButton type="button" onClick={() => setChoosingGuests(!choosingGuests)}>
             {t('change')}

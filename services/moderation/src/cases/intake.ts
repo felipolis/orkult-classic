@@ -11,6 +11,7 @@ import {
 import { Reason, type Report } from '@orkult/contracts/reports';
 import { inTransaction, lockPeople, Redis } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
+import { linesWithout, withoutReporter } from '../lifecycle/without-person.js';
 import { workingDaysAfter } from './working-days.js';
 
 const DAY_S = 24 * 60 * 60;
@@ -39,9 +40,9 @@ export class Intake {
   ) {}
 
   async receive(report: Report, eventId: string, reportedAt: Date): Promise<void> {
-    const { content, reason, reporterId } = report;
-    const reasons = content && REASONS_OF[content.kind as ReportableKind];
-    if (!content?.id || !reasons?.includes(reason)) {
+    const { content: reported, reason, reporterId } = report;
+    const reasons = reported && REASONS_OF[reported.kind as ReportableKind];
+    if (!reported?.id || !reasons?.includes(reason)) {
       this.logger.error(`Skipped a report that no form could send: ${eventId}`);
       return;
     }
@@ -53,11 +54,14 @@ export class Intake {
     const illegal = ILLEGAL_REASONS.includes(reason);
     await inTransaction(this.pool, async (transaction) => {
       // Someone erased while the report was on its way is not written again.
-      const people = [content.authorId, reporterId, report.genuineProfileId].filter(Boolean);
+      const people = [reported.authorId, reporterId, report.genuineProfileId].filter(Boolean);
       await lockPeople(transaction, ...people);
       const erased = await erasedAmong(transaction, people);
-      if (content.authorId && erased.has(content.authorId)) return;
-      const reporter = reporterId && !erased.has(reporterId) ? reporterId : null;
+      if (reported.authorId && erased.has(reported.authorId)) return;
+      const gone = Boolean(reporterId) && erased.has(reporterId);
+      const reporter = gone ? null : reporterId || null;
+      const content = gone ? withoutReporter(reported, reporterId, eventId) : reported;
+      const lines = evidence?.lines ?? [];
       const genuine =
         report.genuineProfileId && !erased.has(report.genuineProfileId)
           ? report.genuineProfileId
@@ -68,7 +72,7 @@ export class Intake {
         evidence?.title ?? '',
         evidence?.text ?? '',
         evidence?.image.length ? Buffer.from(evidence.image) : null,
-        JSON.stringify(evidence?.lines ?? []),
+        JSON.stringify(gone ? linesWithout(lines, reporterId) : lines),
       ];
 
       const { rows } = await transaction.query<{ id: string }>(

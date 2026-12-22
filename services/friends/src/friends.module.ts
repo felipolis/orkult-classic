@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { PostgresModule, RedisModule } from '@orkult/service-kit';
+import { Flood, PostgresModule, RedisModule } from '@orkult/service-kit';
 import { EventsReader } from './events/events.reader.js';
 import { FriendsController } from './friends.controller.js';
 import { FriendshipsService } from './friendships/friendships.service.js';
@@ -16,6 +16,7 @@ import { RequestsService } from './requests/requests.service.js';
   imports: [PostgresModule, RedisModule],
   controllers: [FriendsController],
   providers: [
+    Flood,
     RelationCache,
     RelationService,
     RequestsService,

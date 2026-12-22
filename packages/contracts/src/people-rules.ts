@@ -45,6 +45,10 @@ export const MAX_GROUPS = 30;
 export const MAX_GROUP_NAME_LENGTH = 40;
 export const MAX_REQUEST_MESSAGE_LENGTH = 100;
 export const REQUEST_LIFETIME_DAYS = 30;
+/** Against robots: people one person may ask to be friends in a day [inferred]. */
+export const REQUESTS_PER_DAY = 100;
+/** Requests waiting that the home shows, the newest; the others come as these are answered [inferred]. */
+export const REQUESTS_SHOWN = 100;
 export const INVITATIONS_PER_DAY = 20;
 
 /** The countries of ISO 3166-1. Their names come from the browser's own list, in each language. */

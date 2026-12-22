@@ -113,7 +113,11 @@ const updateAlbumRequest = z.object({ ownerId: databaseId, albumId: z.uuid(), dr
 const ownAlbumRequest = z.object({ ownerId: databaseId, albumId: z.uuid() });
 const listAlbumsRequest = z.object({ ownerId: databaseId, ...viewer });
 const getAlbumRequest = z
-  .object({ albumId: z.uuid().or(z.literal('')), ...viewer })
+  .object({
+    albumId: z.uuid().or(z.literal('')),
+    page: z.number().int().min(1).max(1_000_000).optional(),
+    ...viewer,
+  })
   .refine(({ albumId, shareKey }) => albumId || shareKey, 'no album named');
 const startUploadRequest = z.object({
   ownerId: databaseId,
@@ -134,7 +138,11 @@ const reportPhotoRequest = z.object({
   details: z.string().trim().max(MAX_REPORT_DETAILS_LENGTH),
 });
 const ownPhotoRequest = z.object({ ownerId: databaseId, photoId: z.uuid() });
-const getPhotoRequest = z.object({ photoId: z.uuid(), ...viewer });
+const getPhotoRequest = z.object({
+  photoId: z.uuid(),
+  commentsBefore: z.uuid().optional(),
+  ...viewer,
+});
 /** One page of scraps, or one conversation, names at most this many photos. */
 const MAX_SCRAP_PHOTOS = 200;
 const getScrapPhotosRequest = z.object({
@@ -273,8 +281,8 @@ export class MediaController implements Calls<MediaServer> {
 
   @GrpcMethod('Media', 'getAlbum')
   async getAlbum(request: GetAlbumRequest): Promise<GetAlbumResponse> {
-    const { albumId, ...seenBy } = check(getAlbumRequest, request);
-    return this.albums.get(albumId || undefined, seenBy);
+    const { albumId, page, ...seenBy } = check(getAlbumRequest, request);
+    return this.albums.get(albumId || undefined, seenBy, page);
   }
 
   @GrpcMethod('Media', 'startUpload')
@@ -307,8 +315,8 @@ export class MediaController implements Calls<MediaServer> {
 
   @GrpcMethod('Media', 'getPhoto')
   async getPhoto(request: GetPhotoRequest): Promise<GetPhotoResponse> {
-    const { photoId, ...seenBy } = check(getPhotoRequest, request);
-    return this.photos.get(photoId, seenBy);
+    const { photoId, commentsBefore, ...seenBy } = check(getPhotoRequest, request);
+    return this.photos.get(photoId, seenBy, commentsBefore);
   }
 
   @GrpcMethod('Media', 'getScrapPhotos')

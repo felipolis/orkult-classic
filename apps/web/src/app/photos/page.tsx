@@ -1,4 +1,4 @@
-import { Frame, SmallButton } from '@orkult/ui';
+import { Frame, SmallButton, Tabs } from '@orkult/ui';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getFormatter, getTranslations } from 'next-intl/server';
@@ -70,24 +70,15 @@ export default async function PhotosPage({ searchParams }: PhotosPageProps) {
       side={<PersonColumn owner={owner} relation={relation} />}
     >
       <Frame title={t('title')} heading="h1" large trail={trail}>
-        <nav className={styles.tabs} aria-label={t('tabs')}>
-          {(['albums', 'of'] as const).map((each) => {
-            const label = own ? t(`tab.${each}`) : t(`theirTab.${each}`, { name });
-            return each === tab ? (
-              <span key={each} className={styles.tab} aria-current="page">
-                {label}
-              </span>
-            ) : (
-              <a
-                key={each}
-                className={styles.otherTab}
-                href={photosLink(own ? undefined : ownerId, each === 'of' ? 'of' : undefined)}
-              >
-                {label}
-              </a>
-            );
-          })}
-        </nav>
+        <Tabs
+          label={t('tabs')}
+          current={tab}
+          tabs={(['albums', 'of'] as const).map((each) => ({
+            key: each,
+            label: own ? t(`tab.${each}`) : t(`theirTab.${each}`, { name }),
+            href: photosLink(own ? undefined : ownerId, each === 'of' ? 'of' : undefined),
+          }))}
+        />
         {tab === 'albums' ? (
           <Albums
             ownerId={ownerId}

@@ -108,10 +108,11 @@ export class ScrapStore {
     );
   }
 
-  private async isErased(userId: string): Promise<boolean> {
+  /** Whether any of these people left Orkult. */
+  async isErased(...userIds: string[]): Promise<boolean> {
     const { rowLength } = await this.client.execute(
-      'SELECT user_id FROM erased_users WHERE user_id = ?',
-      [person(userId)],
+      'SELECT user_id FROM erased_users WHERE user_id IN ?',
+      [userIds.map(person)],
     );
     return rowLength > 0;
   }

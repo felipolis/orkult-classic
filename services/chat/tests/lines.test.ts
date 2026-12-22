@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { status } from '@grpc/grpc-js';
-import { type Line, LineDenial } from '@orkult/contracts/chat';
+import { Audience, type Line, LineDenial } from '@orkult/contracts/chat';
 import {
   CHAT_LINES_PER_MINUTE,
   CHAT_LINES_SHOWN,
@@ -9,6 +9,8 @@ import {
 import { REPORTED_CHAT_LINES } from '@orkult/contracts/moderation-rules';
 import { ContentKind, Reason } from '@orkult/contracts/reports';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
+import { conversationOf } from '../src/ids.js';
+import { LineStore } from '../src/lines/line-store.js';
 import { type Chat, startChat } from './support/chat.js';
 
 function fail(message: string): never {
@@ -301,7 +303,28 @@ describe('someone leaves Orkult', () => {
     expect((await chat.listUnread({ userId: bia })).withIds).toEqual([]);
     expect(await denial(bia, ana, 'volta')).toBe(LineDenial.LINE_DENIAL_NOT_FRIENDS);
     expect((await chat.listLines({ userId: theo, withId: bia })).lines).toHaveLength(1);
+
+    // Nor does a page left open bring their choices back.
+    await chat.saveChatSettings({ userId: ana, audience: Audience.AUDIENCE_ALL_FRIENDS });
+    expect((await chat.getChatSettings({ userId: ana })).audience).toBe(
+      Audience.AUDIENCE_CHAT_LIST,
+    );
   });
+
+  test('a line written after the conversation was erased goes, however far it had gone', async () => {
+    const [ana, bia] = chat.friends(2);
+    const store = chat.service.get(LineStore);
+    const conversationId = conversationOf(ana, bia);
+    const number = 25_000n;
+    await store.write(conversationId, { number, authorId: ana, text: 'oi', sentAt: new Date() });
+    await store.erase(ana, bia, number);
+    expect(await store.before(conversationId, number + 1n, 1)).toEqual([]);
+  });
+});
+
+test('a null character never gets in, or the report of the line could not be written', async () => {
+  const [ana, bia] = chat.friends(2);
+  expect((await sent(ana, bia, 'oi\0 bia')).html).toBe('oi bia');
 });
 
 function send(senderId: string, toId: string, text: string, clientId: string = randomUUID()) {

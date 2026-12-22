@@ -38,6 +38,11 @@ test('a friend’s status and birthday reach the home, live, and hiding takes th
   await expect(updates.getByText('Bia Example mudou o status:')).toBeVisible({ timeout: 20_000 });
   await expect(updates.locator('b', { hasText: 'Na praia' })).toBeVisible();
 
+  // Bia's profile leads to her updates alone; whoever is no friend finds none.
+  await page.goto(`/profile?uid=${bia.uid}`);
+  await page.getByRole('complementary').getByRole('link', { name: 'atualizações' }).click();
+  await expect(page.getByText('Bia Example mudou o status:')).toBeVisible();
+
   // Bia hides it from "minhas atualizações": it leaves Ana's updates too.
   await bia.page.goto('/updates/mine');
   await expect(bia.page.getByText('Bia Example mudou o status:')).toBeVisible();

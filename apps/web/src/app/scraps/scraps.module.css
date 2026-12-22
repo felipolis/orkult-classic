@@ -7,21 +7,10 @@
   font-size: 11px;
 }
 
-.pager {
-  display: flex;
-  gap: 6px;
+/* "todos podem enviar recados - alterar configurações", beside the title. */
+.writers {
+  color: #666;
   font-size: 11px;
-}
-
-/* "primeira | < anterior | próxima > | última", grey where there is no page to go to. */
-.pager > * + *::before {
-  margin-right: 6px;
-  color: #7b7b7b;
-  content: "|";
-}
-
-.nowhere {
-  color: #7b7b7b;
 }
 
 .list {

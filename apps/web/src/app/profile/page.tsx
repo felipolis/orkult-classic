@@ -5,6 +5,7 @@ import { notFound } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
 import { ProfileApps } from '../../apps/profile-apps.tsx';
 import { CommunitiesBox } from '../../communities/communities-box.tsx';
+import { feedLink } from '../../feeds/links.ts';
 import { hidesUnsafe } from '../../moderation/safety-filter.ts';
 import { pastWarning, UnsafeWarning, WARNED } from '../../moderation/unsafe-warning.tsx';
 import { PageLayout } from '../../page/page-layout.tsx';
@@ -18,7 +19,7 @@ import { RecentMedia } from '../../photos/recent-media.tsx';
 import { mediaSummaryOf } from '../../photos/summary.ts';
 import { getChoices } from '../../profile/choices.ts';
 import { Counters } from '../../profile/counters.tsx';
-import { FieldTable, FullProfile, generalRows } from '../../profile/field-sections.tsx';
+import { FieldTable, FullProfile, generalRows, type Row } from '../../profile/field-sections.tsx';
 import { StatusLine } from '../../profile/status-line.tsx';
 import { countScraps } from '../../scraps/count.ts';
 import { profiles } from '../../server/profiles.ts';
@@ -80,6 +81,7 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
   return (
     <PageLayout
       signedInAs={person.account.email}
+      tab={own ? 'profile' : undefined}
       side={<PersonColumn owner={profile} relation={relation} />}
       end={
         <>
@@ -97,7 +99,6 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
         {own && (
           <div className={styles.ownBar}>
             <SeenAs current={seenAs} audiences={choices.audiences} />
-            <SmallButtonLink href="/profile/edit">{t('edit')}</SmallButtonLink>
           </div>
         )}
         <Counters
@@ -107,7 +108,12 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
           fans={profile.fans}
           karma={{ shown: profile.karma }}
         />
-        <Fields profile={profile} />
+        {own && (
+          <div className={styles.editBar}>
+            <SmallButtonLink href="/profile/edit">{t('edit')}</SmallButtonLink>
+          </div>
+        )}
+        <Fields profile={profile} own={own} />
         {full === undefined ? (
           <p className={styles.more}>
             <a href={fullLink(uid, asked)}>{t('seeAll')}</a>
@@ -132,7 +138,7 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
 }
 
 /** The table of 2008: only the rows the viewer may see, light and dark in turn. */
-async function Fields({ profile }: { profile: Profile }) {
+async function Fields({ profile, own }: { profile: Profile; own: boolean }) {
   const t = await getTranslations('Profile');
   const choices = await getTranslations('Choices');
   const locale = await getLocale();
@@ -142,16 +148,40 @@ async function Fields({ profile }: { profile: Profile }) {
           new Date(Date.UTC(2000, profile.birthMonth - 1, profile.birthDay)),
         )
       : undefined;
-  const rows = [
+  const rows: Row[] = [
     { label: t('age'), value: profile.age?.toString() },
     { label: t('birthday'), value: birthday },
     { label: t('place'), value: (await placeOf(profile)) || undefined },
     { label: t('relationship'), value: relationshipLabel(choices, profile.relationship) },
   ].flatMap(({ label, value }) => (value ? [{ label, value }] : []));
   rows.push(...(await generalRows(profile.fields)));
+  if (own || profile.feeds.length > 0) {
+    rows.push({ label: t('feeds'), value: <Feeds profile={profile} own={own} /> });
+  }
 
   if (rows.length === 0) return <p className={styles.nothing}>{t('nothingShown')}</p>;
   return <FieldTable rows={rows} />;
+}
+
+/** The sites whose news the profile shows: out of the left column in 2008, so linked from here. */
+async function Feeds({ profile, own }: { profile: Profile; own: boolean }) {
+  const t = await getTranslations('Profile');
+  const { feeds } = profile;
+  const ownerId = profile.card?.userId ?? '';
+  return (
+    <ul className={styles.feeds}>
+      {feeds.map((feed) => (
+        <li key={feed.id}>
+          <a href={feedLink(ownerId, feed.id)}>{feed.title}</a>
+        </li>
+      ))}
+      {own && (
+        <li>
+          <a href="/feeds">{t(feeds.length > 0 ? 'editFeeds' : 'addFeeds')}</a>
+        </li>
+      )}
+    </ul>
+  );
 }
 
 /** The same profile, seen the same way, whole. */

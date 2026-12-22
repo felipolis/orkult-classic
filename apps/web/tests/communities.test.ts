@@ -80,9 +80,18 @@ test('a moderated community: a request, the forum, a poll, an event and a transf
   await page.getByLabel('data e hora').fill(`${new Date().getFullYear() + 1}-01-15T19:30`);
   await page.getByLabel('onde').fill('Belo Horizonte');
   await page.getByRole('button', { name: 'criar evento' }).click();
+  await expect(page.getByText('Degustação')).toBeVisible();
   await bia.page.goto(address);
   await expect(bia.page.getByText('Degustação')).toBeVisible();
   await expect(bia.page.getByText('Belo Horizonte')).toBeVisible();
+
+  // Someone not signed in reads what it says of itself, and no name; the forum asks to sign in.
+  const guest = await (await browser.newContext({ locale: 'pt-BR' })).newPage();
+  await guest.goto(address);
+  await expect(guest.getByRole('heading', { name })).toBeVisible();
+  await expect(guest.getByText('Ana Example')).toBeHidden();
+  await guest.getByRole('link', { name: 'fórum' }).click();
+  await expect(guest).toHaveURL(/^[^?]*\/(\?.*)?$/);
 
   // Ana makes Bia a moderator, then gives her the community.
   await page.goto(address);

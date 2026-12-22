@@ -15,6 +15,7 @@ export { uuidFrom } from './ids/uuid-from.js';
 export { LiveNotices } from './live/live-notices.js';
 export { PostgresModule } from './postgres/postgres.module.js';
 export { inTransaction, lockPeople } from './postgres/transaction.js';
+export { Flood, type FloodLimit } from './redis/flood.js';
 export { Redis, RedisModule } from './redis/redis.module.js';
 export { runService } from './run-service.js';
 export { readSettings } from './settings.js';

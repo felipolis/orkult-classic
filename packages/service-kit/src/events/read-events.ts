@@ -28,11 +28,12 @@ export type EventReader<Event> = {
 };
 
 /**
- * Reads topics from where this service stopped last time. An event only counts as read after
- * it is handled; while that fails, it is tried again and all the others wait. One that can
- * never be handled is logged and skipped, or it would stop the reading for good.
+ * Reads topics from where this group stopped last time: a whole service, or a part of it that
+ * must not wait for the rest. An event only counts as read after it is handled; while that
+ * fails, it is tried again and all the others of the group wait. One that can never be handled
+ * is logged and skipped, or it would stop the reading for good.
  */
-export function readEvents(service: string, readers: EventReader<unknown>[]): Repetition {
+export function readEvents(group: string, readers: EventReader<unknown>[]): Repetition {
   const { KAFKA_BROKERS } = readSettings({ KAFKA_BROKERS: z.string().min(1) });
   const logger = new Logger('Events');
   const stopping = new AbortController();
@@ -40,8 +41,8 @@ export function readEvents(service: string, readers: EventReader<unknown>[]): Re
 
   async function read(): Promise<void> {
     const consumer = new Consumer({
-      clientId: service,
-      groupId: service,
+      clientId: group,
+      groupId: group,
       bootstrapBrokers: KAFKA_BROKERS.split(','),
       sessionTimeout: PRESUMED_DEAD_MS,
       rebalanceTimeout: PRESUMED_DEAD_MS,

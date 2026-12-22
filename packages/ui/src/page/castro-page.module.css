@@ -90,6 +90,10 @@
   content: "|";
 }
 
+.links [aria-current="page"] {
+  font-weight: 700;
+}
+
 .bar li:first-child::before {
   content: none;
 }

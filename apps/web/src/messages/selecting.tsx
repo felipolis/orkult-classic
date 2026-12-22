@@ -57,7 +57,7 @@ export function SelectedButtons({ folder }: { folder: FolderKey }) {
         {t(folder === 'trash' ? 'deleteForGood' : 'delete')}
       </SmallButton>{' '}
       {folder === 'inbox' && (
-        <SmallButton form={MESSAGES_FORM} name="mark" formAction={markRead}>
+        <SmallButton form={MESSAGES_FORM} formAction={markRead}>
           {t('markRead')}
         </SmallButton>
       )}

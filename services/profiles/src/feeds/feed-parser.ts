@@ -2,6 +2,8 @@ import { XMLParser } from 'fast-xml-parser';
 import { FeedProblem } from './feed-problem.js';
 
 const MOST_TITLE = 300;
+/** Read of a title, tags and all: a feed of 1 MB may be one title. */
+const MOST_READ = 5_000;
 const MOST_FEED_TITLE = 100;
 const MOST_KEY = 500;
 /** Items taken from one reading; the feed page shows the newest of them. */
@@ -72,7 +74,7 @@ function itemOf(entry: Node, url: URL, { id, date }: { id: string; date: string 
   if (!title) return [];
   const time = Date.parse(date);
   return {
-    key: (id || link || title).slice(0, MOST_KEY),
+    key: (id || link || title).replaceAll('\0', '').slice(0, MOST_KEY),
     title,
     link,
     publishedAt: Number.isNaN(time) ? null : new Date(time),
@@ -102,7 +104,9 @@ function text(value: unknown): string {
 /** Titles may carry HTML (Atom's type="html"); only the words are kept. */
 function titleOf(value: unknown, most: number): string {
   return text(value)
-    .replace(/<[^>]*>/g, ' ')
+    .slice(0, MOST_READ)
+    .replace(/<[^<>]*>/g, ' ')
+    .replaceAll('\0', '')
     .replace(/\s+/g, ' ')
     .trim()
     .slice(0, most);

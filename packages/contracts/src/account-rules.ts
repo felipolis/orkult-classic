@@ -4,6 +4,17 @@ export type Language = (typeof languages)[number];
 
 export const MAX_EMAIL_LENGTH = 254;
 
+/**
+ * The mailbox an address reaches, to count what it receives: "ana+1@" and "ana+2@" are usually
+ * the same one. Never to write to, nor to tell accounts apart.
+ */
+export function mailboxOf(email: string): string {
+  return email
+    .trim()
+    .toLowerCase()
+    .replace(/\+[^@]*@/, '@');
+}
+
 export const MIN_PASSWORD_LENGTH = 8;
 export const MAX_PASSWORD_LENGTH = 128;
 

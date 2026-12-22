@@ -6,8 +6,15 @@ export const MAX_ALBUM_PHOTO_BYTES = 10 * 1024 * 1024;
 export const ALBUM_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/gif'] as const;
 /** Photos have no limit since jun/2008 ("as many as you like"); only how fast they come [inferred]. */
 export const UPLOADS_PER_HOUR = 200;
-/** "Number of photos you can select to upload" was a count left; the form takes this many at once [inferred]. */
-export const PHOTOS_AT_ONCE = 20;
+/** "Number of photos you can select to upload" was a count left; 85 with some fifteen chosen: so 100. */
+export const PHOTOS_AT_ONCE = 100;
+
+/** "showing 1-12 of 46", on an album of 2008. */
+export const PHOTOS_PER_PAGE = 12;
+
+/** Against robots: albums one person may have, and comments they leave in a minute [inferred]. */
+export const MAX_ALBUMS = 500;
+export const COMMENTS_PER_MINUTE = 10;
 
 /** The lengths of the album form [inferred: the 2008 form shows the fields, not their limits]. */
 export const MAX_ALBUM_TITLE_LENGTH = 100;

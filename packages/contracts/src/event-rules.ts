@@ -12,6 +12,8 @@ export const MAX_EVENT_GUESTS = 500;
 export const MAX_INVITED_AT_ONCE = 100;
 /** Against robots: events one person may make in a day. Inferred. */
 export const EVENTS_PER_DAY = 20;
+/** Changes the guests are told of, by e-mail too, that one person may make in a day. Inferred. */
+export const EVENT_CHANGES_PER_DAY = 30;
 /** How far ahead an event may be: two years. Inferred. */
 export const MOST_YEARS_AHEAD = 2;
 

@@ -21,8 +21,8 @@ As decisões estão em [`docs/architecture`](../architecture) e a pesquisa em [`
 |                               | 11. Bate-papo               | conversar ao vivo no canto da tela                            | pronta   |
 |                               | 12. Eventos                 | marcar um evento com mapa e convidar amigos                   | pronta   |
 | **4 · Fechar o Orkut**        | 13. Moderação e privacidade | denunciar, moderar num painel e excluir a conta               | pronta   |
-|                               | 14. Apps                    | adicionar e usar os 4 apps de exemplo                         | a fazer  |
-|                               | 15. Celular e acabamento    | usar o m.orkut e publicar no GitHub                           | a fazer  |
+|                               | 14. Apps                    | adicionar e usar os 4 apps de exemplo                         | pronta   |
+|                               | 15. Acabamento              | revisar o site inteiro e publicar no GitHub                   | a fazer  |
 
 ## Regras de toda etapa
 
@@ -148,7 +148,7 @@ Ainda não há busca. Para achar gente, há as pessoas de exemplo, os amigos dos
 
 **Ficou para depois:** as atualizações dos amigos ("fotos novas", "vídeo adicionado") na etapa 7. O filtro de fotos inseguras e a opção de não aparecer em "fotos comigo" vão para a etapa 13.
 
-**Sem fonte da época, deduzido:** os limites de tamanho do título, da descrição, da legenda e do comentário, as 20 fotos por envio, os 200 envios por hora, o máximo de 100 vídeos, os 20 endereços por convite de álbum e o layout das páginas de compartilhar e de vídeos.
+**Sem fonte da época, deduzido:** os limites de tamanho do título, da descrição, da legenda e do comentário, as fotos por envio (20 aqui; 100 desde a etapa 15, como a contagem do enviador de 2008), os 200 envios por hora, o máximo de 100 vídeos, os 20 endereços por convite de álbum e o layout das páginas de compartilhar e de vídeos.
 
 ### 7. Atualizações dos amigos
 
@@ -174,7 +174,7 @@ Vem depois de perfil e fotos porque precisa ter o que mostrar.
 
 **Decidido ao construir:** as páginas de comunidade pedem login. A foto da comunidade fica num bucket público, como a do perfil, e tem até 500 KB. Os amigos não veem "entrou na comunidade" nas atualizações. Os avisos da página inicial (transferência e pedidos para participar) vêm direto das Comunidades. O único evento é o pedido de validação, que as Notificações transformam em e-mail; o link abre uma página com um botão, e só o clique faz entrar. O limite de 20 comunidades criadas por dia fica no Postgres; o de 10 escritas por minuto (tópicos, respostas, enquetes e eventos), no Redis. As comunidades em comum são calculadas na hora, sem cache.
 
-**Ficou para depois:** a busca de comunidades e tópicos (etapa 9), a mensagem para todos os membros (etapa 10) e a denúncia de spam e abuso (etapa 13). A página de comunidade para quem não entrou no site não foi feita.
+**Ficou para depois:** a busca de comunidades e tópicos (etapa 9), a mensagem para todos os membros (etapa 10) e a denúncia de spam e abuso (etapa 13). A página de comunidade para quem não entrou no site veio na etapa 15.
 
 **Sem fonte da época, deduzido:** os limites de tamanho do nome, da descrição, do título e das mensagens; as 20 comunidades por dia; as 10 escritas por minuto; o máximo de 1.000 comunidades por pessoa; as 24 horas do link de validação; a lista das 17 categorias que nenhum texto da época cita; o lugar do botão "participar" e o layout das páginas de membros, pedidos, transferências, enquetes e eventos.
 
@@ -280,14 +280,45 @@ Vem depois de perfil e fotos porque precisa ter o que mostrar.
 
 **Sem fonte da época, deduzido:** o visual do diretório e da caixa de pesquisa; o painel de aprovação; a página do desenvolvedor; o limite de 25 apps por desenvolvedor; o tamanho das chaves dos dados.
 
-### 15. Celular e acabamento
+### 15. Acabamento
 
-**Entrega:** a versão celular (m.orkut), uma revisão do site inteiro e o projeto publicado no GitHub.
+**Entrega:** uma revisão do site inteiro e o projeto publicado no GitHub.
 
-- Pesquisar o m.orkut de 2008 e fazer as páginas no mesmo site.
 - Comparar todas as telas com as referências, de novo e em conjunto.
 - Testar o caminho completo com muita gente de exemplo.
 - README final, com imagens e como rodar.
+
+**Decidido ao construir (revisão visual, 21/12/2026):**
+
+- **Menu da esquerda, cabeçalho, rodapé e caixas do perfil** refeitos sobre as capturas do fim de 2008: três grupos com linhas, a bolinha e "disponível ▼" junto do nome, a aba da página em negrito, "ver o aplicativo inteiro »", e "ignorar" e a paquera dentro de "mais »". Os feeds saíram do menu e viraram uma linha do perfil.
+- **"atualizações" de um amigo:** uma página só com as dele, com as mesmas regras da caixa da página inicial.
+- **Comunidade sem entrar:** quem não entrou lê a descrição, a categoria e o número de membros. O dono e os moderadores não aparecem, por serem dados de pessoas, e o fórum, as enquetes, os eventos e os membros pedem para entrar.
+- **Álbum:** 12 fotos por página ("exibindo 1-12 de 46"), "compartilhado com…", "editar todas as fotos" (legendas e capa) e "reordenar fotos" (arrastar, ou as setinhas, que servem ao teclado; cada troca é salva na hora).
+- **Envio de fotos:** a caixa do enviador de 2008, sem Flash: até 100 por vez, com miniatura e "remover", 4 indo juntas. A que falha fica na caixa com o motivo.
+- **Ficou de fora, por decisão:** "Sorte de hoje", visitas por semana e dia, número de amigos ao lado dos nomes, mapa parado e estrelas nos eventos.
+- **Corrigido no caminho:** o Xis ou Bola recusava todos os jogadores desde que o cartão passou a dizer quem o fez (etapa 14), porque comparava o endereço do cartão com o `?developer=` junto.
+
+**Decidido ao construir (site cheio de gente, 21/12/2026):**
+
+- **`pnpm sample-crowd`** cria 300 pessoas em volta de uma só, a Nina: 260 amigos, fãs e recados, 40 pedidos, 100 depoimentos, 46 fotos, uma foto com 100 comentários, 90 mensagens, um evento com 261 convidados e uma comunidade com 301 membros.
+- **Depoimentos** em páginas de 20, os recebidos e os escritos; os que esperam resposta mostram os 20 mais novos.
+- **Comentários de uma foto** em páginas de 20, com "comentários mais antigos". Antes só os 200 mais novos podiam ser lidos.
+- **Convidados de um evento:** a coluna mostra 10 de cada resposta, e "ver todos" abre a lista em páginas. Ao editar, aparecem 10 nomes "e mais 250".
+
+**Decidido ao construir (revisão de segurança, 21/12/2026):**
+
+A revisão atacou o site pela porta de fora e leu todos os serviços procurando falhas de permissão, pedidos ao mesmo tempo e restos de quem saiu. Não achou como entrar na conta de outro nem como ler o que não se pode ver. O que foi corrigido:
+
+- **Limites novos** (números nossos, não de 2008): 100 pedidos de amizade por dia, 500 álbuns por pessoa, 10 comentários de foto por minuto e 30 mudanças de evento por dia que avisam os convidados. "ana+1@" e "ana+2@" contam como a mesma caixa nos convites, no cadastro e no descadastro.
+- **Textos.** O caractere nulo sai de todo texto na entrada, porque o Postgres o recusa e a denúncia que o trazia nunca era gravada. O título de um feed é cortado antes de ser lido, porque um título feito de propósito prendia o Perfil.
+- **Ao mesmo tempo.** Trocar a capa, mover e apagar fotos travam primeiro o álbum, para uma operação nunca esperar pela outra em círculo.
+- **E-mails.** Os da conta (senha, confirmação) têm a sua própria leitura do Kafka; antes esperavam atrás de um aviso que não conseguia sair.
+- **Quem saiu do Orkult.** Uma página deixada aberta não traz de volta opções, grupos, convites nem álbuns de evento; uma mensagem de bate-papo ou um spam gravados no mesmo instante também somem. O fórum esquece o último autor, e os casos da Moderação perdem o id de quem saiu, seja autor, denunciante ou dono da página.
+- **Equipe.** Quem é parte de um caso não o decide nem o retém, e o caso sobre si mesmo não aparece na fila. Quem é da equipe não aprova o próprio app.
+- **Apps.** Um app só lê os amigos de quem está usando se essa pessoa o adicionou.
+- **Ficou assim, de propósito:** pedir amizade a um id que não existe não dá erro (o limite diário cobre); a Busca não tem limite por pessoa; o título e o texto denunciados ficam no caso, porque são a prova; sem o Redis, os limites por minuto deixam passar em vez de parar o site.
+
+**README final (21/12/2026):** imagens do site rodando com as pessoas de exemplo, em `docs/images/`; elas não mostram vídeos do YouTube, que são de outras pessoas.
 
 **Último marco: Orkult pronto.** Só depois dele se fala numa versão moderna.
 
@@ -296,4 +327,5 @@ Vem depois de perfil e fotos porque precisa ter o que mostrar.
 ## Fora do plano
 
 - **Captcha:** adiado por decisão, sem etapa.
+- **Versão celular (m.orkut):** fora do escopo por decisão (21/12/2026); fica só a web. A pesquisa de como ela era em 2008 está em `docs/research/detalhes/11-celular.md`.
 - **Versão moderna, nuvem e produção:** não fazem parte deste projeto.

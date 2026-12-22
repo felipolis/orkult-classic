@@ -7,10 +7,12 @@ import {
   Queue,
   type ReportEntry,
 } from '@orkult/contracts/moderation';
+import { REPORTS_SHOWN } from '@orkult/contracts/moderation-rules';
 import type { ConversationLine } from '@orkult/contracts/reports';
 import { inTransaction } from '@orkult/service-kit';
 import { Pool } from 'pg';
 import { Audit } from '../audit/audit.js';
+import { uninvolved } from './uninvolved.js';
 
 const PAGE = 30;
 
@@ -81,6 +83,8 @@ export class CasesService {
     const values: unknown[] = after ? keyOf(after, keyLength) : [];
     const where = [closed ? 'decision IS NOT NULL' : 'decision IS NULL'];
     if (after) where.push(afterKey);
+    // The cases about whoever looks are for the others.
+    where.push(`author_id IS DISTINCT FROM $${values.push(staffId)}`);
     if (queue === Queue.QUEUE_MINE) where.push(`taken_by = $${values.push(staffId)}`);
     const { rows } = await this.pool.query<Row & { cursor: string }>(
       `${SUMMARY.replace('SELECT', `SELECT ${key}::text AS cursor,`)}
@@ -95,24 +99,29 @@ export class CasesService {
     };
   }
 
-  /** The case as the staff sees it, written down as looked at. */
+  /**
+   * The case as the staff sees it, written down as looked at. Not one about themself: it says
+   * who reported them.
+   */
   async get(staffId: string, caseId: string): Promise<GetCaseResponse> {
     const { rows } = await this.pool.query<
       Row & { title: string; text: string; image: Buffer | null; lines: ConversationLine[] }
     >(
       `${SUMMARY.replace('SELECT', 'SELECT evidence_title AS title, evidence_text AS text, evidence_image AS image, evidence_lines AS lines,')}
-       WHERE c.id = $1`,
-      [caseId],
+       WHERE c.id = $1 AND author_id IS DISTINCT FROM $2`,
+      [caseId, staffId],
     );
     const found = rows[0];
     if (!found) return { evidence: undefined, reports: [], history: [] };
     await this.audit.write(this.pool, { staffId, what: 'looked', caseId });
     const { rows: reports } = await this.pool.query<ReportEntry>(
-      `SELECT coalesce(reporter_id::text, '') AS "reporterId", reason, details,
-              coalesce(genuine_profile_id::text, '') AS "genuineProfileId",
-              reported_at AS "reportedAt"
-       FROM reports WHERE case_id = $1 ORDER BY reported_at`,
-      [caseId],
+      `SELECT * FROM (
+         SELECT coalesce(reporter_id::text, '') AS "reporterId", reason, details,
+                coalesce(genuine_profile_id::text, '') AS "genuineProfileId",
+                reported_at AS "reportedAt"
+         FROM reports WHERE case_id = $1 ORDER BY reported_at DESC LIMIT $2
+       ) AS newest ORDER BY "reportedAt"`,
+      [caseId, REPORTS_SHOWN],
     );
     return {
       summary: summaryOf(found),
@@ -131,11 +140,8 @@ export class CasesService {
   async take(staffId: string, caseId: string): Promise<string> {
     return inTransaction(this.pool, async (transaction) => {
       const taken = await transaction.query(
-        // Nobody judges a case about themself, or one they reported.
         `UPDATE cases SET taken_by = $2
-         WHERE id = $1 AND decision IS NULL AND taken_by IS NULL
-           AND author_id IS DISTINCT FROM $2
-           AND NOT EXISTS (SELECT FROM reports WHERE case_id = $1 AND reporter_id = $2)`,
+         WHERE id = $1 AND decision IS NULL AND taken_by IS NULL AND ${uninvolved('$2')}`,
         [caseId, staffId],
       );
       if (taken.rowCount) await this.audit.write(transaction, { staffId, what: 'took', caseId });
@@ -162,8 +168,8 @@ export class CasesService {
   async hold(staffId: string, caseId: string, held: boolean): Promise<void> {
     await inTransaction(this.pool, async (transaction) => {
       const changed = await transaction.query(
-        'UPDATE cases SET held = $2 WHERE id = $1 AND held <> $2',
-        [caseId, held],
+        `UPDATE cases SET held = $3 WHERE id = $1 AND held <> $3 AND ${uninvolved('$2')}`,
+        [caseId, staffId, held],
       );
       if (changed.rowCount) {
         await this.audit.write(transaction, { staffId, what: held ? 'held' : 'let go', caseId });
