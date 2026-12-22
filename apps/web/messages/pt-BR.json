@@ -2198,6 +2198,7 @@
     "directory": "diretório de aplicativos",
     "how": {
       "lives": "Um aplicativo mora no seu próprio site, escrito com o OpenSocial 0.8. O orkult guarda só o cartão dele: um arquivo XML com o nome, a descrição, a imagem e as páginas que ele mostra.",
+      "guide": "Nunca fez um? O <guide>manual do desenvolvedor</guide> tem o kit para baixar e um aplicativo de exemplo.",
       "alone": "Enquanto a equipe não aprova, só você vê o aplicativo. Você pode adicioná-lo e testá-lo à vontade, mas ele não posta atualizações nem manda mensagens para ninguém.",
       "staff": "Aprovado, ele entra no diretório para todos. Se você mudar o cartão depois, clique em \"ler o cartão de novo\": a equipe confere a mudança antes de ela aparecer."
     },
@@ -2226,6 +2227,99 @@
       "already": "Esse cartão já foi enviado.",
       "tooMany": "Você já enviou o máximo de aplicativos.",
       "takenDown": "Esse aplicativo foi retirado do orkult e não pode ser lido de novo."
+    }
+  },
+  "AppGuide": {
+    "title": "manual do desenvolvedor",
+    "intro": "Um aplicativo é uma página do seu site que abre dentro do orkult. Ele sabe quem está usando e quem são os amigos dessa pessoa, guarda dados e posta atualizações. Aqui está tudo para fazer o seu.",
+    "sample": {
+      "title": "Meu contador",
+      "author": "O seu nome",
+      "description": "Conte até onde der e veja até onde os seus amigos foram.",
+      "developerId": "O-SEU-CODIGO"
+    },
+    "start": {
+      "title": "O primeiro aplicativo",
+      "kit": "Baixe o <kit>orkult.js</kit>, o arquivo que conversa com o orkult por você. Não é preciso instalar nada. Se você escreve em TypeScript, baixe também os <types>tipos</types>.",
+      "files": "Ponha o orkult.js numa pasta do seu site, com estes três arquivos. O aplicativo é um botão que conta, e mostra a conta de cada amigo.",
+      "yourCode": "O número dentro de <c>orkult.developer</c> é o seu código: ele prova que o aplicativo é seu.",
+      "someCode": "Troque <c>O-SEU-CODIGO</c> pelo número que aparece em <developers>desenvolvedores</developers> quando você entra: ele prova que o aplicativo é seu.",
+      "logo": "Falta só a imagem <c>logo.png</c>, que aparece no diretório: ela é mostrada com até 120 por 60 pixels.",
+      "send": "Com tudo no ar, envie o endereço do <c>card.xml</c> em <developers>desenvolvedores</developers> e clique em \"testar\". Até a equipe aprovar, só você vê o aplicativo."
+    },
+    "views": {
+      "title": "Onde ele aparece",
+      "two": "Um aplicativo tem até duas páginas, e o cartão diz qual é qual:",
+      "canvas": "<b>canvas</b>, a página inteira. É obrigatória.",
+      "profile": "<b>profile</b>, um quadro no perfil de quem adicionou, que os visitantes também veem. É opcional: acrescente <c>view=\"profile\"</c> ao cartão, em outra linha <c>Content</c>.",
+      "people": "No perfil de um amigo, quem olha não é o dono. Por isso, toda pergunta sobre pessoas diz de quem se fala:"
+    },
+    "groups": {
+      "viewer": "Quem está olhando a página agora.",
+      "owner": "O dono do aplicativo naquela página: no quadro de um perfil, o dono do perfil.",
+      "viewerFriends": "Os amigos de quem está olhando. Vem vazio se essa pessoa não adicionou o aplicativo.",
+      "ownerFriends": "Os amigos do dono."
+    },
+    "calls": {
+      "title": "O que ele pode pedir",
+      "intro": "<c>connect()</c> devolve o orkult, ou <c>null</c> se a página foi aberta fora dele. Todos os pedidos abaixo, menos o <c>token</c>, respondem com uma Promise.",
+      "people": "As pessoas do grupo, sempre numa lista. De cada uma: <c>userId</c>, <c>name</c>, <c>photoUrl</c> (vazio se não há foto), <c>profileUrl</c> e <c>hasApp</c>, que diz se ela tem o aplicativo.",
+      "getData": "O que o aplicativo guardou de cada pessoa do grupo, pelo <c>userId</c>. Só vem quem tem o aplicativo. Sem <c>keys</c>, vêm todas as chaves.",
+      "setData": "Guarda um texto de quem está olhando. Um valor vazio apaga a chave. Ninguém grava no lugar de outra pessoa.",
+      "postActivity": "Posta uma linha nas atualizações dos amigos. Só o dono, no próprio aplicativo, e só se ele deixou.",
+      "sendMessage": "Abre uma caixa com a mensagem para os amigos escolhidos. A pessoa lê, muda o que quiser e decide. Responde <c>sent</c> ou <c>cancelled</c>.",
+      "toCanvas": "Leva a pessoa para a página inteira do aplicativo. Serve para o quadro do perfil.",
+      "toProfile": "Leva a pessoa para o perfil de alguém.",
+      "adjustHeight": "Ajusta a altura da janela ao conteúdo, ou ao número que você der. Chame de novo quando o conteúdo mudar.",
+      "token": "O passe desta visita, para o seu próprio servidor. Veja \"Se você tem um servidor\".",
+      "never": "O orkult nunca entrega ao aplicativo e-mail, telefone, aniversário ou endereço de ninguém."
+    },
+    "errors": {
+      "title": "Quando algo dá errado",
+      "intro": "O pedido falha com um <c>OrkultError</c>, e o <c>reason</c> diz por quê:",
+      "notAdded": "Quem está olhando não adicionou o aplicativo.",
+      "tooBig": "Não cabe mais nada nos dados dessa pessoa.",
+      "notOwner": "Só o dono posta atualizações.",
+      "turnedOff": "A pessoa não deixou o aplicativo postar atualizações.",
+      "notApproved": "A equipe ainda não aprovou: por enquanto ele não posta nem manda mensagens.",
+      "notFriends": "Alguém da lista não é amigo de quem está enviando.",
+      "tooMany": "O limite do dia acabou.",
+      "wait": "Muitas mensagens em pouco tempo: tente mais tarde.",
+      "expired": "O passe venceu ou o aplicativo foi removido. Se ainda puder, o orkult abre o aplicativo de novo sozinho.",
+      "invalid": "O pedido está escrito errado: por exemplo, uma chave com espaço.",
+      "unavailable": "O orkult não respondeu: tente mais tarde."
+    },
+    "limits": {
+      "title": "Limites",
+      "data": "Dados: {kilobytes} KB por pessoa em cada aplicativo. Eles são da pessoa: se ela remove o aplicativo, são apagados.",
+      "keys": "Chaves: até {keyLength} caracteres, com letras sem acento, números, \"_\", \".\" e \"-\". Dá para pedir até {keys} de uma vez.",
+      "activities": "Atualizações: {activities} por dia de cada pessoa, com até {activityLength} caracteres.",
+      "messages": "Mensagens: {messages} por dia de cada pessoa, somando todos os aplicativos dela.",
+      "heights": "Altura: até {canvas, number} pixels na página inteira e {profile} no quadro do perfil.",
+      "card": "Cartão: nome com até {title} caracteres e descrição com até {description}.",
+      "apps": "Cada desenvolvedor pode enviar até {apps} aplicativos."
+    },
+    "server": {
+      "title": "Se você tem um servidor",
+      "when": "A maioria não precisa: o orkult guarda os dados. Um servidor faz falta quando o navegador não pode decidir sozinho, como num jogo entre duas pessoas.",
+      "token": "Mande o <c>orkult.token</c> da página para o seu servidor. Ele vale {hours, plural, one {# hora} other {# horas}} e serve para perguntar ao orkult quem está ali. Nunca confie num <c>userId</c> que a página mandou: qualquer um pode mudá-lo.",
+      "check": "Confira sempre o <c>cardUrl</c>, como no exemplo: sem isso, outro aplicativo poderia usar no seu servidor o passe de uma visita dele.",
+      "app": "De qual aplicativo é o passe: appId e cardUrl.",
+      "people": "O mesmo que people.",
+      "data": "O mesmo que getData.",
+      "setData": "O mesmo que setData.",
+      "activity": "O mesmo que postActivity.",
+      "answers": "As respostas são JSON, com o resultado em <c>entry</c>. O código 401 é um passe que não vale mais, 403 é um pedido negado e 429 é pressa demais: o limite é de 600 pedidos por minuto de cada endereço."
+    },
+    "sending": {
+      "title": "Antes de enviar",
+      "https": "O site precisa ser <b>https</b>, e o cartão, as páginas e as imagens dele ficam todos no mesmo endereço.",
+      "framed": "O seu site precisa deixar o orkult abri-lo numa janela. Se ele manda <c>X-Frame-Options</c>, tire. Se manda <c>Content-Security-Policy</c>, ponha <c>frame-ancestors {site}</c>.",
+      "onePage": "Só a página que o orkult abriu consegue se conectar. Troque de tela com JavaScript, sem ir para outro arquivo.",
+      "modals": "<c>alert()</c>, <c>confirm()</c> e <c>prompt()</c> não abrem dentro da janela. Links para fora precisam de <c>target=\"_blank\"</c>.",
+      "text": "Mostre nomes e textos das pessoas com <c>textContent</c>, nunca com <c>innerHTML</c>: assim ninguém coloca código na tela dos outros.",
+      "password": "Nunca peça a senha do orkult. Quem faz isso é denunciado e sai do ar.",
+      "staff": "Depois, envie em <developers>desenvolvedores</developers>. A equipe abre o aplicativo e decide. Se ela recusar, o motivo aparece ali, e você pode corrigir e pedir para \"ler o cartão de novo\"."
     }
   },
   "Box": {

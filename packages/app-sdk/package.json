@@ -1,11 +1,10 @@
 {
   "name": "@orkult/app-sdk",
   "private": true,
-  "description": "What an app running inside Orkult uses to talk to the page around it, and the messages they exchange",
+  "description": "The kit of an app that runs inside Orkult: one file to talk to the page around it, and the messages they exchange",
   "type": "module",
   "exports": {
-    ".": "./dist/client.js",
-    "./protocol": "./dist/protocol.js"
+    ".": "./dist/orkult.js"
   },
   "scripts": {
     "build": "tsc",

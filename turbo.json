@@ -8,6 +8,17 @@
       "inputs": ["$TURBO_DEFAULT$", "!tests/**"],
       "outputs": ["dist/**", "src/generated/**", ".next/**", "!.next/cache/**", "!.next/dev/**"]
     },
+    "@orkult/marble-jar#build": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "!tests/**"],
+      "outputs": ["dist/**"],
+      "env": ["ORKULT_DEVELOPER_ID", "PUBLIC_ORKULT", "PUBLIC_GAME_SERVER"]
+    },
+    "@orkult/web#build": {
+      "dependsOn": ["^build"],
+      "inputs": ["$TURBO_DEFAULT$", "!tests/**"],
+      "outputs": [".next/**", "!.next/cache/**", "!.next/dev/**", "public/kit/**"]
+    },
     "typecheck": {
       "dependsOn": ["^build"]
     },

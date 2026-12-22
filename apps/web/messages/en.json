@@ -2198,6 +2198,7 @@
     "directory": "application directory",
     "how": {
       "lives": "An application lives on your own site, written with OpenSocial 0.8. orkult keeps only its card: an XML file with its name, description, picture and the pages it shows.",
+      "guide": "Never made one? The <guide>developer's manual</guide> has the kit to download and a sample application.",
       "alone": "Until the staff approve it, only you see the application. You can add it and try it as you like, but it posts no updates and sends no messages to anyone.",
       "staff": "Once approved, it enters the directory for everyone. If you change the card later, click \"read the card again\": the staff check the change before it shows."
     },
@@ -2226,6 +2227,99 @@
       "already": "That card was already sent.",
       "tooMany": "You already sent the most applications you can.",
       "takenDown": "That application was taken off orkult and cannot be read again."
+    }
+  },
+  "AppGuide": {
+    "title": "developer's manual",
+    "intro": "An application is a page of your site that opens inside orkult. It knows who is using it and who their friends are, keeps data and posts updates. Here is all you need to make yours.",
+    "sample": {
+      "title": "My counter",
+      "author": "Your name",
+      "description": "Count as far as you can and see how far your friends went.",
+      "developerId": "YOUR-CODE"
+    },
+    "start": {
+      "title": "The first application",
+      "kit": "Download <kit>orkult.js</kit>, the file that talks to orkult for you. There is nothing to install. If you write TypeScript, download the <types>types</types> too.",
+      "files": "Put orkult.js in a folder of your site, with these three files. The application is a button that counts, and it shows how far each friend went.",
+      "yourCode": "The number inside <c>orkult.developer</c> is your code: it proves the application is yours.",
+      "someCode": "Replace <c>YOUR-CODE</c> with the number shown in <developers>developers</developers> once you sign in: it proves the application is yours.",
+      "logo": "Only the picture <c>logo.png</c> is left, for the directory: it is shown at up to 120 by 60 pixels.",
+      "send": "With everything online, send the address of <c>card.xml</c> in <developers>developers</developers> and click \"try\". Until the staff approve it, only you see the application."
+    },
+    "views": {
+      "title": "Where it shows",
+      "two": "An application has up to two pages, and the card says which is which:",
+      "canvas": "<b>canvas</b>, the whole page. It is required.",
+      "profile": "<b>profile</b>, a box on the profile of whoever added it, which visitors see too. It is optional: add <c>view=\"profile\"</c> to the card, in another <c>Content</c> line.",
+      "people": "On a friend's profile, the one looking is not the owner. So every question about people says whom it is about:"
+    },
+    "groups": {
+      "viewer": "Whoever is looking at the page now.",
+      "owner": "The application's owner on that page: in a profile's box, the owner of the profile.",
+      "viewerFriends": "The friends of whoever is looking. Empty if that person did not add the application.",
+      "ownerFriends": "The owner's friends."
+    },
+    "calls": {
+      "title": "What it can ask",
+      "intro": "<c>connect()</c> gives you orkult, or <c>null</c> if the page was opened outside it. Every call below, except <c>token</c>, answers with a Promise.",
+      "people": "The people of the group, always in a list. Of each: <c>userId</c>, <c>name</c>, <c>photoUrl</c> (empty when there is no photo), <c>profileUrl</c> and <c>hasApp</c>, which says if they have the application.",
+      "getData": "What the application kept of each person of the group, by <c>userId</c>. Only those who have the application come. Without <c>keys</c>, every key comes.",
+      "setData": "Keeps a text of whoever is looking. An empty value deletes the key. No one writes in place of someone else.",
+      "postActivity": "Posts a line to the friends' updates. Only the owner, in their own application, and only if they allowed it.",
+      "sendMessage": "Opens a box with the message for the chosen friends. The person reads it, changes what they like and decides. Answers <c>sent</c> or <c>cancelled</c>.",
+      "toCanvas": "Takes the person to the application's whole page. Made for the profile's box.",
+      "toProfile": "Takes the person to someone's profile.",
+      "adjustHeight": "Fits the height of the frame to the content, or to the number you give. Call it again when the content changes.",
+      "token": "The pass of this visit, for your own server. See \"If you have a server\".",
+      "never": "orkult never gives an application anyone's email, phone, birthday or address."
+    },
+    "errors": {
+      "title": "When something goes wrong",
+      "intro": "The call fails with an <c>OrkultError</c>, and its <c>reason</c> says why:",
+      "notAdded": "Whoever is looking did not add the application.",
+      "tooBig": "Nothing else fits in this person's data.",
+      "notOwner": "Only the owner posts updates.",
+      "turnedOff": "The person did not let the application post updates.",
+      "notApproved": "The staff have not approved it yet: for now it posts and sends nothing.",
+      "notFriends": "Someone on the list is not a friend of the sender.",
+      "tooMany": "The day's limit is over.",
+      "wait": "Too many messages in a short time: try later.",
+      "expired": "The pass is over or the application was removed. If it still can, orkult opens the application again by itself.",
+      "invalid": "The call is written wrong: a key with a space, for example.",
+      "unavailable": "orkult did not answer: try later."
+    },
+    "limits": {
+      "title": "Limits",
+      "data": "Data: {kilobytes} KB per person in each application. It belongs to the person: when they remove the application, it is deleted.",
+      "keys": "Keys: up to {keyLength} characters, with unaccented letters, digits, \"_\", \".\" and \"-\". You can ask for up to {keys} at once.",
+      "activities": "Updates: {activities} a day for each person, of up to {activityLength} characters.",
+      "messages": "Messages: {messages} a day for each person, all their applications together.",
+      "heights": "Height: up to {canvas, number} pixels on the whole page and {profile} in the profile's box.",
+      "card": "Card: a name of up to {title} characters and a description of up to {description}.",
+      "apps": "Each developer can send up to {apps} applications."
+    },
+    "server": {
+      "title": "If you have a server",
+      "when": "Most do not need one: orkult keeps the data. A server is needed when the browser cannot decide alone, as in a game between two people.",
+      "token": "Send <c>orkult.token</c> from the page to your server. It lasts {hours, plural, one {# hour} other {# hours}} and lets you ask orkult who is there. Never trust a <c>userId</c> the page sent: anyone can change it.",
+      "check": "Always check <c>cardUrl</c>, as in the sample: without it, another application could use the pass of one of its visits on your server.",
+      "app": "Which application the pass is for: appId and cardUrl.",
+      "people": "The same as people.",
+      "data": "The same as getData.",
+      "setData": "The same as setData.",
+      "activity": "The same as postActivity.",
+      "answers": "Answers are JSON, with the result in <c>entry</c>. A 401 is a pass that is no longer good, a 403 is a call refused and a 429 is too much hurry: the limit is 600 calls a minute from each address."
+    },
+    "sending": {
+      "title": "Before you send it",
+      "https": "The site must be <b>https</b>, and its card, pages and pictures all stay at the same address.",
+      "framed": "Your site must let orkult open it in a frame. If it sends <c>X-Frame-Options</c>, take it out. If it sends <c>Content-Security-Policy</c>, add <c>frame-ancestors {site}</c>.",
+      "onePage": "Only the page orkult opened can connect. Change screens with JavaScript, without going to another file.",
+      "modals": "<c>alert()</c>, <c>confirm()</c> and <c>prompt()</c> do not open inside the frame. Links to other sites need <c>target=\"_blank\"</c>.",
+      "text": "Show people's names and texts with <c>textContent</c>, never with <c>innerHTML</c>: that way no one puts code on someone else's screen.",
+      "password": "Never ask for the orkult password. Whoever does is reported and taken off.",
+      "staff": "Then send it in <developers>developers</developers>. The staff open the application and decide. If they refuse it, the reason shows there, and you can fix it and have the card \"read again\"."
     }
   },
   "Box": {

@@ -125,3 +125,41 @@ test('the site of the studio shows its apps in two languages and sends people to
   });
   expect(picture.ok()).toBe(true);
 });
+
+test('the application of the manual, copied as it is, runs inside Orkult', async ({ page }) => {
+  const dev = await newMember(page, uniqueName('Rui'));
+  await page.goto('/apps/developers');
+  await page.getByRole('link', { name: 'manual do desenvolvedor' }).click();
+  const file = (name: string) =>
+    page
+      .getByRole('figure')
+      .filter({ has: page.getByText(name, { exact: true }) })
+      .locator('pre')
+      .innerText();
+  expect(await file('card.xml')).toContain(`<Param name="id">${dev.uid}</Param>`);
+  const files: Record<string, string> = {
+    'canvas.html': await file('canvas.html'),
+    'app.js': await file('app.js'),
+    'orkult.js': await (await page.request.get('/kit/orkult.js')).text(),
+  };
+
+  // Orkult reads cards from the studio's site alone here, so the sample takes the place of Mimos.
+  await page.goto('/apps/developers');
+  await page
+    .getByLabel('Endereço do cartão:')
+    .fill(`${STUDIO_SITE}/mimos/card.xml?e2e=${randomUUID()}&developer=${dev.uid}`);
+  await page.getByRole('button', { name: 'enviar aplicativo' }).click();
+  await page.getByRole('link', { name: 'Mimos' }).click();
+  await page.route(`${STUDIO_SITE}/mimos/*`, (route) => {
+    const name = new URL(route.request().url()).pathname.split('/').at(-1) ?? '';
+    const contentType = name.endsWith('.js') ? 'text/javascript' : 'text/html';
+    return files[name] ? route.fulfill({ contentType, body: files[name] }) : route.continue();
+  });
+  await page.getByRole('button', { name: 'adicionar aplicativo' }).click();
+  const sample = page.frameLocator('iframe[title="Aplicativo Mimos"]');
+  await expect(sample.getByRole('heading')).toHaveText(`${dev.firstName} Example: 0`);
+  await sample.getByRole('button', { name: '+1' }).click();
+  await expect(sample.getByRole('heading')).toHaveText(`${dev.firstName} Example: 1`);
+  await page.reload();
+  await expect(sample.getByRole('heading')).toHaveText(`${dev.firstName} Example: 1`);
+});

@@ -4,7 +4,8 @@ import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { AppLogo } from '../../../apps/app-logo.tsx';
 import { refreshApp, registerApp } from '../../../apps/developer-actions.ts';
-import { appInfoLink, canvasLink, directoryLink } from '../../../apps/links.ts';
+import { developerLine } from '../../../apps/guide-samples.ts';
+import { appGuideLink, appInfoLink, canvasLink, directoryLink } from '../../../apps/links.ts';
 import noteStyles from '../../../communities/community-note.module.css';
 import { PageLayout } from '../../../page/page-layout.tsx';
 import { fullName, profileLink } from '../../../people/names.ts';
@@ -63,12 +64,13 @@ export default async function DevelopersPage({ searchParams }: DevelopersPagePro
         )}
         <div className={styles.how}>
           <p>{t('how.lives')}</p>
+          <p>{t.rich('how.guide', { guide: (words) => <a href={appGuideLink}>{words}</a> })}</p>
           <p>{t('how.alone')}</p>
           <p>{t('how.staff')}</p>
         </div>
         <div className={styles.proof}>
           <p>{t('proof')}</p>
-          <code>{proofOf(userId)}</code>
+          <code>{developerLine(userId)}</code>
         </div>
         <form action={registerApp} className={styles.send}>
           <label htmlFor="card">{t('card')}</label>
@@ -100,11 +102,6 @@ export default async function DevelopersPage({ searchParams }: DevelopersPagePro
       </Frame>
     </PageLayout>
   );
-}
-
-/** The line a card carries in its ModulePrefs to name this developer. */
-function proofOf(userId: string): string {
-  return `<Optional feature="orkult.developer"><Param name="id">${userId}</Param></Optional>`;
 }
 
 /** One app sent: its picture, where it stands with the staff, and its card read again. */

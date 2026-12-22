@@ -8,23 +8,17 @@ import {
   PROTOCOL,
   type Request,
   type Response,
-} from '@orkult/app-sdk/protocol';
+} from '@orkult/app-sdk';
 import { useTranslations } from 'next-intl';
 import { useEffect, useRef, useState } from 'react';
 import { profileLink } from '../people/names.ts';
 import styles from './app-frame.module.css';
 import { answerApp, reopenApp } from './bridge-actions.ts';
+import { FRAME_HEIGHTS } from './frame-heights.ts';
 import type { OpenedFrame, ViewName } from './frame-types.ts';
 import { canvasLink } from './links.ts';
 import { type MessageAsked, MessageBox } from './message-box.tsx';
 
-/** How tall each view starts, and how far an app may make it grow or shrink. */
-const HEIGHTS: Record<ViewName, { start: number; least: number; most: number }> = {
-  // The box of 2008: 280 pixels, up to 500.
-  profile: { start: 280, least: 50, most: 500 },
-  // Inferred: the whole page grows with what the app shows.
-  canvas: { start: 600, least: 200, most: 4_000 },
-};
 /** An app that keeps failing its token is not opened again more often than this. */
 const REOPEN_AFTER_MS = 60_000;
 
@@ -46,7 +40,7 @@ export function AppFrame({ opened, ownerId, appId, view, title }: AppFrameProps)
   const t = useTranslations('AppFrame');
   const frame = useRef<HTMLIFrameElement>(null);
   const [current, setCurrent] = useState(opened);
-  const [height, setHeight] = useState(HEIGHTS[view].start);
+  const [height, setHeight] = useState(FRAME_HEIGHTS[view].start);
   const [asked, setAsked] = useState<MessageAsked>();
   const reopenedAt = useRef(0);
   // The frame gets its address only once the page listens to it: an app that talks right away,
@@ -54,7 +48,7 @@ export function AppFrame({ opened, ownerId, appId, view, title }: AppFrameProps)
   const [listening, setListening] = useState<OpenedFrame>();
 
   useEffect(() => {
-    const limits = HEIGHTS[view];
+    const limits = FRAME_HEIGHTS[view];
 
     function reply(id: number, answer: { result: unknown } | { error: CallError }): void {
       const response = { protocol: PROTOCOL, id, ...answer } as Response;

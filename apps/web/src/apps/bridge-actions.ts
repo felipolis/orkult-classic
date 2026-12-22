@@ -1,7 +1,7 @@
 'use server';
 
 import { status } from '@grpc/grpc-js';
-import { type CallError, type Calls, type Group, PROTOCOL } from '@orkult/app-sdk/protocol';
+import { type CallError, type Calls, type Group, PROTOCOL } from '@orkult/app-sdk';
 import {
   APP_DATA_KEY,
   MAX_ACTIVITY_TITLE,

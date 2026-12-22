@@ -4,9 +4,9 @@
   "description": "The Orkult site, with the look of December 2008, and the door to the services",
   "type": "module",
   "scripts": {
-    "build": "next build",
+    "build": "node scripts/copy-kit.ts && next build",
     "start": "next start --hostname 127.0.0.1 --port 4701",
-    "dev": "next dev --hostname 127.0.0.1 --port 4701",
+    "dev": "node scripts/copy-kit.ts && next dev --hostname 127.0.0.1 --port 4701",
     "typecheck": "next typegen && tsc",
     "test:e2e": "playwright test"
   },

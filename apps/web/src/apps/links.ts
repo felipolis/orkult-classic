@@ -28,3 +28,6 @@ export const myAppsLink = '/apps/mine';
 export function developersLink(note?: string): string {
   return note ? `/apps/developers?note=${note}` : '/apps/developers';
 }
+
+/** The manual of who writes an app. */
+export const appGuideLink = '/apps/developers/guide';

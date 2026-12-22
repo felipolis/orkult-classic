@@ -1,6 +1,6 @@
 'use client';
 
-import type { CallError, Calls } from '@orkult/app-sdk/protocol';
+import type { CallError, Calls } from '@orkult/app-sdk';
 import { MAX_MESSAGE_LENGTH } from '@orkult/contracts/message-rules';
 import { LinkButton, SmallButton } from '@orkult/ui';
 import { useTranslations } from 'next-intl';

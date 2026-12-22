@@ -187,6 +187,7 @@ Clique em cada parte para ver os detalhes. O site existe em português e em ingl
 - **Aplicativos**, no menu da esquerda: o diretório com os mais populares, os mais novos e os que os amigos adicionaram, a pesquisa de aplicativos, a página de cada um com as avaliações, e até 25 no seu perfil, que você põe em ordem e escolhe se aparecem para os outros. Cada app roda numa janela do site dele, separada do Orkult, e pode postar até 3 atualizações por dia para os amigos e mandar mensagens, se você deixar.
 - **Os 4 apps do Marble Jar**, um estúdio inventado: Pipoca (a sua lista de filmes), Mimos (presentes para os amigos), Quem Me Conhece? (um teste sobre você) e Xis ou Bola (o jogo da velha contra um amigo). Moram no site do estúdio, em `apps/marble-jar`, que também é a vitrine deles: em <http://127.0.0.1:4703>, em português e inglês, com uma página para cada app.
 - **Modo desenvolvedor**: em <http://localhost:4700/apps/developers>, qualquer pessoa manda o endereço do cartão XML de um app, que traz o código dela para provar que é dona, testa sozinha e espera a equipe aprovar no painel ("aplicativos"). Quem usa pode denunciar um app, e a equipe o tira do ar.
+- **Manual do desenvolvedor**, em <http://localhost:4700/apps/developers/guide>: um primeiro app para copiar, tudo o que um app pode pedir, os limites e a API para quem tem servidor. O kit, `orkult.js`, é um arquivo só, que se baixa ali mesmo.
 
 <img src="docs/images/marble-jar.webp" alt="O site do Marble Jar: um pote de bolinhas de gude e os quatro apps, cada um numa bolinha">
 
@@ -232,7 +233,7 @@ Ele fica em <http://localhost:4810>. As decisões, com o motivo de cada uma, est
 ```text
 apps/web/               o site (Next.js), única parte que fala com o navegador
 apps/admin/             o painel da equipe (Next.js), em /painel
-apps/marble-jar/        o Marble Jar, estúdio dos 4 apps (Astro): a vitrine, os apps e o servidor do Xis ou Bola
+apps/marble-jar/        o Marble Jar, estúdio dos 4 apps (Astro): a vitrine, os apps e o servidor do Xis ou Bola; como publicar está no README dele
 services/accounts/      Contas: e-mail, senha e sessões
 services/profiles/      Perfil: dados, foto, quem vê o quê, status, fãs, carma, visitas, paquera e feeds
 services/friends/       Amigos: pedidos, amizades, grupos e quem você ignora
@@ -248,7 +249,7 @@ services/notifications/ Notificações: atualizações dos amigos, e-mails e as 
 services/moderation/    Moderação: denúncias, casos, decisões da equipe e o registro delas
 services/apps/          Apps: os cartões, quem tem cada app, os dados dos apps e a ponte com eles
 packages/contracts/     o que os serviços dizem uns aos outros (gRPC e eventos)
-packages/app-sdk/       o que um app usa para falar com o Orkult de dentro da janela
+packages/app-sdk/       o kit de quem faz um app, orkult.js: o que ele usa para falar com o Orkult de dentro da janela
 packages/formatting/    transforma o texto digitado em HTML seguro: cores, estilos e carinhas
 packages/public-photos/ as fotos que todos veem, de perfis e comunidades, nos dois tamanhos
 packages/service-kit/   o que todo serviço repete: início, banco, eventos e saúde

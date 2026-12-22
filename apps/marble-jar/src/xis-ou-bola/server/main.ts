@@ -6,9 +6,14 @@ import type { Game } from '../rules.ts';
 import { Games, type MoveOutcome, type StoredGame } from './games.ts';
 import { Orkult, type Seat } from './orkult.ts';
 
+// Every setting has the value for one's own computer; where the site is published, README.md says
+// what each becomes. There, whatever takes the HTTPS calls passes them on to this port.
+const host = process.env.GAME_HOST ?? '127.0.0.1';
 const port = Number(process.env.GAME_PORT ?? 4705);
 const siteOrigin = process.env.SITE_ORIGIN ?? 'http://127.0.0.1:4703';
-const games = new Games(resolve(import.meta.dirname, '../../../data/xis-ou-bola.sqlite'));
+const games = new Games(
+  process.env.GAME_DATABASE ?? resolve(import.meta.dirname, '../../../data/xis-ou-bola.sqlite'),
+);
 const orkult = new Orkult(
   process.env.ORKULT_API ?? 'http://localhost:4700/opensocial',
   `${siteOrigin}/xis-ou-bola/card.xml`,
@@ -144,7 +149,7 @@ function send(response: ServerResponse, { status, body }: Answer): void {
   response.end(JSON.stringify(body));
 }
 
-server.listen(port, '127.0.0.1', () => console.log(`Xis ou Bola on http://127.0.0.1:${port}`));
+server.listen(port, host, () => console.log(`Xis ou Bola on http://${host}:${port}`));
 
 function stop(): void {
   server.close(() => {

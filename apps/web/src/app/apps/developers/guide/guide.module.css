@@ -1,0 +1,58 @@
+.contents {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 14px;
+  margin: 0;
+  padding: 8px 10px;
+  list-style: none;
+  background: #eff7ff;
+  border: 1px solid #d4e1ee;
+}
+
+/* A file to copy: its name on a tab over the box of code. */
+.sample {
+  min-width: 0;
+  margin: 0;
+}
+
+.sample figcaption {
+  display: inline-block;
+  padding: 2px 8px;
+  font-size: 11px;
+  font-weight: 700;
+  background: #d4e1ee;
+  border-radius: 3px 3px 0 0;
+}
+
+.sample pre {
+  margin: 0;
+  padding: 8px 10px;
+  overflow-x: auto;
+  font-size: 12px;
+  line-height: 17px;
+  background: #f5f5f5;
+  border: 1px solid #d4e1ee;
+}
+
+.table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.table th,
+.table td {
+  padding: 5px 8px;
+  text-align: left;
+  vertical-align: top;
+  border-top: 1px solid #d4e1ee;
+}
+
+.table tr:nth-child(odd) {
+  background: #eff7ff;
+}
+
+.table th {
+  width: 38%;
+  font-weight: 400;
+  overflow-wrap: anywhere;
+}

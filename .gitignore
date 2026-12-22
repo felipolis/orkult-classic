@@ -11,6 +11,9 @@ test-results/
 # Generated from the .proto files on every build.
 packages/contracts/src/generated/
 
+# Copied from packages/app-sdk whenever the site is built or started.
+apps/web/public/kit/
+
 # Capturas e imagens originais do Orkut (Google): só para estudo local, nunca no repositório público.
 docs/research/referencias/
 
