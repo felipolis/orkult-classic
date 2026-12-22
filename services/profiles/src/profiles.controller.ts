@@ -3,7 +3,7 @@ import { GrpcMethod } from '@nestjs/microservices';
 import type { Calls } from '@orkult/contracts/calls';
 import { Relation } from '@orkult/contracts/friends';
 import { MAX_REPORT_DETAILS_LENGTH, REASONS_OF } from '@orkult/contracts/moderation-rules';
-import { MAX_KARMA } from '@orkult/contracts/people-rules';
+import { MAX_FRIENDS, MAX_KARMA } from '@orkult/contracts/people-rules';
 import { FIELDS, MAX_ABOUT_LENGTH } from '@orkult/contracts/profile-fields';
 import {
   type AddFeedRequest,
@@ -26,6 +26,8 @@ import {
   type GetProfileResponse,
   type GetVisitorsRequest,
   type GetVisitorsResponse,
+  type InterestedInRequest,
+  type InterestedInResponse,
   type ListSearchableRequest,
   type ListSearchableResponse,
   type ProfilesServer,
@@ -67,6 +69,7 @@ import { BirthdaysService } from './birthdays/birthdays.service.js';
 import { CrushesService } from './crushes/crushes.service.js';
 import { type FeedsAudience, FeedsService } from './feeds/feeds.service.js';
 import { FieldsService } from './fields/fields.service.js';
+import { InterestsService } from './fields/interests.service.js';
 import { general } from './general/fields.js';
 import { ProfilesService } from './general/profiles.service.js';
 import { ReportProfile } from './moderation/report-profile.js';
@@ -79,6 +82,7 @@ import { VisitsService } from './visits/visits.service.js';
 
 /** The most cards one call may ask for: a page of friends is 20. */
 const MOST_CARDS = 100;
+const MOST_WORDS = 50;
 
 const createProfileRequest = z.object({
   userId: databaseId,
@@ -100,6 +104,11 @@ const reportProfileRequest = z.object({
   details: z.string().trim().max(MAX_REPORT_DETAILS_LENGTH),
 });
 const getCardsRequest = z.object({ userIds: z.array(databaseId).max(MOST_CARDS) });
+/** Only letters and digits: the words go into a text search as they are. */
+const interestedInRequest = z.object({
+  userIds: z.array(databaseId).max(MAX_FRIENDS),
+  words: z.array(z.string().regex(/^[\p{L}\p{N}]{1,50}$/u)).max(MOST_WORDS),
+});
 const listSearchableRequest = z.object({
   afterUserId: z.union([z.literal(''), databaseId]),
   limit: z.number().int().min(1).max(1_000),
@@ -187,6 +196,7 @@ export class ProfilesController implements Calls<ProfilesServer> {
     private readonly friends: FriendsClient,
     private readonly status: StatusService,
     private readonly fields: FieldsService,
+    private readonly interests: InterestsService,
     private readonly ratings: RatingsService,
     private readonly visits: VisitsService,
     private readonly crushes: CrushesService,
@@ -194,6 +204,12 @@ export class ProfilesController implements Calls<ProfilesServer> {
     private readonly birthdays: BirthdaysService,
     private readonly reports: ReportProfile,
   ) {}
+
+  @GrpcMethod('Profiles', 'interestedIn')
+  async interestedIn(request: InterestedInRequest): Promise<InterestedInResponse> {
+    const { userIds, words } = check(interestedInRequest, request);
+    return { userIds: await this.interests.interestedIn(userIds, words) };
+  }
 
   @GrpcMethod('Profiles', 'reportProfile')
   async reportProfile(request: ReportProfileRequest): Promise<ReportProfileResponse> {

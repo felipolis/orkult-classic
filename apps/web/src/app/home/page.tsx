@@ -15,6 +15,7 @@ import { RequestsBox } from '../../people/requests-box.tsx';
 import { Visitors } from '../../people/visitors.tsx';
 import { mediaSummaryOf } from '../../photos/summary.ts';
 import { Counters } from '../../profile/counters.tsx';
+import { QuestionNews } from '../../questions/question-news.tsx';
 import { countScraps } from '../../scraps/count.ts';
 import { friends } from '../../server/friends.ts';
 import { WaitingTestimonials } from '../../testimonials/waiting-testimonials.tsx';
@@ -72,6 +73,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
           />
           <Visitors ownerId={userId} />
           <WaitingTestimonials ownerId={userId} />
+          <QuestionNews userId={userId} />
           <CommunityNotices userId={userId} />
           <p>{t(box.total === 0 ? 'noFriendsYet' : 'friendsSoFar', { count: box.total })}</p>
         </div>

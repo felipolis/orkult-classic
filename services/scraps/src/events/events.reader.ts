@@ -10,12 +10,13 @@ import { ScrapsEvent } from '@orkult/contracts/scraps-events';
 import { erasureReceipts, LiveNotices, type Repetition, readEvents } from '@orkult/service-kit';
 import { ErasePerson } from '../lifecycle/erase-person.js';
 import { PrivacyService } from '../privacy/privacy.service.js';
+import { QuestionsService } from '../questions/questions.service.js';
 import { SpamService } from '../spam/spam.service.js';
 import { TestimonialsService } from '../testimonials/testimonials.service.js';
 import { ScrapStore } from '../writing/scrap-store.js';
 
 /**
- * Listens to Contas, for who leaves (scraps and testimonials go), and to its own topic: to finish what a fall left undone,
+ * Listens to Contas, for who leaves (scraps, testimonials and questions go), and to its own topic: to finish what a fall left undone,
  * and then to tell the owner's open pages, now that the scrap is surely there to be read.
  */
 @Injectable()
@@ -28,6 +29,7 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
     private readonly people: ErasePerson,
     private readonly live: LiveNotices,
     private readonly testimonials: TestimonialsService,
+    private readonly questions: QuestionsService,
     private readonly spam: SpamService,
     private readonly privacy: PrivacyService,
   ) {}
@@ -41,6 +43,7 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
           if (event?.$case !== 'deleted') return;
           await this.people.erase(event.value.userId);
           await this.testimonials.erase(event.value.userId);
+          await this.questions.erase(event.value.userId);
           await this.spam.erase(event.value.userId);
           await this.privacy.erase(event.value.userId);
           await this.receipts.confirm(event.value.userId);

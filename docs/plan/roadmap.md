@@ -337,6 +337,13 @@ Antes, a equipe entrava no painel com a conta do Orkult, marcada por um comando.
 
 **README final (21/12/2026):** imagens do site rodando com as pessoas de exemplo, em `docs/images/`; elas não mostram vídeos do YouTube, que são de outras pessoas.
 
+**O que tinha faltado (22/12/2026):** duas coisas da época que ninguém tinha decidido fazer nem deixar de fora.
+
+- **Lista de presentes:** um campo da aba geral, com chave própria (começa em "amigos"), logo depois de "quem sou eu". No próprio perfil tem "editar" à direita, como na Ajuda de nov/2007.
+- **Pergunte aos amigos** (Ask Friends, nov/2007), no Recados. Fluxo: `ask-friends`. Entre os amigos, até 10 são avisados: os que já responderam com o mesmo marcador, mais ainda se receberam "obrigado!", e os que escrevem sobre o assunto nos gostos do perfil (só nos campos sem chave). Um pouco de sorte faz todos serem lembrados às vezes. A pergunta a amigos escolhidos não existe para os outros. Uma resposta por amigo, sem editar; a de quem é ignorado fica escondida, e ele não descobre.
+- **Fora da época, de propósito:** em 2007 o "ask friends" só funcionava em inglês, e ele não aparece nas capturas em português de dez/2008. Aqui vale nas duas línguas.
+- **Sem fonte da época, deduzido:** todos os textos em português, o desenho da página, os 16 marcadores sugeridos, os 10 avisados e o peso de cada sinal, os limites (1.024 letras, 20 perguntas por dia, 50 respostas por pergunta), "não responder" e os avisos na página inicial. Não sai e-mail, porque nenhuma fonte fala de um. O link do menu já vem ligado, sem passar por "add stuff".
+
 **Último marco: Orkult pronto.** Só depois dele se fala numa versão moderna.
 
 ---

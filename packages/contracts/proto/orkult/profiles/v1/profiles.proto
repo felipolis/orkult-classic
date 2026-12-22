@@ -24,6 +24,9 @@ service Profiles {
   rpc GetCards(GetCardsRequest) returns (GetCardsResponse);
   // "próximos aniversários": the next birthdays of the viewer's friends who show it to them.
   rpc UpcomingBirthdays(UpcomingBirthdaysRequest) returns (UpcomingBirthdaysResponse);
+  // Who among these people, up to 1,000, writes any of these words in what they like, such as
+  // "filmes" and "esportes". Asked by Recados, to take a question to who may know.
+  rpc InterestedIn(InterestedInRequest) returns (InterestedInResponse);
   // The line under the name, up to 140 characters with styles and smileys. Empty takes it away.
   rpc SetStatus(SetStatusRequest) returns (SetStatusResponse);
   // Becoming a fan of a friend, or not anymore. Only friends: a fan goes with the friendship.
@@ -61,6 +64,16 @@ service Profiles {
 
   // "denunciar abuso": the report goes to the staff with a copy of the profile as it is now.
   rpc ReportProfile(ReportProfileRequest) returns (ReportProfileResponse);
+}
+
+message InterestedInRequest {
+  repeated string user_ids = 1;
+  // Lower case, without accents; each also finds the words it begins.
+  repeated string words = 2;
+}
+
+message InterestedInResponse {
+  repeated string user_ids = 1;
 }
 
 // Who may see a field.

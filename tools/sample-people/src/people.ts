@@ -363,6 +363,7 @@ export const profileTabs: {
       hereFor: ['friends', 'dating'],
       datingWith: ['men-and-women'],
       aboutMe: ['Photographer on weekends.\nBeach, strong coffee and long walks.'],
+      wishlist: ['A tripod\nAny book about birds\nTickets to a samba night'],
     },
   },
   {

@@ -1,0 +1,25 @@
+.list {
+  border-top: 2px solid #fff;
+}
+
+.section {
+  margin-bottom: 14px;
+}
+
+.section h2 {
+  padding: 0 3px 4px 2px;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.empty {
+  padding: 8px 5px;
+  color: #8c8c8c;
+}
+
+.asked {
+  margin-bottom: 8px;
+  padding: 5px 8px;
+  background: #fffbe0;
+  border: 1px solid #e8dc9a;
+}

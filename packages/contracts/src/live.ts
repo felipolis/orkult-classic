@@ -14,7 +14,7 @@ export const LIVE_KEEP_COUNT = 200;
 export const LIVE_KEEP_SECONDS = 10 * 60;
 
 /** What a page draws again: the number or list of its person that changed. */
-const CHANGES = ['scraps', 'testimonials', 'updates', 'messages', 'events'] as const;
+const CHANGES = ['scraps', 'testimonials', 'questions', 'updates', 'messages', 'events'] as const;
 
 export type LiveNotice =
   | { changed: (typeof CHANGES)[number] }

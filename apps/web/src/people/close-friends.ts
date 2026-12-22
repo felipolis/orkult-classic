@@ -1,16 +1,16 @@
 import 'server-only';
-import { fullName } from '../people/names.ts';
-import { cardsOf } from '../people/person.ts';
 import { friends } from '../server/friends.ts';
+import { fullName } from './names.ts';
+import { cardsOf } from './person.ts';
 
 /** As many as Amigos checks in one call. */
 const CHECKED_AT_ONCE = 1_000;
 
 /**
- * The friends one may invite, by name: every friend whom neither ignores, as Eventos will
- * check again when they are invited.
+ * The friends one may invite to an event or ask something, by name: every friend whom neither
+ * ignores, as the services check again when the form is sent.
  */
-export async function invitableOf(userId: string) {
+export async function closeFriendsOf(userId: string) {
   const { userIds } = await friends().allFriends({ userId });
   const checks = [];
   for (let start = 0; start < userIds.length; start += CHECKED_AT_ONCE) {

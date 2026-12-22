@@ -39,7 +39,7 @@ pnpm dev
 
 Abra **<http://localhost:4700>**. Nenhum e-mail sai do seu computador: todos caem numa caixa de correio de mentira, em **<http://localhost:4725>**. É lá que está o link para confirmar a conta.
 
-Para ter gente com quem conversar, rode `pnpm sample-people` com o `pnpm dev` no ar: ele cria 12 pessoas de mentira, com fotos, amizades, recados, depoimentos, abas preenchidas, feeds, álbuns, vídeos favoritos, seis comunidades, mensagens, conversas, eventos, os 4 apps do Marble Jar (enviados pela Alice, já aprovados), algumas denúncias e atualizações das últimas 24 horas, pelos mesmos caminhos do site. Entre como `alice@example.com` (ou `ben@`, `chloe@`…), com a senha `orkult-sample`. Rodar de novo não muda nada.
+Para ter gente com quem conversar, rode `pnpm sample-people` com o `pnpm dev` no ar: ele cria 12 pessoas de mentira, com fotos, amizades, recados, depoimentos, perguntas aos amigos, abas preenchidas, feeds, álbuns, vídeos favoritos, seis comunidades, mensagens, conversas, eventos, os 4 apps do Marble Jar (enviados pela Alice, já aprovados), algumas denúncias e atualizações das últimas 24 horas, pelos mesmos caminhos do site. Entre como `alice@example.com` (ou `ben@`, `chloe@`…), com a senha `orkult-sample`. Rodar de novo não muda nada.
 
 O painel da equipe fica em <http://admin.localhost:4700> e tem contas só dele. As pessoas de exemplo trazem uma: a Lu, administradora (`lu@example.com`, senha `quintal com jabuticabeira`), e `pnpm staff-code lu@example.com` diz o código que o telefone dela mostraria agora. Para ter a sua conta, a de dono, rode `pnpm --filter @orkult/staff create-owner <e-mail>` e abra o link que ele mostra. Chrome, Edge e Firefox abrem esse endereço sozinhos; se o seu navegador não abrir, ponha `127.0.0.1 admin.localhost` no arquivo `hosts`.
 
@@ -85,6 +85,8 @@ Clique em cada parte para ver os detalhes. O site existe em português e em ingl
 - **Fãs e carma**: na sua lista de amigos, clique na estrelinha para virar fã e nos ícones para dar confiável, legal e sexy. Ninguém sabe quem deu o quê, e o carma só aparece depois de 3 votos.
 - **Visitantes**: na página inicial, quantas vezes seu perfil foi visto e quem passou por lá por último.
 - **Depoimentos**: só amigos escrevem, e o depoimento só aparece no perfil depois que o dono aceita. Quem escreveu não fica sabendo se foi recusado.
+- **Lista de presentes**: um campo da aba geral para os amigos saberem o que dar. Começa visível só para eles.
+- **Pergunte aos amigos**, no menu da esquerda: faça uma pergunta e ponha um marcador, como "comida" ou "filmes". Ela pode ir entre todos os amigos, e o Orkult avisa até 10 que devem saber, ou só para os que você escolher, e aí ninguém mais fica sabendo dela. As respostas aparecem juntas, e você agradece com um clique.
 - **Paquera**: no "mais »" do perfil de quem preencheu a aba pessoal, ponha a pessoa nas suas "paqueras" ou em "gatos e gatas". As listas são secretas. Se duas pessoas se põem nas paqueras uma da outra, as duas recebem um e-mail.
 - **Cantadas**: mande uma frase pronta ou a sua para quem preencheu a aba pessoal. Ela chega por e-mail, com o seu nome, e só vai uma por dia para a mesma pessoa.
 - **Feeds**: até 5 sites (RSS ou Atom) no seu perfil, lidos mais ou menos uma vez por dia. Você escolhe quem os vê.
@@ -241,7 +243,7 @@ apps/marble-jar/        o Marble Jar, estúdio dos 4 apps (Astro): a vitrine, os
 services/accounts/      Contas: e-mail, senha e sessões
 services/profiles/      Perfil: dados, foto, quem vê o quê, status, fãs, carma, visitas, paquera e feeds
 services/friends/       Amigos: pedidos, amizades, grupos e quem você ignora
-services/scraps/        Recados: recados e depoimentos
+services/scraps/        Recados: recados, depoimentos e perguntas aos amigos
 services/media/         Mídia: álbuns, fotos, marcações, comentários das fotos e vídeos favoritos
 services/communities/   Comunidades: membros, moderadores, fórum, enquetes e eventos
 services/search/        Busca: os índices de pessoas, comunidades, tópicos e apps no OpenSearch, e a pesquisa

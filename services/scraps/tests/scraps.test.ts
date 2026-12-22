@@ -486,12 +486,13 @@ describe('denunciar spam', () => {
     await sent(bia, ana, 'oi ana');
     recados.reports();
 
-    const answers = await Promise.all([
+    await Promise.all([
       recados.reportSpam({ ownerId: ana, scrapIds: [spam.id] }),
       recados.reportSpam({ ownerId: ana, scrapIds: [spam.id] }),
     ]);
 
-    expect(answers.map(({ total }) => total)).toEqual([1, 1]);
+    // Asked once both ended: one may count while the other is still discounting.
+    expect((await recados.countScraps({ ownerId: ana, viewerId: ana })).total).toBe(1);
     expect((await newest(ana, ana)).scraps.map(({ html }) => html)).toEqual(['oi ana']);
     expect((await recados.listSpam({ ownerId: ana })).scraps).toMatchObject([
       { id: spam.id, authorId: bia, html: 'Compre já!' },

@@ -117,6 +117,21 @@ describe('saving a tab', () => {
   });
 });
 
+test('who likes a subject is found by its words, and only among the people asked', async () => {
+  const [reader, singer, other] = [await newPerson(), await newPerson(), await newPerson()];
+  await save(reader, 'social', [{ name: 'books', values: ['Clássicos, ficção e Culinária'] }]);
+  await save(singer, 'social', [{ name: 'music', values: ['violões e samba'] }]);
+  // Where someone works is not what they like.
+  await save(other, 'professional', [{ name: 'jobTitle', values: ['ficcao'] }]);
+  const among = async (words: string[], userIds = [reader, singer, other]) =>
+    (await perfil.interestedIn({ userIds, words })).userIds.toSorted();
+  expect(await among(['ficcao'])).toEqual([reader]);
+  expect(await among(['violo', 'classico'])).toEqual([reader, singer].toSorted());
+  expect(await among(['ficcao'], [singer])).toEqual([]);
+  expect(await among([])).toEqual([]);
+  await expect(among(["a' | b"])).rejects.toMatchObject({ code: status.INVALID_ARGUMENT });
+});
+
 describe('keys', () => {
   test('each key opens its fields to whom it says; fields without a key go with the profile', async () => {
     const userId = await newPerson();
@@ -152,6 +167,16 @@ describe('keys', () => {
       key: 'college',
       audience: Audience.AUDIENCE_FRIENDS,
     });
+  });
+
+  test('the wishlist is for friends, until its key says otherwise', async () => {
+    const userId = await newPerson();
+    const wish = { name: 'wishlist', values: ['Um violão'] };
+    await save(userId, 'general', [wish]);
+    expect(await seenBy(userId, Relation.RELATION_NONE)).toEqual([]);
+    expect(await seenBy(userId, Relation.RELATION_FRIEND)).toEqual([wish]);
+    await save(userId, 'general', [wish], { wishlist: Audience.AUDIENCE_EVERYONE });
+    expect(await seenBy(userId, Relation.RELATION_NONE)).toEqual([wish]);
   });
 
   test('the owner looks through the eyes of a stranger', async () => {

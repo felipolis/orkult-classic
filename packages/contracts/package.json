@@ -20,6 +20,8 @@
     "./scrap-rules": "./dist/scrap-rules.js",
     "./testimonials": "./dist/generated/orkult/testimonials/v1/testimonials.js",
     "./testimonials-events": "./dist/generated/orkult/testimonials/v1/events.js",
+    "./questions": "./dist/generated/orkult/questions/v1/questions.js",
+    "./question-rules": "./dist/question-rules.js",
     "./live": "./dist/live.js",
     "./media": "./dist/generated/orkult/media/v1/media.js",
     "./media-events": "./dist/generated/orkult/media/v1/events.js",

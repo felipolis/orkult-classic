@@ -94,13 +94,13 @@ export const services = [
     "lang": "ts",
     "group": "talk",
     "lines": [
-      "banco: Cassandra (recados), Postgres (depoimentos)",
-      "mais: Redis (espera); fotos no Mídia",
+      "banco: Cassandra (recados), Postgres",
+      "(depoimentos, perguntas); Redis (espera)",
       "job: confere o contador de recados",
       "publica: Kafka (recado, depoimento, spam)",
       "escuta: Kafka (os próprios, para completar)",
       "chama: Amigos (relação e ignorados),",
-      "Mídia (foto do recado)"
+      "Perfil (gostos), Mídia (foto do recado)"
     ],
     "kind": "service"
   },

@@ -66,6 +66,32 @@ export class PeopleClient implements OnApplicationShutdown {
     return answer.relation;
   }
 
+  /** Every friend, with neither ignoring the other. */
+  async closeFriends(userId: string): Promise<string[]> {
+    const { userIds } = await this.ask('Amigos', () => this.friends.calls.allFriends({ userId }));
+    return this.closeAmong(userId, userIds);
+  }
+
+  /** Who of these is a friend, with neither ignoring the other. */
+  async closeAmong(userId: string, among: string[]): Promise<string[]> {
+    if (among.length === 0) return [];
+    const answer = await this.ask('Amigos', () =>
+      this.friends.calls.closeFriends({ userId, among }),
+    );
+    return answer.userIds;
+  }
+
+  /** Who of these writes about any of the words in what they like; nobody while Perfil is away. */
+  async interestedIn(userIds: string[], words: string[]): Promise<string[]> {
+    if (userIds.length === 0 || words.length === 0) return [];
+    try {
+      return (await this.profiles.calls.interestedIn({ userIds, words })).userIds;
+    } catch (error) {
+      this.logger.warn(`Perfil did not say who is interested: ${error}`);
+      return [];
+    }
+  }
+
   /** Without an answer nothing is decided: the site tries again later. */
   private async ask<Answer>(service: string, call: () => Promise<Answer>): Promise<Answer> {
     try {

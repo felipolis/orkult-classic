@@ -1,0 +1,170 @@
+syntax = "proto3";
+
+package orkult.questions.v1;
+
+// "Pergunte aos amigos" (Ask Friends, November 2007). Served by Recados, kept in its Postgres.
+// One asks among all friends, and the ones likely to know are told; or asks friends chosen one
+// by one, and nobody else learns of the question.
+service Questions {
+  rpc Ask(AskRequest) returns (AskResponse);
+  // One answer from each friend. To change it, remove it and answer again.
+  rpc AnswerQuestion(AnswerQuestionRequest) returns (AnswerQuestionResponse);
+  // "não responder": it leaves the list of who was asked; the asker is not told.
+  rpc SkipQuestion(SkipQuestionRequest) returns (SkipQuestionResponse);
+  // The asker thanks for an answer, or takes the thanks back.
+  rpc Thank(ThankRequest) returns (ThankResponse);
+  // By the asker: the answers go with it.
+  rpc RemoveQuestion(RemoveQuestionRequest) returns (RemoveQuestionResponse);
+  // By who wrote it or by the asker.
+  rpc RemoveAnswer(RemoveAnswerRequest) returns (RemoveAnswerResponse);
+  // Someone's questions the viewer may see, newest first. The owner's look marks the answers read.
+  rpc ListQuestions(ListQuestionsRequest) returns (ListQuestionsResponse);
+  // What friends asked this person and still waits for them, newest first.
+  rpc ListToAnswer(ListToAnswerRequest) returns (ListToAnswerResponse);
+  // For the home page and the menu.
+  rpc CountNews(CountNewsRequest) returns (CountNewsResponse);
+  // Whether the viewer may see any question of someone: only then their menu has "ask friends".
+  rpc HasQuestions(HasQuestionsRequest) returns (HasQuestionsResponse);
+}
+
+message Question {
+  string id = 1;
+  string asker_id = 2;
+  // Safe to show as it is: styles and smileys, never HTML.
+  string html = 3;
+  // What it is about, as the asker wrote it; may be empty.
+  string label = 4;
+  // Asked among all friends, and not only the chosen ones.
+  bool among_friends = 5;
+  // Unix milliseconds.
+  int64 asked_at = 6;
+  // Oldest first.
+  repeated Answer answers = 7;
+  // Who was told of it. Only for the asker.
+  repeated string told_ids = 8;
+}
+
+message Answer {
+  string id = 1;
+  string author_id = 2;
+  string html = 3;
+  bool thanked = 4;
+  int64 answered_at = 5;
+  // Not seen by the asker before. Only for the asker.
+  bool fresh = 6;
+}
+
+message AskRequest {
+  string asker_id = 1;
+  string text = 2;
+  string label = 3;
+  // The friends chosen; none asks among all friends.
+  repeated string friend_ids = 4;
+}
+
+message AskResponse {
+  oneof outcome {
+    string question_id = 1;
+    AskDenial denial = 2;
+  }
+}
+
+enum AskDenial {
+  ASK_DENIAL_UNSPECIFIED = 0;
+  ASK_DENIAL_EMPTY = 1;
+  ASK_DENIAL_TOO_LONG = 2;
+  ASK_DENIAL_LABEL_TOO_LONG = 3;
+  // No friend to ask, or none of the chosen ones is a friend.
+  ASK_DENIAL_NOBODY = 4;
+  ASK_DENIAL_TOO_MANY_TODAY = 5;
+}
+
+message AnswerQuestionRequest {
+  string author_id = 1;
+  string question_id = 2;
+  string text = 3;
+}
+
+message AnswerQuestionResponse {
+  // Absent when it was kept.
+  optional AnswerDenial denial = 1;
+}
+
+enum AnswerDenial {
+  ANSWER_DENIAL_UNSPECIFIED = 0;
+  ANSWER_DENIAL_EMPTY = 1;
+  ANSWER_DENIAL_TOO_LONG = 2;
+  // Removed, or not asked to this person.
+  ANSWER_DENIAL_NO_QUESTION = 3;
+  ANSWER_DENIAL_ALREADY_ANSWERED = 4;
+  ANSWER_DENIAL_ENOUGH = 5;
+}
+
+message SkipQuestionRequest {
+  string user_id = 1;
+  string question_id = 2;
+}
+
+message SkipQuestionResponse {}
+
+message ThankRequest {
+  string asker_id = 1;
+  string answer_id = 2;
+  bool thanked = 3;
+}
+
+message ThankResponse {}
+
+message RemoveQuestionRequest {
+  string asker_id = 1;
+  string question_id = 2;
+}
+
+message RemoveQuestionResponse {}
+
+message RemoveAnswerRequest {
+  string user_id = 1;
+  string answer_id = 2;
+}
+
+message RemoveAnswerResponse {}
+
+message ListQuestionsRequest {
+  string asker_id = 1;
+  string viewer_id = 2;
+  // From 1.
+  uint32 page = 3;
+}
+
+message ListQuestionsResponse {
+  repeated Question questions = 1;
+  uint32 total = 2;
+}
+
+message ListToAnswerRequest {
+  string user_id = 1;
+}
+
+message ListToAnswerResponse {
+  // The newest; the others come as these are answered.
+  repeated Question questions = 1;
+  uint32 total = 2;
+}
+
+message CountNewsRequest {
+  string user_id = 1;
+}
+
+message CountNewsResponse {
+  uint32 to_answer = 1;
+  uint32 new_answers = 2;
+}
+
+message HasQuestionsRequest {
+  string asker_id = 1;
+  string viewer_id = 2;
+}
+
+message HasQuestionsResponse {
+  bool any = 1;
+}

@@ -6,9 +6,9 @@ import { getNow, getTranslations } from 'next-intl/server';
 import { cancelEvent } from '../../../events/actions.ts';
 import { todayIn } from '../../../events/days.ts';
 import { EventForm, type PrivacyName } from '../../../events/event-form.tsx';
-import { invitableOf } from '../../../events/invitable.ts';
 import { eventLink, eventsLink } from '../../../events/links.ts';
 import { PageLayout } from '../../../page/page-layout.tsx';
+import { closeFriendsOf } from '../../../people/close-friends.ts';
 import { requirePerson } from '../../../people/person.ts';
 import { PersonColumn } from '../../../people/person-column.tsx';
 import { unlessInvalid } from '../../../server/connect.ts';
@@ -40,7 +40,7 @@ export default async function EditEventPage({ searchParams }: EditEventPageProps
   );
   if (!event || event.ownerId !== viewerId || event.cancelled || event.past) notFound();
   const t = await getTranslations('Event');
-  const [friends, now] = await Promise.all([invitableOf(viewerId), getNow()]);
+  const [friends, now] = await Promise.all([closeFriendsOf(viewerId), getNow()]);
 
   return (
     <PageLayout signedInAs={person.account.email} side={<PersonColumn owner={person.profile} />}>

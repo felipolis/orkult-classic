@@ -6,6 +6,7 @@ import { TestimonialsEvent } from '@orkult/contracts/testimonials-events';
 import { render } from '@orkult/formatting';
 import { announce, inTransaction, LiveNotices, lockPeople } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
+import { anyErased } from '../lifecycle/erased.js';
 import { PeopleClient } from '../people/people.client.js';
 
 type Row = {
@@ -199,14 +200,6 @@ export class TestimonialsService {
       ]);
     });
   }
-}
-
-async function anyErased(transaction: PoolClient, ...userIds: string[]): Promise<boolean> {
-  const { rowCount } = await transaction.query(
-    'SELECT FROM erased_users WHERE user_id = ANY($1::bigint[])',
-    [userIds],
-  );
-  return Boolean(rowCount);
 }
 
 async function tell(

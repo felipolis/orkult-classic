@@ -1,7 +1,7 @@
-# Domínio 4 · Recados e depoimentos: as decisões detalhadas.
+# Domínio 4 · Recados, depoimentos e perguntas: as decisões detalhadas.
 # Cada domínio tem o seu arquivo porque o D2 limita o trabalho de estilo por
 # arquivo. O card do domínio em orkult-decisions.d2 abre este arquivo pelo link "diagram:".
-# Base: docs/research/orkut.md §6–7 e docs/research/detalhes/02-social.md §2–3.
+# Base: docs/research/orkut.md §6–7 e §11 (pergunte aos amigos) e docs/research/detalhes/02-social.md §2–3.
 
 vars: {
   d2-config: {
@@ -19,8 +19,8 @@ grid-gap: 40
 back: "← voltar para as decisões" {class: drill; link: "diagram:architecture/orkult-decisions"}
 
 title: |md
-  # 4 · Recados e depoimentos
-  A página de recados de out/2008 e os depoimentos com aprovação.
+  # 4 · Recados, depoimentos e perguntas
+  A página de recados de out/2008, os depoimentos com aprovação e o "pergunte aos amigos" de nov/2007.
 
   O recado era a coisa mais usada do Orkut: é aqui que mora o maior volume do projeto.
 |
@@ -29,7 +29,7 @@ service: "serviço" {
   class: layer
   grid-columns: 3
   grid-gap: 48
-  store: "✔ Um serviço · dois bancos\nrecados na Cassandra, depoimentos no Postgres" {class: [decided; flow]}
+  store: "✔ Um serviço · dois bancos\nrecados na Cassandra;\ndepoimentos e perguntas no Postgres" {class: [decided; flow]}
   page: "✔ Ver 10 · quatro setas sem pular\núltima página lê do mais antigo" {class: [decided; flow]}
   size: "✔ Limite de 1.024 caracteres\nAjuda pt-BR de 11/10/2007" {class: [decided; flow]}
 }
@@ -69,4 +69,13 @@ testimonials: "depoimentos" {
   write: "✔ Depoimento com estado no Postgres\num pendente por par; aceito vai ao Kafka" {class: [decided; flow]}
   manage: "✔ Ninguém edita; os dois removem\nficam se a amizade acabar (inferido)" {class: [decided; flow]}
   notify: "✔ Avisos pelo domínio 8\ne-mail e site via SSE; SMS fora" {class: [decided; flow]}
+}
+
+questions: "pergunte aos amigos" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  route: "✔ Entre os amigos · avisa até 10\npor respostas, obrigados e gostos" {class: [decided; flow]}
+  chosen: "✔ Amigos escolhidos · só eles veem\nos outros não sabem que a pergunta existe" {class: [decided; flow]}
+  answer: "✔ Uma resposta por amigo, sem editar\naviso no site; e-mail sem fonte, fora" {class: [decided; flow]}
 }

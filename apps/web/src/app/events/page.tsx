@@ -5,11 +5,11 @@ import { notFound } from 'next/navigation';
 import { getNow, getTimeZone, getTranslations } from 'next-intl/server';
 import { realDay, todayIn, weekOf } from '../../events/days.ts';
 import { EventForm } from '../../events/event-form.tsx';
-import { invitableOf } from '../../events/invitable.ts';
 import { eventsLink } from '../../events/links.ts';
 import { WeekCalendar } from '../../events/week-calendar.tsx';
 import { LiveRedraw } from '../../live/use-live-redraw.ts';
 import { PageLayout } from '../../page/page-layout.tsx';
+import { closeFriendsOf } from '../../people/close-friends.ts';
 import { fullName, profileLink } from '../../people/names.ts';
 import { pageOwner } from '../../people/owner.ts';
 import { relationBetween } from '../../people/person.ts';
@@ -49,7 +49,7 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
   const invites = own || relation?.relation === Relation.RELATION_FRIEND;
   const [week, friends] = await Promise.all([
     events().listWeek({ viewerId, personId: ownerId, from }),
-    invites ? invitableOf(viewerId) : [],
+    invites ? closeFriendsOf(viewerId) : [],
   ]);
   // A friend who ignores one, or whom one ignores, is not offered.
   const offered = own || friends.some(({ id }) => id === ownerId);

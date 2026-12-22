@@ -1,0 +1,103 @@
+/* As a testimonial, with the answers under it. */
+.question {
+  display: grid;
+  grid-template-columns: 64px 1fr auto;
+  padding: 7px 8px 7px 6px;
+  background: #f3f9ff;
+  border-bottom: 2px solid #fff;
+}
+
+.photo img {
+  width: 50px;
+  height: 50px;
+}
+
+.body {
+  min-width: 0;
+  padding-right: 12px;
+}
+
+.name {
+  font-weight: 700;
+}
+
+.about,
+.thanked {
+  margin-top: 4px;
+  color: #7b7b7b;
+  font-size: 11px;
+}
+
+.side {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  font-size: 11px;
+  white-space: nowrap;
+}
+
+.under {
+  grid-column: 2 / -1;
+  min-width: 0;
+}
+
+.answers {
+  margin-top: 6px;
+  border-left: 2px solid #bfd0ea;
+}
+
+.answers li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  padding: 4px 0 4px 8px;
+}
+
+.answers li + li {
+  border-top: 1px solid #dfeaf7;
+}
+
+.answers .fresh {
+  background: #fffbe0;
+}
+
+.new {
+  color: #c00;
+  font-weight: 700;
+}
+
+.thanked {
+  margin-top: 2px;
+  color: #3a7d1c;
+}
+
+.actions {
+  display: flex;
+  align-items: flex-start;
+  gap: 14px;
+  margin-top: 6px;
+}
+
+.answerForm {
+  display: grid;
+  flex: 1;
+  gap: 5px;
+}
+
+.answerForm label {
+  font-weight: 700;
+}
+
+.answerForm textarea {
+  width: 100%;
+  padding: 1px 3px;
+  font: inherit;
+  background: #fff;
+  border: 1px solid #97adc4;
+  resize: vertical;
+}
+
+.buttons {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}

@@ -30,6 +30,11 @@
   white-space: pre-line;
 }
 
+.edit {
+  float: right;
+  padding: 0 6px 0 12px;
+}
+
 .part {
   margin-top: 12px;
 }

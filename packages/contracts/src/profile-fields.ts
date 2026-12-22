@@ -51,9 +51,11 @@ const long = <const N extends string>(
   tab: Tab,
   name: N,
   max = MAX_FIELD_LENGTH,
+  key?: string,
 ): Named<N> & { kind: 'long' } => ({
   tab,
   name,
+  key,
   kind: 'long',
   max,
 });
@@ -129,6 +131,8 @@ const ALL = [
   // Asked only when "namoro" is chosen: "namoro (homens e mulheres)".
   choice('general', 'datingWith', ['men-and-women', 'men', 'women']),
   long('general', 'aboutMe', MAX_ABOUT_LENGTH),
+  // "lista de presentes": for friends and relatives to know (Dec/2005), so it has a key.
+  long('general', 'wishlist', MAX_FIELD_LENGTH, 'wishlist'),
 
   // social, in the order of the profile of January 2008.
   choice('social', 'children', [

@@ -1,6 +1,6 @@
 // Creates the fictional people of Orkult through the same calls the site makes: sign-up with the
 // e-mail link, profile, the other tabs, photo, status, friend requests, groups, fans, karma, crush
-// lists, scraps, testimonials, albums, favorite videos, communities, updates of friends, private
+// lists, scraps, testimonials, questions to friends, albums, favorite videos, communities, updates of friends, private
 // messages, chat lines, events, the four apps of Marble Jar and a few reports. The staff's panel gets an example account too, Lu's.
 // Running it again changes nothing, but for a new status a day for some friends, so the home has
 // updates.
@@ -32,6 +32,7 @@ import {
   testimonials as sampleTestimonials,
   statuses,
 } from './people.ts';
+import { addQuestions } from './questions.ts';
 import { addReports } from './reports.ts';
 import { closeAll, friends, profiles, scraps, testimonials } from './services.ts';
 import { STAFF_PASSWORD, staffMember } from './staff.ts';
@@ -144,6 +145,7 @@ for (const { from, to, text, accepted } of sampleTestimonials) {
   }
 }
 
+await addQuestions(id);
 await addMedia(id);
 await addCommunities(id);
 await addFreshUpdates(id);

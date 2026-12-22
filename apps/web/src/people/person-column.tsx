@@ -14,6 +14,8 @@ import { messagesLink, writeMessageLink } from '../messages/links.ts';
 import { unreadMessages } from '../messages/unread.ts';
 import { reportLink } from '../moderation/links.ts';
 import { photosLink } from '../photos/links.ts';
+import { hasQuestions } from '../questions/has-questions.ts';
+import { questionsLink } from '../questions/links.ts';
 import { scrapsLink, spamLink } from '../scraps/links.ts';
 import { settingsLink } from '../settings/links.ts';
 import { testimonialsLink, writeTestimonialLink } from '../testimonials/links.ts';
@@ -24,6 +26,7 @@ import listIcon from './icons/list.png';
 import messagesIcon from './icons/messages.png';
 import photosIcon from './icons/photos.png';
 import profileIcon from './icons/profile.png';
+import questionsIcon from './icons/questions.png';
 import reportIcon from './icons/report.png';
 import scrapsIcon from './icons/scraps.png';
 import spamIcon from './icons/spam.png';
@@ -103,6 +106,7 @@ async function OwnMenu({ userId }: { userId: string }) {
         <PageItems
           profile={<a href="/profile/edit">{t('edit')}</a>}
           events={<span className={styles.new}>{t('new')}</span>}
+          asks
         />
       </MenuGroup>
       <AppsMenu ownerId={userId} own />
@@ -135,10 +139,12 @@ type PageItemsProps = {
   /** At the right end of "perfil" and after "eventos", on one's own. */
   profile?: ReactNode;
   events?: ReactNode;
+  /** Whether "pergunte aos amigos" shows: always on one's own, on a friend's once they asked. */
+  asks: boolean;
 };
 
-/** "perfil · recados · fotos · vídeos · depoimentos · eventos", on every page of a person. */
-async function PageItems({ uid, profile, events }: PageItemsProps) {
+/** "perfil · recados · fotos · vídeos · depoimentos · eventos · pergunte aos amigos", on every page of a person. */
+async function PageItems({ uid, profile, events, asks }: PageItemsProps) {
   const t = await getTranslations('PersonColumn');
   return (
     <>
@@ -161,6 +167,11 @@ async function PageItems({ uid, profile, events }: PageItemsProps) {
         <a href={eventsLink(uid)}>{t('events')}</a>
         {events}
       </MenuItem>
+      {asks && (
+        <MenuItem icon={questionsIcon}>
+          <a href={questionsLink(uid)}>{t('askFriends')}</a>
+        </MenuItem>
+      )}
     </>
   );
 }
@@ -171,6 +182,7 @@ async function TheirMenu({ owner, relation, chats }: TheirMenuProps) {
   const t = await getTranslations('PersonColumn');
   const uid = owner.card.userId;
   const friend = relation.relation === Relation.RELATION_FRIEND;
+  const asks = friend && (await hasQuestions(uid));
 
   return (
     <>
@@ -201,7 +213,7 @@ async function TheirMenu({ owner, relation, chats }: TheirMenuProps) {
         </MenuItem>
       </MenuGroup>
       <MenuGroup>
-        <PageItems uid={uid} />
+        <PageItems uid={uid} asks={asks} />
         {friend && (
           <MenuItem icon={updatesIcon}>
             <a href={friendUpdatesLink(uid)}>{t('updates')}</a>

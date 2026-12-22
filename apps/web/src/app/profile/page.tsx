@@ -112,7 +112,7 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
             <SmallButtonLink href="/profile/edit">{t('edit')}</SmallButtonLink>
           </div>
         )}
-        <Fields profile={profile} own={own} />
+        <Fields profile={profile} own={own} edits={own && seenAs === Audience.AUDIENCE_ONLY_ME} />
         {full === undefined ? (
           <p className={styles.more}>
             <a href={fullLink(uid, asked)}>{t('seeAll')}</a>
@@ -136,8 +136,15 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
   );
 }
 
+type FieldsProps = {
+  profile: Profile;
+  own: boolean;
+  /** One's own, and not looking through the eyes of others. */
+  edits: boolean;
+};
+
 /** The table of 2008: only the rows the viewer may see, light and dark in turn. */
-async function Fields({ profile, own }: { profile: Profile; own: boolean }) {
+async function Fields({ profile, own, edits }: FieldsProps) {
   const t = await getTranslations('Profile');
   const choices = await getTranslations('Choices');
   const locale = await getLocale();
@@ -153,7 +160,7 @@ async function Fields({ profile, own }: { profile: Profile; own: boolean }) {
     { label: t('place'), value: (await placeOf(profile)) || undefined },
     { label: t('relationship'), value: relationshipLabel(choices, profile.relationship) },
   ].flatMap(({ label, value }) => (value ? [{ label, value }] : []));
-  rows.push(...(await generalRows(profile.fields)));
+  rows.push(...(await generalRows(profile.fields, edits)));
   if (own || profile.feeds.length > 0) {
     rows.push({ label: t('feeds'), value: <Feeds profile={profile} own={own} /> });
   }

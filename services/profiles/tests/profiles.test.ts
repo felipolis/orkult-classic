@@ -316,7 +316,7 @@ describe('what the search may know', () => {
       userId,
       tab: 'general',
       fields: [{ name: 'languages', values: ['pt-BR', 'en-US'] }],
-      keys: [],
+      keys: [{ key: 'wishlist', audience: Audience.AUDIENCE_FRIENDS }],
     });
     const [social, general] = (await perfil.searchable()).slice(-2);
     expect(social).toMatchObject({ children: 'no' });
@@ -431,7 +431,7 @@ describe('denunciar abuso', () => {
       userId: owner,
       tab: 'general',
       fields: [{ name: 'aboutMe', values: ['sou de verdade'] }],
-      keys: [],
+      keys: [{ key: 'wishlist', audience: Audience.AUDIENCE_FRIENDS }],
     });
     await perfil.announcedReports();
 

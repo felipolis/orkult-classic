@@ -41,6 +41,30 @@ test('each field shows only to whom its key allows, and the status to everyone',
   await expect(bia.page.getByText('+55 21 99999-0000')).toBeHidden();
 });
 
+test('the wishlist is written from the profile, and only friends read it', async ({
+  page,
+  browser,
+}) => {
+  const ana = await newMember(page, 'Ana');
+  const bia = await secondPerson(browser, 'Bia');
+  await page.goto('/profile');
+  await page
+    .getByText('lista de presentes:')
+    .locator('..')
+    .getByRole('link', { name: 'editar' })
+    .click();
+  await page.getByLabel('lista de presentes', { exact: true }).fill('Um violão');
+  await page.getByRole('button', { name: 'atualizar' }).click();
+  await expect(page.getByText('Um violão')).toBeVisible();
+
+  await bia.page.goto(`/profile?uid=${ana.uid}`);
+  await expect(bia.page.getByRole('heading', { level: 1 })).toBeVisible();
+  await expect(bia.page.getByText('lista de presentes')).toBeHidden();
+  await befriend(bia.page, page, ana.uid, 'Bia');
+  await bia.page.goto(`/profile?uid=${ana.uid}`);
+  await expect(bia.page.getByText('Um violão')).toBeVisible();
+});
+
 test('a friend writes a testimonial, which shows once accepted, and becomes a fan', async ({
   page,
   browser,

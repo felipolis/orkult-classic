@@ -7,6 +7,7 @@ import { FeedFetcher } from './feeds/feed-fetcher.js';
 import { FeedsReader } from './feeds/feeds.reader.js';
 import { FeedsService } from './feeds/feeds.service.js';
 import { FieldsService } from './fields/fields.service.js';
+import { InterestsService } from './fields/interests.service.js';
 import { ProfilesService } from './general/profiles.service.js';
 import { LeftoversCleaner } from './lifecycle/leftovers.cleaner.js';
 import { ReportProfile } from './moderation/report-profile.js';
@@ -32,6 +33,7 @@ import { VisitsService } from './visits/visits.service.js';
     EventsReader,
     StatusService,
     FieldsService,
+    InterestsService,
     RatingsService,
     VisitsService,
     CrushesService,

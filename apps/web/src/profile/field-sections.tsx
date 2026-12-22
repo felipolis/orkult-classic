@@ -21,8 +21,11 @@ export function FieldTable({ rows }: { rows: Row[] }) {
   );
 }
 
-/** The rows of the general tab that are not the name, birthday and place, in their order. */
-export async function generalRows(fields: Field[]): Promise<Row[]> {
+/**
+ * The rows of the general tab that are not the name, birthday and place, in their order. The
+ * owner has "editar" beside "lista de presentes", as the help of November 2007 tells.
+ */
+export async function generalRows(fields: Field[], edits: boolean): Promise<Row[]> {
   const t = await getTranslations('ProfileFields');
   const write = await valueWriter();
   const find = (name: string) => fields.find((field) => field.name === name);
@@ -43,6 +46,20 @@ export async function generalRows(fields: Field[]): Promise<Row[]> {
   }
   const aboutMe = find('aboutMe');
   if (aboutMe) rows.push({ label: t('labels.aboutMe'), value: write(aboutMe) });
+  const wishlist = find('wishlist');
+  if (wishlist || edits) {
+    const value = (
+      <>
+        {edits && (
+          <a className={styles.edit} href="/profile/edit#field-wishlist">
+            {t('editWishlist')}
+          </a>
+        )}
+        {wishlist && write(wishlist)}
+      </>
+    );
+    rows.push({ label: t('labels.wishlist'), value });
+  }
   return rows;
 }
 

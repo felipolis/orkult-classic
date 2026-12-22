@@ -1,7 +1,7 @@
 {
   "name": "@orkult/scraps",
   "private": true,
-  "description": "Recados: the scrapbooks and the testimonials. Who wrote what on whose page, the conversations, the counters and what friends wrote about each other",
+  "description": "Recados: the scrapbooks, the testimonials and the questions to friends. Who wrote what on whose page, the conversations, the counters, what friends wrote about each other and what they answered",
   "type": "module",
   "scripts": {
     "build": "tsc",

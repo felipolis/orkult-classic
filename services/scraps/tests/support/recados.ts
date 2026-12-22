@@ -11,6 +11,7 @@ import { liveChannel } from '@orkult/contracts/live';
 import { type MediaServer, MediaService } from '@orkult/contracts/media';
 import { ModerationEvent } from '@orkult/contracts/moderation';
 import { type ProfilesServer, ProfilesService } from '@orkult/contracts/profiles';
+import { type QuestionsServer, QuestionsService } from '@orkult/contracts/questions';
 import { type Content, Report } from '@orkult/contracts/reports';
 import { type ScrapsServer, ScrapsService } from '@orkult/contracts/scraps';
 import { ScrapsEvent } from '@orkult/contracts/scraps-events';
@@ -52,6 +53,8 @@ export async function startRecados() {
   const ignores = new Set<string>();
   /** Photo id → its author, as Mídia keeps the albums of scraps. */
   const scrapPhotos = new Map<string, string>();
+  /** Who writes which word in what they like. */
+  const interests = new Set<string>();
   const pair = (a: string, b: string) => [a, b].sort().join(':');
 
   const [cassandra, postgres, redis, kafka, perfil, amigos, midia] = await Promise.all([
@@ -64,6 +67,9 @@ export async function startRecados() {
         cards: userIds
           .filter((id) => withProfile.has(id))
           .map((userId) => ({ userId, firstName: 'Pessoa', lastName: userId, unsafe: false })),
+      }),
+      interestedIn: async ({ userIds, words }) => ({
+        userIds: userIds.filter((id) => words.some((word) => interests.has(`${id}:${word}`))),
       }),
     }),
     startFakeService<FriendsServer>(FriendsService, {
@@ -79,6 +85,17 @@ export async function startRecados() {
         ownerIgnoresViewer: ignores.has(`${ownerId}:${viewerId}`),
         viewerIgnoresOwner: ignores.has(`${viewerId}:${ownerId}`),
         pending: PendingRequest.PENDING_REQUEST_NONE,
+      }),
+      allFriends: async ({ userId }) => ({
+        userIds: [...withProfile].filter((id) => friendships.has(pair(userId, id))),
+      }),
+      closeFriends: async ({ userId, among }) => ({
+        userIds: among.filter(
+          (id) =>
+            friendships.has(pair(userId, id)) &&
+            !ignores.has(`${userId}:${id}`) &&
+            !ignores.has(`${id}:${userId}`),
+        ),
       }),
     }),
     startFakeService<MediaServer>(MediaService, {
@@ -109,11 +126,12 @@ export async function startRecados() {
 
   const service = await runService(
     ScrapsModule,
-    [ScrapsService, TestimonialsService],
+    [ScrapsService, TestimonialsService, QuestionsService],
     [CassandraModule, PostgresModule],
   );
   const scraps = connectTo<ScrapsServer>(ScrapsService, address, DEADLINE_MS);
   const testimonials = connectTo<TestimonialsServer>(TestimonialsService, address, DEADLINE_MS);
+  const questions = connectTo<QuestionsServer>(QuestionsService, address, DEADLINE_MS);
   let lastId = 2_000;
   const live = createClient({ url: process.env.REDIS_URL });
   await live.connect();
@@ -124,6 +142,7 @@ export async function startRecados() {
     redis,
     ...scraps.calls,
     testimonials: testimonials.calls,
+    questions: questions.calls,
     database: postgres.pool,
 
     /** How many live notices the person's open pages were sent. */
@@ -140,6 +159,12 @@ export async function startRecados() {
     },
     befriend(a: string, b: string) {
       friendships.add(pair(a, b));
+    },
+    unfriend(a: string, b: string) {
+      friendships.delete(pair(a, b));
+    },
+    likes(userId: string, word: string) {
+      interests.add(`${userId}:${word}`);
     },
     /** Friends of friends: someone in common, without being friends. */
     introduce(a: string, b: string) {
@@ -208,6 +233,7 @@ export async function startRecados() {
     async stop() {
       scraps.close();
       testimonials.close();
+      questions.close();
       live.destroy();
       await service.close();
       await Promise.all([
