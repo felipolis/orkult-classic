@@ -1,5 +1,5 @@
 import { connection } from 'next/server';
-import { isAccountsHealthy } from '../../../server/accounts.ts';
+import { isAccountsHealthy } from '@/server/accounts.ts';
 
 /** Goes all the way to the database and back, so a good answer means the whole path works. */
 export async function GET(): Promise<Response> {

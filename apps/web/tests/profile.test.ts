@@ -81,6 +81,7 @@ test('a friend writes a testimonial, which shows once accepted, and becomes a fa
 
   await page.goto('/testimonials');
   await page.getByRole('button', { name: 'aceitar' }).click();
+  await expect(page.getByRole('button', { name: 'aceitar' })).toHaveCount(0);
   await page.goto('/profile');
   await expect(page.getByText('A Ana é a melhor colega de turma.')).toBeVisible();
 

@@ -1,7 +1,7 @@
-import { CHOICE_NAMES, chatPeople, PRESENCE_NAMES } from '../../../../chat/route.ts';
-import type { ChatFriend, FriendsAnswer } from '../../../../chat/shapes.ts';
-import { chat } from '../../../../server/chat.ts';
-import { siteRoute } from '../../../../server/site-route.ts';
+import { CHOICE_NAMES, chatPeople, PRESENCE_NAMES } from '@/features/chat/route.ts';
+import type { ChatFriend, FriendsAnswer } from '@/features/chat/shapes.ts';
+import { chat } from '@/server/chat.ts';
+import { siteRoute } from '@/server/site-route.ts';
 
 /** The friends on line, and whoever wrote something not seen yet. */
 export async function GET(request: Request): Promise<Response> {

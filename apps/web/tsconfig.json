@@ -2,6 +2,7 @@
   "extends": "@orkult/tsconfig/react.json",
   "compilerOptions": {
     "types": ["node"],
+    "paths": { "@/*": ["./src/*"] },
     "plugins": [{ "name": "next" }]
   },
   "include": [

@@ -32,6 +32,7 @@
     "@types/node": "catalog:",
     "@types/react": "catalog:",
     "@types/react-dom": "catalog:",
+    "redis": "^6.4.0",
     "typescript": "catalog:"
   }
 }

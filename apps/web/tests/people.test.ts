@@ -136,6 +136,7 @@ test('a stranger sees only what the owner shows to everyone', async ({ page, bro
   await page.goto('/profile/edit');
   await page.getByLabel('Quem vê: data de nascimento:').selectOption({ label: 'só eu' });
   await page.getByRole('button', { name: 'atualizar' }).click();
+  await expect(page).toHaveURL('/profile');
   await page.goto('/profile?seenAs=4');
   await expect(page.getByText('aniversário')).toBeHidden();
 

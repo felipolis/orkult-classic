@@ -1,7 +1,7 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { getAccount } from '../account/session.ts';
-import { LoginPage } from './login/login-page.tsx';
+import { LoginPage } from '@/features/account/login/login-page.tsx';
+import { getAccount } from '@/features/account/session.ts';
 
 export const metadata: Metadata = { title: { absolute: 'orkult - login' } };
 

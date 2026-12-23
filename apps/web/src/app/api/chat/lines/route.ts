@@ -1,7 +1,7 @@
-import { chatPeople } from '../../../../chat/route.ts';
-import type { LinesAnswer } from '../../../../chat/shapes.ts';
-import { chat } from '../../../../server/chat.ts';
-import { siteRoute } from '../../../../server/site-route.ts';
+import { chatPeople } from '@/features/chat/route.ts';
+import type { LinesAnswer } from '@/features/chat/shapes.ts';
+import { chat } from '@/server/chat.ts';
+import { siteRoute } from '@/server/site-route.ts';
 
 /**
  * A conversation: the newest lines with the person they are with, those before a number when

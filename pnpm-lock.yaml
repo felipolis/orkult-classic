@@ -347,6 +347,9 @@ importers:
       '@types/react-dom':
         specifier: 'catalog:'
         version: 19.3.0(@types/react@19.3.4)
+      redis:
+        specifier: ^6.4.0
+        version: 6.4.0
       typescript:
         specifier: 'catalog:'
         version: 7.0.2

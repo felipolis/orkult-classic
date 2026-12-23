@@ -1,7 +1,7 @@
-import { CHOICE_NAMES, PRESENCE_NAMES } from '../../../../chat/route.ts';
-import type { HereAnswer } from '../../../../chat/shapes.ts';
-import { chat } from '../../../../server/chat.ts';
-import { readBody, siteRoute } from '../../../../server/site-route.ts';
+import { CHOICE_NAMES, PRESENCE_NAMES } from '@/features/chat/route.ts';
+import type { HereAnswer } from '@/features/chat/shapes.ts';
+import { chat } from '@/server/chat.ts';
+import { readBody, siteRoute } from '@/server/site-route.ts';
 
 /** A page is open: once a minute, with the seconds since the person last touched it. */
 export async function POST(request: Request): Promise<Response> {

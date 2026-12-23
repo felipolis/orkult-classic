@@ -42,6 +42,7 @@ test('a friend found by name, a community and its topic, each in its tab', async
   await page.getByLabel('título').fill(`Receita ${word}`);
   await page.getByLabel('mensagem').fill('Com polvilho azedo.');
   await page.getByRole('button', { name: 'criar tópico' }).click();
+  await expect(page.getByText('Com polvilho azedo.')).toBeVisible();
 
   // Bia, from the box at the top, finds Ana first, as her friend.
   await bia.page.goto('/home');

@@ -1,4 +1,5 @@
 import { type Browser, expect, type Page } from '@playwright/test';
+import { forgetEmailsAskedFor } from './email-count.ts';
 import { linkReceivedBy, newAddress } from './mailbox.ts';
 
 export const PASSWORD = 'pão de queijo';
@@ -9,6 +10,7 @@ export type Member = { email: string; uid: string; firstName: string };
 export type Birthday = { day: number; month: number };
 
 export async function signUp(page: Page, email: string, password = PASSWORD): Promise<void> {
+  await forgetEmailsAskedFor();
   await page.goto('/join');
   await page.getByLabel('E-mail:').fill(email);
   await page.getByLabel('Senha:', { exact: true }).fill(password);

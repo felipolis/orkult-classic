@@ -1,0 +1,64 @@
+.ownBar {
+  padding: 0 0 8px 5px;
+}
+
+/* A button of its own above the table, at the right (ago/2008). */
+.editBar {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -4px;
+  padding-bottom: 4px;
+}
+
+.feeds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 12px;
+}
+
+.nothing {
+  padding: 0 5px 8px;
+  color: #8c8c8c;
+}
+
+/* Why there is so little of someone's profile. */
+.reduced {
+  padding: 8px 5px 4px;
+  color: #8c8c8c;
+}
+
+.more {
+  padding: 6px 5px 0;
+  font-weight: 700;
+}
+
+.intro {
+  padding: 0 5px 10px;
+  line-height: 15px;
+}
+
+/* A line under the tabs that says how a tab works. */
+.tabNote {
+  padding: 8px 5px 2px;
+  color: #666;
+}
+
+.photoBox {
+  display: flex;
+  gap: 16px;
+  padding: 0 5px 8px;
+}
+
+.photoBox > img {
+  flex: none;
+  max-width: 124px;
+  margin: 0;
+}
+
+.photoActions {
+  display: grid;
+  align-content: start;
+  justify-items: start;
+  gap: 8px;
+  line-height: 15px;
+}

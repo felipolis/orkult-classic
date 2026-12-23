@@ -279,6 +279,21 @@ docs/                   plano, arquitetura, pesquisa e marca
 tools/                  visualizadores da arquitetura e as pessoas de exemplo
 ```
 
+### Dentro do site
+
+O `apps/web/src` segue uma das organizações do [guia do Next.js](https://nextjs.org/docs/app/getting-started/project-structure#store-project-files-outside-of-app): a pasta `app` só tem as páginas, e o resto fica fora dela.
+
+```text
+app/          os endereços do site: cada pasta é uma página, com o estilo só dela
+features/     as peças de cada assunto: recados, comunidades, fotos...
+components/   as peças que todo assunto usa: a moldura da página, a caixa de diálogo...
+lib/          funções que todo assunto usa: ler um formulário, abrir um mapa, ouvir o Tempo real
+server/       a conversa com os serviços, que nunca chega ao navegador
+i18n/         os idiomas e o fuso horário
+```
+
+As pastas entre parênteses, como `app/(communities)`, só juntam páginas parecidas: elas não aparecem no endereço. Dentro de um assunto o import é relativo; de um lugar para outro, começa com `@/`.
+
 ## Licença
 
 [MIT](LICENSE): use, copie e mude à vontade, mantendo o aviso de autoria. O nome e a marca Orkut são do Google e não fazem parte da licença.

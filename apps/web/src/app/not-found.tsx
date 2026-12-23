@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
-import { SitePage } from '../page/site-page.tsx';
+import { SitePage } from '@/components/site-page.tsx';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('NotFound');

@@ -1,6 +1,6 @@
 import 'server-only';
 import { status } from '@grpc/grpc-js';
-import { getAccount } from '../account/session.ts';
+import { getAccount } from '@/features/account/session.ts';
 import { readSettings } from './settings.ts';
 
 /** A request the page should never have sent. */

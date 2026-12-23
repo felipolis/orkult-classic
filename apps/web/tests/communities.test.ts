@@ -130,6 +130,7 @@ test('a validated community for members only lets in whoever opens the e-mailed 
   await page.getByLabel('título').fill('Reencontro');
   await page.getByLabel('mensagem').fill('Quem vem?');
   await page.getByRole('button', { name: 'criar tópico' }).click();
+  await expect(page.getByText('Quem vem?')).toBeVisible();
 
   // From outside, the forum stays closed.
   await bia.page.goto(address);
@@ -214,6 +215,9 @@ test('the owner looks after a community: anonymous posts, spam, everything of on
   await expect(bia.page.getByText('você foi banido desta comunidade')).toBeVisible();
   await expect(bia.page.getByRole('button', { name: 'participar' })).toHaveCount(0);
   await page.getByRole('button', { name: 'cancelar banimento' }).click();
+  await expect(
+    page.getByText('Essa pessoa não está mais banida e pode entrar de novo.'),
+  ).toBeVisible();
   await bia.page.reload();
   await expect(bia.page.getByRole('button', { name: 'participar' })).toBeVisible();
 });
@@ -285,6 +289,7 @@ test('people come in together, one helps as co-owner, and the community finds it
   for (const { page: asking } of [bia, cia]) {
     await asking.goto(address);
     await asking.getByRole('button', { name: 'participar' }).click();
+    await expect(asking.getByText('Seu pedido para participar foi enviado')).toBeVisible();
   }
   await page.goto(address.replace('/community?', '/community/requests?'));
   await page.getByRole('button', { name: 'aceitar todos' }).click();

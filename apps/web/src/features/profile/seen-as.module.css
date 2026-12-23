@@ -1,0 +1,10 @@
+.seenAs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.seenAs select {
+  width: 160px;
+  height: 20px;
+}

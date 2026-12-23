@@ -1,7 +1,7 @@
 import { LineDenial } from '@orkult/contracts/chat';
-import type { SendAnswer } from '../../../../chat/shapes.ts';
-import { chat } from '../../../../server/chat.ts';
-import { readBody, siteRoute } from '../../../../server/site-route.ts';
+import type { SendAnswer } from '@/features/chat/shapes.ts';
+import { chat } from '@/server/chat.ts';
+import { readBody, siteRoute } from '@/server/site-route.ts';
 
 const DENIALS = new Map<LineDenial, 'empty' | 'tooLong' | 'notFriends'>([
   [LineDenial.LINE_DENIAL_EMPTY, 'empty'],

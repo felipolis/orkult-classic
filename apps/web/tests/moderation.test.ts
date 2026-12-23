@@ -85,6 +85,7 @@ test('a scrapbook closed to friends is closed to anyone else, who cannot write i
     .getByLabel('permitir que recados sejam escritos por')
     .selectOption({ label: 'amigos' });
   await page.getByRole('button', { name: 'salvar' }).click();
+  await expect(page.getByText('Suas configurações foram salvas.')).toBeVisible();
 
   await bia.page.goto(`/scraps?uid=${ana.uid}`);
   await expect(bia.page.getByText('Os recados de Ana não estão abertos para você.')).toBeVisible();

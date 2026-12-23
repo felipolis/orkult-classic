@@ -1,7 +1,7 @@
-import { CHOICE_OF } from '../../../../chat/route.ts';
-import { CHOICES } from '../../../../chat/shapes.ts';
-import { chat } from '../../../../server/chat.ts';
-import { invalidRequest, readBody, siteRoute } from '../../../../server/site-route.ts';
+import { CHOICE_OF } from '@/features/chat/route.ts';
+import { CHOICES } from '@/features/chat/shapes.ts';
+import { chat } from '@/server/chat.ts';
+import { invalidRequest, readBody, siteRoute } from '@/server/site-route.ts';
 
 /** "disponível", "ocupado" or "off-line", under the person's name. */
 export async function POST(request: Request): Promise<Response> {

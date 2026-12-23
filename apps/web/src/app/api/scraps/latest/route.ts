@@ -1,10 +1,10 @@
 import { DEFAULT_SCRAP_PAGE_SIZE } from '@orkult/contracts/scrap-rules';
-import { fullName } from '../../../../people/names.ts';
-import { cardsOf } from '../../../../people/person.ts';
-import type { LatestScrap } from '../../../../scraps/latest-scrap.ts';
-import { notifications } from '../../../../server/notifications.ts';
-import { scraps } from '../../../../server/scraps.ts';
-import { siteRoute } from '../../../../server/site-route.ts';
+import { fullName } from '@/features/people/names.ts';
+import { cardsOf } from '@/features/people/person.ts';
+import type { LatestScrap } from '@/features/scraps/latest-scrap.ts';
+import { notifications } from '@/server/notifications.ts';
+import { scraps } from '@/server/scraps.ts';
+import { siteRoute } from '@/server/site-route.ts';
 
 /** The newest scrap someone else left on one's page, for the alert, or null; not even that when alerts are off. */
 export async function GET(request: Request): Promise<Response> {
