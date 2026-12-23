@@ -30,17 +30,17 @@ Cada tela veio de uma [pesquisa sobre a época](docs/research/orkut.md). O que n
 
 ## O que tem
 
-|                             |                                                                                                    |
-| --------------------------- | -------------------------------------------------------------------------------------------------- |
-| 📝 **Recados**              | Com cores, carinhas, fotos e vídeos. O contador muda sozinho quando chega um novo.                 |
-| 💬 **Depoimentos**          | O amigo escreve, você aceita, e só então aparece no perfil.                                        |
-| ⭐ **Fãs e carma**           | Confiável, legal e sexy. Ninguém sabe quem deu o quê.                                              |
-| 👥 **Comunidades**          | Fórum, enquetes, eventos, dono e moderadores.                                                      |
-| 👀 **Visitantes recentes**  | Quem passou pelo seu perfil, e quantas visitas ele teve ontem e na semana passada.                 |
-| 💘 **Paquera**              | Uma lista secreta: se os dois se escolherem, os dois ficam sabendo.                                |
-| 📷 **Fotos e vídeos**       | Álbuns, comentários e amigos marcados.                                                             |
-| 🟢 **Bate-papo**            | Ao vivo, no canto da tela, aberto de uma página para outra.                                        |
-| 🎮 **Apps**                 | Quatro joguinhos e um [manual](docs/features.md#aplicativos) para quem quiser criar o seu.                     |
+|                            |                                                                                            |
+| -------------------------- | ------------------------------------------------------------------------------------------ |
+| 📝 **Recados**             | Com cores, carinhas, fotos e vídeos. O contador muda sozinho quando chega um novo.         |
+| 💬 **Depoimentos**         | O amigo escreve, você aceita, e só então aparece no perfil.                                |
+| ⭐ **Fãs e carma**         | Confiável, legal e sexy. Ninguém sabe quem deu o quê.                                      |
+| 👥 **Comunidades**         | Fórum, enquetes, eventos, dono e moderadores.                                              |
+| 👀 **Visitantes recentes** | Quem passou pelo seu perfil, e quantas visitas ele teve ontem e na semana passada.         |
+| 💘 **Paquera**             | Uma lista secreta: se os dois se escolherem, os dois ficam sabendo.                        |
+| 📷 **Fotos e vídeos**      | Álbuns, comentários e amigos marcados.                                                     |
+| 🟢 **Bate-papo**           | Ao vivo, no canto da tela, aberto de uma página para outra.                                |
+| 🎮 **Apps**                | Quatro joguinhos e um [manual](docs/features.md#aplicativos) para quem quiser criar o seu. |
 
 E ainda: mensagens, busca, eventos, denúncias e um painel para a equipe. **[Veja tudo o que dá para fazer »](docs/features.md)**
 
@@ -85,11 +85,11 @@ pnpm sample-people
 
 Ele cria 12 pessoas de mentira, com fotos, amizades, recados, comunidades e conversas. Entre como uma delas:
 
-| Quem                                   | E-mail              | Senha                      |
-| -------------------------------------- | ------------------- | -------------------------- |
-| **Alice**, a melhor para começar       | `alice@example.com` | `orkult-sample`            |
-| **Ben**, para conversar com a Alice    | `ben@example.com`   | `orkult-sample`            |
-| **Lu**, do [painel da equipe](http://admin.localhost:4700) | `lu@example.com` | `quintal com jabuticabeira` |
+| Quem                                                       | E-mail              | Senha                       |
+| ---------------------------------------------------------- | ------------------- | --------------------------- |
+| **Alice**, a melhor para começar                           | `alice@example.com` | `orkult-sample`             |
+| **Ben**, para conversar com a Alice                        | `ben@example.com`   | `orkult-sample`             |
+| **Lu**, do [painel da equipe](http://admin.localhost:4700) | `lu@example.com`    | `quintal com jabuticabeira` |
 
 O painel também pede o código do telefone da Lu: `pnpm staff-code lu@example.com` mostra qual é.
 
@@ -133,36 +133,35 @@ flowchart TB
   browser(["🌐 navegador"])
   envoy{{"<b>Envoy</b><br/><small>porta de entrada</small>"}}
   web["<b>Site</b><br/><small>Next.js</small>"]
-  admin["<b>Painel da equipe</b><br/><small>Next.js</small>"]
+  admin["<b>Painel</b><br/><small>Next.js</small>"]
 
   subgraph services["15 microsserviços"]
-    direction LR
     subgraph people["Pessoas"]
-      direction TB
       accounts["<b>Contas</b><br/><small>Postgres</small>"]
       profiles["<b>Perfil</b><br/><small>Postgres · Cassandra</small>"]
       friends["<b>Amigos</b><br/><small>Postgres</small>"]
+      accounts ~~~ profiles ~~~ friends
     end
     subgraph talk["Conversas"]
-      direction TB
       scraps["<b>Recados</b><br/><small>Cassandra · Postgres</small>"]
       messages["<b>Mensagens</b><br/><small>Cassandra</small>"]
       chat["<b>Chat</b><br/><small>Cassandra · Postgres</small>"]
+      scraps ~~~ messages ~~~ chat
     end
     subgraph content["Conteúdo"]
-      direction TB
       communities["<b>Comunidades</b><br/><small>Postgres · Cassandra</small>"]
       media["<b>Mídia</b><br/><small>Postgres · Cassandra</small>"]
       events["<b>Eventos</b><br/><small>Postgres</small>"]
       apps["<b>Apps</b><br/><small>Postgres · Cassandra</small>"]
       search["<b>Busca</b><br/><small>OpenSearch</small>"]
+      communities ~~~ media ~~~ events ~~~ apps ~~~ search
     end
     subgraph backstage["Bastidores"]
-      direction TB
       notifications["<b>Notificações</b><br/><small>Postgres · Cassandra</small>"]
       moderation["<b>Moderação</b><br/><small>Postgres</small>"]
       staff["<b>Equipe</b><br/><small>Postgres</small>"]
       live["<b>Tempo real</b><br/><small>Redis</small>"]
+      notifications ~~~ moderation ~~~ staff ~~~ live
     end
   end
 
@@ -180,10 +179,12 @@ flowchart TB
   classDef page fill:#4a7ebb,stroke:#2f5a8f,color:#fff
   classDef service fill:#e8f1fb,stroke:#7ba3d0,color:#12324f
   classDef store fill:#fff4d6,stroke:#d9a520,color:#4a3600
+  classDef group fill:none,stroke:#7ba3d0
   class envoy door
   class web,admin page
   class accounts,profiles,friends,scraps,messages,chat,communities,media,events,apps,search,notifications,moderation,staff,live service
   class kafka,redis,files store
+  class services,people,talk,content,backstage group
 ```
 
 Embaixo do nome de cada serviço está o banco onde ele guarda o que é dele.

@@ -30,17 +30,17 @@ Every screen comes from [research on the period](docs/research/orkut.md) (in Por
 
 ## What it has
 
-|                           |                                                                                    |
-| ------------------------- | ---------------------------------------------------------------------------------- |
-| 📝 **Scraps**             | With colors, smileys, photos and videos. The counter moves by itself.              |
-| 💬 **Testimonials**       | A friend writes one, you accept it, and only then it shows on your profile.        |
-| ⭐ **Fans and karma**      | Trusty, cool and sexy. Nobody knows who gave what.                                 |
-| 👥 **Communities**        | Forum, polls, events, owner and moderators.                                        |
-| 👀 **Recent visitors**    | Who passed by your profile, and its views yesterday and last week.                 |
-| 💘 **Crushes**            | A secret list: if two people pick each other, both find out.                       |
-| 📷 **Photos and videos**  | Albums, comments and tagged friends.                                               |
-| 🟢 **Chat**               | Live, in the corner of the screen, open from one page to the next.                 |
-| 🎮 **Apps**               | Four small games, and a guide for whoever wants to make one.                       |
+|                          |                                                                             |
+| ------------------------ | --------------------------------------------------------------------------- |
+| 📝 **Scraps**            | With colors, smileys, photos and videos. The counter moves by itself.       |
+| 💬 **Testimonials**      | A friend writes one, you accept it, and only then it shows on your profile. |
+| ⭐ **Fans and karma**    | Trusty, cool and sexy. Nobody knows who gave what.                          |
+| 👥 **Communities**       | Forum, polls, events, owner and moderators.                                 |
+| 👀 **Recent visitors**   | Who passed by your profile, and its views yesterday and last week.          |
+| 💘 **Crushes**           | A secret list: if two people pick each other, both find out.                |
+| 📷 **Photos and videos** | Albums, comments and tagged friends.                                        |
+| 🟢 **Chat**              | Live, in the corner of the screen, open from one page to the next.          |
+| 🎮 **Apps**              | Four small games, and a guide for whoever wants to make one.                |
 
 There are also messages, search, events, abuse reports and a staff panel. The site speaks Portuguese and English; the staff panel, only Portuguese. **[See everything it does »](docs/features.md)** (in Portuguese)
 
@@ -85,11 +85,11 @@ pnpm sample-people
 
 It creates 12 made-up people, with photos, friendships, scraps, communities and conversations. Sign in as one of them:
 
-| Who                                                   | E-mail              | Password                    |
-| ----------------------------------------------------- | ------------------- | --------------------------- |
-| **Alice**, the best one to start with                 | `alice@example.com` | `orkult-sample`             |
-| **Ben**, to chat with Alice                           | `ben@example.com`   | `orkult-sample`             |
-| **Lu**, of the [staff panel](http://admin.localhost:4700) | `lu@example.com` | `quintal com jabuticabeira` |
+| Who                                                       | E-mail              | Password                    |
+| --------------------------------------------------------- | ------------------- | --------------------------- |
+| **Alice**, the best one to start with                     | `alice@example.com` | `orkult-sample`             |
+| **Ben**, to chat with Alice                               | `ben@example.com`   | `orkult-sample`             |
+| **Lu**, of the [staff panel](http://admin.localhost:4700) | `lu@example.com`    | `quintal com jabuticabeira` |
 
 The panel also asks for the code on Lu's phone: `pnpm staff-code lu@example.com` shows it.
 
@@ -107,33 +107,32 @@ flowchart TB
   admin["<b>Staff panel</b><br/><small>Next.js</small>"]
 
   subgraph services["15 microservices"]
-    direction LR
     subgraph people["People"]
-      direction TB
       accounts["<b>Accounts</b><br/><small>Postgres</small>"]
       profiles["<b>Profile</b><br/><small>Postgres · Cassandra</small>"]
       friends["<b>Friends</b><br/><small>Postgres</small>"]
+      accounts ~~~ profiles ~~~ friends
     end
     subgraph talk["Conversations"]
-      direction TB
       scraps["<b>Scraps</b><br/><small>Cassandra · Postgres</small>"]
       messages["<b>Messages</b><br/><small>Cassandra</small>"]
       chat["<b>Chat</b><br/><small>Cassandra · Postgres</small>"]
+      scraps ~~~ messages ~~~ chat
     end
     subgraph content["Content"]
-      direction TB
       communities["<b>Communities</b><br/><small>Postgres · Cassandra</small>"]
       media["<b>Media</b><br/><small>Postgres · Cassandra</small>"]
       events["<b>Events</b><br/><small>Postgres</small>"]
       apps["<b>Apps</b><br/><small>Postgres · Cassandra</small>"]
       search["<b>Search</b><br/><small>OpenSearch</small>"]
+      communities ~~~ media ~~~ events ~~~ apps ~~~ search
     end
     subgraph backstage["Backstage"]
-      direction TB
       notifications["<b>Notifications</b><br/><small>Postgres · Cassandra</small>"]
       moderation["<b>Moderation</b><br/><small>Postgres</small>"]
       staff["<b>Staff</b><br/><small>Postgres</small>"]
       live["<b>Live</b><br/><small>Redis</small>"]
+      notifications ~~~ moderation ~~~ staff ~~~ live
     end
   end
 
@@ -151,10 +150,12 @@ flowchart TB
   classDef page fill:#4a7ebb,stroke:#2f5a8f,color:#fff
   classDef service fill:#e8f1fb,stroke:#7ba3d0,color:#12324f
   classDef store fill:#fff4d6,stroke:#d9a520,color:#4a3600
+  classDef group fill:none,stroke:#7ba3d0
   class envoy door
   class web,admin page
   class accounts,profiles,friends,scraps,messages,chat,communities,media,events,apps,search,notifications,moderation,staff,live service
   class kafka,redis,files store
+  class services,people,talk,content,backstage group
 ```
 
 Under the name of each service is the database where it keeps what is its own.
@@ -163,17 +164,17 @@ The browser only talks to **Envoy**, the front door. Behind it, the site builds 
 
 When something happens, the service tells the others through **Kafka**, without waiting for them. **No event is lost**, even with a part down: services on Postgres write the event in the same transaction as the data, and Debezium takes it to Kafka; scraps and messages, on Cassandra, send it to Kafka first and write the text after.
 
-| Part                       | Built with                                                    |
-| -------------------------- | ------------------------------------------------------------- |
-| Site and staff panel       | Next.js, React and plain CSS                                  |
-| Services                   | TypeScript, NestJS and gRPC                                   |
-| Accounts, friends, events… | Postgres                                                      |
-| Scraps, messages, chat     | Cassandra                                                     |
-| Limits, cache, presence    | Redis                                                         |
-| Events between services    | Kafka and Debezium                                            |
-| Search                     | OpenSearch                                                    |
-| Photos                     | SeaweedFS (S3)                                                |
-| Tests                      | Vitest, with real databases in containers, and Playwright     |
+| Part                       | Built with                                                |
+| -------------------------- | --------------------------------------------------------- |
+| Site and staff panel       | Next.js, React and plain CSS                              |
+| Services                   | TypeScript, NestJS and gRPC                               |
+| Accounts, friends, events… | Postgres                                                  |
+| Scraps, messages, chat     | Cassandra                                                 |
+| Limits, cache, presence    | Redis                                                     |
+| Events between services    | Kafka and Debezium                                        |
+| Search                     | OpenSearch                                                |
+| Photos                     | SeaweedFS (S3)                                            |
+| Tests                      | Vitest, with real databases in containers, and Playwright |
 
 **To watch it happen, open the animated tour** (in Portuguese): 74 stories, like "leaving a scrap" or "Kafka went down", told step by step.
 
