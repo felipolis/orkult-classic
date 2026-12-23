@@ -258,9 +258,9 @@ async function fillAlbum(): Promise<void> {
     },
   });
   if (outcome?.$case !== 'created') throw new Error('The album was refused');
-  const into = { $case: 'albumId', value: outcome.value.id } as const;
+  const albumId = outcome.value.id;
   const photos = await inParallel(Array.from({ length: PHOTOS }), (_, n) =>
-    upload(nina, into, pick(PICTURES, n)),
+    upload(nina, albumId, pick(PICTURES, n)),
   );
   const [photoId] = photos as [string];
   await inParallel(friendsOfNina.slice(0, PHOTO_COMMENTS), async (authorId, n) => {

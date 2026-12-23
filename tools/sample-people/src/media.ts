@@ -32,7 +32,7 @@ export async function addMedia(id: (key: string) => string): Promise<void> {
     const albumId = outcome.value.id;
 
     for (const photo of album.photos) {
-      const photoId = await upload(owner, { $case: 'albumId', value: albumId }, photo.file);
+      const photoId = await upload(owner, albumId, photo.file);
       if (photo.caption) {
         await media.editPhoto({ ownerId: owner, photoId, caption: photo.caption, cover: false });
       }
@@ -64,7 +64,7 @@ export async function addMedia(id: (key: string) => string): Promise<void> {
   const { from, to, text, file } = scrapWithPhoto;
   const { albums: ofAuthor } = await media.listAlbums({ ownerId: id(from), viewerId: id(from) });
   if (!ofAuthor.some(({ kind }) => kind === AlbumKind.ALBUM_KIND_SCRAPS)) {
-    const photoId = await upload(id(from), { $case: 'scrapsAlbum', value: true }, file);
+    const photoId = await send(id(from), { $case: 'scrapsAlbum', value: true }, file);
     const { outcome } = await scraps.sendScrap({
       authorId: id(from),
       ownerId: id(to),
@@ -78,8 +78,8 @@ export async function addMedia(id: (key: string) => string): Promise<void> {
 
 type Into = { $case: 'albumId'; value: string } | { $case: 'scrapsAlbum'; value: true };
 
-/** As the browser does: a signed address, the file sent there, Mídia told; then its sizes made. */
-export async function upload(ownerId: string, into: Into, file: string): Promise<string> {
+/** As the browser does: a signed address, the file sent there, Mídia told. */
+async function send(ownerId: string, into: Into, file: string): Promise<string> {
   const image = await readFile(new URL(`../albums/${file}`, import.meta.url));
   const { outcome } = await media.startUpload({
     ownerId,
@@ -92,7 +92,12 @@ export async function upload(ownerId: string, into: Into, file: string): Promise
   const sent = await fetch(address, { method: 'PUT', body: image });
   if (!sent.ok) throw new Error(`${file} did not reach the bucket: ${sent.status}`);
   await media.finishUpload({ ownerId, photoId });
+  return photoId;
+}
 
+/** A photo of an album, once its sizes are made. One for a scrap only shows after the scrap goes. */
+export async function upload(ownerId: string, albumId: string, file: string): Promise<string> {
+  const photoId = await send(ownerId, { $case: 'albumId', value: albumId }, file);
   const until = Date.now() + READY_WITHIN_MS;
   while (Date.now() < until) {
     const { photo } = await media.getPhoto({ photoId, viewerId: ownerId });
