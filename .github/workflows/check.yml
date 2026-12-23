@@ -9,9 +9,9 @@ permissions:
   contents: read
 
 jobs:
-  check:
+  code:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: pnpm/action-setup@v6.1.1
@@ -22,7 +22,40 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec biome check .
       - run: pnpm exec turbo run typecheck
+
+  # Each suite brings its own databases, so each gets a machine of its own.
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        suite:
+          - accounts
+          - apps
+          - chat
+          - communities
+          - events
+          - friends
+          - live
+          - marble-jar
+          - media
+          - messages
+          - moderation
+          - notifications
+          - profiles
+          - scraps
+          - search
+          - staff
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: pnpm/action-setup@v6.1.1
+      - uses: actions/setup-node@v7.2.0
+        with:
+          node-version: 26
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
       # Before the tests, so that no database spends its time to start being downloaded.
-      - run: docker compose -f infra/compose.yaml pull postgres cassandra redis kafka opensearch seaweedfs
-      # Few suites at a time: each brings its own databases, and this machine is small.
-      - run: pnpm exec turbo run test --concurrency=2 --continue
+      - run: docker compose -f infra/compose.yaml pull --quiet postgres cassandra redis kafka opensearch seaweedfs
+      # These machines are slower than a desk's: one file at a time, and longer to answer.
+      - run: pnpm exec turbo run test --filter=@orkult/${{ matrix.suite }} -- --no-file-parallelism --test-timeout=60000
