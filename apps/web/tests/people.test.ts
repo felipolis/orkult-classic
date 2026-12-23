@@ -144,6 +144,10 @@ test('a stranger sees only what the owner shows to everyone', async ({ page, bro
   await expect(bia.page.getByRole('heading', { name: 'Ana Example' })).toBeVisible();
   await expect(bia.page.getByText('aniversário')).toBeHidden();
 
+  // The visit of today is counted tomorrow.
+  await page.goto('/home');
+  await expect(page.getByText(/Desde .+ \d{4}: 0, Semana passada: 0, Ontem: 0/)).toBeVisible();
+
   // Nobody, and a number too big to be anybody.
   for (const uid of ['999999999', '9999999999999999999']) {
     await bia.page.goto(`/profile?uid=${uid}`);

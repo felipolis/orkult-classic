@@ -1,10 +1,13 @@
 import { Injectable } from '@nestjs/common';
-import { RECENT_VISITORS, VISITS_KEPT_DAYS } from '@orkult/contracts/people-rules';
+import { LAST_WEEK_DAYS, RECENT_VISITORS, VISITS_KEPT_DAYS } from '@orkult/contracts/people-rules';
 import { Cassandra } from '@orkult/service-kit';
 import { types } from 'cassandra-driver';
 import { Pool } from 'pg';
 
 const DAY_MS = 24 * 60 * 60 * 1_000;
+
+type Views = { views: number; viewsLastWeek: number; viewsYesterday: number };
+type Built = Views & { visitorIds: string[] };
 
 /**
  * "Visualizações de seu perfil" and "Seus visitantes recentes". Every visit of somebody else is
@@ -33,6 +36,10 @@ export class VisitsService {
           [now, ownerId, dayOf(now), visitorId],
         ),
       this.client.execute('UPDATE view_counts SET views = views + 1 WHERE owner_id = ?', [ownerId]),
+      this.client.execute(
+        'UPDATE daily_view_counts SET views = views + 1 WHERE owner_id = ? AND day = ?',
+        [ownerId, dayOf(now)],
+      ),
     ]);
     // Written first, looked at after: an erasing that began meanwhile deletes after this write,
     // and one that ended before is seen here, so no visit outlives the profile.
@@ -44,14 +51,24 @@ export class VisitsService {
   async recent(
     ownerId: string,
     now = new Date(),
-  ): Promise<{ views: number; visitorIds: string[]; hidesVisits: boolean }> {
-    if ((await this.hiding([ownerId])).size) {
-      return { views: await this.views(ownerId), visitorIds: [], hidesVisits: true };
-    }
-    const { views, visitorIds } = await this.built(ownerId, now);
+  ): Promise<Built & { hidesVisits: boolean; countedSince: Date | undefined }> {
+    const [{ visitorIds, ...views }, { rows }] = await Promise.all([
+      this.built(ownerId, now),
+      this.pool.query<{ hidesVisits: boolean; madeAt: Date }>(
+        `SELECT hides_visits AS "hidesVisits", terms_accepted_at AS "madeAt"
+         FROM general WHERE user_id = $1`,
+        [ownerId],
+      ),
+    ]);
+    const hidesVisits = rows[0]?.hidesVisits ?? false;
     // Someone who began hiding today leaves the list at once, not tomorrow.
     const hiding = await this.hiding(visitorIds);
-    return { views, visitorIds: visitorIds.filter((id) => !hiding.has(id)), hidesVisits: false };
+    return {
+      ...views,
+      visitorIds: hidesVisits ? [] : visitorIds.filter((id) => !hiding.has(id)),
+      hidesVisits,
+      countedSince: rows[0]?.madeAt,
+    };
   }
 
   async setHides(userId: string, hides: boolean): Promise<void> {
@@ -61,32 +78,47 @@ export class VisitsService {
     ]);
   }
 
-  /** The list as made for today. Made again on the first look of each day; two at once agree. */
-  private async built(
-    ownerId: string,
-    now: Date,
-  ): Promise<{ views: number; visitorIds: string[] }> {
+  /** The list and the numbers of today, made on the first look of the day; two at once agree. */
+  private async built(ownerId: string, now: Date): Promise<Built> {
     const today = dayOf(now);
     const { rows } = await this.client.execute(
-      'SELECT built_on, visitor_ids, views FROM recent_visitors WHERE owner_id = ?',
+      `SELECT built_on, visitor_ids, views, views_last_week, views_yesterday
+       FROM recent_visitors WHERE owner_id = ?`,
       [ownerId],
     );
     const kept = rows[0];
     if (kept && kept.get('built_on')?.toString() === today.toString()) {
       return {
         views: Number(kept.get('views') ?? 0),
+        viewsLastWeek: Number(kept.get('views_last_week') ?? 0),
+        viewsYesterday: Number(kept.get('views_yesterday') ?? 0),
         visitorIds: (kept.get('visitor_ids') ?? []).map(String),
       };
     }
     const [visitorIds, views] = await Promise.all([
       this.visitorsBefore(ownerId, now),
-      this.views(ownerId),
+      this.viewsBefore(ownerId, now),
     ]);
-    await this.client.execute(
-      'UPDATE recent_visitors SET built_on = ?, visitor_ids = ?, views = ? WHERE owner_id = ?',
-      [today, visitorIds, types.Long.fromNumber(views), ownerId],
-    );
-    return { views, visitorIds };
+    await Promise.all([
+      this.client.execute(
+        `UPDATE recent_visitors
+         SET built_on = ?, visitor_ids = ?, views = ?, views_last_week = ?, views_yesterday = ?
+         WHERE owner_id = ?`,
+        [
+          today,
+          visitorIds,
+          types.Long.fromNumber(views.views),
+          types.Long.fromNumber(views.viewsLastWeek),
+          types.Long.fromNumber(views.viewsYesterday),
+          ownerId,
+        ],
+      ),
+      this.client.execute('DELETE FROM daily_view_counts WHERE owner_id = ? AND day < ?', [
+        ownerId,
+        daysBefore(now, LAST_WEEK_DAYS),
+      ]),
+    ]);
+    return { ...views, visitorIds };
   }
 
   /** Everything about this person's visitors. Visits they paid others go with their 30 days. */
@@ -97,6 +129,7 @@ export class VisitsService {
         this.client.execute('DELETE FROM visits WHERE owner_id = ? AND day = ?', [ownerId, day]),
       ),
       this.client.execute('DELETE FROM view_counts WHERE owner_id = ?', [ownerId]),
+      this.client.execute('DELETE FROM daily_view_counts WHERE owner_id = ?', [ownerId]),
       this.client.execute('DELETE FROM recent_visitors WHERE owner_id = ?', [ownerId]),
     ]);
   }
@@ -132,11 +165,26 @@ export class VisitsService {
     return new Set(rows.map(({ id }) => id));
   }
 
-  private async views(ownerId: string): Promise<number> {
-    const { rows } = await this.client.execute('SELECT views FROM view_counts WHERE owner_id = ?', [
-      ownerId,
+  /** The views until the end of yesterday: those of today wait for tomorrow, like the visitors. */
+  private async viewsBefore(ownerId: string, now: Date): Promise<Views> {
+    const [total, daily] = await Promise.all([
+      this.client.execute('SELECT views FROM view_counts WHERE owner_id = ?', [ownerId]),
+      this.client.execute(
+        'SELECT day, views FROM daily_view_counts WHERE owner_id = ? AND day >= ?',
+        [ownerId, daysBefore(now, LAST_WEEK_DAYS)],
+      ),
     ]);
-    return Number(rows[0]?.get('views') ?? 0);
+    const byDay = new Map(
+      daily.rows.map((row) => [String(row.get('day')), Number(row.get('views'))]),
+    );
+    const on = (back: number) => byDay.get(String(daysBefore(now, back))) ?? 0;
+    let viewsLastWeek = 0;
+    for (let back = 1; back <= LAST_WEEK_DAYS; back++) viewsLastWeek += on(back);
+    return {
+      views: Math.max(0, Number(total.rows[0]?.get('views') ?? 0) - on(0)),
+      viewsLastWeek,
+      viewsYesterday: on(1),
+    };
   }
 }
 

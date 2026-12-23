@@ -666,6 +666,7 @@
   },
   "Visitors": {
     "views": "Visualizações de seu perfil:",
+    "counts": "Desde {month} {year}: {total, number}, Semana passada: {lastWeek, number}, Ontem: {yesterday, number}",
     "recent": "Seus visitantes recentes:",
     "hidden": "Você ocultou suas visitas, por isso não vê quem visitou seu perfil. <link>mudar</link>"
   },

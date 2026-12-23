@@ -296,7 +296,7 @@ Vem depois de perfil e fotos porque precisa ter o que mostrar.
 - **Comunidade sem entrar:** quem não entrou lê a descrição, a categoria e o número de membros. O dono e os moderadores não aparecem, por serem dados de pessoas, e o fórum, as enquetes, os eventos e os membros pedem para entrar.
 - **Álbum:** 12 fotos por página ("exibindo 1-12 de 46"), "compartilhado com…", "editar todas as fotos" (legendas e capa) e "reordenar fotos" (arrastar, ou as setinhas, que servem ao teclado; cada troca é salva na hora).
 - **Envio de fotos:** a caixa do enviador de 2008, sem Flash: até 100 por vez, com miniatura e "remover", 4 indo juntas. A que falha fica na caixa com o motivo.
-- **Ficou de fora, por decisão:** "Sorte de hoje", visitas por semana e dia, número de amigos ao lado dos nomes, mapa parado e estrelas nos eventos.
+- **Ficou de fora, por decisão:** "Sorte de hoje", número de amigos ao lado dos nomes, mapa parado e estrelas nos eventos.
 - **Corrigido no caminho:** o Xis ou Bola recusava todos os jogadores desde que o cartão passou a dizer quem o fez (etapa 14), porque comparava o endereço do cartão com o `?developer=` junto.
 
 **Decidido ao construir (site cheio de gente, 21/12/2026):**

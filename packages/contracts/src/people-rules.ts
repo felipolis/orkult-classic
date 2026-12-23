@@ -18,6 +18,8 @@ export const KARMA_SHOWN_FROM = 3;
 export const RECENT_VISITORS = 10;
 /** Visits are kept this long to find the recent visitors. */
 export const VISITS_KEPT_DAYS = 30;
+/** "Semana passada" in the profile views: the days up to yesterday [inferred]. */
+export const LAST_WEEK_DAYS = 7;
 
 /** A teaser, in the sender's words or a ready one [inferred: the limit of 2008 is not known]. */
 export const MAX_TEASER_LENGTH = 200;

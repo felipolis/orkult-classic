@@ -72,6 +72,6 @@ A primeira pesquisa dizia que banir membros, comunidades relacionadas, co-donos 
 ## Fora, de propósito
 
 - **De outra empresa ou de outro tempo:** avisos por SMS, conversar pelo Google Talk, importar contatos, anúncios e a confirmação de conta por SMS.
-- **Por decisão do projeto:** versão para celular, captcha, "Sorte de hoje", visitas por semana e por dia, número de amigos ao lado do nome, mapa parado nos eventos e estrelas nos eventos.
+- **Por decisão do projeto:** versão para celular, captcha, "Sorte de hoje", número de amigos ao lado do nome, mapa parado nos eventos e estrelas nos eventos.
 - **Não planejados:** temas, versão leve, medalha de perfil certificado e outros idiomas.
 - **Parte do item 35:** pôr num recado a foto de um endereço da internet. O Orkult não mostra imagens de outros sites, para que nenhum deles saiba quem abriu a página.

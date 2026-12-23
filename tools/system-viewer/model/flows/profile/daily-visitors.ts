@@ -6,7 +6,7 @@ export default defineFlow({
   domain: 'profile',
   teaser: 'Por que a lista de visitantes só muda uma vez por dia?',
   summary:
-    'A Bia visita o perfil da Ana e a visita fica anotada na Cassandra, mas ninguém vê a lista na hora. No dia seguinte, a primeira vez que a Ana abre a página Início, o Perfil refaz a lista com as visitas até ontem: os 10 visitantes mais recentes, cada um uma vez, e o total de visualizações. Até o fim do dia, ele só relê essa lista pronta, como em 2008.',
+    'A Bia visita o perfil da Ana e a visita fica anotada na Cassandra, mas ninguém vê a lista na hora. No dia seguinte, a primeira vez que a Ana abre a página Início, o Perfil refaz a lista com as visitas até ontem: os 10 visitantes mais recentes, cada um uma vez, e as visualizações no total, na semana passada e ontem. Até o fim do dia, ele só relê essa lista pronta, como em 2008.',
   steps: [
     {
       id: 'open',
@@ -69,9 +69,9 @@ export default defineFlow({
       to: 'cassandra',
       kind: 'write',
       label: 'visualizações +1',
-      detail: 'Ao mesmo tempo, um contador da Cassandra soma 1 nas visualizações da Ana. Esse número conta toda visita, até as repetidas.',
+      detail: 'Ao mesmo tempo, dois contadores da Cassandra somam 1: o total da Ana e o do dia. Eles contam toda visita, até as repetidas.',
       after: ['record'],
-      effect: { type: 'row', table: 'profile.view_counts', row: { owner_id: 31402, views: 18_904 } },
+      effect: { type: 'row', table: 'profile.daily_view_counts', row: { owner_id: 31402, day: '2026-12-13', views: 34 } },
     },
     {
       id: 'still',
@@ -182,8 +182,8 @@ export default defineFlow({
       from: 'profile',
       to: 'cassandra',
       kind: 'read',
-      label: 'total de visualizações',
-      detail: 'O Perfil lê o contador de visualizações como está agora.',
+      label: 'total, semana e ontem',
+      detail: 'O Perfil lê o total e os contadores dos últimos 7 dias. As visualizações de hoje são descontadas do total: elas também esperam até amanhã.',
       effect: { type: 'row', table: 'profile.view_counts', row: { owner_id: 31402, views: 18_904 } },
     },
     {
@@ -193,8 +193,8 @@ export default defineFlow({
       kind: 'write',
       label: 'lista de hoje',
       detail:
-        'A lista nova e o total ficam guardados com a data de hoje. Se duas abas da Ana pedirem ao mesmo tempo, as duas montam a mesma lista e gravam a mesma linha: ninguém vê outra coisa.',
-      effect: { type: 'row', table: 'profile.recent_visitors', row: { owner_id: 31402, built_on: '2026-12-14', visitor_ids: '[20871, 51233, 44190, …]', views: 18_904 } },
+        'A lista nova e os três números ficam guardados com a data de hoje, e os contadores de dias mais velhos que a semana são apagados. Se duas abas da Ana pedirem ao mesmo tempo, as duas montam a mesma lista e gravam a mesma linha: ninguém vê outra coisa.',
+      effect: { type: 'row', table: 'profile.recent_visitors', row: { owner_id: 31402, built_on: '2026-12-14', visitor_ids: '[20871, 51233, 44190, …]', views: 18_904, views_last_week: 69, views_yesterday: 34 } },
     },
     {
       id: 'reply',
@@ -202,8 +202,8 @@ export default defineFlow({
       to: 'api',
       kind: 'response',
       label: '10 visitantes · 18.904',
-      detail: 'Voltam os ids dos 10 visitantes e o total. Até amanhã, todo pedido lê só a linha guardada.',
-      payload: { views: 18_904, visitorIds: ['20871', '51233', '44190', '…'] },
+      detail: 'Voltam os ids dos 10 visitantes e os números. Até amanhã, todo pedido lê só a linha guardada.',
+      payload: { views: 18_904, viewsLastWeek: 69, viewsYesterday: 34, visitorIds: ['20871', '51233', '44190', '…'] },
     },
     {
       id: 'cards',
@@ -229,7 +229,7 @@ export default defineFlow({
       to: 'web',
       kind: 'response',
       label: 'Seus visitantes recentes',
-      detail: 'A Ana vê "Visualizações de seu perfil: 18904" e "Seus visitantes recentes:" com a Bia na frente, como na página Início de 2008.',
+      detail: 'A Ana vê "Visualizações de seu perfil: Desde fev. 2026: 18.904, Semana passada: 69, Ontem: 34" e "Seus visitantes recentes:" com a Bia na frente, como na página Início de 2008.',
     },
   ],
 });

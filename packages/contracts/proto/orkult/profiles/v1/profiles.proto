@@ -456,11 +456,17 @@ message GetVisitorsRequest {
 }
 
 message GetVisitorsResponse {
+  // Every view up to the end of yesterday.
   uint64 views = 1;
   // Most recent first, each once, at most ten. Empty for an owner who hides their visits.
   repeated string visitor_ids = 2;
   // The owner hides their visits, so the list is not theirs to see.
   bool hides_visits = 3;
+  // In the seven days up to yesterday, which is one of them.
+  uint64 views_last_week = 4;
+  uint64 views_yesterday = 5;
+  // When the profile was made, and so its views began to count.
+  optional google.protobuf.Timestamp counted_since = 6;
 }
 
 message SetHidesVisitsRequest {

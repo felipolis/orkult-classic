@@ -28,13 +28,13 @@ describe('visitors', () => {
     await visits.record(owner, ana, on(0, 3));
     await visits.record(owner, owner, on(0, 4));
 
-    // The list waits for the next day; the views are counted up to the first look of the day.
-    expect(await visits.recent(owner, on(0, 5))).toEqual({
-      views: 3,
+    // Both the list and the views wait for the next day.
+    expect(await visits.recent(owner, on(0, 5))).toMatchObject({
+      views: 0,
       visitorIds: [],
       hidesVisits: false,
     });
-    expect(await visits.recent(owner, on(1))).toEqual({
+    expect(await visits.recent(owner, on(1))).toMatchObject({
       views: 3,
       visitorIds: [ana, bia],
       hidesVisits: false,
@@ -47,12 +47,12 @@ describe('visitors', () => {
     expect((await visits.recent(owner, on(1))).visitorIds).toEqual([ana]);
 
     await visits.record(owner, bia, on(1, 1));
-    expect(await visits.recent(owner, on(1, 2))).toEqual({
+    expect(await visits.recent(owner, on(1, 2))).toMatchObject({
       views: 1,
       visitorIds: [ana],
       hidesVisits: false,
     });
-    expect(await visits.recent(owner, on(2))).toEqual({
+    expect(await visits.recent(owner, on(2))).toMatchObject({
       views: 2,
       visitorIds: [bia, ana],
       hidesVisits: false,
@@ -77,7 +77,7 @@ describe('visitors', () => {
     await Promise.all(
       Array.from({ length: 20 }, (_, index) => visits.record(owner, ana, on(0, index / 10))),
     );
-    expect(await visits.recent(owner, on(1))).toEqual({
+    expect(await visits.recent(owner, on(1))).toMatchObject({
       views: 20,
       visitorIds: [ana],
       hidesVisits: false,
@@ -88,9 +88,64 @@ describe('visitors', () => {
     const [owner, ana] = [await newPerson(), await newPerson()];
     await perfil.recordVisit({ ownerId: owner, visitorId: ana });
     expect(await perfil.getVisitors({ ownerId: owner })).toEqual({
-      views: 1,
+      views: 0,
+      viewsLastWeek: 0,
+      viewsYesterday: 0,
       visitorIds: [],
       hidesVisits: false,
+      countedSince: expect.any(Date),
+    });
+  });
+});
+
+describe('the views by day', () => {
+  test('last week is the seven days up to yesterday, and today waits', async () => {
+    const [owner, ana] = [await newPerson(), await newPerson()];
+    await visits.record(owner, ana, on(0));
+    for (const hour of [1, 2]) await visits.record(owner, ana, on(1, hour));
+    for (const hour of [1, 2, 3]) await visits.record(owner, ana, on(7, hour));
+    await visits.record(owner, ana, on(8));
+
+    expect(await visits.recent(owner, on(8, 1))).toMatchObject({
+      views: 6,
+      viewsLastWeek: 5,
+      viewsYesterday: 3,
+    });
+    // Kept for the day: another visit changes nothing until tomorrow.
+    await visits.record(owner, ana, on(8, 2));
+    expect(await visits.recent(owner, on(8, 3))).toMatchObject({
+      views: 6,
+      viewsLastWeek: 5,
+      viewsYesterday: 3,
+    });
+    expect(await visits.recent(owner, on(9))).toMatchObject({
+      views: 8,
+      viewsLastWeek: 5,
+      viewsYesterday: 2,
+    });
+  });
+
+  test('a day without visits is zero, and the total never goes down', async () => {
+    const [owner, ana] = [await newPerson(), await newPerson()];
+    await visits.record(owner, ana, on(0));
+    await visits.recent(owner, on(1));
+    expect(await visits.recent(owner, on(20))).toMatchObject({
+      views: 1,
+      viewsLastWeek: 0,
+      viewsYesterday: 0,
+    });
+  });
+
+  test('whoever hides their visits still sees the numbers', async () => {
+    const [owner, ana] = [await newPerson(), await newPerson()];
+    await perfil.setHidesVisits({ userId: owner, hides: true });
+    await visits.record(owner, ana, on(0));
+    expect(await visits.recent(owner, on(1))).toMatchObject({
+      views: 1,
+      viewsLastWeek: 1,
+      viewsYesterday: 1,
+      visitorIds: [],
+      hidesVisits: true,
     });
   });
 });
@@ -103,12 +158,12 @@ describe('ocultar visitas', () => {
     await visits.record(owner, bia, on(0, 2));
     await visits.record(ana, bia, on(0, 3));
 
-    expect(await visits.recent(owner, on(1))).toEqual({
+    expect(await visits.recent(owner, on(1))).toMatchObject({
       views: 2,
       visitorIds: [bia],
       hidesVisits: false,
     });
-    expect(await visits.recent(ana, on(1))).toEqual({
+    expect(await visits.recent(ana, on(1))).toMatchObject({
       views: 1,
       visitorIds: [],
       hidesVisits: true,
@@ -144,8 +199,10 @@ describe('leaving Orkult', () => {
     await visits.record(leaving, ana);
     const tomorrow = new Date(Date.now() + DAY_MS);
     await untilRead(async () => {
-      expect(await visits.recent(leaving, tomorrow)).toEqual({
+      expect(await visits.recent(leaving, tomorrow)).toMatchObject({
         views: 0,
+        viewsLastWeek: 0,
+        viewsYesterday: 0,
         visitorIds: [],
         hidesVisits: false,
       });

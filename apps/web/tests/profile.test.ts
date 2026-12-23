@@ -87,9 +87,13 @@ test('a friend writes a testimonial, which shows once accepted, and becomes a fa
 
   await bia.page.goto('/friends');
   const fan = bia.page.getByRole('button', { name: 'fã' });
+  const saved = bia.page.waitForResponse(
+    (answer) => answer.request().method() === 'POST' && answer.url().endsWith('/friends'),
+  );
   await fan.click();
   await expect(fan).toHaveAttribute('aria-pressed', 'true');
   // Saved at once, without a page of its own: it is still on after a reload.
+  await saved;
   await bia.page.reload();
   await expect(fan).toHaveAttribute('aria-pressed', 'true');
   await page.goto('/profile');
