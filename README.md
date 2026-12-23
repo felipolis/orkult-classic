@@ -1,4 +1,4 @@
-<h1 align="center">Orkult</h1>
+<h1 align="center">Orkult Clássico</h1>
 
 <p align="center">
 Uma homenagem ao <b>Orkut de dezembro de 2008</b>.<br>
@@ -7,7 +7,7 @@ Por fora, o visual da época. Por dentro, 15 microsserviços escritos do zero.
 
 <img src="docs/images/home.webp" alt="A página inicial da Alice: amigos, comunidades, um pedido de amizade, eventos e uma conversa aberta no bate-papo">
 
-O Orkult é um projeto de estudo: refazer o Orkut como ele era no fim de 2008, com recados, depoimentos, comunidades, bate-papo e joguinhos, e construir por trás dele um sistema como o de uma rede social de verdade. Cada tela foi refeita a partir de [pesquisa sobre a época](docs/research/orkut.md), e o que não achamos em fonte nenhuma está marcado como dedução.
+O Orkult Clássico é um projeto de estudo: refazer o Orkut como ele era no fim de 2008, com recados, depoimentos, comunidades, bate-papo e joguinhos, e construir por trás dele um sistema como o de uma rede social de verdade. Cada tela foi refeita a partir de [pesquisa sobre a época](docs/research/orkut.md), e o que não achamos em fonte nenhuma está marcado como dedução.
 
 Sem ligação com o Google nem com o Orkut original. Nenhuma conta, foto ou recado daquela época está aqui, e as pessoas das imagens não existem: foram geradas por IA.
 

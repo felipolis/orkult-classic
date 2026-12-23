@@ -1,6 +1,6 @@
 # The ready-made pieces Orkult runs on. Our own services run on the machine (turbo dev).
 # Passwords here only open databases on your own computer.
-name: orkult
+name: orkult-classic
 
 services:
   postgres:
