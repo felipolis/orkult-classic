@@ -1,0 +1,12 @@
+.about {
+  padding: 8px 5px;
+  color: #7b7b7b;
+  font-size: 11px;
+}
+
+.notice {
+  margin: 8px 5px 0;
+  padding: 5px 8px;
+  background: #fff9d7;
+  border: 1px solid #e2c822;
+}

@@ -49,6 +49,10 @@ message AccountEmailRequested {
     // Someone asked for a new password with an address that has no account.
     NoAccountEmail no_account = 8;
     PasswordChangedEmail password_changed = 9;
+    // The link proves the new address for the notices.
+    ConfirmContactEmail confirm_contact = 10;
+    // To the address the notices no longer go to.
+    ContactChangedEmail contact_changed = 11;
   }
 }
 
@@ -65,3 +69,9 @@ message ResetPasswordEmail {
 message NoAccountEmail {}
 
 message PasswordChangedEmail {}
+
+message ConfirmContactEmail {
+  string token = 1;
+}
+
+message ContactChangedEmail {}

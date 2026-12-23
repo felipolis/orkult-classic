@@ -16,8 +16,9 @@ import { reportLink } from '../moderation/links.ts';
 import { photosLink } from '../photos/links.ts';
 import { hasQuestions } from '../questions/has-questions.ts';
 import { questionsLink } from '../questions/links.ts';
-import { scrapsLink, spamLink } from '../scraps/links.ts';
+import { scrapsLink } from '../scraps/links.ts';
 import { settingsLink } from '../settings/links.ts';
+import { spamLink } from '../spam/links.ts';
 import { testimonialsLink, writeTestimonialLink } from '../testimonials/links.ts';
 import { friendUpdatesLink, updatesLink } from '../updates/links.ts';
 import { videosLink } from '../videos/links.ts';
@@ -35,6 +36,7 @@ import updatesIcon from './icons/updates.png';
 import videosIcon from './icons/videos.png';
 import wrenchIcon from './icons/wrench.png';
 import { InviteBox } from './invite-box.tsx';
+import { listsLink } from './links.ts';
 import { MenuGroup, MenuItem } from './menu-item.tsx';
 import { MoreMenu } from './more-menu.tsx';
 import { fullName, profileLink } from './names.ts';
@@ -112,7 +114,7 @@ async function OwnMenu({ userId }: { userId: string }) {
       <AppsMenu ownerId={userId} own />
       <MenuGroup>
         <MenuItem icon={listIcon}>
-          <a href="/lists">{t('lists')}</a>
+          <a href={listsLink()}>{t('lists')}</a>
         </MenuItem>
         <MenuItem icon={messagesIcon}>
           <a href={messagesLink()}>
@@ -126,7 +128,7 @@ async function OwnMenu({ userId }: { userId: string }) {
           <a href={settingsLink()}>{t('settings')}</a>
         </MenuItem>
         <MenuItem icon={spamIcon}>
-          <a href={spamLink}>{t('spam')}</a>
+          <a href={spamLink()}>{t('spam')}</a>
         </MenuItem>
       </MenuGroup>
     </>
@@ -209,7 +211,11 @@ async function TheirMenu({ owner, relation, chats }: TheirMenuProps) {
           <a href={reportLink('profile', uid)}>{t('report')}</a>
         </MenuItem>
         <MenuItem>
-          <MoreMenu uid={uid} ignoring={relation.viewerIgnoresOwner} />
+          <MoreMenu
+            uid={uid}
+            ignoring={relation.viewerIgnoresOwner}
+            bookmarked={relation.bookmarked}
+          />
         </MenuItem>
       </MenuGroup>
       <MenuGroup>
@@ -220,7 +226,7 @@ async function TheirMenu({ owner, relation, chats }: TheirMenuProps) {
           </MenuItem>
         )}
       </MenuGroup>
-      <AppsMenu ownerId={uid} own={false} />
+      {!owner.reduced && <AppsMenu ownerId={uid} own={false} />}
     </>
   );
 }

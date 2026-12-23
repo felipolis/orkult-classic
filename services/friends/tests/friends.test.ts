@@ -152,6 +152,8 @@ describe('ignoring', () => {
     expect(await amigos.getRelation({ viewerId: ana, ownerId: bia })).toMatchObject({
       ownerIgnoresViewer: true,
       viewerIgnoresOwner: false,
+      bookmarked: false,
+      needsEmail: false,
     });
   });
 
@@ -453,22 +455,22 @@ describe('at the same time', () => {
     const [ana, bia] = await people(2);
     const email = `semana${ana}@example.com`;
 
-    const sent = await Promise.all(
-      [ana, bia, ana].map((userId) => amigos.invite({ userId, email, language: 'pt-BR' })),
-    );
+    const sent = await Promise.all([ana, bia, ana].map((userId) => invite(userId, [email])));
 
-    expect(sent.every((each) => each.sent)).toBe(true);
+    expect(sent).toEqual([1, 1, 1]);
     expect(await amigos.announced()).toHaveLength(1);
   });
 
   test('"ana+1@" and "ana+2@" are one mailbox: one invitation a week', async () => {
     const [ana] = await people(1);
-    const invite = (tag: string) =>
-      amigos.invite({ userId: ana, email: `caixa${ana}${tag}@example.com`, language: 'pt-BR' });
+    const address = (tag: string) => `caixa${ana}${tag}@example.com`;
 
-    for (const tag of ['', '+1', '+2']) expect((await invite(tag)).sent).toBe(true);
+    for (const tag of ['', '+1']) expect(await invite(ana, [address(tag)])).toBe(1);
+    expect(await invite(ana, [address('+2'), address('+3')])).toBe(2);
     expect(await amigos.announced()).toHaveLength(1);
-    await expect(invite('x'.repeat(300))).rejects.toMatchObject({ code: status.INVALID_ARGUMENT });
+    await expect(invite(ana, [address('x'.repeat(300))])).rejects.toMatchObject({
+      code: status.INVALID_ARGUMENT,
+    });
   });
 
   test(`at most ${REQUESTS_PER_DAY} requests a day, even all at once`, async () => {
@@ -501,12 +503,40 @@ describe('at the same time', () => {
     const [ana] = await people(1);
     const sent = await Promise.all(
       Array.from({ length: INVITATIONS_PER_DAY + 10 }, (_, index) =>
-        amigos.invite({ userId: ana, email: `amigo${index}@example.com`, language: 'pt-BR' }),
+        invite(ana, [`amigo${index}@example.com`]),
       ),
     );
 
-    expect(sent.filter((each) => each.sent)).toHaveLength(INVITATIONS_PER_DAY);
+    expect(sent.filter((each) => each === 1)).toHaveLength(INVITATIONS_PER_DAY);
     expect(await amigos.announced()).toHaveLength(INVITATIONS_PER_DAY);
+  });
+
+  test('several invitations at once carry the message, and only what is left of the day goes', async () => {
+    const [ana] = await people(1);
+    const addresses = Array.from(
+      { length: INVITATIONS_PER_DAY },
+      (_, n) => `turma${ana}.${n}@a.org`,
+    );
+
+    expect(await invite(ana, addresses.slice(0, 15), ' vem pro orkult! ')).toBe(15);
+    const announced = await amigos.announced();
+    expect(announced).toHaveLength(15);
+    expect(announced[0]).toMatchObject({
+      $case: 'invited',
+      value: { fromUserId: ana, message: 'vem pro orkult!' },
+    });
+    expect(
+      await invite(
+        ana,
+        addresses.map((each) => `b${each}`),
+      ),
+    ).toBe(INVITATIONS_PER_DAY - 15);
+    // The same address twice is one invitation, and one more than a day has is refused whole.
+    const [bia] = await people(1);
+    expect(await invite(bia, ['Duas@a.org', 'duas@a.org'])).toBe(1);
+    await expect(invite(bia, [...addresses, 'mais@a.org'])).rejects.toMatchObject({
+      code: status.INVALID_ARGUMENT,
+    });
   });
 
   test('a friend put in a group while the friendship ends is not left there', async () => {
@@ -588,9 +618,7 @@ describe('leaving Orkult', () => {
     await expect(createGroup(bia, 'tarde demais')).rejects.toMatchObject({
       code: status.INVALID_ARGUMENT,
     });
-    expect(await amigos.invite({ userId: bia, email: 'x@example.com', language: 'en' })).toEqual({
-      sent: false,
-    });
+    expect(await invite(bia, ['x@example.com'])).toBe(0);
     const { rowCount } = await amigos.database.query(
       'SELECT FROM requests WHERE to_id = $1 UNION ALL SELECT FROM people WHERE user_id = $1',
       [bia],
@@ -602,13 +630,14 @@ describe('leaving Orkult', () => {
     const [ana, bia] = await people(2);
     await befriend(ana, bia);
     await amigos.ignore({ userId: ana, ignoredId: bia });
+    await amigos.setBookmark({ userId: ana, bookmarkedId: bia, on: true });
 
     await amigos.deleteAccount(ana);
     await vi.waitFor(async () => expect((await amigos.friendsBox({ ownerId: bia })).total).toBe(0));
     await amigos.name(bia, 'Bia', 'Depois');
     await amigos.deleteAccount(ana);
 
-    for (const table of ['people', 'groups', 'ignores']) {
+    for (const table of ['people', 'groups', 'ignores', 'bookmarks']) {
       const column = table === 'people' ? 'user_id' : table === 'groups' ? 'owner_id' : 'user_id';
       const { rowCount } = await amigos.database.query(
         `SELECT FROM ${table} WHERE ${column} = $1`,
@@ -631,7 +660,8 @@ async function people<Count extends number>(count: Count): Promise<People<Count>
 }
 
 async function ask(fromUserId: string, toUserId: string, message = ''): Promise<RequestOutcome> {
-  return (await amigos.requestFriendship({ fromUserId, toUserId, message })).outcome;
+  const request = { fromUserId, toUserId, message, knowsEmail: false };
+  return (await amigos.requestFriendship(request)).outcome;
 }
 
 async function answer(
@@ -646,6 +676,10 @@ async function answer(
 async function befriend(a: string, b: string): Promise<void> {
   await ask(a, b);
   expect(await answer(b, a, true)).toBe(AnswerOutcome.ANSWER_OUTCOME_FRIENDS);
+}
+
+async function invite(userId: string, emails: string[], message = ''): Promise<number> {
+  return (await amigos.invite({ userId, emails, language: 'pt-BR', message })).sent;
 }
 
 function createGroup(ownerId: string, name: string) {

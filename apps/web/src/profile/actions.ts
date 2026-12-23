@@ -1,10 +1,12 @@
 'use server';
 
 import { MAX_PHOTO_BYTES } from '@orkult/contracts/people-rules';
+import { appBox, intoPlaces, isBox, MAX_BOXES } from '@orkult/contracts/profile-boxes';
 import { fieldsOf, keysOf, TABS, type Tab } from '@orkult/contracts/profile-fields';
 import {
   type Audience,
   CreateProfileDenial,
+  type Crop,
   type Gender,
   type General,
   type Relationship,
@@ -16,6 +18,7 @@ import { redirect } from 'next/navigation';
 import { getAccount } from '../account/session.ts';
 import { read, readAll } from '../forms/read.ts';
 import { requirePerson } from '../people/person.ts';
+import { apps } from '../server/apps.ts';
 import { unlessInvalid } from '../server/connect.ts';
 import { profiles } from '../server/profiles.ts';
 
@@ -93,7 +96,8 @@ export async function setPhoto(_: PhotoFormState, form: FormData): Promise<Photo
   if (!(file instanceof File) || file.size === 0) return { error: 'notAPhoto' };
   if (file.size > MAX_PHOTO_BYTES) return { error: 'tooBig' };
   const image = Buffer.from(await file.arrayBuffer());
-  const { outcome } = await profiles().setPhoto({ userId: account.userId, image });
+  const crop = cropOf(read(form, 'crop'));
+  const { outcome } = await profiles().setPhoto({ userId: account.userId, image, crop });
   switch (outcome?.$case === 'denial' ? outcome.value : undefined) {
     case SetPhotoDenial.SET_PHOTO_DENIAL_TOO_BIG:
       return { error: 'tooBig' };
@@ -118,6 +122,39 @@ export async function removePhoto(): Promise<void> {
   const { account } = await requirePerson();
   await profiles().removePhoto({ userId: account.userId });
   redirect('/profile/edit');
+}
+
+/**
+ * The boxes under one's profile, dragged into this order. Apps keeps the order of the apps among
+ * themselves, which the left column follows too; Perfil keeps where each box stands.
+ */
+export async function arrangeBoxes(boxes: string[]): Promise<void> {
+  const { account } = await requirePerson();
+  const { userId } = account;
+  if (!Array.isArray(boxes) || boxes.length > MAX_BOXES || !boxes.every(isBox)) {
+    throw new Error('Not boxes of a profile.');
+  }
+  const { apps: added } = await apps().listAdded({ ownerId: userId, viewerId: userId });
+  const appIds = added.flatMap(({ card }) => (card ? [card.appId] : []));
+  const dragged = boxes.flatMap((box) => appIds.find((id) => appBox(id) === box) ?? []);
+  const arranged = intoPlaces(appIds, (id) => dragged.includes(id), dragged);
+  if (arranged.some((id, index) => id !== appIds[index])) {
+    await apps().arrangeApps({ userId, appIds: arranged });
+  }
+  await profiles().updatePage({ userId, order: { boxes } });
+}
+
+/** The part chosen in the box "cortar foto"; anything else keeps the whole photo. */
+function cropOf(sent: string): Crop | undefined {
+  try {
+    const { left, top, width, height } = JSON.parse(sent);
+    const crop = { left, top, width, height };
+    return Object.values(crop).every((value) => Number.isInteger(value) && value >= 0)
+      ? crop
+      : undefined;
+  } catch {
+    return undefined;
+  }
 }
 
 /** Every field of the tab as the form sent it, and every key. */

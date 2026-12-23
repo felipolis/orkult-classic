@@ -55,6 +55,7 @@ const searchRequest = z.object({
     )
     .default({}),
   hideUnsafe: z.boolean(),
+  communityId: databaseId.optional(),
 });
 
 const searchAppsRequest = z.object({
@@ -73,8 +74,13 @@ export class SearchController implements Calls<SearchServer> {
 
   @GrpcMethod('Search', 'search')
   async search(request: SearchRequest): Promise<SearchResponse> {
-    const { viewerId, query, tab, page, filters, hideUnsafe } = check(searchRequest, request);
-    return this.searching.search(viewerId, query, tab, page, filters, hideUnsafe);
+    const { viewerId, query, tab, page, filters, hideUnsafe, communityId } = check(
+      searchRequest,
+      request,
+    );
+    return communityId === undefined
+      ? this.searching.search(viewerId, query, tab, page, filters, hideUnsafe)
+      : this.searching.searchCommunity(viewerId, query, communityId, page, hideUnsafe);
   }
 
   @GrpcMethod('Search', 'searchApps')

@@ -1,0 +1,72 @@
+.note {
+  margin: 2px 0 10px;
+  color: #666;
+  font-size: 11px;
+}
+
+/* What is outside the selection is darkened by the shadow of the selection itself. */
+.photo {
+  position: relative;
+  margin: 0 auto;
+  overflow: hidden;
+  touch-action: none;
+  user-select: none;
+}
+
+.photo img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.selection {
+  position: absolute;
+  cursor: move;
+  outline: 1px dashed #fff;
+  outline-offset: -1px;
+  box-shadow: 0 0 0 1000px rgb(0 0 0 / 50%);
+}
+
+.selection:focus-visible {
+  outline: 2px solid #a8c2e3;
+  outline-offset: -2px;
+}
+
+.corner {
+  position: absolute;
+  width: 11px;
+  height: 11px;
+  background: #fff;
+  border: 1px solid #5888c6;
+}
+
+.nw {
+  top: 0;
+  left: 0;
+  cursor: nwse-resize;
+}
+
+.ne {
+  top: 0;
+  right: 0;
+  cursor: nesw-resize;
+}
+
+.sw {
+  bottom: 0;
+  left: 0;
+  cursor: nesw-resize;
+}
+
+.se {
+  right: 0;
+  bottom: 0;
+  cursor: nwse-resize;
+}
+
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+}

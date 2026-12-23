@@ -26,6 +26,12 @@
   white-space: pre-line;
 }
 
+.poll {
+  padding: 0 5px 4px;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
 .empty,
 .closed {
   padding: 0 5px 8px;

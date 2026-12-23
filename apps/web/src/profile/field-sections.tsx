@@ -4,6 +4,7 @@ import { getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { valueWriter } from './field-labels.ts';
 import styles from './field-sections.module.css';
+import { interestsIn, isInterest } from './interests.ts';
 
 export type Row = { label: string; value: ReactNode };
 
@@ -63,6 +64,19 @@ export async function generalRows(fields: Field[], edits: boolean): Promise<Row[
   return rows;
 }
 
+/** "What are these blue links in my profile?": each leads to who and what shares the interest. */
+function Interests({ text }: { text: string }) {
+  return interestsIn(text).map(({ text: part, href }, index) =>
+    href ? (
+      <a key={index} href={href}>
+        {part}
+      </a>
+    ) : (
+      part
+    ),
+  );
+}
+
 const SECTIONS: Exclude<Tab, 'general'>[] = ['social', 'contact', 'professional', 'personal'];
 
 /** "ver perfil inteiro": one part for each other tab, only those with something the viewer sees. */
@@ -73,7 +87,9 @@ export async function FullProfile({ fields }: { fields: Field[] }) {
   const parts = SECTIONS.flatMap((tab) => {
     const shown = fieldsOf(tab).flatMap(({ name }) => {
       const field = fields.find((each) => each.name === name);
-      return field ? [{ name, value: write(field) }] : [];
+      if (!field) return [];
+      const value = write(field);
+      return [{ name, value: isInterest(name) ? <Interests text={value} /> : value }];
     });
     if (shown.length === 0) return [];
     // The headline of "pessoal" heads its part, without a label.

@@ -1,16 +1,16 @@
 import { LinkButton } from '@orkult/ui';
 import { getTranslations } from 'next-intl/server';
 import { CrushItems } from '../crushes/crush-items.tsx';
-import { ignore, stopIgnoring } from './actions.ts';
+import { ignore, setBookmark, stopIgnoring } from './actions.ts';
 import styles from './more-menu.module.css';
 
-type MoreMenuProps = { uid: string; ignoring: boolean };
+type MoreMenuProps = { uid: string; ignoring: boolean; bookmarked: boolean };
 
 /**
  * "mais »": opens when the pointer is over it, as in 2008, or when it has the keyboard. The
  * Portuguese words of its items are inferred.
  */
-export async function MoreMenu({ uid, ignoring }: MoreMenuProps) {
+export async function MoreMenu({ uid, ignoring, bookmarked }: MoreMenuProps) {
   const t = await getTranslations('PersonColumn');
 
   return (
@@ -20,6 +20,17 @@ export async function MoreMenu({ uid, ignoring }: MoreMenuProps) {
       </button>
       <ul className={styles.items}>
         <CrushItems uid={uid} />
+        <li>
+          {bookmarked ? (
+            <span className={styles.done}>{t('bookmarked')}</span>
+          ) : (
+            <form action={setBookmark}>
+              <input type="hidden" name="uid" value={uid} />
+              <input type="hidden" name="on" value="yes" />
+              <LinkButton>{t('bookmark')}</LinkButton>
+            </form>
+          )}
+        </li>
         <li>
           <form action={ignoring ? stopIgnoring : ignore}>
             <input type="hidden" name="uid" value={uid} />

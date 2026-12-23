@@ -42,6 +42,9 @@ test('an album for friends: a friend sees it, is tagged and comments; a stranger
   await expect(bia.page.getByText('Que lugar lindo')).toBeVisible();
   await page.reload();
   await expect(page.getByText('Que lugar lindo')).toBeVisible();
+  await page.goto('/home');
+  const comments = page.getByRole('region', { name: 'comentários nas minhas fotos' });
+  await expect(comments.getByText('Que lugar lindo')).toBeVisible();
 
   // Cia is no friend: the album is not there for her, not even by its address.
   await cia.page.goto(`/photos?uid=${ana.uid}`);
@@ -133,12 +136,18 @@ test('a scrap with a photo, and a favorite video on the profile', async ({ page,
 
   // The photo goes to Ana's album of scraps; the scrap names it.
   await page.goto(`/scraps?uid=${bia.uid}`);
-  await page.locator('input[type=file]').setInputFiles(PHOTO);
+  await page.getByRole('button', { name: 'adicionar foto' }).click();
+  await page.getByLabel('Meu computador').setInputFiles(PHOTO);
   await expect(page.getByText('(vai junto com o recado)')).toBeVisible();
   await page.getByRole('button', { name: 'enviar recado' }).click();
   await expect(page.getByRole('heading', { name: /\(1\)$/ })).toBeVisible();
-  await bia.page.goto('/scraps');
-  await expect(bia.page.getByRole('img', { name: 'Foto do recado' })).toBeVisible();
+  // Until Mídia prepared it, the scrap says so.
+  await expect(async () => {
+    await bia.page.goto('/scraps');
+    await expect(bia.page.getByRole('img', { name: 'Foto do recado' })).toBeVisible({
+      timeout: 1_000,
+    });
+  }).toPass();
   await page.goto('/photos');
   await expect(page.getByRole('link', { name: 'Fotos dos recados' }).last()).toBeVisible();
 

@@ -1,10 +1,19 @@
 import { Injectable } from '@nestjs/common';
 import { type OwnershipOffer, RoleDenial } from '@orkult/contracts/communities';
-import { MAX_MODERATORS } from '@orkult/contracts/community-rules';
+import { MAX_CO_OWNERS, MAX_MODERATORS } from '@orkult/contracts/community-rules';
 import { inTransaction } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
 import { holdCommunity } from '../communities/place.js';
 import { CARD_COLUMNS, type CardRow, cardOf, type RoleName } from '../communities/rows.js';
+import { powersOver } from './powers.js';
+
+/** The roles given and taken away: the owner's changes only through an offer. */
+export type GivenRole = Exclude<RoleName, 'owner'>;
+
+const FULL: Partial<Record<RoleName, { most: number; denial: RoleDenial }>> = {
+  moderator: { most: MAX_MODERATORS, denial: RoleDenial.ROLE_DENIAL_TOO_MANY_MODERATORS },
+  'co-owner': { most: MAX_CO_OWNERS, denial: RoleDenial.ROLE_DENIAL_TOO_MANY_CO_OWNERS },
+};
 
 /**
  * The roles of a community. Every change holds the community's row until it ends, so two of them
@@ -14,31 +23,38 @@ import { CARD_COLUMNS, type CardRow, cardOf, type RoleName } from '../communitie
 export class RolesService {
   constructor(private readonly pool: Pool) {}
 
-  async setModerator(
-    ownerId: string,
+  /** Named already, or never: said again, nothing changes. */
+  async setRole(
+    viewerId: string,
     communityId: string,
     memberId: string,
-    moderator: boolean,
+    role: GivenRole,
   ): Promise<RoleDenial | 'done'> {
     return inTransaction(this.pool, async (transaction) => {
-      if (!(await this.holdAsOwner(transaction, communityId, ownerId))) {
+      await holdCommunity(transaction, communityId);
+      const [mine, theirs] = await Promise.all([
+        roleOf(transaction, communityId, viewerId),
+        roleOf(transaction, communityId, memberId),
+      ]);
+      const powers = powersOver(mine, theirs, viewerId === memberId);
+      const ofCoOwners = role === 'co-owner' || theirs === 'co-owner';
+      if (mine !== 'owner' && (ofCoOwners || mine !== 'co-owner')) {
         return RoleDenial.ROLE_DENIAL_NOT_OWNER;
       }
-      const role = await roleOf(transaction, communityId, memberId);
-      if (!role || role === 'owner') return RoleDenial.ROLE_DENIAL_NOT_MEMBER;
-      if (moderator && role === 'member') {
+      if (!(ofCoOwners ? powers.setCoOwner : powers.setModerator)) {
+        return RoleDenial.ROLE_DENIAL_NOT_MEMBER;
+      }
+      const full = FULL[role];
+      if (full && role !== theirs) {
         const { rows } = await transaction.query<{ count: number }>(
-          `SELECT count(*)::int AS count FROM members
-           WHERE community_id = $1 AND role = 'moderator'`,
-          [communityId],
+          'SELECT count(*)::int AS count FROM members WHERE community_id = $1 AND role = $2',
+          [communityId, role],
         );
-        if ((rows[0]?.count ?? 0) >= MAX_MODERATORS) {
-          return RoleDenial.ROLE_DENIAL_TOO_MANY_MODERATORS;
-        }
+        if ((rows[0]?.count ?? 0) >= full.most) return full.denial;
       }
       await transaction.query(
         'UPDATE members SET role = $3 WHERE community_id = $1 AND user_id = $2',
-        [communityId, memberId, moderator ? 'moderator' : 'member'],
+        [communityId, memberId, role],
       );
       return 'done';
     });
@@ -120,7 +136,7 @@ export class RolesService {
       `SELECT
          (SELECT count(*) FROM ownership_offers WHERE to_id = $1)::int AS offers,
          (SELECT count(*) FROM join_requests r JOIN members m ON m.community_id = r.community_id
-          WHERE m.user_id = $1 AND m.role IN ('owner', 'moderator'))::int AS requests`,
+          WHERE m.user_id = $1 AND m.role <> 'member')::int AS requests`,
       [userId],
     );
     return { ownershipOffers: rows[0]?.offers ?? 0, joinRequests: rows[0]?.requests ?? 0 };
@@ -155,12 +171,12 @@ export class RolesService {
   }
 }
 
-async function roleOf(
-  transaction: PoolClient,
+export async function roleOf(
+  database: Pool | PoolClient,
   communityId: string,
   userId: string,
 ): Promise<RoleName | undefined> {
-  const { rows } = await transaction.query<{ role: RoleName }>(
+  const { rows } = await database.query<{ role: RoleName }>(
     'SELECT role FROM members WHERE community_id = $1 AND user_id = $2',
     [communityId, userId],
   );

@@ -23,6 +23,15 @@
   background: #eff7ff;
 }
 
+.topics .box {
+  width: 14px;
+  padding-right: 0;
+}
+
+.box input {
+  margin: 1px 0 0;
+}
+
 .title {
   overflow-wrap: anywhere;
 }

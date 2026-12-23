@@ -15,8 +15,10 @@ import {
 import { plainText, render } from '@orkult/formatting';
 import { Flood, inTransaction } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
-import { moderates, placeOf, readDenial, writeDenial } from '../communities/place.js';
+import { moderates, type Place, placeOf, readDenial, writeDenial } from '../communities/place.js';
+import { noteForCleanup } from '../lifecycle/notes.js';
 import { announceTopics, announceTopicsGone, SEARCH_TEXT_LENGTH } from '../search/searchable.js';
+import { correctLastPost } from './last-post.js';
 import { type Cursor, type PostRef, PostStore, writtenAt } from './post-store.js';
 import { WRITES } from './writes-limit.js';
 
@@ -31,23 +33,28 @@ type TopicRow = {
   lastPostAt: Date;
   /** Null once they left Orkult. */
   lastAuthorId: string | null;
+  anonymous: boolean;
+  lastAnonymous: boolean;
 };
 
 const TOPIC_COLUMNS = `
   id::text, community_id::text AS "communityId", author_id::text AS "authorId", title,
   first_post_id::text AS "firstPostId", post_count AS "postCount", created_at AS "createdAt",
-  last_post_at AS "lastPostAt", last_author_id::text AS "lastAuthorId"`;
+  last_post_at AS "lastPostAt", last_author_id::text AS "lastAuthorId",
+  anonymous, last_anonymous AS "lastAnonymous"`;
 
+/** As anyone sees it: whoever posted without a name is told to nobody. */
 function topicOf(row: TopicRow): Topic {
   return {
     id: row.id,
     communityId: row.communityId,
     title: row.title,
-    authorId: row.authorId,
+    authorId: row.anonymous ? '' : row.authorId,
     postCount: row.postCount,
     createdAt: row.createdAt.getTime(),
     lastPostAt: row.lastPostAt.getTime(),
-    lastAuthorId: row.lastAuthorId ?? '',
+    lastAuthorId: row.lastAnonymous ? '' : (row.lastAuthorId ?? ''),
+    lastAnonymous: row.lastAnonymous,
   };
 }
 
@@ -103,6 +110,7 @@ export class ForumService {
     authorId: string,
     title: string,
     text: string,
+    anonymous: boolean,
   ): Promise<Topic | ContentDenial> {
     const heading = title.trim();
     const body = bodyOf(text);
@@ -115,14 +123,16 @@ export class ForumService {
     const created = await inTransaction(this.pool, async (transaction) => {
       // Held, so a change of who may find its topics waits for this one, and tells it again.
       await transaction.query('SELECT FROM communities WHERE id = $1 FOR SHARE', [communityId]);
-      const denial = writeDenial(await placeOf(transaction, communityId, authorId, true), 'forum');
+      const place = await placeOf(transaction, communityId, authorId, true);
+      const denial = writeDenial(place, 'forum') ?? nameDenial(place, anonymous);
       if (denial) return denial;
       if (await this.flood.tooFast(WRITES, authorId)) return ContentDenial.CONTENT_DENIAL_TOO_FAST;
       await onItsWay(transaction, postId, topicId, authorId);
       const { rows } = await transaction.query<TopicRow>(
         `INSERT INTO topics (id, community_id, author_id, title, first_post_id, post_count,
-           created_at, last_post_at, last_author_id, search_text)
-         VALUES ($1, $2, $3, $4, $5, 1, $6, $6, $3, $7) RETURNING ${TOPIC_COLUMNS}`,
+           created_at, last_post_at, last_author_id, search_text, anonymous, last_anonymous,
+           has_anonymous)
+         VALUES ($1, $2, $3, $4, $5, 1, $6, $6, $3, $7, $8, $8, $8) RETURNING ${TOPIC_COLUMNS}`,
         [
           topicId,
           communityId,
@@ -130,14 +140,15 @@ export class ForumService {
           heading,
           postId,
           new Date(writtenAt(postId)),
-          plainText(body).slice(0, SEARCH_TEXT_LENGTH),
+          plainText(body, place?.community.htmlFormatting === true).slice(0, SEARCH_TEXT_LENGTH),
+          anonymous,
         ],
       );
       await announceTopics(transaction, [topicId]);
       return topicOf(rows[0] as TopicRow);
     });
     if (typeof created !== 'object') return created;
-    await this.arrive({ topicId, postId, authorId }, body);
+    await this.arrive({ topicId, postId, authorId }, body, anonymous);
     return created;
   }
 
@@ -160,17 +171,33 @@ export class ForumService {
     if (!page.posts.length && cursor.$case === 'before') {
       page = await this.posts.page(topicId, { $case: 'first' }, POSTS_PER_PAGE);
     }
+    const keeps = moderates(place);
     return {
       topic: topicOf(row),
-      posts: page.posts.map((post) => ({ ...post, first: post.id === row.firstPostId })),
+      posts: page.posts.map(({ id, authorId, anonymous, text, writtenAt }) => {
+        const first = id === row.firstPostId;
+        return {
+          id,
+          authorId: anonymous ? '' : authorId,
+          html: render(text, place.community.htmlFormatting),
+          writtenAt,
+          first,
+          mayDelete: !first && (keeps || authorId === viewerId),
+        };
+      }),
       moreBefore: page.moreBefore,
       moreAfter: page.moreAfter,
-      moderates: moderates(place),
       mayReply: writeDenial(place, 'forum') === undefined,
+      mayDelete: keeps || row.authorId === viewerId,
     };
   }
 
-  async reply(topicId: string, authorId: string, text: string): Promise<Post | ContentDenial> {
+  async reply(
+    topicId: string,
+    authorId: string,
+    text: string,
+    anonymous: boolean,
+  ): Promise<Post | ContentDenial> {
     const body = bodyOf(text);
     if (typeof body !== 'string') return body;
     const postId = randomUUIDv7();
@@ -178,26 +205,28 @@ export class ForumService {
       const row = await this.topicRow(transaction, topicId, true);
       if (!row) return ContentDenial.CONTENT_DENIAL_NOT_FOUND;
       const place = await placeOf(transaction, row.communityId, authorId, true);
-      const denial = writeDenial(place, 'forum');
-      if (denial) return denial;
+      const denial = writeDenial(place, 'forum') ?? nameDenial(place, anonymous);
+      if (denial || !place) return denial ?? ContentDenial.CONTENT_DENIAL_NO_COMMUNITY;
       if (await this.flood.tooFast(WRITES, authorId)) return ContentDenial.CONTENT_DENIAL_TOO_FAST;
       await onItsWay(transaction, postId, topicId, authorId);
       await transaction.query(
-        `UPDATE topics SET post_count = post_count + 1, last_post_at = $2, last_author_id = $3
+        `UPDATE topics SET post_count = post_count + 1, last_post_at = $2, last_author_id = $3,
+           last_anonymous = $4, has_anonymous = has_anonymous OR $4
          WHERE id = $1`,
-        [topicId, new Date(writtenAt(postId)), authorId],
+        [topicId, new Date(writtenAt(postId)), authorId, anonymous],
       );
       await announceTopics(transaction, [topicId]);
-      return 'counted';
+      return { html: render(body, place.community.htmlFormatting) };
     });
-    if (counted !== 'counted') return counted;
-    await this.arrive({ topicId, postId, authorId }, body);
+    if (typeof counted !== 'object') return counted;
+    await this.arrive({ topicId, postId, authorId }, body, anonymous);
     return {
       id: postId,
-      authorId,
-      html: render(body, false),
+      authorId: anonymous ? '' : authorId,
+      html: counted.html,
       writtenAt: writtenAt(postId),
       first: false,
+      mayDelete: true,
     };
   }
 
@@ -209,7 +238,7 @@ export class ForumService {
       const row = await this.topicRow(transaction, topicId, true);
       if (!row || row.firstPostId === postId) return false;
       if (authorId !== viewerId) {
-        const place = await placeOf(transaction, row.communityId, viewerId);
+        const place = await placeOf(transaction, row.communityId, viewerId, true);
         if (!place || !moderates(place)) return false;
       }
       const post = { topicId, postId, authorId };
@@ -225,7 +254,7 @@ export class ForumService {
       const row = await this.topicRow(transaction, topicId, true);
       if (!row) return undefined;
       if (row.authorId !== viewerId) {
-        const place = await placeOf(transaction, row.communityId, viewerId);
+        const place = await placeOf(transaction, row.communityId, viewerId, true);
         if (!place || !moderates(place)) return undefined;
       }
       await dropTopics(transaction, [topicId]);
@@ -245,12 +274,14 @@ export class ForumService {
    * a time, then taken away.
    */
   async removeAllBy(authorId: string): Promise<void> {
-    for await (const batch of this.posts.by(authorId)) {
-      const taken = await inTransaction(this.pool, (transaction) =>
-        this.uncount(transaction, batch),
-      );
-      await this.cleanUp(taken);
-    }
+    for await (const batch of this.posts.by(authorId)) await this.takeAway(batch);
+  }
+
+  /** Posts found one way or another: uncounted together, then taken away. */
+  async takeAway(posts: PostRef[]): Promise<void> {
+    if (!posts.length) return;
+    const taken = await inTransaction(this.pool, (transaction) => this.uncount(transaction, posts));
+    await this.cleanUp(taken);
   }
 
   /** Crosses out each post's note once Cassandra no longer has it; what fails waits for the cleanup. */
@@ -275,13 +306,13 @@ export class ForumService {
    */
   private async uncount(transaction: PoolClient, posts: PostRef[]): Promise<PostRef[]> {
     if (!posts.length) return [];
-    const { rows } = await transaction.query<{ target: string }>(
-      `INSERT INTO cleanups (kind, target) SELECT 'post', unnest($1::text[])
-       ON CONFLICT DO NOTHING RETURNING target`,
-      [posts.map(postTarget)],
+    // The topics first, in order, as whoever deletes one post does: nobody waits in a ring.
+    await transaction.query(
+      'SELECT FROM topics WHERE id = ANY($1::uuid[]) ORDER BY id FOR UPDATE',
+      [[...new Set(posts.map(({ topicId }) => topicId))]],
     );
     const noted: PostRef[] = [];
-    for (const { target } of rows) {
+    for (const target of await noteForCleanup(transaction, 'post', posts.map(postTarget))) {
       const post = postOfTarget(target);
       if (await this.posts.authorOf(post.topicId, post.postId)) {
         noted.push(post);
@@ -291,21 +322,31 @@ export class ForumService {
         ]);
       }
     }
-    const perTopic = new Map<string, number>();
-    for (const { topicId } of noted) perTopic.set(topicId, (perTopic.get(topicId) ?? 0) + 1);
-    for (const [topicId, count] of perTopic) {
-      await transaction.query(
-        'UPDATE topics SET post_count = greatest(post_count - $2, 0) WHERE id = $1',
-        [topicId, count],
+    const perTopic = Map.groupBy(noted, ({ topicId }) => topicId);
+    const left: string[] = [];
+    const empty: string[] = [];
+    for (const [topicId, going] of perTopic) {
+      const ids = going.map(({ postId }) => postId);
+      // Without its first post, what the search read of it goes too.
+      const { rows } = await transaction.query<{ empty: boolean }>(
+        `UPDATE topics SET post_count = greatest(post_count - $2, 0),
+           search_text = CASE WHEN first_post_id = ANY($3::uuid[]) THEN '' ELSE search_text END
+         WHERE id = $1 RETURNING post_count = 0 AS empty`,
+        [topicId, ids.length, ids],
       );
+      if (!rows[0]) continue;
+      (rows[0].empty ? empty : left).push(topicId);
+      if (!rows[0].empty) await correctLastPost(transaction, this.posts, topicId, ids);
     }
-    await announceTopics(transaction, [...perTopic.keys()]);
+    await announceTopics(transaction, left);
+    // Nothing left to read in it.
+    await dropTopics(transaction, empty);
     return noted;
   }
 
   /** Cassandra has the post: the note that it was on its way goes. */
-  private async arrive(post: PostRef, body: string): Promise<void> {
-    await this.posts.write(post.topicId, post.postId, post.authorId, body);
+  private async arrive(post: PostRef, body: string, anonymous: boolean): Promise<void> {
+    await this.posts.write(post, body, anonymous);
     await this.pool.query('DELETE FROM writing_posts WHERE post_id = $1', [post.postId]);
   }
 
@@ -320,6 +361,13 @@ export class ForumService {
     );
     return rows[0];
   }
+}
+
+/** Without a name only where the owner lets it (Help 11719, 2008). */
+function nameDenial(place: Place | undefined, anonymous: boolean): ContentDenial | undefined {
+  return anonymous && !place?.community.anonymousPosts
+    ? ContentDenial.CONTENT_DENIAL_NOT_ANONYMOUS
+    : undefined;
 }
 
 export function postTarget({ topicId, postId, authorId }: PostRef): string {
@@ -346,10 +394,7 @@ async function onItsWay(
 /** Topics go now; their posts with the cleanup, noted in the same transaction. */
 export async function dropTopics(transaction: PoolClient, topicIds: string[]): Promise<void> {
   if (!topicIds.length) return;
-  await transaction.query(
-    `INSERT INTO cleanups (kind, target) SELECT 'topic', unnest($1::text[]) ON CONFLICT DO NOTHING`,
-    [topicIds],
-  );
+  await noteForCleanup(transaction, 'topic', topicIds);
   const { rows } = await transaction.query<{ topicId: string; communityId: string }>(
     `DELETE FROM topics WHERE id = ANY($1::uuid[])
      RETURNING id::text AS "topicId", community_id::text AS "communityId"`,

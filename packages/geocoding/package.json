@@ -1,0 +1,25 @@
+{
+  "name": "@orkult/geocoding",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Where an address or a city is on the map: asked of Nominatim once, slowly, and kept",
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "scripts": {
+    "build": "tsc",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@nestjs/common": "^12.7.0",
+    "@orkult/contracts": "workspace:*",
+    "@orkult/service-kit": "workspace:*",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@orkult/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

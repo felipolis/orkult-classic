@@ -51,6 +51,7 @@ export const services = [
     "lines": [
       "banco: Postgres, Cassandra (visitas), S3",
       "jobs: ler os feeds, contadores",
+      "worker: cidade para mapa (Nominatim)",
       "publica: Kafka (nome, status, abas, paquera)",
       "escuta: Kafka (amizade, contadores)",
       "chama: Amigos e Mídia (gRPC)"
@@ -65,8 +66,8 @@ export const services = [
     "group": "people",
     "lines": [
       "banco: Postgres (amizades) + Redis",
-      "job: pedidos vencidos",
-      "publica: Kafka (pedido, amizade, convite)",
+      "job: pedidos vencidos e spam",
+      "publica: Kafka (pedido, amizade, convite, spam)",
       "atende: todos (gRPC, relação e ignorados)"
     ],
     "kind": "service"
@@ -145,8 +146,8 @@ export const services = [
     "lines": [
       "banco: Postgres (membros, tópicos)",
       "mais: Cassandra (posts), S3 (fotos), Redis",
-      "job: totais do fórum",
-      "publica: Kafka (membro entrou/saiu, spam)",
+      "jobs: totais do fórum, relacionadas",
+      "publica: Kafka (membro entrou/saiu, convite, spam)",
       "escuta: Kafka (conta excluída)",
       "atende: Perfil, Amigos, Mensagens (gRPC)"
     ],

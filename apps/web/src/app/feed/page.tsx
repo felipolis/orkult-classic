@@ -52,7 +52,7 @@ export default async function FeedPage({ searchParams }: FeedPageProps) {
 
   return (
     <PageLayout
-      signedInAs={person.account.email}
+      signedInAs={person.account}
       side={<PersonColumn owner={owner} relation={relation} />}
     >
       <Frame

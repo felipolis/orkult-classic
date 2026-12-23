@@ -80,8 +80,7 @@ export type Contas = Awaited<ReturnType<typeof startContas>>;
 
 /** The secret inside the link of an e-mail. */
 export function tokenIn(email: AccountEmailRequested | undefined): string {
-  if (email?.email?.$case === 'confirmSignUp' || email?.email?.$case === 'resetPassword') {
-    return email.email.value.token;
-  }
+  const inside = email?.email?.value;
+  if (inside && 'token' in inside) return inside.token;
   throw new Error('This e-mail has no link');
 }

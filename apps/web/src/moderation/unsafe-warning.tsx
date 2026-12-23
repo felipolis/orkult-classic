@@ -35,7 +35,7 @@ export async function UnsafeWarning({ kind, viewer, onward }: UnsafeWarningProps
   const t = await getTranslations('Unsafe');
   return (
     <PageLayout
-      signedInAs={viewer?.account.email}
+      signedInAs={viewer?.account}
       side={viewer && <PersonColumn owner={viewer.profile} />}
     >
       <Frame title={t(`title.${kind}`)} heading="h1" large>

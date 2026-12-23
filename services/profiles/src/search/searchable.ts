@@ -18,13 +18,15 @@ type SearchRow = {
   state: string;
   country: string;
   placeAudience: AudienceName;
+  /** Outside "everyone", only what every profile shows reaches the search. */
+  pageAudience: AudienceName;
   /** Each field of the list below someone filled in, and who sees it. */
   fields: { name: string; values: string[]; audience: AudienceName }[];
 };
 
 /**
  * The fields a filter of the search uses. "languages" and "children" have no key: whoever sees
- * the profile sees them; "sexualOrientation" has a key of its own, "friends" until it is chosen.
+ * the whole profile sees them; "sexualOrientation" has a key of its own, "friends" until it is chosen.
  */
 const FILTERED_FIELDS = ['languages', 'children', 'sexualOrientation'];
 const NO_ANSWER = 'no-answer';
@@ -34,7 +36,7 @@ const SELECT_SEARCHABLE = `
     g.first_name AS "firstName", g.last_name AS "lastName", g.gender, g.relationship,
     g.relationship_audience AS "relationshipAudience",
     g.birth_year AS "birthYear", g.birth_year_audience AS "birthYearAudience", g.city, g.state,
-    g.country, g.place_audience AS "placeAudience", g.unsafe,
+    g.country, g.place_audience AS "placeAudience", g.page_audience AS "pageAudience", g.unsafe,
     coalesce((
       SELECT json_agg(json_build_object(
         'name', f.name, 'values', f."values",
@@ -49,8 +51,9 @@ const SELECT_SEARCHABLE = `
 
 function searchableOf(row: SearchRow & { unsafe: boolean }): ProfileSearchable {
   const shown = (audience: AudienceName) => audience === 'everyone';
+  const fields = shown(row.pageAudience) ? row.fields : [];
   const field = (name: string) =>
-    row.fields.find((each) => each.name === name && shown(each.audience))?.values ?? [];
+    fields.find((each) => each.name === name && shown(each.audience))?.values ?? [];
   const answer = (name: string) => field(name).find((value) => value !== NO_ANSWER);
   return {
     userId: row.userId,

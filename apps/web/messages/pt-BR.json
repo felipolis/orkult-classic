@@ -160,8 +160,13 @@
     "seeMine": "ver minhas atualizações",
     "friendsUpdates": "atualizações dos meus amigos",
     "hideFriends": "não mostrar atualizações dos meus amigos no início",
-    "emailWhen": "enviar um e-mail quando",
-    "emailHint": "Você recebe no máximo um e-mail de cada tipo por hora.",
+    "tellMeWhen": "avisar quando",
+    "byEmail": "e-mail",
+    "byMessage": "mensagem",
+    "scrapAlerts": "alerta de recados",
+    "showScrapAlerts": "mostrar um alerta no canto da página quando eu receber um recado",
+    "scrapAlertsHint": "O alerta aparece em qualquer página, com o começo do recado, e se recolhe sozinho.",
+    "emailHint": "Por e-mail, você recebe no máximo um aviso de cada tipo por hora. As mensagens chegam na sua caixa de entrada do orkult.",
     "email": {
       "scrap": "alguém deixar um recado para mim",
       "friendRequest": "alguém me enviar um pedido de amizade",
@@ -170,7 +175,9 @@
       "photoTag": "alguém me marcar em uma foto",
       "crush": "eu e alguém estivermos nas paqueras um do outro",
       "teaser": "alguém me mandar uma cantada",
-      "events": "alguém me convidar para um evento, ou um evento meu mudar ou for cancelado"
+      "events": "alguém me convidar para um evento, ou um evento meu mudar ou for cancelado",
+      "fan": "alguém virar meu fã",
+      "communityInvite": "alguém me convidar para uma comunidade"
     },
     "whatFriendsSee": "Mostrar aos meus amigos as atualizações de fotos, vídeos, depoimentos, eventos, status e mudanças no perfil. Os recados não são mostrados.",
     "chatWhoSees": "quem vê quando estou on-line",
@@ -208,7 +215,23 @@
     "hideVisits": "ocultar minhas visitas",
     "hideVisitsHint": "Ocultando, você não aparece entre os visitantes recentes dos perfis que visitar, e também não vê quem visitou o seu.",
     "whoCan": "recados, depoimentos, fotos, vídeos e feeds",
-    "languageOfSite": "mostrar o orkult e enviar os e-mails em"
+    "languageOfSite": "mostrar o orkult e enviar os e-mails em",
+    "homePage": "página inicial",
+    "birthdayReminders": "mostrar lembretes de aniversário na minha página inicial",
+    "onMyProfile": "recursos mostrados no meu perfil",
+    "showPhotos": "minhas fotos recentes",
+    "showVideos": "meus vídeos recentes",
+    "dragHint": "No seu perfil, arraste as caixas pelo título para mudar a ordem.",
+    "appsOnProfile": "escolher os aplicativos",
+    "profile": "perfil",
+    "pageViewers": "informações do perfil",
+    "pageViewersHint": "Quem fica de fora continua vendo a sua foto, o quem sou eu, a idade, o aniversário, a cidade, o estado, o país e o relacionamento, conforme quem você deixou ver cada um.",
+    "requesters": "quem pode me enviar pedidos de amizade",
+    "anyone": "qualquer pessoa",
+    "onlyCountries": "só pessoas destes países:",
+    "addCountry": "adicionar um país",
+    "removeCountry": "tirar {country}",
+    "requestersHint": "Amigos dos seus amigos e quem sabe o seu e-mail sempre podem enviar pedidos."
   },
   "Unsubscribe": {
     "title": "não receber mais este e-mail",
@@ -291,11 +314,11 @@
   "PhotoForm": {
     "rules": "Você pode enviar arquivos JPG, GIF ou PNG de até {kilobytes} KB.",
     "choose": "Escolha uma foto",
-    "send": "enviar foto",
     "errors": {
       "tooBig": "A foto passa de {kilobytes} KB. Escolha uma menor.",
       "notAPhoto": "Este arquivo não é uma foto JPG, GIF ou PNG."
-    }
+    },
+    "sending": "Enviando a foto…"
   },
   "PersonColumn": {
     "profile": "perfil",
@@ -322,7 +345,9 @@
     "more": "mais »",
     "new": "novo!",
     "spam": "spam",
-    "askFriends": "pergunte aos amigos"
+    "askFriends": "pergunte aos amigos",
+    "bookmark": "adicionar aos favoritos",
+    "bookmarked": "está nos seus favoritos"
   },
   "InviteBox": {
     "title": "convidar amigos",
@@ -330,7 +355,24 @@
     "send": "enviar",
     "sent": "Convite enviado.",
     "tooMany": "Você já enviou muitos convites hoje. Tente amanhã.",
-    "invalid": "Confira o e-mail: ele precisa estar completo."
+    "invalid": "Confira o e-mail: ele precisa estar completo.",
+    "more": "mais »"
+  },
+  "InviteForm": {
+    "title": "Convidar amigos",
+    "home": "Início",
+    "friends": "Amigos",
+    "emails": "e-mails:",
+    "emailsHint": "Separe os endereços com vírgulas, espaços ou linhas. No máximo {most} convites por dia.",
+    "message": "mensagem:",
+    "messageHint": "Opcional. Vai em todos os convites (sem tags HTML).",
+    "send": "enviar",
+    "sent": "{count, plural, one {Convite enviado.} other {# convites enviados.}}",
+    "someSent": "{count, plural, one {# convite enviado.} other {# convites enviados.}} Os outros {left} não foram: você chegou ao máximo de hoje. Tente de novo amanhã.",
+    "wrong": "Confira estes endereços, eles não estão completos: {addresses}",
+    "tooManyAtOnce": "Você pode enviar no máximo {most} convites por dia. Tire alguns endereços.",
+    "tooManyToday": "Você já enviou muitos convites hoje. Tente amanhã.",
+    "invalid": "Confira os endereços e a mensagem e tente de novo."
   },
   "FriendsBox": {
     "mine": "meus amigos",
@@ -339,7 +381,16 @@
     "manage": "gerenciar",
     "noneMine": "Você ainda não tem amigos.",
     "noneTheirs": "Nenhum amigo ainda.",
-    "findMore": "encontrar mais amigos »"
+    "findMore": "encontrar mais amigos »",
+    "mutual": "amigos em comum"
+  },
+  "FriendsMap": {
+    "title": "mapa dos amigos",
+    "friends": "meus amigos",
+    "home": "Início",
+    "tabs": "Abas dos meus amigos",
+    "notOnMap": "(não está no mapa)",
+    "none": "Você ainda não tem amigos."
   },
   "RequestsBox": {
     "title": "novos pedidos de amizade",
@@ -390,16 +441,14 @@
     "seeAll": "ver perfil inteiro",
     "feeds": "feeds",
     "editFeeds": "editar feeds",
-    "addFeeds": "adicionar feeds"
+    "addFeeds": "adicionar feeds",
+    "reduced": "{name} mostra o resto do perfil só para algumas pessoas."
   },
   "Friends": {
     "mine": "Meus amigos",
     "theirs": "Amigos de {name}",
     "theirsTitle": "Amigos de {name}",
     "home": "Início",
-    "previous": "anterior",
-    "next": "próxima",
-    "showing": "{first} - {last} de {total}",
     "mutual": "amigo em comum",
     "edit": "editar",
     "groupsOf": "Grupos de {name}:",
@@ -407,7 +456,14 @@
     "cancel": "cancelar",
     "remove": "excluir {name} dos meus amigos",
     "noneMine": "Você ainda não tem amigos.",
-    "noneTheirs": "Nenhum amigo para mostrar."
+    "noneTheirs": "Nenhum amigo para mostrar.",
+    "inCommon": "Amigos em comum com {name}",
+    "hidden": "{name} mostra o perfil completo só para algumas pessoas.",
+    "added": "Seus amigos agora estão no grupo {group}.",
+    "choose": "escolher {name}",
+    "actions": "ações",
+    "addToGroup": "adicionar ao grupo",
+    "apply": "aplicar"
   },
   "RequestForm": {
     "title": "Adicionar amigo",
@@ -422,8 +478,13 @@
       "tooManyFriends": "Você já tem 1.000 amigos, o máximo do orkult.",
       "youIgnore": "Você ignora esta pessoa. Pare de ignorá-la para pedir amizade.",
       "tooManyToday": "Você já fez muitos pedidos de amizade hoje. Tente de novo amanhã.",
-      "invalid": "A mensagem pode ter no máximo 100 caracteres."
-    }
+      "invalid": "A mensagem pode ter no máximo 100 caracteres.",
+      "needsEmail": "{name} só recebe pedidos de alguns países. Digite o e-mail dessa pessoa para mostrar que vocês se conhecem.",
+      "wrongEmail": "Este não é o e-mail de {name}.",
+      "tooManyEmails": "Você já tentou muitos endereços hoje. Tente de novo amanhã."
+    },
+    "email": "e-mail:",
+    "emailHint": "{name} só recebe pedidos de alguns países. Se vocês se conhecem, digite o e-mail de {name}."
   },
   "Lists": {
     "title": "listas",
@@ -444,7 +505,13 @@
       "none": "Você não ignora ninguém."
     },
     "remove": "excluir",
-    "stopIgnoring": "parar de ignorar"
+    "stopIgnoring": "parar de ignorar",
+    "bookmarks": {
+      "title": "favoritos",
+      "explanation": "Só você vê esta lista: ela é um atalho para os perfis que você quer encontrar de novo. Para adicionar alguém, use o menu \"mais\" do perfil da pessoa.",
+      "none": "Você não tem ninguém nos favoritos."
+    },
+    "full": "Seus favoritos já têm {most} pessoas, o máximo do orkult."
   },
   "Terms": {
     "title": "Termos de uso",
@@ -467,9 +534,6 @@
     "pageSize": "Recados por página",
     "show": "Ver {count} recados",
     "deleteSelected": "excluir recados selecionados",
-    "select": "Selecionar:",
-    "all": "Todos",
-    "none": "Nenhum",
     "selectOne": "Selecionar o recado de {name}",
     "delete": "apagar",
     "reply": "Responder",
@@ -524,7 +588,8 @@
       "tooMany": "(fotos demais na última hora; espere um pouco)",
       "noAlbum": "(não foi possível guardar a foto)",
       "failed": "(não foi possível enviar; tente de novo)"
-    }
+    },
+    "albumPhoto": "Foto do seu álbum"
   },
   "ScrapTime": {
     "justNow": "agora mesmo",
@@ -533,6 +598,14 @@
     "daysAgo": "{count, plural, one {# dia} other {# dias}} atrás",
     "dayMonth": "{day} {month}",
     "dayMonthYear": "{day} {month} {year}"
+  },
+  "ScrapAlert": {
+    "label": "Recado novo",
+    "title": "Recado de {name}",
+    "close": "fechar",
+    "noWords": "(uma figura, foto ou vídeo)",
+    "mine": "meus recados",
+    "settings": "configurações"
   },
   "Conversation": {
     "show": "Exibir essa conversa",
@@ -1186,6 +1259,11 @@
     "untitled": "foto sem legenda",
     "eventAlbum": "fotos do evento"
   },
+  "PhotoComments": {
+    "title": "comentários nas minhas fotos",
+    "seePhotos": "ver minhas fotos",
+    "seePhoto": "ver a foto"
+  },
   "Album": {
     "home": "Início",
     "albums": "Álbuns",
@@ -1339,7 +1417,8 @@
       "tooMany": "Você já tem o máximo de vídeos favoritos.",
       "tooLong": "O título ou a descrição passou do tamanho.",
       "notNow": "O YouTube não respondeu. Tente de novo daqui a pouco."
-    }
+    },
+    "leaveScrap": "deixar um recado"
   },
   "RecentMedia": {
     "myPhotos": "minhas fotos recentes",
@@ -1359,7 +1438,23 @@
     "offered": "A transferência foi enviada. A comunidade muda de dono quando a pessoa aceitar.",
     "owner": "Agora você é o dono desta comunidade.",
     "notClaimed": "Esta comunidade já tem um dono.",
-    "full": "Essa pessoa já participa do máximo de comunidades. O pedido continua aqui."
+    "full": "Essa pessoa já participa do máximo de comunidades. O pedido continua aqui.",
+    "bannedHere": "Você foi banido desta comunidade.",
+    "removed": "Essa pessoa não participa mais da comunidade. Ela pode entrar de novo.",
+    "banned": "Essa pessoa foi banida e não pode entrar de novo.",
+    "unbanned": "Essa pessoa não está mais banida e pode entrar de novo.",
+    "roleChanged": "Os privilégios foram alterados.",
+    "tooManyCoOwners": "Uma comunidade pode ter no máximo 2 co-donos.",
+    "postsDeleted": "Todas as mensagens dessa pessoa foram excluídas.",
+    "anonymousDeleted": "As mensagens anônimas foram excluídas.",
+    "invited": "Seus convites foram enviados.",
+    "nobodyInvited": "Ninguém foi convidado: escolha amigos que ainda não participam e que você ainda não convidou.",
+    "invitedTooFast": "Você enviou muitos convites hoje. Tente amanhã.",
+    "notAllowed": "Você não pode fazer isso com essa pessoa.",
+    "relatedFull": "Já há nove comunidades relacionadas. Remova uma antes.",
+    "relatedGone": "Essa comunidade não existe mais.",
+    "spamReported": "Obrigado. Foi denunciado como spam e a equipe do orkult vai analisar.",
+    "spamRemoved": "Foi denunciado como spam e removido da comunidade."
   },
   "CommunityColumn": {
     "members": "{count, plural, one {# membro} other {# membros}}",
@@ -1376,7 +1471,9 @@
     "leave": "sair da comunidade",
     "news": "ver notícias",
     "messageMembers": "enviar mensagem aos membros",
-    "report": "denunciar abuso"
+    "report": "denunciar abuso",
+    "invite": "convidar amigos",
+    "banned": "você foi banido desta comunidade"
   },
   "CommunitiesBox": {
     "mine": "minhas comunidades",
@@ -1462,7 +1559,8 @@
     "polls": "enquetes",
     "allPolls": "ver todas as enquetes",
     "newPoll": "criar enquete",
-    "noPolls": "Nenhuma enquete ainda."
+    "noPolls": "Nenhuma enquete ainda.",
+    "coOwners": "co-donos"
   },
   "CommunityForm": {
     "createTitle": "Criar comunidade",
@@ -1498,7 +1596,7 @@
       "off": "desativado"
     },
     "news": "notícias",
-    "showNews": "mostrar \"ver notícias\" sobre o nome da comunidade",
+    "showNews": "mostrar \"ver notícias\" na página da comunidade",
     "photo": "foto",
     "photoRules": "JPG, PNG ou GIF de até {kilobytes} KB.",
     "save": "salvar",
@@ -1528,13 +1626,28 @@
       "notOwner": "Só o dono pode mudar a foto."
     },
     "membersMessage": "mensagem aos membros",
-    "allowMembersMessage": "donos e moderadores podem enviar mensagem a todos os membros (só com menos de {max, number} membros)"
+    "allowMembersMessage": "donos e moderadores podem enviar mensagem a todos os membros (só com menos de {max, number} membros)",
+    "newsKeywords": "notícias personalizadas",
+    "newsKeywordsHint": "Palavras-chave separadas por vírgula, até {max} caracteres. Em branco, vale o nome da comunidade.",
+    "anonymous": "mensagens anônimas",
+    "refuseAnonymous": "não permitir postagens anônimas",
+    "html": "formatação avançada",
+    "allowHtml": "permitir HTML no fórum e nos eventos",
+    "anonymousTitle": "mensagens anônimas",
+    "anonymousWarning": "Todas as mensagens anônimas do fórum são excluídas para sempre. Se você só deixar de permitir novas, as já escritas continuam.",
+    "anonymousSure": "Excluir todas as mensagens anônimas desta comunidade?",
+    "deleteAnonymous": "excluir mensagens anônimas"
   },
   "PageNav": {
     "pages": "páginas",
     "previous": "anterior",
     "next": "próxima",
     "showing": "{first} - {last} de {total}"
+  },
+  "SelectAll": {
+    "select": "Selecionar:",
+    "all": "Todos",
+    "none": "Nenhum"
   },
   "Communities": {
     "mine": "minhas comunidades",
@@ -1551,7 +1664,8 @@
     "owner": "dono",
     "moderator": "moderador",
     "waiting": "{count, plural, one {# pedido para participar} other {# pedidos para participar}}",
-    "leave": "sair"
+    "leave": "sair",
+    "hidden": "{name} mostra as comunidades só para algumas pessoas."
   },
   "Transfers": {
     "title": "Transferências de comunidades",
@@ -1567,17 +1681,19 @@
     "home": "Início",
     "owner": "dono",
     "moderator": "moderador",
-    "grant": "conceder privilégios de moderador",
-    "revoke": "revogar privilégios de moderador",
-    "transfer": "transferir a comunidade"
+    "coOwner": "co-dono",
+    "member": "membro",
+    "banned": "pessoas banidas"
   },
   "JoinRequests": {
     "title": "pedidos para participar",
     "home": "Início",
     "none": "Ninguém espera para participar.",
     "askedAt": "pediu em {when}",
-    "accept": "aceitar",
-    "refuse": "recusar"
+    "accept": "sim",
+    "refuse": "não",
+    "acceptAll": "aceitar todos",
+    "refuseAll": "recusar todos"
   },
   "Validation": {
     "title": "Participar da comunidade",
@@ -1593,7 +1709,8 @@
       "wrongDomain": "Use um e-mail @{domain}.",
       "alreadyMember": "Você já participa desta comunidade.",
       "tooMany": "Você pediu links demais hoje. Tente amanhã.",
-      "notValidated": "Esta comunidade não pede validação por e-mail."
+      "notValidated": "Esta comunidade não pede validação por e-mail.",
+      "banned": "Você foi banido desta comunidade."
     }
   },
   "Forum": {
@@ -1604,7 +1721,8 @@
     "lastPost": "última postagem",
     "by": "por",
     "newTopic": "criar tópico",
-    "none": "Nenhum tópico ainda."
+    "none": "Nenhum tópico ainda.",
+    "anonymous": "anônimo"
   },
   "Topic": {
     "home": "Início",
@@ -1617,8 +1735,7 @@
     "deleteTopic": "apagar tópico",
     "deletePost": "apagar",
     "reply": "responder",
-    "reportSpam": "denunciar spam",
-    "spamReported": "Obrigado. O tópico foi denunciado como spam e a equipe do orkult vai analisar."
+    "anonymous": "anônimo"
   },
   "PostForm": {
     "title": "título",
@@ -1633,8 +1750,10 @@
       "empty": "Escreva alguma coisa.",
       "tooLong": "O texto passou do tamanho.",
       "tooFast": "Você escreveu muito em pouco tempo. Espere um minuto.",
-      "gone": "Este tópico não existe mais."
-    }
+      "gone": "Este tópico não existe mais.",
+      "notAnonymous": "O dono não permite mais mensagens anônimas."
+    },
+    "anonymous": "postar anonimamente"
   },
   "ContentDenied": {
     "sectionOff": "O dono desativou esta parte da comunidade.",
@@ -1651,7 +1770,12 @@
     "youVoted": "você votou",
     "by": "por",
     "vote": "votar",
-    "delete": "apagar enquete"
+    "delete": "apagar enquete",
+    "chooseOne": "Escolha uma opção.",
+    "chooseSome": "Escolha uma ou mais opções.",
+    "visible": "meu voto fica visível para os outros, ao lado do meu comentário",
+    "openToAll": "qualquer pessoa vota",
+    "membersOnly": "só membros votam"
   },
   "PollForm": {
     "question": "pergunta",
@@ -1668,8 +1792,18 @@
       "empty": "Escreva a pergunta, ao menos duas opções e uma data que ainda não passou.",
       "tooLong": "Algum campo passou do tamanho.",
       "tooFast": "Você escreveu muito em pouco tempo. Espere um minuto.",
-      "gone": "Esta comunidade não existe mais."
-    }
+      "gone": "Esta comunidade não existe mais.",
+      "badImage": "Esse arquivo não é uma imagem."
+    },
+    "description": "descrição (opcional)",
+    "multiple": "permitir mais de uma resposta",
+    "voters": "quem pode votar",
+    "members": "só membros",
+    "anyone": "qualquer pessoa",
+    "noEditing": "Uma enquete não pode ser alterada depois de criada.",
+    "addImage": "adicionar imagem",
+    "removeImage": "remover imagem",
+    "imageOf": "imagem da opção {number}"
   },
   "CommunityEvents": {
     "title": "eventos",
@@ -1680,7 +1814,8 @@
     "where": "onde",
     "details": "detalhes",
     "by": "criado por",
-    "delete": "apagar"
+    "delete": "apagar",
+    "edit": "editar evento"
   },
   "EventForm": {
     "title": "título",
@@ -1696,7 +1831,10 @@
       "tooLong": "Algum campo passou do tamanho.",
       "tooFast": "Você escreveu muito em pouco tempo. Espere um minuto.",
       "gone": "Esta comunidade não existe mais."
-    }
+    },
+    "save": "salvar",
+    "preview": "visualizar",
+    "nothingToPreview": "Escreva os detalhes para vê-los aqui."
   },
   "Search": {
     "placeholder": "pesquisa do orkult",
@@ -1767,9 +1905,6 @@
     "choose": "escolher",
     "noSubject": "(sem assunto)",
     "selectOne": "Escolher a mensagem \"{subject}\"",
-    "select": "Selecionar:",
-    "all": "Todos",
-    "none": "Nenhum",
     "delete": "apagar",
     "deleteForGood": "apagar para sempre",
     "markRead": "marcar como lida",
@@ -1782,7 +1917,8 @@
     "empty": {
       "inbox": "Nenhuma mensagem na sua caixa de entrada.",
       "sent": "Você ainda não enviou nenhuma mensagem.",
-      "trash": "A lixeira está vazia."
+      "trash": "A lixeira está vazia.",
+      "spam": "Não há mensagens na pasta spam."
     },
     "trashNote": "As mensagens ficam na lixeira por 30 dias e depois são apagadas sozinhas.",
     "sentNotice": "Sua mensagem foi enviada.",
@@ -1796,7 +1932,74 @@
     "reply": "responder",
     "back": "voltar",
     "replySubject": "Re: {subject}",
-    "writeTitle": "Escrever mensagem"
+    "writeTitle": "Escrever mensagem",
+    "someone": "Alguém",
+    "notice": {
+      "scrap": {
+        "subject": "{name} deixou um recado para você",
+        "text": "{name} deixou um recado na sua página de recados.",
+        "link": "ver meus recados"
+      },
+      "friendRequest": {
+        "subject": "{name} quer ser seu amigo",
+        "text": "{name} enviou um pedido de amizade para você.",
+        "link": "responder ao pedido"
+      },
+      "friendAccepted": {
+        "subject": "{name} aceitou seu pedido de amizade",
+        "text": "Você e {name} agora são amigos no orkult.",
+        "link": "ver o perfil"
+      },
+      "testimonial": {
+        "subject": "{name} escreveu um depoimento sobre você",
+        "text": "{name} escreveu um depoimento sobre você. Ele só aparece no seu perfil depois que você aceitar.",
+        "link": "ver o depoimento"
+      },
+      "photoTag": {
+        "subject": "{name} marcou você em uma foto",
+        "text": "{name} marcou você em uma foto no orkult.",
+        "link": "ver a foto"
+      },
+      "crushMatch": {
+        "subject": "Você e {name} estão nas paqueras um do outro",
+        "text": "{name} pôs você na lista de paqueras, e você também pôs {name} na sua. Ninguém mais fica sabendo.",
+        "link": "ver o perfil"
+      },
+      "teaser": {
+        "subject": "{name} mandou uma cantada para você",
+        "text": "{name} mandou uma cantada para você: \"{title}\"",
+        "link": "ver o perfil"
+      },
+      "eventInvite": {
+        "subject": "{name} convidou você para um evento",
+        "text": "{name} convidou você para o evento \"{title}\".",
+        "link": "ver o evento e responder"
+      },
+      "eventChanged": {
+        "subject": "O evento \"{title}\" mudou",
+        "text": "{name} mudou o evento \"{title}\": a data, o local ou os detalhes.",
+        "link": "ver como ficou"
+      },
+      "eventCancelled": {
+        "subject": "O evento \"{title}\" foi cancelado",
+        "text": "{name} cancelou o evento \"{title}\".",
+        "link": "ver o evento"
+      },
+      "fan": {
+        "subject": "{name} virou seu fã",
+        "text": "{name} agora é seu fã no orkult.",
+        "link": "ver o perfil"
+      },
+      "communityInvite": {
+        "subject": "{name} convidou você para uma comunidade",
+        "text": "{name} convidou você para a comunidade \"{title}\".",
+        "link": "ver a comunidade"
+      }
+    },
+    "reportSpam": "denunciar spam",
+    "confirmSpam": "{count, plural, one {Denunciar esta mensagem como spam?} other {Denunciar estas # mensagens como spam?}} A equipe do orkult vai ver o texto.",
+    "spamReported": "{count, plural, one {A mensagem foi denunciada e está na pasta spam.} other {# mensagens foram denunciadas e estão na pasta spam.}}",
+    "spamFolder": "ver a pasta"
   },
   "MessageForm": {
     "to": "para",
@@ -2058,11 +2261,24 @@
   "Spam": {
     "title": "spam",
     "home": "Início",
-    "scraps": "Minha página de recados",
-    "about": "Os recados que você denunciou como spam ficam aqui por 30 dias e depois são apagados. A equipe do orkult já recebeu a sua denúncia.",
-    "empty": "Não há recados na pasta spam.",
-    "selectOne": "Selecionar o recado de {name}",
-    "delete": "excluir recados selecionados"
+    "about": "O que você denuncia como spam fica aqui por 30 dias e depois é apagado. A equipe do orkult já recebeu a sua denúncia.",
+    "folders": "O que foi denunciado",
+    "report": "denunciar spam",
+    "confirmRequest": "Denunciar este pedido de amizade como spam? A equipe do orkult vai vê-lo.",
+    "reported": "O pedido de amizade foi denunciado e agora está aqui.",
+    "selectScrap": "Selecionar o recado de {name}",
+    "selectRequest": "Selecionar o pedido de {name}",
+    "deleteScraps": "excluir recados selecionados",
+    "deleteRequests": "excluir pedidos selecionados",
+    "tabs": {
+      "scraps": "recados",
+      "messages": "mensagens",
+      "requests": "pedidos de amizade"
+    },
+    "empty": {
+      "scraps": "Não há recados na pasta spam.",
+      "requests": "Não há pedidos de amizade na pasta spam."
+    }
   },
   "Unsafe": {
     "title": {
@@ -2426,5 +2642,145 @@
     "earlier": "mover {name}, na posição {position}, para antes",
     "later": "mover {name}, na posição {position}, para depois",
     "failed": "Não foi possível salvar a nova ordem. Tente de novo."
+  },
+  "CropBox": {
+    "title": "cortar foto",
+    "note": "Arraste a seleção para a parte que você quer mostrar. Puxe os cantos para mudar o tamanho.",
+    "selection": "Parte selecionada: as setas movem, shift e as setas mudam o tamanho",
+    "crop": "cortar foto",
+    "useOriginal": "usar original",
+    "cancel": "cancelar"
+  },
+  "ProfileBoxes": {
+    "failed": "Não foi possível salvar a nova ordem. Tente de novo.",
+    "up": "mover {title} para cima",
+    "down": "mover {title} para baixo"
+  },
+  "Fans": {
+    "mine": "Meus fãs",
+    "theirs": "Fãs de {name}",
+    "home": "Início",
+    "none": "Nenhum fã por enquanto.",
+    "hidden": "{name} mostra os fãs só para algumas pessoas."
+  },
+  "ContactEmail": {
+    "title": "Confirme seu e-mail de contato",
+    "primary": "e-mail principal:",
+    "new": "novo e-mail principal",
+    "edit": "editar",
+    "update": "atualizar",
+    "cancel": "cancelar",
+    "hint": "Os avisos do orkult chegam aqui. O e-mail que você usa para entrar continua o mesmo.",
+    "waiting": "Enviamos um link para {email}. O e-mail principal só muda depois que você clicar nele.",
+    "giveUp": "desistir da troca",
+    "notVerified": "Verifique seu novo e-mail: {email}",
+    "verify": "enviar o link de novo",
+    "sentAgain": "Link enviado.",
+    "confirmNote": "Clique no botão para receber os avisos do orkult neste e-mail.",
+    "confirm": "confirmar",
+    "confirmed": "Pronto! Os avisos do orkult agora chegam no seu novo e-mail.",
+    "home": "Ir para o início",
+    "askAgain": "Pedir outro link",
+    "signInFirst": "Entre no orkult e clique de novo no link do e-mail.",
+    "signIn": "Entrar"
+  },
+  "ManageMember": {
+    "title": "gerenciar membro",
+    "manage": "gerenciar {name}",
+    "isBanned": "banido desta comunidade",
+    "isOutside": "não participa",
+    "transfer": "transferir a comunidade",
+    "transferHint": "A comunidade muda de dono quando a pessoa aceitar.",
+    "grantModerator": "conceder privilégios de moderador",
+    "revokeModerator": "revogar privilégios de moderador",
+    "moderatorHint": "Moderadores aprovam membros, apagam conteúdo, removem e banem.",
+    "grantCoOwner": "tornar co-dono",
+    "revokeCoOwner": "deixar de ser co-dono",
+    "coOwnerHint": "Faz tudo o que o dono faz, menos apagar ou transferir a comunidade e escolher co-donos.",
+    "acts": {
+      "remove": "remover da comunidade",
+      "ban": "banir da comunidade",
+      "unban": "cancelar banimento"
+    },
+    "removeHint": "A pessoa pode entrar de novo.",
+    "banHint": "A pessoa sai e não pode voltar enquanto estiver banida.",
+    "unbanHint": "A pessoa pode entrar de novo.",
+    "deletePosts": "excluir todas as mensagens deste usuário",
+    "deletePostsHint": "Você confirma na próxima página.",
+    "confirmPosts": "Excluir todas as mensagens de <b>{name}</b> nesta comunidade?",
+    "confirmPostsHint": "Isso não pode ser desfeito. Os tópicos que a pessoa criou continuam se outros escreveram neles. As mensagens anônimas não são afetadas.",
+    "yes": "sim",
+    "no": "não"
+  },
+  "Banned": {
+    "title": "pessoas banidas",
+    "members": "membros",
+    "none": "Ninguém está banido.",
+    "unban": "cancelar banimento"
+  },
+  "InviteFriends": {
+    "title": "convidar amigos",
+    "explain": "Escolha os amigos que quer chamar para esta comunidade. Cada um é avisado uma vez.",
+    "allInside": "Todos os seus amigos já participam desta comunidade.",
+    "choose": "amigos",
+    "noFriends": "Você ainda não tem amigos para convidar.",
+    "invite": "convidar",
+    "cancel": "cancelar",
+    "chosen": "{count} de {max} escolhidos"
+  },
+  "Related": {
+    "title": "comunidades relacionadas",
+    "add": "adicionar",
+    "remove": "remover",
+    "removeThis": "remover {name}",
+    "none": "Nenhuma ainda.",
+    "addTitle": "Adicionar comunidade relacionada",
+    "look": "comunidade",
+    "notFound": "Nenhuma comunidade encontrada.",
+    "down": "A pesquisa não está funcionando agora. Tente daqui a pouco.",
+    "members": "{count} membros"
+  },
+  "SearchCommunity": {
+    "title": "pesquisar nesta comunidade",
+    "look": "pesquisar nesta comunidade",
+    "none": "Nada encontrado para \"{words}\" nesta comunidade.",
+    "down": "A pesquisa não está funcionando agora. Tente daqui a pouco."
+  },
+  "ReportSpam": {
+    "report": "denunciar spam",
+    "confirm": "{count, plural, one {Denunciar como spam?} other {Denunciar estes # como spam?}}"
+  },
+  "PollComments": {
+    "title": "comentários",
+    "voted": "votou em {options}",
+    "delete": "apagar",
+    "yours": "publicar novo comentário",
+    "post": "publicar comentário",
+    "errors": {
+      "notMember": "Só membros comentam.",
+      "sectionOff": "As enquetes desta comunidade foram desativadas.",
+      "empty": "Escreva alguma coisa.",
+      "tooLong": "O texto passou do tamanho.",
+      "tooFast": "Você escreveu muito em pouco tempo. Espere um minuto.",
+      "gone": "Esta enquete não existe mais."
+    }
+  },
+  "LinkWarning": {
+    "warning": "Tem certeza de que deseja visitar este site?",
+    "continue": "continuar",
+    "cancel": "cancelar"
+  },
+  "PhotoPicker": {
+    "title": "Adicionar foto",
+    "computer": "Meu computador",
+    "browse": "escolher foto",
+    "album": "Fotos já enviadas em recados",
+    "loading": "carregando…",
+    "failed": "Não deu para abrir o álbum. Tente de novo em alguns instantes.",
+    "none": "Nenhuma foto ainda. As que você enviar em recados ficam aqui.",
+    "unnamed": "foto sem legenda",
+    "previous": "anterior",
+    "next": "próxima",
+    "cancel": "cancelar"
   }
 }

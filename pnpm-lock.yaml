@@ -407,6 +407,31 @@ importers:
         specifier: 'catalog:'
         version: 7.0.2
 
+  packages/geocoding:
+    dependencies:
+      '@nestjs/common':
+        specifier: ^12.7.0
+        version: 12.7.0(reflect-metadata@0.2.2)(rxjs@7.8.2)
+      '@orkult/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@orkult/service-kit':
+        specifier: workspace:*
+        version: link:../service-kit
+      zod:
+        specifier: ^4.6.7
+        version: 4.6.7
+    devDependencies:
+      '@orkult/tsconfig':
+        specifier: workspace:*
+        version: link:../tsconfig
+      '@types/node':
+        specifier: 'catalog:'
+        version: 26.6.12
+      typescript:
+        specifier: 'catalog:'
+        version: 7.0.2
+
   packages/public-photos:
     dependencies:
       '@aws-sdk/client-s3':
@@ -776,6 +801,9 @@ importers:
       '@orkult/formatting':
         specifier: workspace:*
         version: link:../../packages/formatting
+      '@orkult/geocoding':
+        specifier: workspace:*
+        version: link:../../packages/geocoding
       '@orkult/service-kit':
         specifier: workspace:*
         version: link:../../packages/service-kit
@@ -1119,6 +1147,9 @@ importers:
       '@orkult/formatting':
         specifier: workspace:*
         version: link:../../packages/formatting
+      '@orkult/geocoding':
+        specifier: workspace:*
+        version: link:../../packages/geocoding
       '@orkult/public-photos':
         specifier: workspace:*
         version: link:../../packages/public-photos

@@ -1,6 +1,7 @@
 import { Frame } from '@orkult/ui';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
+import { VerifyContact } from '../../account/verify-contact.tsx';
 import { CommunitiesBox } from '../../communities/communities-box.tsx';
 import { CommunityNotices } from '../../communities/community-notices.tsx';
 import { EventsBox } from '../../events/events-box.tsx';
@@ -13,6 +14,7 @@ import { friendsBoxOf, requirePerson } from '../../people/person.ts';
 import { PersonColumn } from '../../people/person-column.tsx';
 import { RequestsBox } from '../../people/requests-box.tsx';
 import { Visitors } from '../../people/visitors.tsx';
+import { PhotoCommentsBox } from '../../photos/photo-comments-box.tsx';
 import { mediaSummaryOf } from '../../photos/summary.ts';
 import { Counters } from '../../profile/counters.tsx';
 import { QuestionNews } from '../../questions/question-news.tsx';
@@ -46,7 +48,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
 
   return (
     <PageLayout
-      signedInAs={account.email}
+      signedInAs={account}
       tab="home"
       side={<PersonColumn owner={profile} />}
       end={
@@ -64,6 +66,7 @@ export default async function HomePage({ searchParams }: HomePageProps) {
               {t('full')}
             </p>
           )}
+          {account.pendingContactEmail && <VerifyContact email={account.pendingContactEmail} />}
           <Counters
             ownerId={userId}
             scraps={scrapCount}
@@ -80,7 +83,8 @@ export default async function HomePage({ searchParams }: HomePageProps) {
       </Frame>
       {requests.length > 0 && <RequestsBox requests={requests} groups={groups} />}
       <EventsBox userId={userId} />
-      <BirthdaysBox userId={userId} />
+      <PhotoCommentsBox userId={userId} />
+      {profile.page?.ownBirthdayReminders !== false && <BirthdaysBox userId={userId} />}
       <UpdatesBox userId={userId} />
     </PageLayout>
   );

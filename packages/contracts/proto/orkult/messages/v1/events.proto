@@ -11,6 +11,22 @@ message MessagesEvent {
   }
 }
 
+// Topic "messages.notices", keyed by whom it is for: a notice Notificações asks Mensagens to put in
+// someone's inbox. Kept for one day: a teaser carries words the person typed.
+message NoticeSent {
+  // Made from what caused it: the same cause always asks for the same message.
+  string message_id = 1;
+  // Whom it is about: they show as its sender, and it goes when they leave Orkult.
+  string sender_id = 2;
+  string recipient_id = 3;
+  // One of notice-kinds.ts.
+  string kind = 4;
+  // The words it carries, such as a teaser or the title of an event.
+  string detail = 5;
+  // The id of what it opens, such as a photo.
+  string target = 6;
+}
+
 message MessageSent {
   string message_id = 1;
   string sender_id = 2;

@@ -3,15 +3,17 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { communityView, isMember } from '../../../communities/community.ts';
+import { CommunityNote } from '../../../communities/community-note.tsx';
 import { ContentDenied } from '../../../communities/content-denied.tsx';
 import { newPollLink, pollsLink } from '../../../communities/links.ts';
-import { PageNav, pageOf } from '../../../communities/page-nav.tsx';
 import { PollList } from '../../../communities/poll-list.tsx';
+import { ReportSelected } from '../../../communities/report-spam.tsx';
+import { PageNav, pageOf } from '../../../page/page-nav.tsx';
 import { communities } from '../../../server/communities.ts';
 import styles from '../community-lists.module.css';
 import { SectionPage } from '../section-page.tsx';
 
-type PollsPageProps = { searchParams: Promise<{ cmm?: string; page?: string }> };
+type PollsPageProps = { searchParams: Promise<{ cmm?: string; page?: string; note?: string }> };
 
 export async function generateMetadata({ searchParams }: PollsPageProps): Promise<Metadata> {
   const view = await communityView((await searchParams).cmm);
@@ -40,6 +42,7 @@ export default async function PollsPage({ searchParams }: PollsPageProps) {
 
   return (
     <SectionPage view={view} title={t('title')} create={create}>
+      <CommunityNote note={params.note} />
       {outcome?.$case !== 'polls' ? (
         <ContentDenied denial={outcome?.value} />
       ) : (
@@ -52,7 +55,10 @@ export default async function PollsPage({ searchParams }: PollsPageProps) {
           {outcome.value.polls.length === 0 ? (
             <p className={styles.empty}>{t('none')}</p>
           ) : (
-            <PollList polls={outcome.value.polls} />
+            <>
+              <PollList polls={outcome.value.polls} selectable />
+              <ReportSelected kind="poll" communityId={community.id} />
+            </>
           )}
         </>
       )}

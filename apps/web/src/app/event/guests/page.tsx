@@ -3,10 +3,10 @@ import { Frame } from '@orkult/ui';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import { PageNav, pageOf } from '../../../communities/page-nav.tsx';
 import { ANSWER_NAMES, idsWhoAnswered } from '../../../events/guests.ts';
 import { eventLink, eventsLink, guestsLink } from '../../../events/links.ts';
 import { PageLayout } from '../../../page/page-layout.tsx';
+import { PageNav, pageOf } from '../../../page/page-nav.tsx';
 import { fullName, profileLink } from '../../../people/names.ts';
 import { cardsOf, requirePerson } from '../../../people/person.ts';
 import { PersonColumn } from '../../../people/person-column.tsx';
@@ -39,7 +39,7 @@ export default async function GuestsPage({ searchParams }: GuestsPageProps) {
   const people = await cardsOf(ids.slice((page - 1) * PER_PAGE, page * PER_PAGE));
 
   return (
-    <PageLayout signedInAs={account.email} side={<PersonColumn owner={profile} />}>
+    <PageLayout signedInAs={account} side={<PersonColumn owner={profile} />}>
       <Frame
         title={`${t(`sections.${name}`)} (${ids.length})`}
         heading="h1"

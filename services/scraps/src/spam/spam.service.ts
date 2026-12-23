@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { contentKey, REPORTS_TOPIC } from '@orkult/contracts/moderation-rules';
-import { ContentKind, Reason, Report } from '@orkult/contracts/reports';
+import { ContentKind, Report } from '@orkult/contracts/reports';
 import type { Scrap } from '@orkult/contracts/scraps';
+import { spamReport } from '@orkult/contracts/spam-report';
 import { render } from '@orkult/formatting';
 import { Cassandra, LiveNotices } from '@orkult/service-kit';
 import type { types } from 'cassandra-driver';
@@ -9,6 +10,9 @@ import { person, scrap, sentAt } from '../scraps/ids.js';
 import { type ScrapRow, scrapRow } from '../scraps/scrap-row.js';
 import { ScrapEvents } from '../writing/scrap-events.js';
 import { ScrapStore } from '../writing/scrap-store.js';
+
+/** How many the folder shows. */
+const MAX_SPAM_SHOWN = 300;
 
 /** The "spam" folder: what the owner reported, out of the page and on its way to the staff. */
 @Injectable()
@@ -41,7 +45,16 @@ export class SpamService {
           topic: REPORTS_TOPIC,
           key: contentKey(ContentKind.CONTENT_KIND_SCRAP, scrapId),
           id: scrapId,
-          payload: Report.encode(reportOf(row)).finish(),
+          payload: Report.encode(
+            spamReport({
+              kind: ContentKind.CONTENT_KIND_SCRAP,
+              id: row.scrapId,
+              placeId: row.ownerId,
+              authorId: row.authorId,
+              reporterId: row.ownerId,
+              text: row.text,
+            }),
+          ).finish(),
         });
         await this.keep(row);
         await this.store.markDeleted(scrapId);
@@ -55,10 +68,13 @@ export class SpamService {
     return gone.length;
   }
 
+  /** The newest first; the older ones show once these are deleted. */
   async list(ownerId: string): Promise<Scrap[]> {
-    const { rows } = await this.client.execute('SELECT * FROM spam WHERE owner_id = ?', [
-      person(ownerId),
-    ]);
+    const { rows } = await this.client.execute(
+      'SELECT * FROM spam WHERE owner_id = ? LIMIT ?',
+      [person(ownerId), MAX_SPAM_SHOWN],
+      { prepare: true },
+    );
     return rows.map((row) => {
       const scrapId = row.get('scrap_id').toString();
       const photo = row.get('photo_id');
@@ -138,20 +154,4 @@ export class SpamService {
       await this.delete(row.ownerId, [row.scrapId]);
     }
   }
-}
-
-function reportOf(row: ScrapRow): Report {
-  return {
-    content: {
-      kind: ContentKind.CONTENT_KIND_SCRAP,
-      id: row.scrapId,
-      authorId: row.authorId,
-      placeId: row.ownerId,
-    },
-    reporterId: row.ownerId,
-    reason: Reason.REASON_SPAM,
-    details: '',
-    evidence: { title: '', text: row.text, image: Buffer.alloc(0), lines: [] },
-    genuineProfileId: '',
-  };
 }

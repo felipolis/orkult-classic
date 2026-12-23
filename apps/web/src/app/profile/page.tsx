@@ -3,27 +3,28 @@ import { Frame, SmallButtonLink } from '@orkult/ui';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getLocale, getTranslations } from 'next-intl/server';
-import { ProfileApps } from '../../apps/profile-apps.tsx';
+import { Fragment } from 'react';
 import { CommunitiesBox } from '../../communities/communities-box.tsx';
 import { feedLink } from '../../feeds/links.ts';
 import { hidesUnsafe } from '../../moderation/safety-filter.ts';
 import { pastWarning, UnsafeWarning, WARNED } from '../../moderation/unsafe-warning.tsx';
 import { PageLayout } from '../../page/page-layout.tsx';
 import { FriendsBox } from '../../people/friends-box.tsx';
+import { MutualFriendsBox } from '../../people/mutual-friends-box.tsx';
 import { fullName } from '../../people/names.ts';
 import { pageOwner } from '../../people/owner.ts';
 import { friendsBoxOf, relationBetween } from '../../people/person.ts';
 import { PersonColumn } from '../../people/person-column.tsx';
 import { placeOf, relationshipLabel } from '../../people/summary.ts';
-import { RecentMedia } from '../../photos/recent-media.tsx';
 import { mediaSummaryOf } from '../../photos/summary.ts';
+import { profileBoxes } from '../../profile/boxes-of.tsx';
 import { getChoices } from '../../profile/choices.ts';
 import { Counters } from '../../profile/counters.tsx';
 import { FieldTable, FullProfile, generalRows, type Row } from '../../profile/field-sections.tsx';
+import { ProfileBoxes } from '../../profile/profile-boxes.tsx';
 import { StatusLine } from '../../profile/status-line.tsx';
 import { countScraps } from '../../scraps/count.ts';
 import { profiles } from '../../server/profiles.ts';
-import { ProfileTestimonials } from '../../testimonials/profile-testimonials.tsx';
 import styles from './profile.module.css';
 import { SeenAs } from './seen-as.tsx';
 
@@ -62,8 +63,8 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
     own ? undefined : relationBetween(viewerId, ownerId),
     friendsBoxOf(ownerId),
     getChoices(),
-    countScraps(ownerId, viewerId),
-    mediaSummaryOf(ownerId, viewerId),
+    profile.reduced ? undefined : countScraps(ownerId, viewerId),
+    profile.reduced ? undefined : mediaSummaryOf(ownerId, viewerId),
     // A visit counts once the page is drawn for somebody else; a failure only loses the visit.
     own
       ? undefined
@@ -71,6 +72,9 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
           .recordVisit({ ownerId, visitorId: viewerId })
           .catch(() => undefined),
   ]);
+  const boxes = profile.reduced
+    ? []
+    : await profileBoxes({ profile, viewerId, own, summary: mediaSummary });
   const trail = (
     <>
       <a href="/home">{t('home')}</a> &gt; {own ? t('mine') : fullName(profile.card)}
@@ -79,14 +83,18 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
 
   return (
     <PageLayout
-      signedInAs={person.account.email}
+      signedInAs={person.account}
       tab={own ? 'profile' : undefined}
       side={<PersonColumn owner={profile} relation={relation} />}
       end={
-        <>
-          <FriendsBox ownerId={ownerId} own={own} cards={box.cards} total={box.total} />
-          <CommunitiesBox ownerId={ownerId} own={own} />
-        </>
+        // Whoever is kept out of the profile sees neither their friends nor their communities.
+        profile.reduced ? undefined : (
+          <>
+            <FriendsBox ownerId={ownerId} own={own} cards={box.cards} total={box.total} />
+            {!own && <MutualFriendsBox viewerId={viewerId} ownerId={ownerId} />}
+            <CommunitiesBox ownerId={ownerId} own={own} />
+          </>
+        )
       }
     >
       <Frame title={fullName(profile.card)} heading="h1" large trail={trail}>
@@ -100,20 +108,24 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
             <SeenAs current={seenAs} audiences={choices.audiences} />
           </div>
         )}
-        <Counters
-          ownerId={ownerId}
-          scraps={scrapCount}
-          media={mediaSummary}
-          fans={profile.fans}
-          karma={{ shown: profile.karma }}
-        />
+        {!profile.reduced && (
+          <Counters
+            ownerId={ownerId}
+            scraps={scrapCount}
+            media={mediaSummary}
+            fans={profile.fans}
+            karma={{ shown: profile.karma }}
+          />
+        )}
         {own && (
           <div className={styles.editBar}>
             <SmallButtonLink href="/profile/edit">{t('edit')}</SmallButtonLink>
           </div>
         )}
         <Fields profile={profile} own={own} edits={own && seenAs === Audience.AUDIENCE_ONLY_ME} />
-        {full === undefined ? (
+        {profile.reduced ? (
+          <p className={styles.reduced}>{t('reduced', { name: profile.card.firstName })}</p>
+        ) : full === undefined ? (
           <p className={styles.more}>
             <a href={fullLink(uid, asked)}>{t('seeAll')}</a>
           </p>
@@ -121,17 +133,11 @@ export default async function ProfilePage({ searchParams }: ProfilePageProps) {
           <FullProfile fields={profile.fields} />
         )}
       </Frame>
-      {mediaSummary && (
-        <RecentMedia
-          summary={mediaSummary}
-          ownerId={ownerId}
-          own={own}
-          firstName={profile.card.firstName}
-        />
+      {own && seenAs === Audience.AUDIENCE_ONLY_ME ? (
+        <ProfileBoxes boxes={boxes} />
+      ) : (
+        boxes.map(({ name, node }) => <Fragment key={name}>{node}</Fragment>)
       )}
-      {/* Inferred: the boxes of apps under the profile, before the testimonials. */}
-      <ProfileApps ownerId={ownerId} viewerId={viewerId} own={own} />
-      <ProfileTestimonials owner={profile.card} viewerId={viewerId} own={own} />
     </PageLayout>
   );
 }

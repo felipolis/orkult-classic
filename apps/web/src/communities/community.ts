@@ -3,6 +3,7 @@ import {
   Access,
   type Community,
   type GetCommunityResponse,
+  Role,
   Standing,
 } from '@orkult/contracts/communities';
 import { MEMBERS_MESSAGE_LIMIT } from '@orkult/contracts/community-rules';
@@ -47,12 +48,48 @@ export const publicCommunity = cache(
   },
 );
 
+/** What each standing counts for: who is in, who looks after it, who owns it. */
+const RANKS: Partial<Record<Standing, number>> = {
+  [Standing.STANDING_MEMBER]: 1,
+  [Standing.STANDING_MODERATOR]: 2,
+  [Standing.STANDING_CO_OWNER]: 3,
+  [Standing.STANDING_OWNER]: 4,
+};
+const rankOf = (standing: Standing) => RANKS[standing] ?? 0;
+
 export function isMember(standing: Standing): boolean {
-  return standing >= Standing.STANDING_MEMBER;
+  return rankOf(standing) >= 1;
 }
 
 export function isModerator(standing: Standing): boolean {
-  return standing >= Standing.STANDING_MODERATOR;
+  return rankOf(standing) >= 2;
+}
+
+/** What each role is called, in the messages. */
+export const ROLE_NAMES: Partial<Record<Role, 'member' | 'moderator' | 'coOwner' | 'owner'>> = {
+  [Role.ROLE_MEMBER]: 'member',
+  [Role.ROLE_MODERATOR]: 'moderator',
+  [Role.ROLE_CO_OWNER]: 'coOwner',
+  [Role.ROLE_OWNER]: 'owner',
+};
+
+/** The owner or a co-owner. */
+export function isOwner(standing: Standing): boolean {
+  return rankOf(standing) >= 3;
+}
+
+/** Whether the icon shows beside someone's name: only above them. Comunidades checks it again. */
+export function manages({ community, standing, person }: CommunityView, userId: string): boolean {
+  if (!userId || userId === person.account.userId || !isModerator(standing)) return false;
+  const theirs =
+    userId === community.ownerId
+      ? Standing.STANDING_OWNER
+      : community.coOwnerIds.includes(userId)
+        ? Standing.STANDING_CO_OWNER
+        : community.moderatorIds.includes(userId)
+          ? Standing.STANDING_MODERATOR
+          : Standing.STANDING_MEMBER;
+  return rankOf(standing) > rankOf(theirs);
 }
 
 /**

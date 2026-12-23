@@ -17,6 +17,9 @@ service Messages {
   // "apagar": from the inbox or the sent ones to the trash; from the trash, for good. Only the
   // copies still in the folder the owner was looking at: a second click never empties the trash.
   rpc DeleteMessages(DeleteMessagesRequest) returns (DeleteMessagesResponse);
+  // "denunciar spam": only from the inbox, and never a notice of Orkult itself. Each message goes
+  // to the "spam" folder, and to the staff with a copy of its text.
+  rpc ReportSpam(ReportSpamRequest) returns (ReportSpamResponse);
   rpc CountUnread(CountUnreadRequest) returns (CountUnreadResponse);
 }
 
@@ -26,6 +29,9 @@ enum Folder {
   FOLDER_SENT = 2;
   // Emptied by itself 30 days after each message went in.
   FOLDER_TRASH = 3;
+  // What "denunciar spam" took from the inbox. Emptied by itself, as the trash; deleting from it
+  // is for good.
+  FOLDER_SPAM = 4;
 }
 
 message SendMessageRequest {
@@ -101,6 +107,15 @@ message Heading {
   // Milliseconds since 1970.
   int64 sent_at = 7;
   bool read = 8;
+  // A notice of Orkult itself about the sender: the site writes the subject and the text.
+  optional Notice notice = 9;
+}
+
+message Notice {
+  // One of notice-kinds.ts.
+  string kind = 1;
+  string detail = 2;
+  string target = 3;
 }
 
 message OpenMessageRequest {
@@ -136,6 +151,15 @@ message DeleteMessagesRequest {
 
 message DeleteMessagesResponse {
   uint32 deleted = 1;
+}
+
+message ReportSpamRequest {
+  string owner_id = 1;
+  repeated string message_ids = 2;
+}
+
+message ReportSpamResponse {
+  uint32 reported = 1;
 }
 
 message CountUnreadRequest {

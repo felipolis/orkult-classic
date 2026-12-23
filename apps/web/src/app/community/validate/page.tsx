@@ -32,7 +32,7 @@ export default async function ValidatePage({ searchParams }: ValidatePageProps) 
   if (params.t !== undefined || params.invalid !== undefined) {
     const { account, profile } = await requirePerson();
     return (
-      <PageLayout signedInAs={account.email} side={<PersonColumn owner={profile} />}>
+      <PageLayout signedInAs={account} side={<PersonColumn owner={profile} />}>
         <Frame title={t('title')} heading="h1">
           {params.t ? (
             <form action={validate} className={styles.confirm}>
@@ -52,7 +52,7 @@ export default async function ValidatePage({ searchParams }: ValidatePageProps) 
   if (!view || view.community.access !== Access.ACCESS_VALIDATED) notFound();
   if (view.standing !== Standing.STANDING_OUTSIDE) redirect(communityLink(view.community.id));
   return (
-    <PageLayout signedInAs={view.person.account.email} side={<CommunityColumn view={view} />}>
+    <PageLayout signedInAs={view.person.account} side={<CommunityColumn view={view} />}>
       <Frame title={t('title')} heading="h1">
         <ValidationForm
           communityId={view.community.id}

@@ -244,10 +244,10 @@ export class PhotosService {
       return CommentDenial.COMMENT_DENIAL_NOT_ALLOWED;
     }
     if (await this.flood.tooFast(COMMENTS, authorId)) return CommentDenial.COMMENT_DENIAL_TOO_FAST;
-    const written = await this.comments.write(photoId, authorId, text);
+    const written = await this.comments.write(photoId, seen.photo.ownerId, authorId, text);
     // An erase that ran meanwhile did not find this comment: it goes now.
     if (await anyErased(this.pool, authorId, seen.photo.ownerId)) {
-      await this.comments.remove(photoId, written.id, authorId);
+      await this.comments.remove(photoId, seen.photo.ownerId, written.id, authorId);
       return CommentDenial.COMMENT_DENIAL_NOT_ALLOWED;
     }
     return written;
@@ -271,8 +271,10 @@ export class PhotosService {
         [photoId],
       ),
     ]);
-    if (!authorId || (userId !== authorId && userId !== rows[0]?.ownerId)) return;
-    await this.comments.remove(photoId, commentId, authorId);
+    const ownerId = rows[0]?.ownerId;
+    // A photo deleted meanwhile takes its comments along.
+    if (!authorId || !ownerId || (userId !== authorId && userId !== ownerId)) return;
+    await this.comments.remove(photoId, ownerId, commentId, authorId);
   }
 
   /**

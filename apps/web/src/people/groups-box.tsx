@@ -5,6 +5,7 @@ import { getTranslations } from 'next-intl/server';
 import { groupName } from './group-name.ts';
 import styles from './groups-box.module.css';
 import wrenchIcon from './icons/wrench.png';
+import { friendsLink } from './links.ts';
 
 type GroupsBoxProps = { groups: Group[]; current: string | undefined };
 
@@ -18,14 +19,15 @@ export async function GroupsBox({ groups, current }: GroupsBoxProps) {
     >
       <ul className={styles.groups}>
         <li className={current ? undefined : styles.current}>
-          <a href="/friends">{t('all')}</a>
+          <a href={friendsLink()}>{t('all')}</a>
         </li>
         {groups.map((group) => (
           <li
             key={group.groupId}
             className={group.groupId === current ? styles.current : undefined}
           >
-            <a href={`/friends?group=${group.groupId}`}>{groupName(t, group)}</a> ({group.members})
+            <a href={friendsLink({ group: group.groupId })}>{groupName(t, group)}</a> (
+            {group.members})
             <a
               className={styles.tool}
               href={`/friends/groups?group=${group.groupId}`}

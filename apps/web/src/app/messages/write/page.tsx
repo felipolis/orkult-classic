@@ -34,7 +34,7 @@ export default async function WriteMessagePage({ searchParams }: WritePageProps)
   if (!form) notFound();
 
   return (
-    <PageLayout signedInAs={account.email} side={<PersonColumn owner={profile} />}>
+    <PageLayout signedInAs={account} side={<PersonColumn owner={profile} />}>
       <Frame
         title={t('writeTitle')}
         heading="h1"

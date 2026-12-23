@@ -136,7 +136,7 @@ export default defineFlow({
       to: 'web',
       kind: 'response',
       label: '303 · /scraps?spam=1',
-      detail: 'A página da Ana volta sem a propaganda. O recado continua na pasta "spam", em /scraps/spam, até a equipe remover ou ela mesma excluir.',
+      detail: 'A página da Ana volta sem a propaganda. O recado continua na pasta "spam", em /spam, até a equipe remover ou ela mesma excluir.',
     },
     {
       id: 'consume',

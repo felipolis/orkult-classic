@@ -160,8 +160,13 @@
     "seeMine": "see my updates",
     "friendsUpdates": "updates from my friends",
     "hideFriends": "do not show updates from my friends on my home page",
-    "emailWhen": "send me an email when",
-    "emailHint": "You get at most one email of each kind an hour.",
+    "tellMeWhen": "notify me when",
+    "byEmail": "e-mail",
+    "byMessage": "message",
+    "scrapAlerts": "scrap alerts",
+    "showScrapAlerts": "show an alert in the corner of the page when I get a scrap",
+    "scrapAlertsHint": "The alert shows on any page, with the start of the scrap, and minimizes itself.",
+    "emailHint": "By e-mail, you get at most one notice of each kind an hour. Messages arrive in your orkult inbox.",
     "email": {
       "scrap": "someone leaves me a scrap",
       "friendRequest": "someone sends me a friend request",
@@ -170,7 +175,9 @@
       "photoTag": "someone tags me in a photo",
       "crush": "someone and I have each other in our crushes",
       "teaser": "someone sends me a teaser",
-      "events": "someone invites me to an event, or an event I am invited to changes or is cancelled"
+      "events": "someone invites me to an event, or an event I am invited to changes or is cancelled",
+      "fan": "someone becomes my fan",
+      "communityInvite": "someone invites me to a community"
     },
     "whatFriendsSee": "Show updates for photos, videos, testimonials, events, status and profile changes to my friends. Scraps will not be shown.",
     "chatWhoSees": "who sees when I am online",
@@ -208,7 +215,23 @@
     "hideVisits": "hide my visits",
     "hideVisitsHint": "While hidden, you do not show among the recent visitors of the profiles you visit, and you do not see who visited yours.",
     "whoCan": "scraps, testimonials, photos, videos and feeds",
-    "languageOfSite": "show orkult and send e-mails in"
+    "languageOfSite": "show orkult and send e-mails in",
+    "homePage": "homepage",
+    "birthdayReminders": "show birthday reminders on my homepage",
+    "onMyProfile": "features shown on my profile",
+    "showPhotos": "my recent photos",
+    "showVideos": "my recent videos",
+    "dragHint": "On your profile, drag the boxes by their titles to change the order.",
+    "appsOnProfile": "choose the apps",
+    "profile": "profile",
+    "pageViewers": "profile information",
+    "pageViewersHint": "Whoever is left out still sees your photo, about me, age, birthday, city, state, country and relationship status, as far as you let them see each one.",
+    "requesters": "who may send me friend requests",
+    "anyone": "anyone",
+    "onlyCountries": "only people from these countries:",
+    "addCountry": "add a country",
+    "removeCountry": "remove {country}",
+    "requestersHint": "Friends of your friends, and whoever knows your e-mail address, can always send you requests."
   },
   "Unsubscribe": {
     "title": "stop this email",
@@ -291,11 +314,11 @@
   "PhotoForm": {
     "rules": "You can upload JPG, GIF or PNG files of up to {kilobytes} KB.",
     "choose": "Choose a photo",
-    "send": "upload photo",
     "errors": {
       "tooBig": "The photo is over {kilobytes} KB. Choose a smaller one.",
       "notAPhoto": "This file is not a JPG, GIF or PNG photo."
-    }
+    },
+    "sending": "Uploading the photo…"
   },
   "PersonColumn": {
     "profile": "profile",
@@ -322,7 +345,9 @@
     "more": "more »",
     "new": "new!",
     "spam": "spam",
-    "askFriends": "ask friends"
+    "askFriends": "ask friends",
+    "bookmark": "add to bookmarks",
+    "bookmarked": "on your bookmarks"
   },
   "InviteBox": {
     "title": "invite friends",
@@ -330,7 +355,24 @@
     "send": "send",
     "sent": "Invitation sent.",
     "tooMany": "You've sent many invitations today. Try again tomorrow.",
-    "invalid": "Check the e-mail: it must be complete."
+    "invalid": "Check the e-mail: it must be complete.",
+    "more": "more »"
+  },
+  "InviteForm": {
+    "title": "Invite friends",
+    "home": "Home",
+    "friends": "Friends",
+    "emails": "e-mails:",
+    "emailsHint": "Separate the addresses with commas, spaces or lines. Up to {most} invitations a day.",
+    "message": "message:",
+    "messageHint": "Optional. It goes in every invitation (no HTML tags).",
+    "send": "send",
+    "sent": "{count, plural, one {Invitation sent.} other {# invitations sent.}}",
+    "someSent": "{count, plural, one {# invitation sent.} other {# invitations sent.}} The other {left} did not go: you reached the most for today. Try again tomorrow.",
+    "wrong": "Check these addresses, they are not complete: {addresses}",
+    "tooManyAtOnce": "You can send up to {most} invitations a day. Take some addresses off.",
+    "tooManyToday": "You've sent many invitations today. Try again tomorrow.",
+    "invalid": "Check the addresses and the message, and try again."
   },
   "FriendsBox": {
     "mine": "my friends",
@@ -339,7 +381,16 @@
     "manage": "manage",
     "noneMine": "You don't have any friends yet.",
     "noneTheirs": "No friends yet.",
-    "findMore": "find more friends »"
+    "findMore": "find more friends »",
+    "mutual": "mutual friends"
+  },
+  "FriendsMap": {
+    "title": "friends map",
+    "friends": "my friends",
+    "home": "Home",
+    "tabs": "Tabs of my friends",
+    "notOnMap": "(not on map)",
+    "none": "You don't have any friends yet."
   },
   "RequestsBox": {
     "title": "new friend requests",
@@ -390,16 +441,14 @@
     "seeAll": "view entire profile",
     "feeds": "feeds",
     "editFeeds": "edit feeds",
-    "addFeeds": "add feeds"
+    "addFeeds": "add feeds",
+    "reduced": "{name} shows the rest of the profile only to some people."
   },
   "Friends": {
     "mine": "My friends",
     "theirs": "{name}'s friends",
     "theirsTitle": "{name}'s friends",
     "home": "Home",
-    "previous": "previous",
-    "next": "next",
-    "showing": "{first} - {last} of {total}",
     "mutual": "friend in common",
     "edit": "edit",
     "groupsOf": "Groups of {name}:",
@@ -407,7 +456,14 @@
     "cancel": "cancel",
     "remove": "remove {name} from my friends",
     "noneMine": "You don't have any friends yet.",
-    "noneTheirs": "No friends to show."
+    "noneTheirs": "No friends to show.",
+    "inCommon": "Friends in common with {name}",
+    "hidden": "{name} shows the full profile only to some people.",
+    "added": "Your friends are now in the group {group}.",
+    "choose": "choose {name}",
+    "actions": "actions",
+    "addToGroup": "add to group",
+    "apply": "apply"
   },
   "RequestForm": {
     "title": "Add friend",
@@ -422,8 +478,13 @@
       "tooManyFriends": "You already have 1,000 friends, the most orkult allows.",
       "youIgnore": "You ignore this person. Stop ignoring them to send a request.",
       "tooManyToday": "You have sent many friend requests today. Try again tomorrow.",
-      "invalid": "The message can have up to 100 characters."
-    }
+      "invalid": "The message can have up to 100 characters.",
+      "needsEmail": "{name} takes requests only from some countries. Type their e-mail address to show that you know each other.",
+      "wrongEmail": "This is not the e-mail address of {name}.",
+      "tooManyEmails": "You tried many addresses today. Try again tomorrow."
+    },
+    "email": "e-mail:",
+    "emailHint": "{name} takes requests only from some countries. If you know each other, type the e-mail address of {name}."
   },
   "Lists": {
     "title": "lists",
@@ -444,7 +505,13 @@
       "none": "You don't ignore anyone."
     },
     "remove": "delete",
-    "stopIgnoring": "stop ignoring"
+    "stopIgnoring": "stop ignoring",
+    "bookmarks": {
+      "title": "bookmarks",
+      "explanation": "Only you see this list: it is a shortcut to the profiles you want to find again. Add someone in the \"more\" menu of their profile.",
+      "none": "Nobody is on your bookmarks."
+    },
+    "full": "Your bookmarks already have {most} people, the most orkult allows."
   },
   "Terms": {
     "title": "Terms of use",
@@ -467,9 +534,6 @@
     "pageSize": "Scraps per page",
     "show": "Show {count} scraps",
     "deleteSelected": "delete selected scraps",
-    "select": "Select:",
-    "all": "All",
-    "none": "None",
     "selectOne": "Select the scrap from {name}",
     "delete": "delete",
     "reply": "Reply",
@@ -524,7 +588,8 @@
       "tooMany": "(too many photos in the last hour; wait a little)",
       "noAlbum": "(the photo could not be kept)",
       "failed": "(could not be sent; try again)"
-    }
+    },
+    "albumPhoto": "Photo from your album"
   },
   "ScrapTime": {
     "justNow": "just now",
@@ -533,6 +598,14 @@
     "daysAgo": "{count, plural, one {# day} other {# days}} ago",
     "dayMonth": "{month} {day}",
     "dayMonthYear": "{month} {day}, {year}"
+  },
+  "ScrapAlert": {
+    "label": "New scrap",
+    "title": "Scrap from {name}",
+    "close": "close",
+    "noWords": "(a smiley, photo or video)",
+    "mine": "my scrapbook",
+    "settings": "settings"
   },
   "Conversation": {
     "show": "Show this conversation",
@@ -1186,6 +1259,11 @@
     "untitled": "untitled photo",
     "eventAlbum": "event photos"
   },
+  "PhotoComments": {
+    "title": "comments on my photos",
+    "seePhotos": "view my photos",
+    "seePhoto": "view photo"
+  },
   "Album": {
     "home": "Home",
     "albums": "Albums",
@@ -1339,7 +1417,8 @@
       "tooMany": "You already have the most favorite videos allowed.",
       "tooLong": "The title or description is too long.",
       "notNow": "YouTube did not answer. Try again in a little while."
-    }
+    },
+    "leaveScrap": "leave a scrap"
   },
   "RecentMedia": {
     "myPhotos": "my recent photos",
@@ -1359,7 +1438,23 @@
     "offered": "The transfer was sent. The community changes owner once they accept it.",
     "owner": "You are now the owner of this community.",
     "notClaimed": "This community already has an owner.",
-    "full": "That person is already in as many communities as allowed. The request stays here."
+    "full": "That person is already in as many communities as allowed. The request stays here.",
+    "bannedHere": "You were banned from this community.",
+    "removed": "That person is no longer a member. They may join again.",
+    "banned": "That person was banned and cannot join again.",
+    "unbanned": "That person is no longer banned and may join again.",
+    "roleChanged": "The privileges were changed.",
+    "tooManyCoOwners": "A community can have at most 2 co-owners.",
+    "postsDeleted": "All posts by that person were deleted.",
+    "anonymousDeleted": "The anonymous posts were deleted.",
+    "invited": "Your invitations were sent.",
+    "nobodyInvited": "Nobody was invited: choose friends who are not members yet and whom you have not invited.",
+    "invitedTooFast": "You sent many invitations today. Try tomorrow.",
+    "notAllowed": "You cannot do that about this person.",
+    "relatedFull": "There are already nine related communities. Remove one first.",
+    "relatedGone": "That community no longer exists.",
+    "spamReported": "Thank you. It was reported as spam and the orkult team will review it.",
+    "spamRemoved": "It was reported as spam and removed from the community."
   },
   "CommunityColumn": {
     "members": "{count, plural, one {# member} other {# members}}",
@@ -1376,7 +1471,9 @@
     "leave": "leave community",
     "news": "see news",
     "messageMembers": "send message to members",
-    "report": "report abuse"
+    "report": "report abuse",
+    "invite": "invite friends",
+    "banned": "you were banned from this community"
   },
   "CommunitiesBox": {
     "mine": "my communities",
@@ -1462,7 +1559,8 @@
     "polls": "polls",
     "allPolls": "view all polls",
     "newPoll": "create poll",
-    "noPolls": "No polls yet."
+    "noPolls": "No polls yet.",
+    "coOwners": "co-owners"
   },
   "CommunityForm": {
     "createTitle": "Create community",
@@ -1498,7 +1596,7 @@
       "off": "turned off"
     },
     "news": "news",
-    "showNews": "show \"see news\" about the community's name",
+    "showNews": "show \"see news\" on the community's page",
     "photo": "photo",
     "photoRules": "JPG, PNG or GIF up to {kilobytes} KB.",
     "save": "save",
@@ -1528,13 +1626,28 @@
       "notOwner": "Only the owner can change the photo."
     },
     "membersMessage": "message to members",
-    "allowMembersMessage": "the owner and moderators may send a message to every member (only with fewer than {max, number} members)"
+    "allowMembersMessage": "the owner and moderators may send a message to every member (only with fewer than {max, number} members)",
+    "newsKeywords": "customized news",
+    "newsKeywordsHint": "Keywords separated by commas, up to {max} characters. Left empty, the community's name is used.",
+    "anonymous": "anonymous posts",
+    "refuseAnonymous": "do not allow anonymous postings",
+    "html": "rich formatting",
+    "allowHtml": "allow HTML in the forum and events",
+    "anonymousTitle": "anonymous posts",
+    "anonymousWarning": "Every anonymous post in the forum is deleted for good. Those already written stay when you only stop allowing new ones.",
+    "anonymousSure": "Delete every anonymous post of this community?",
+    "deleteAnonymous": "delete anonymous posts"
   },
   "PageNav": {
     "pages": "pages",
     "previous": "previous",
     "next": "next",
     "showing": "{first} - {last} of {total}"
+  },
+  "SelectAll": {
+    "select": "Select:",
+    "all": "All",
+    "none": "None"
   },
   "Communities": {
     "mine": "my communities",
@@ -1551,7 +1664,8 @@
     "owner": "owner",
     "moderator": "moderator",
     "waiting": "{count, plural, one {# request to join} other {# requests to join}}",
-    "leave": "leave"
+    "leave": "leave",
+    "hidden": "{name} shows the communities only to some people."
   },
   "Transfers": {
     "title": "Community transfers",
@@ -1567,17 +1681,19 @@
     "home": "Home",
     "owner": "owner",
     "moderator": "moderator",
-    "grant": "grant moderator privileges",
-    "revoke": "revoke moderator privileges",
-    "transfer": "transfer the community"
+    "coOwner": "co-owner",
+    "member": "member",
+    "banned": "banned people"
   },
   "JoinRequests": {
     "title": "requests to join",
     "home": "Home",
     "none": "Nobody is waiting to join.",
     "askedAt": "asked on {when}",
-    "accept": "accept",
-    "refuse": "decline"
+    "accept": "yes",
+    "refuse": "no",
+    "acceptAll": "accept all",
+    "refuseAll": "decline all"
   },
   "Validation": {
     "title": "Join the community",
@@ -1593,7 +1709,8 @@
       "wrongDomain": "Use an @{domain} e-mail.",
       "alreadyMember": "You are already a member of this community.",
       "tooMany": "You asked for too many links today. Try tomorrow.",
-      "notValidated": "This community does not ask for e-mail validation."
+      "notValidated": "This community does not ask for e-mail validation.",
+      "banned": "You were banned from this community."
     }
   },
   "Forum": {
@@ -1604,7 +1721,8 @@
     "lastPost": "last post",
     "by": "by",
     "newTopic": "create topic",
-    "none": "No topics yet."
+    "none": "No topics yet.",
+    "anonymous": "anonymous"
   },
   "Topic": {
     "home": "Home",
@@ -1617,8 +1735,7 @@
     "deleteTopic": "delete topic",
     "deletePost": "delete",
     "reply": "reply",
-    "reportSpam": "report spam",
-    "spamReported": "Thank you. The topic was reported as spam and the orkult team will review it."
+    "anonymous": "anonymous"
   },
   "PostForm": {
     "title": "title",
@@ -1633,8 +1750,10 @@
       "empty": "Write something.",
       "tooLong": "The text is too long.",
       "tooFast": "You wrote a lot in little time. Wait a minute.",
-      "gone": "This topic no longer exists."
-    }
+      "gone": "This topic no longer exists.",
+      "notAnonymous": "The owner no longer allows anonymous posts."
+    },
+    "anonymous": "post anonymously"
   },
   "ContentDenied": {
     "sectionOff": "The owner turned this part of the community off.",
@@ -1651,7 +1770,12 @@
     "youVoted": "you voted",
     "by": "by",
     "vote": "vote",
-    "delete": "delete poll"
+    "delete": "delete poll",
+    "chooseOne": "Choose one option.",
+    "chooseSome": "Choose one or more options.",
+    "visible": "my vote is visible to others, beside my comment",
+    "openToAll": "anyone can vote",
+    "membersOnly": "only members vote"
   },
   "PollForm": {
     "question": "question",
@@ -1668,8 +1792,18 @@
       "empty": "Write the question, at least two options and a date still to come.",
       "tooLong": "A field is too long.",
       "tooFast": "You wrote a lot in little time. Wait a minute.",
-      "gone": "This community no longer exists."
-    }
+      "gone": "This community no longer exists.",
+      "badImage": "That file is not an image."
+    },
+    "description": "description (optional)",
+    "multiple": "more than one answer allowed",
+    "voters": "who can vote",
+    "members": "only members",
+    "anyone": "anyone",
+    "noEditing": "A poll cannot be changed after it is created.",
+    "addImage": "add image",
+    "removeImage": "remove image",
+    "imageOf": "image of option {number}"
   },
   "CommunityEvents": {
     "title": "events",
@@ -1680,7 +1814,8 @@
     "where": "where",
     "details": "details",
     "by": "created by",
-    "delete": "delete"
+    "delete": "delete",
+    "edit": "edit event"
   },
   "EventForm": {
     "title": "title",
@@ -1696,7 +1831,10 @@
       "tooLong": "A field is too long.",
       "tooFast": "You wrote a lot in little time. Wait a minute.",
       "gone": "This community no longer exists."
-    }
+    },
+    "save": "save",
+    "preview": "preview",
+    "nothingToPreview": "Write the details to see them here."
   },
   "Search": {
     "placeholder": "orkult search",
@@ -1767,9 +1905,6 @@
     "choose": "choose",
     "noSubject": "(no subject)",
     "selectOne": "Choose the message \"{subject}\"",
-    "select": "Select:",
-    "all": "All",
-    "none": "None",
     "delete": "delete",
     "deleteForGood": "delete forever",
     "markRead": "mark as read",
@@ -1782,7 +1917,8 @@
     "empty": {
       "inbox": "No messages in your inbox.",
       "sent": "You have not sent any messages yet.",
-      "trash": "The trash is empty."
+      "trash": "The trash is empty.",
+      "spam": "There are no messages in the spam folder."
     },
     "trashNote": "Messages stay in the trash for 30 days and are then deleted on their own.",
     "sentNotice": "Your message was sent.",
@@ -1796,7 +1932,74 @@
     "reply": "reply",
     "back": "back",
     "replySubject": "Re: {subject}",
-    "writeTitle": "Compose message"
+    "writeTitle": "Compose message",
+    "someone": "Someone",
+    "notice": {
+      "scrap": {
+        "subject": "{name} has left you a scrap",
+        "text": "{name} has left a scrap in your scrapbook.",
+        "link": "view my scrapbook"
+      },
+      "friendRequest": {
+        "subject": "{name} wants to be your friend",
+        "text": "{name} has sent you a friend request.",
+        "link": "answer the request"
+      },
+      "friendAccepted": {
+        "subject": "{name} has accepted your friend request",
+        "text": "You and {name} are now friends on orkult.",
+        "link": "view profile"
+      },
+      "testimonial": {
+        "subject": "{name} has written a testimonial about you",
+        "text": "{name} has written a testimonial about you. It shows on your profile only once you accept it.",
+        "link": "view the testimonial"
+      },
+      "photoTag": {
+        "subject": "{name} has tagged you in a photo",
+        "text": "{name} has tagged you in a photo on orkult.",
+        "link": "view the photo"
+      },
+      "crushMatch": {
+        "subject": "You and {name} have each other on your crush lists",
+        "text": "{name} added you to their crush list, and you added {name} to yours. Nobody else will know.",
+        "link": "view profile"
+      },
+      "teaser": {
+        "subject": "{name} has sent you a teaser",
+        "text": "{name} has sent you a teaser: \"{title}\"",
+        "link": "view profile"
+      },
+      "eventInvite": {
+        "subject": "{name} has invited you to an event",
+        "text": "{name} has invited you to the event \"{title}\".",
+        "link": "view the event and answer"
+      },
+      "eventChanged": {
+        "subject": "The event \"{title}\" has changed",
+        "text": "{name} has changed the event \"{title}\": its date, place or details.",
+        "link": "see how it is now"
+      },
+      "eventCancelled": {
+        "subject": "The event \"{title}\" was cancelled",
+        "text": "{name} has cancelled the event \"{title}\".",
+        "link": "view the event"
+      },
+      "fan": {
+        "subject": "{name} is now your fan",
+        "text": "{name} is now your fan on orkult.",
+        "link": "view profile"
+      },
+      "communityInvite": {
+        "subject": "{name} has invited you to a community",
+        "text": "{name} has invited you to the community \"{title}\".",
+        "link": "view the community"
+      }
+    },
+    "reportSpam": "report spam",
+    "confirmSpam": "{count, plural, one {Report this message as spam?} other {Report these # messages as spam?}} The orkult team will see the text.",
+    "spamReported": "{count, plural, one {The message was reported and is in the spam folder.} other {# messages were reported and are in the spam folder.}}",
+    "spamFolder": "view folder"
   },
   "MessageForm": {
     "to": "to",
@@ -2058,11 +2261,24 @@
   "Spam": {
     "title": "spam",
     "home": "Home",
-    "scraps": "My scrapbook",
-    "about": "The scraps you reported as spam stay here for 30 days and are then deleted. The orkult team already has your report.",
-    "empty": "There are no scraps in the spam folder.",
-    "selectOne": "Select {name}'s scrap",
-    "delete": "delete selected scraps"
+    "about": "What you report as spam stays here for 30 days and is then deleted. The orkult team already has your report.",
+    "folders": "What was reported",
+    "report": "report spam",
+    "confirmRequest": "Report this friend request as spam? The orkult team will see it.",
+    "reported": "The friend request was reported and is now here.",
+    "selectScrap": "Select {name}'s scrap",
+    "selectRequest": "Select {name}'s request",
+    "deleteScraps": "delete selected scraps",
+    "deleteRequests": "delete selected requests",
+    "tabs": {
+      "scraps": "scraps",
+      "messages": "messages",
+      "requests": "friend requests"
+    },
+    "empty": {
+      "scraps": "There are no scraps in the spam folder.",
+      "requests": "There are no friend requests in the spam folder."
+    }
   },
   "Unsafe": {
     "title": {
@@ -2426,5 +2642,145 @@
     "earlier": "move {name}, at position {position}, earlier",
     "later": "move {name}, at position {position}, later",
     "failed": "The new order could not be saved. Try again."
+  },
+  "CropBox": {
+    "title": "crop photo",
+    "note": "Drag the selection over the part you want to show. Pull its corners to change its size.",
+    "selection": "Selected part: the arrows move it, shift and the arrows resize it",
+    "crop": "crop photo",
+    "useOriginal": "use original",
+    "cancel": "cancel"
+  },
+  "ProfileBoxes": {
+    "failed": "The new order could not be saved. Try again.",
+    "up": "move {title} up",
+    "down": "move {title} down"
+  },
+  "Fans": {
+    "mine": "My fans",
+    "theirs": "{name}'s fans",
+    "home": "Home",
+    "none": "No fans yet.",
+    "hidden": "{name} shows the fans only to some people."
+  },
+  "ContactEmail": {
+    "title": "Confirm your contact email",
+    "primary": "primary email:",
+    "new": "new primary email",
+    "edit": "edit",
+    "update": "update",
+    "cancel": "cancel",
+    "hint": "The notices of orkult come here. The email you use to sign in stays the same.",
+    "waiting": "We sent a link to {email}. The primary email only changes once you click it.",
+    "giveUp": "give up the change",
+    "notVerified": "Verify your new email address: {email}",
+    "verify": "send the link again",
+    "sentAgain": "Link sent.",
+    "confirmNote": "Click the button to get the notices of orkult at this email.",
+    "confirm": "confirm",
+    "confirmed": "Done! The notices of orkult now come to your new email.",
+    "home": "Go to the home page",
+    "askAgain": "Ask for another link",
+    "signInFirst": "Sign in to orkult and click the link of the email again.",
+    "signIn": "Sign in"
+  },
+  "ManageMember": {
+    "title": "manage member",
+    "manage": "manage {name}",
+    "isBanned": "banned from this community",
+    "isOutside": "not a member",
+    "transfer": "transfer the community",
+    "transferHint": "The community changes owner once they accept it.",
+    "grantModerator": "grant moderator privileges",
+    "revokeModerator": "revoke moderator privileges",
+    "moderatorHint": "Moderators approve members, delete content, remove and ban.",
+    "grantCoOwner": "make co-owner",
+    "revokeCoOwner": "no longer co-owner",
+    "coOwnerHint": "Does everything the owner does, except delete or transfer the community and choose co-owners.",
+    "acts": {
+      "remove": "remove from the community",
+      "ban": "ban from the community",
+      "unban": "unban"
+    },
+    "removeHint": "They may join again.",
+    "banHint": "They leave and cannot join again until unbanned.",
+    "unbanHint": "They may join again.",
+    "deletePosts": "delete all posts by this user",
+    "deletePostsHint": "You confirm on the next page.",
+    "confirmPosts": "Delete every post by <b>{name}</b> in this community?",
+    "confirmPostsHint": "This cannot be undone. Topics they started stay while others have posted in them. Anonymous posts are not touched.",
+    "yes": "yes",
+    "no": "no"
+  },
+  "Banned": {
+    "title": "banned people",
+    "members": "members",
+    "none": "Nobody is banned.",
+    "unban": "unban"
+  },
+  "InviteFriends": {
+    "title": "invite friends",
+    "explain": "Choose the friends you want to call to this community. Each one is told once.",
+    "allInside": "All your friends are in this community already.",
+    "choose": "friends",
+    "noFriends": "You have no friends to invite yet.",
+    "invite": "invite",
+    "cancel": "cancel",
+    "chosen": "{count} of {max} chosen"
+  },
+  "Related": {
+    "title": "related communities",
+    "add": "add",
+    "remove": "remove",
+    "removeThis": "remove {name}",
+    "none": "None yet.",
+    "addTitle": "Add related community",
+    "look": "community",
+    "notFound": "No community found.",
+    "down": "Search is not working right now. Try again soon.",
+    "members": "{count} members"
+  },
+  "SearchCommunity": {
+    "title": "search this community",
+    "look": "search this community",
+    "none": "Nothing found for \"{words}\" in this community.",
+    "down": "Search is not working right now. Try again soon."
+  },
+  "ReportSpam": {
+    "report": "report spam",
+    "confirm": "{count, plural, one {Report this as spam?} other {Report these # as spam?}}"
+  },
+  "PollComments": {
+    "title": "comments",
+    "voted": "voted for {options}",
+    "delete": "delete",
+    "yours": "post new comment",
+    "post": "post comment",
+    "errors": {
+      "notMember": "Only members comment.",
+      "sectionOff": "This community's polls were turned off.",
+      "empty": "Write something.",
+      "tooLong": "The text is too long.",
+      "tooFast": "You wrote a lot in little time. Wait a minute.",
+      "gone": "This poll no longer exists."
+    }
+  },
+  "LinkWarning": {
+    "warning": "Are you sure you want to visit this website?",
+    "continue": "continue",
+    "cancel": "cancel"
+  },
+  "PhotoPicker": {
+    "title": "Add photo",
+    "computer": "My computer",
+    "browse": "choose photo",
+    "album": "Photos already sent in scraps",
+    "loading": "loading…",
+    "failed": "The album could not be opened. Try again in a moment.",
+    "none": "No photos yet. The ones you send in scraps will be here.",
+    "unnamed": "photo without a caption",
+    "previous": "previous",
+    "next": "next",
+    "cancel": "cancel"
   }
 }

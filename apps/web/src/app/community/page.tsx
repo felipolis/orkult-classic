@@ -4,7 +4,7 @@ import type { Card } from '@orkult/contracts/profiles';
 import { Frame, SmallButtonLink } from '@orkult/ui';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { getFormatter, getTranslations } from 'next-intl/server';
+import { getFormatter, getNow, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { getAccount } from '../../account/session.ts';
 import {
@@ -24,10 +24,13 @@ import {
   newEventLink,
   newPollLink,
   newTopicLink,
+  pollLink,
   pollsLink,
 } from '../../communities/links.ts';
 import { MembersBox } from '../../communities/members-box.tsx';
+import { PollBallot } from '../../communities/poll-ballot.tsx';
 import { PollList } from '../../communities/poll-list.tsx';
+import { RelatedBox } from '../../communities/related-box.tsx';
 import { TopicTable } from '../../communities/topic-table.tsx';
 import { hidesUnsafe } from '../../moderation/safety-filter.ts';
 import { pastWarning, UnsafeWarning, WARNED } from '../../moderation/unsafe-warning.tsx';
@@ -87,9 +90,14 @@ export default async function CommunityPage({ searchParams }: CommunityPageProps
 
   return (
     <PageLayout
-      signedInAs={person.account.email}
+      signedInAs={person.account}
       side={<CommunityColumn view={view} />}
-      end={<MembersBox communityId={community.id} />}
+      end={
+        <>
+          <MembersBox communityId={community.id} />
+          <RelatedBox view={view} />
+        </>
+      }
     >
       <Frame title={community.name} heading="h1" large trail={trail}>
         <CommunityNote note={note} />
@@ -106,20 +114,22 @@ export default async function CommunityPage({ searchParams }: CommunityPageProps
   );
 }
 
-type Names = { owner?: ReactNode; moderators: ReactNode[] };
+type Names = { owner?: ReactNode; coOwners: ReactNode[]; moderators: ReactNode[] };
 
-/** The owner and the moderators, each linked to their profile. */
-async function namesOf({ ownerId, moderatorIds }: Community): Promise<Names> {
-  const cards = await cardsOf([...(ownerId ? [ownerId] : []), ...moderatorIds]);
+/** The owner, the co-owners and the moderators, each linked to their profile. */
+async function namesOf({ ownerId, coOwnerIds, moderatorIds }: Community): Promise<Names> {
+  const cards = await cardsOf([...(ownerId ? [ownerId] : []), ...coOwnerIds, ...moderatorIds]);
   const link = (card: Card) => (
     <a key={card.userId} href={profileLink(card.userId)}>
       {fullName(card)}
     </a>
   );
   const owner = cards.find(({ userId }) => userId === ownerId);
+  const among = (ids: string[]) => cards.filter(({ userId }) => ids.includes(userId)).map(link);
   return {
     owner: owner && link(owner),
-    moderators: cards.filter(({ userId }) => userId !== ownerId).map(link),
+    coOwners: among(coOwnerIds),
+    moderators: among(moderatorIds),
   };
 }
 
@@ -127,18 +137,14 @@ async function Description({ community, people }: { community: Community; people
   const t = await getTranslations('Community');
   const labels = await communityLabels();
   const format = await getFormatter();
+  const several = (label: string, names: ReactNode[] = []): [string, ReactNode][] =>
+    names.length ? [[label, names.map((name, index) => [index > 0 && ', ', name])]] : [];
   const rows: [string, ReactNode][] = [
     [t('description'), <span className={styles.text}>{community.description}</span>],
     [t('category'), labels.category(community.category)],
     ...(people ? [[t('owner'), people.owner ?? t('noOwner')] as [string, ReactNode]] : []),
-    ...(people?.moderators.length
-      ? [
-          [t('moderators'), people.moderators.map((name, index) => [index > 0 && ', ', name])] as [
-            string,
-            ReactNode,
-          ],
-        ]
-      : []),
+    ...several(t('coOwners'), people?.coOwners),
+    ...several(t('moderators'), people?.moderators),
     [t('access'), labels.access(community)],
     [t('content'), labels.content(community)],
     [t('language'), labels.language(community.language)],
@@ -180,6 +186,18 @@ async function Sections({ view }: { view: CommunityView }) {
       : undefined,
   ]);
 
+  // The newest poll still open is voted on right here (Help 60498, 2008).
+  const now = (await getNow()).getTime();
+  const active =
+    polls?.outcome?.$case === 'polls'
+      ? polls.outcome.value.polls.find(
+          (poll) =>
+            poll.voted.length === 0 &&
+            (poll.endsAt === undefined || poll.endsAt > now) &&
+            (member || poll.openToAll),
+        )
+      : undefined;
+
   return (
     <>
       {topics?.outcome?.$case === 'topics' && (
@@ -212,7 +230,7 @@ async function Sections({ view }: { view: CommunityView }) {
           {events.outcome.value.events.length === 0 ? (
             <p className={styles.empty}>{t('noEvents')}</p>
           ) : (
-            <EventList events={events.outcome.value.events} />
+            <EventList events={events.outcome.value.events} view={view} />
           )}
         </Frame>
       )}
@@ -229,7 +247,17 @@ async function Sections({ view }: { view: CommunityView }) {
           {polls.outcome.value.polls.length === 0 ? (
             <p className={styles.empty}>{t('noPolls')}</p>
           ) : (
-            <PollList polls={polls.outcome.value.polls} />
+            <>
+              {active && (
+                <>
+                  <p className={styles.poll}>
+                    <a href={pollLink(active.id)}>{active.question}</a>
+                  </p>
+                  <PollBallot poll={active} />
+                </>
+              )}
+              <PollList polls={polls.outcome.value.polls.filter((poll) => poll !== active)} />
+            </>
           )}
         </Frame>
       )}

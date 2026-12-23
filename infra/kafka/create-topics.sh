@@ -36,8 +36,12 @@ create_topic accounts.emails --config retention.ms=$DAY_MS --config segment.ms=$
 create_topic staff.emails --config retention.ms=$DAY_MS --config segment.ms=$HOUR_MS
 # Teasers and who likes whom: read once by Notificações, then gone.
 create_topic profiles.crushes --config retention.ms=$DAY_MS --config segment.ms=$HOUR_MS
+# Notices on their way to someone's inbox, some with the words of a teaser.
+create_topic messages.notices --config retention.ms=$DAY_MS --config segment.ms=$HOUR_MS
 # Albums shared by e-mail: each carries the secret that opens the album.
 create_topic media.shares --config retention.ms=$DAY_MS --config segment.ms=$HOUR_MS
+# Friends invited to a community, for Notificações.
+create_topic communities.invitations
 # The links that take someone into a validated community: each carries its secret.
 create_topic communities.validations --config retention.ms=$DAY_MS --config segment.ms=$HOUR_MS
 

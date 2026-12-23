@@ -388,14 +388,11 @@ test('someone leaving: their reports stay without their name, cases about them s
   });
   const byDuda = await moderacao.report({ reporterId: duda });
   await moderacao.settle();
-  moderacao.receipts();
 
   await moderacao.deleteAccount(duda);
   await moderacao.deleteAccount(ana);
 
-  await vi.waitFor(() => {
-    expect(moderacao.receipts()).toHaveLength(2);
-  }, 20_000);
+  await moderacao.erased(ana, duda);
   const cases = async () =>
     (
       await moderacao.database.query(
@@ -420,7 +417,7 @@ test('someone leaving: their reports stay without their name, cases about them s
   expect((await cases()).map(({ contentId }) => contentId)).toEqual([held, byDuda].sort());
 });
 
-test('the id of someone who left goes from the profile, the chat and the page reported', async () => {
+test('the id of someone who left goes from the profile, the chat, the request and the page reported', async () => {
   const [ana, duda] = [moderacao.newPerson(), moderacao.newPerson()];
   const chat = {
     content: {
@@ -437,6 +434,15 @@ test('the id of someone who left goes from the profile, the chat and the page re
       lines: [ana, duda].map((authorId) => ({ authorId, text: 'oi', saidAt: new Date(0) })),
     },
   };
+  const asked = {
+    content: {
+      kind: ContentKind.CONTENT_KIND_FRIEND_REQUEST,
+      id: `${duda}:${ana}`,
+      authorId: duda,
+      placeId: '',
+    },
+    reason: Reason.REASON_SPAM,
+  };
   const onAnasPage = {
     content: {
       kind: ContentKind.CONTENT_KIND_SCRAP,
@@ -449,9 +455,7 @@ test('the id of someone who left goes from the profile, the chat and the page re
   const kept = async (id: string) => {
     const { rows } = await moderacao.database.query('SELECT to_jsonb(cases) AS row FROM cases');
     const without = rows.map(({ row }) => ({ ...row, id: 0 }));
-    return (
-      JSON.stringify(without).includes(`"${id}"`) || JSON.stringify(without).includes(`${id}:`)
-    );
+    return new RegExp(`["/:]${id}["/:]`).test(JSON.stringify(without));
   };
   await moderacao.report({
     reporterId: ana,
@@ -464,16 +468,17 @@ test('the id of someone who left goes from the profile, the chat and the page re
     reason: Reason.REASON_FAKE,
   });
   await moderacao.report({ reporterId: ana, ...chat });
+  await moderacao.report({ reporterId: ana, ...asked });
   await moderacao.report({ reporterId: ana, ...onAnasPage });
   await moderacao.settle();
   expect(await kept(ana)).toBe(true);
 
-  moderacao.receipts();
   await moderacao.deleteAccount(ana);
-  await vi.waitFor(() => expect(moderacao.receipts()).toHaveLength(1), 20_000);
+  await moderacao.erased(ana);
   expect(await kept(ana)).toBe(false);
   // Her reports, read only now, bring nothing of hers either.
   await moderacao.report({ reporterId: ana, ...chat });
+  await moderacao.report({ reporterId: ana, ...asked });
   await moderacao.report({
     reporterId: ana,
     ...onAnasPage,
@@ -483,7 +488,7 @@ test('the id of someone who left goes from the profile, the chat and the page re
   expect(await kept(ana)).toBe(false);
 
   await moderacao.deleteAccount(duda);
-  await vi.waitFor(() => expect(moderacao.receipts()).toHaveLength(1), 20_000);
+  await moderacao.erased(duda);
   expect(await kept(duda)).toBe(false);
   // Of a profile gone with its owner, only the archive is left to decide.
   const { rows } = await moderacao.database.query('SELECT id::text FROM cases WHERE kind = $1', [
@@ -499,12 +504,9 @@ test('the id of someone who left goes from the profile, the chat and the page re
 
 test('a report that comes after someone left brings nothing of theirs back', async () => {
   const [ana, duda] = [moderacao.newPerson(), moderacao.newPerson()];
-  moderacao.receipts();
   await moderacao.deleteAccount(duda);
   await moderacao.deleteAccount(ana);
-  await vi.waitFor(() => {
-    expect(moderacao.receipts()).toHaveLength(2);
-  }, 20_000);
+  await moderacao.erased(ana, duda);
 
   await moderacao.report({ reporterId: ana, authorId: duda });
   const byAna = await moderacao.report({ reporterId: ana });

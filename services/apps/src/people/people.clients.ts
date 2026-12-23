@@ -55,11 +55,13 @@ export class People implements OnApplicationShutdown {
     return userIds;
   }
 
-  async ownerIgnores(ownerId: string, viewerId: string): Promise<boolean> {
-    const answer = await this.ask('Amigos', () =>
-      this.friends.calls.getRelation({ viewerId, ownerId }),
-    );
-    return answer.ownerIgnoresViewer;
+  /** Whether what someone put on their profile is there for another: not ignored, and let in. */
+  async showsProfile(ownerId: string, viewerId: string): Promise<boolean> {
+    const [{ ownerIgnoresViewer }, { sees }] = await Promise.all([
+      this.ask('Amigos', () => this.friends.calls.getRelation({ viewerId, ownerId })),
+      this.ask('Perfil', () => this.profiles.calls.seesPage({ ownerId, viewerId })),
+    ]);
+    return sees && !ownerIgnoresViewer;
   }
 
   /** In the order asked; someone who left is not among them. */

@@ -4,6 +4,7 @@ import type { Language } from '@orkult/contracts/account-rules';
 import { LogInDenial } from '@orkult/contracts/accounts';
 import { Audience } from '@orkult/contracts/chat';
 import { EmailKind } from '@orkult/contracts/notifications';
+import { countries } from '@orkult/contracts/people-rules';
 import { redirect } from 'next/navigation';
 import { endSession } from '../account/session.ts';
 import { read, readAll } from '../forms/read.ts';
@@ -13,33 +14,41 @@ import { accounts } from '../server/accounts.ts';
 import { chat } from '../server/chat.ts';
 import { clientAddress } from '../server/client-address.ts';
 import { unlessInvalid } from '../server/connect.ts';
+import { friends } from '../server/friends.ts';
 import { media } from '../server/media.ts';
 import { notifications } from '../server/notifications.ts';
 import { profiles } from '../server/profiles.ts';
 import { scraps } from '../server/scraps.ts';
 import { deleteAccountLink, settingsLink } from './links.ts';
-import { FEEDS_AUDIENCE, REACH, readReach, VIDEOS_AUDIENCE } from './reach.ts';
+import { PROFILE_AUDIENCE, REACH, readReach, VIDEOS_AUDIENCE } from './reach.ts';
 
 // Who acts is always whoever is signed in, never someone the form names.
 
-/** "geral": the language, for the site and the e-mails, and the safety filter. */
+/** "geral": the language, for the site and the e-mails, the filter, and what the pages show. */
 export async function saveGeneralSettings(form: FormData): Promise<void> {
   const { account } = await requirePerson();
   await Promise.all([
     changeLanguage(read(form, 'language') as Language),
     accounts().setSafetyFilter({ userId: account.userId, on: read(form, 'filter') !== 'off' }),
+    profiles().updatePage({
+      userId: account.userId,
+      birthdayReminders: form.has('birthdays'),
+      showsPhotos: form.has('photos'),
+      showsVideos: form.has('videos'),
+    }),
   ]);
   redirect(`${settingsLink('general')}&saved`);
 }
 
 /**
  * "privacidade": each choice goes to the service that keeps it, all at once. A form that does not
- * send all six selects was not made by this page, and changes nothing.
+ * send all seven selects was not made by this page, and changes nothing.
  */
 export async function savePrivacySettings(form: FormData): Promise<void> {
   const { account } = await requirePerson();
   const userId = account.userId;
-  const [writers, readers, testimonials, commenters, videos, feeds] = [
+  const [page, writers, readers, testimonials, commenters, videos, feeds] = [
+    'pageViewers',
     'scrapWriters',
     'scrapReaders',
     'testimonialReaders',
@@ -47,7 +56,7 @@ export async function savePrivacySettings(form: FormData): Promise<void> {
     'videoViewers',
     'feedReaders',
   ].map((field) => readReach(form, field));
-  if (!writers || !readers || !testimonials || !commenters || !videos || !feeds) {
+  if (!page || !writers || !readers || !testimonials || !commenters || !videos || !feeds) {
     redirect(settingsLink('privacy'));
   }
   await Promise.all([
@@ -64,7 +73,9 @@ export async function savePrivacySettings(form: FormData): Promise<void> {
       settings: { commenters: REACH[commenters], taggable: read(form, 'noTags') !== 'on' },
     }),
     media().setVideosAudience({ ownerId: userId, audience: VIDEOS_AUDIENCE[videos] }),
-    profiles().setFeedsAudience({ userId, audience: FEEDS_AUDIENCE[feeds] }),
+    profiles().updatePage({ userId, audience: PROFILE_AUDIENCE[page] }),
+    profiles().setFeedsAudience({ userId, audience: PROFILE_AUDIENCE[feeds] }),
+    friends().setRequesters({ userId, countries: requestersIn(form) }),
     profiles().setHidesVisits({ userId, hides: read(form, 'hideVisits') === 'on' }),
     notifications().saveUpdateSettings({
       userId,
@@ -73,6 +84,13 @@ export async function savePrivacySettings(form: FormData): Promise<void> {
     }),
   ]);
   redirect(`${settingsLink('privacy')}&saved`);
+}
+
+/** The countries chosen, of the ones there are; none lets anyone ask. */
+function requestersIn(form: FormData): string[] {
+  if (read(form, 'requesters') !== 'countries') return [];
+  const chosen = new Set(readAll(form, 'country'));
+  return countries.filter((code) => chosen.has(code));
 }
 
 /**
@@ -99,14 +117,23 @@ export async function deleteAccount(form: FormData): Promise<void> {
   redirect(`${deleteAccountLink()}?erro=${tooMany ? 'tentativas' : 'senha'}`);
 }
 
-/** "notificações": a box for each kind of e-mail; the ones not checked are not wanted. */
+/** "notificações": the boxes not checked are not wanted. */
 export async function saveEmailSettings(form: FormData): Promise<void> {
   const { account } = await requirePerson();
-  const checked = new Set(readAll(form, 'email'));
+  const byEmail = new Set(readAll(form, 'email'));
+  const byMessage = new Set(readAll(form, 'message'));
   const emails = Object.values(EmailKind)
     .filter((kind): kind is EmailKind => typeof kind === 'number' && kind > 0)
-    .map((kind) => ({ kind, wanted: checked.has(String(kind)) }));
-  await notifications().saveEmailSettings({ userId: account.userId, emails });
+    .map((kind) => ({
+      kind,
+      wanted: byEmail.has(String(kind)),
+      byMessage: byMessage.has(String(kind)),
+    }));
+  await notifications().saveEmailSettings({
+    userId: account.userId,
+    emails,
+    scrapAlerts: read(form, 'scrapAlerts') === 'on',
+  });
   redirect(`${settingsLink('notifications')}&saved`);
 }
 

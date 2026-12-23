@@ -136,8 +136,8 @@ layers: {
       grid-columns: 2
       grid-gap: 48
       accounts: "⚙ Contas · TypeScript\n\nbanco: Postgres (e-mail, senha, sessões,\nacessos por 6 meses)\npublica: Kafka (conta excluída, removida,\ne-mails de conta e senha)\nescuta: Kafka (\"apagado em X\")\njob: confere a exclusão em 48 h\natende: site, Moderação (gRPC)" {class: [planned; ts]; width: 360; height: 160}
-      profile: "⚙ Perfil · TypeScript\n\nbanco: Postgres, Cassandra (visitas), S3\njobs: ler os feeds, contadores\npublica: Kafka (nome, status, abas, paquera)\nescuta: Kafka (amizade, contadores)\nchama: Amigos e Mídia (gRPC)" {class: [planned; ts]; width: 360; height: 160}
-      friends: "⚙ Amigos · TypeScript\n\nbanco: Postgres (amizades) + Redis\njob: pedidos vencidos\npublica: Kafka (pedido, amizade, convite)\natende: todos (gRPC, relação e ignorados)" {class: [planned; ts]; width: 360; height: 160}
+      profile: "⚙ Perfil · TypeScript\n\nbanco: Postgres, Cassandra (visitas), S3\njobs: ler os feeds, contadores\nworker: cidade para mapa (Nominatim)\npublica: Kafka (nome, status, abas, paquera)\nescuta: Kafka (amizade, contadores)\nchama: Amigos e Mídia (gRPC)" {class: [planned; ts]; width: 360; height: 160}
+      friends: "⚙ Amigos · TypeScript\n\nbanco: Postgres (amizades) + Redis\njob: pedidos vencidos e spam\npublica: Kafka (pedido, amizade, convite, spam)\natende: todos (gRPC, relação e ignorados)" {class: [planned; ts]; width: 360; height: 160}
       search: "⚙ Busca · TypeScript\n\nbanco: OpenSearch (pessoas, comunidades,\ntópicos, apps)\nescuta: Kafka (mudanças e moderação)\njob: reconstrói o índice\nchama: Amigos e Perfil (gRPC, ordem)\nreconstrução: lê os serviços donos (gRPC)" {class: [planned; ts]; width: 360; height: 160}
     }
 
@@ -155,7 +155,7 @@ layers: {
       class: layer
       grid-columns: 2
       grid-gap: 48
-      communities: "⚙ Comunidades · TypeScript\n\nbanco: Postgres (membros, tópicos)\nmais: Cassandra (posts), S3 (fotos), Redis\njob: totais do fórum\npublica: Kafka (membro entrou/saiu, spam)\nescuta: Kafka (conta excluída)\natende: Perfil, Amigos, Mensagens (gRPC)" {class: [planned; ts]; width: 360; height: 160}
+      communities: "⚙ Comunidades · TypeScript\n\nbanco: Postgres (membros, tópicos)\nmais: Cassandra (posts), S3 (fotos), Redis\njobs: totais do fórum, relacionadas\npublica: Kafka (membro entrou/saiu, convite, spam)\nescuta: Kafka (conta excluída)\natende: Perfil, Amigos, Mensagens (gRPC)" {class: [planned; ts]; width: 360; height: 160}
       media: "⚙ Mídia · TypeScript\n\nbanco: Postgres (álbuns, fotos, marcações, vídeos)\nmais: Cassandra (comentários), S3 (fotos), Redis (limite)\nworker: fotos (com verificação); jobs: S3\npublica: Kafka (fotos novas, vídeo, marcação)\nescuta: Kafka (foto insegura)\nchama: Amigos e Eventos (gRPC, quem vê)\natende: site (gRPC, recentes)" {class: [planned; ts]; width: 360; height: 160}
       events: "⚙ Eventos · TypeScript\n\nbanco: Postgres (eventos, convidados)\nmais: Redis (mapa guardado, 1 pedido/s)\nworker: endereço para mapa (Nominatim)\npublica: Kafka (convite, resposta, mudança, cancelamento)\nescuta: Kafka (conta excluída)\nchama: Amigos (gRPC, amigos próximos)\natende: site (caixa do início) e Mídia (álbum)" {class: [planned; ts]; width: 360; height: 160}
       apps: "⚙ Apps · TypeScript\n\nbanco: Postgres (catálogo, instalações)\nmais: Cassandra (dados de cada app)\nserve: apps em iframe, outro domínio\natende: apps (ponte JS, REST, token 1 h)\npublica: Kafka (atividade de app)\njob: populares de hora em hora\nchama: Amigos e Perfil (gRPC)" {class: [planned; ts]; width: 360; height: 160}

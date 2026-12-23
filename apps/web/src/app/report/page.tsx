@@ -32,7 +32,7 @@ export default async function ReportPage({ searchParams }: ReportPageProps) {
   const reasons = reasonsOf(kind).map(({ reason, key }) => ({ reason, label: labels[key] ?? key }));
 
   return (
-    <PageLayout signedInAs={person.account.email} side={target.side}>
+    <PageLayout signedInAs={person.account} side={target.side}>
       <Frame
         title={t('title')}
         heading="h1"

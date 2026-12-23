@@ -16,6 +16,8 @@ export type EmailKind =
   | 'eventInvite'
   | 'eventChanged'
   | 'eventCancelled'
+  | 'fan'
+  | 'communityInvite'
   | 'reportActed'
   | 'reportDismissed';
 
@@ -23,8 +25,9 @@ export type EmailText = {
   subject: string;
   /**
    * One per paragraph. A link is written [like this](/page). {token} is what a link carries: a
-   * secret, or the photo it opens. {name} is the name of whoever the e-mail is about, {uid} their
-   * id and {message} what they wrote; a paragraph of {message} alone is left out without one.
+   * secret, or the id of what it opens. {name} is the name of whoever the e-mail is about, {uid}
+   * their id and {message} the words that go with it: what they wrote, or the name of what they
+   * invite to. A paragraph of {message} alone is left out without one.
    */
   body: string[];
   /** After the "* * *", as in the e-mails of 2008. */
@@ -82,6 +85,26 @@ export const texts: Record<Language, Record<EmailKind, EmailText>> = {
       ],
       footnote:
         'Se não foi você, [escolha outra senha](/recover-password) agora e confira quem tem acesso ao seu e-mail.',
+    },
+    confirmContact: {
+      subject: 'confirme seu novo e-mail de contato',
+      body: [
+        'Olá,',
+        'Você pediu para receber os avisos do orkult neste e-mail.',
+        'Para confirmar, [clique aqui](/verify/contact?t={token}).',
+        'O link vale por 24 horas. O e-mail que você usa para entrar no orkult continua o mesmo.',
+      ],
+      footnote: 'Se não foi você, ignore este e-mail. Nada vai acontecer.',
+    },
+    contactChanged: {
+      subject: 'seu e-mail de contato mudou',
+      body: [
+        'Olá,',
+        'Os avisos do orkult deixam de chegar neste e-mail: a partir de agora vão para outro, escolhido na sua conta.',
+        'Para ver ou mudar o e-mail de contato, [edite o seu perfil](/profile/edit?tab=contact).',
+      ],
+      footnote:
+        'Se não foi você, [escolha outra senha](/recover-password) agora: alguém pode estar usando a sua conta.',
     },
     friendRequest: {
       subject: '{name} enviou um pedido de amizade',
@@ -184,6 +207,26 @@ export const texts: Record<Language, Record<EmailKind, EmailText>> = {
       ],
       footnote: 'Você recebeu este e-mail porque foi convidado para este evento no orkult.',
     },
+    fan: {
+      subject: '{name} virou seu fã',
+      body: [
+        'Olá,',
+        '{name} agora é seu fã no orkult.',
+        'Para ver o perfil, [clique aqui](/profile?uid={uid}).',
+      ],
+      footnote: 'Você recebeu este e-mail porque um amigo virou seu fã no orkult.',
+    },
+    // {message} is the community's name, and {token} its id.
+    communityInvite: {
+      subject: '{name} convidou você para uma comunidade',
+      body: [
+        'Olá,',
+        '{name} convidou você para a comunidade "{message}".',
+        'Para conhecer a comunidade e participar, [clique aqui](/community?cmm={token}).',
+      ],
+      footnote:
+        'Você recebeu este e-mail porque um amigo convidou você para uma comunidade no orkult.',
+    },
     albumShared: {
       // Sent to any address, as an invitation is: the name stays out of the subject.
       subject: 'Um álbum de fotos foi compartilhado com você',
@@ -201,6 +244,7 @@ export const texts: Record<Language, Record<EmailKind, EmailText>> = {
       body: [
         'Olá,',
         '{name} convidou você para o orkult, onde você encontra os seus amigos.',
+        '"{message}"',
         'Para participar, [crie sua conta](/join).',
       ],
       footnote: 'Se não conhece essa pessoa, ignore este e-mail. Nada vai acontecer.',
@@ -288,6 +332,26 @@ export const texts: Record<Language, Record<EmailKind, EmailText>> = {
       ],
       footnote:
         'If it was not you, [choose another password](/recover-password) now and check who has access to your email.',
+    },
+    confirmContact: {
+      subject: 'confirm your new contact email',
+      body: [
+        'Hello,',
+        'You asked to get the notices of orkult at this email.',
+        'To confirm, [click here](/verify/contact?t={token}).',
+        'The link works for 24 hours. The email you use to sign in to orkult stays the same.',
+      ],
+      footnote: 'If it was not you, ignore this email. Nothing will happen.',
+    },
+    contactChanged: {
+      subject: 'your contact email was changed',
+      body: [
+        'Hello,',
+        'The notices of orkult no longer come to this email: from now on they go to another one, chosen in your account.',
+        'To see or change the contact email, [edit your profile](/profile/edit?tab=contact).',
+      ],
+      footnote:
+        'If it was not you, [choose another password](/recover-password) now: someone may be using your account.',
     },
     friendRequest: {
       subject: '{name} has sent you a friend request',
@@ -385,6 +449,24 @@ export const texts: Record<Language, Record<EmailKind, EmailText>> = {
       ],
       footnote: 'You received this e-mail because you were invited to this event on orkult.',
     },
+    fan: {
+      subject: '{name} is now your fan',
+      body: [
+        'Hello,',
+        '{name} is now your fan on orkult.',
+        'To see the profile, [click here](/profile?uid={uid}).',
+      ],
+      footnote: 'You received this e-mail because a friend became your fan on orkult.',
+    },
+    communityInvite: {
+      subject: '{name} has invited you to a community',
+      body: [
+        'Hello,',
+        '{name} has invited you to the community "{message}".',
+        'To see the community and join, [click here](/community?cmm={token}).',
+      ],
+      footnote: 'You received this e-mail because a friend invited you to a community on orkult.',
+    },
     albumShared: {
       subject: 'A photo album was shared with you',
       body: [
@@ -401,6 +483,7 @@ export const texts: Record<Language, Record<EmailKind, EmailText>> = {
       body: [
         'Hello,',
         '{name} invited you to orkult, where you find your friends.',
+        '"{message}"',
         'To join, [create your account](/join).',
       ],
       footnote: 'If you do not know this person, ignore this email. Nothing will happen.',

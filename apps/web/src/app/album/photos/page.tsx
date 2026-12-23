@@ -4,8 +4,8 @@ import { Frame, SmallButton, SmallButtonLink } from '@orkult/ui';
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import { pageOf } from '../../../communities/page-nav.tsx';
 import { PageLayout } from '../../../page/page-layout.tsx';
+import { pageOf } from '../../../page/page-nav.tsx';
 import { requirePerson } from '../../../people/person.ts';
 import { PersonColumn } from '../../../people/person-column.tsx';
 import { editPhotos } from '../../../photos/actions.ts';
@@ -45,7 +45,7 @@ export default async function EditPhotosPage({ searchParams }: EditPhotosPagePro
   );
 
   return (
-    <PageLayout signedInAs={account.email} side={<PersonColumn owner={profile} />}>
+    <PageLayout signedInAs={account} side={<PersonColumn owner={profile} />}>
       <Frame title={t('editAll')} heading="h1" large trail={trail}>
         <div className={styles.pages}>
           <AlbumPager page={page} total={total} link={(to) => editPhotosLink(album.id, to)} />

@@ -6,9 +6,12 @@ import {
 import { inTransaction, type Repetition, repeat } from '@orkult/service-kit';
 import { Pool } from 'pg';
 import { dropTopics, postOfTarget } from '../forum/forum.service.js';
+import { correctLastPost } from '../forum/last-post.js';
 import { PostStore } from '../forum/post-store.js';
+import { Sweeps } from '../forum/sweeps.js';
 import { PhotoStore } from '../photos/photo-store.js';
 import { announceTopics } from '../search/searchable.js';
+import type { CleanupKind } from './notes.js';
 
 const MINUTE_MS = 60 * 1_000;
 /**
@@ -23,13 +26,11 @@ const SETTLED = '10 minutes';
 const LOST = '5 minutes';
 const BATCH = 100;
 
-type Kind = 'photo' | 'topic' | 'post';
-
 /**
  * What is left once rows are gone: photos in the bucket and posts in Cassandra. Each was written
  * down in the transaction that took the rows away, so nothing is forgotten when the service stops
- * halfway; each is crossed out only once it is done. And the posts that were counted but never
- * reached Cassandra are uncounted.
+ * halfway; each is crossed out only once it is done. The posts that were counted but never reached
+ * Cassandra are uncounted, and what an owner swept away is looked for again.
  */
 @Injectable()
 export class Cleanup implements OnApplicationBootstrap, OnApplicationShutdown {
@@ -39,6 +40,7 @@ export class Cleanup implements OnApplicationBootstrap, OnApplicationShutdown {
     private readonly pool: Pool,
     private readonly photos: PhotoStore,
     private readonly posts: PostStore,
+    private readonly sweeps: Sweeps,
   ) {}
 
   onApplicationBootstrap(): void {
@@ -47,6 +49,7 @@ export class Cleanup implements OnApplicationBootstrap, OnApplicationShutdown {
 
   async cleanAll(stopping?: AbortSignal, settled = SETTLED, lost = LOST): Promise<void> {
     while (!stopping?.aborted && (await this.settleLost(lost)) === BATCH) {}
+    await this.sweeps.runAll(settled, stopping);
     while (!stopping?.aborted && (await this.cleanSome(settled)) === BATCH) {}
   }
 
@@ -71,15 +74,19 @@ export class Cleanup implements OnApplicationBootstrap, OnApplicationShutdown {
            RETURNING post_count = 0 OR first_post_id = $2 AS empty`,
           [topicId, postId],
         );
-        if (topics[0]?.empty) await dropTopics(transaction, [topicId]);
-        else await announceTopics(transaction, [topicId]);
+        if (topics[0]?.empty) {
+          await dropTopics(transaction, [topicId]);
+        } else if (topics[0]) {
+          await correctLastPost(transaction, this.posts, topicId, [postId]);
+          await announceTopics(transaction, [topicId]);
+        }
       });
     }
     return rows.length;
   }
 
   private async cleanSome(settled: string): Promise<number> {
-    const { rows } = await this.pool.query<{ kind: Kind; target: string }>(
+    const { rows } = await this.pool.query<{ kind: CleanupKind; target: string }>(
       `SELECT kind, target FROM cleanups WHERE since < now() - $1::interval
        ORDER BY since LIMIT $2`,
       [settled, BATCH],

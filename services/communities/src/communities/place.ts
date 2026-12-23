@@ -17,6 +17,7 @@ export type Place = {
   community: CommunityRow;
   role?: RoleName;
   requested: boolean;
+  banned: boolean;
 };
 
 /**
@@ -36,8 +37,8 @@ export async function placeOf(
   );
   const community = rows[0];
   if (!community) return undefined;
-  if (!viewerId) return { community, requested: false };
-  const [member, request] = await Promise.all([
+  if (!viewerId) return { community, requested: false, banned: false };
+  const [member, request, ban] = await Promise.all([
     database.query<{ role: RoleName }>(
       `SELECT role FROM members WHERE community_id = $1 AND user_id = $2
        ${holdMembership ? 'FOR SHARE' : ''}`,
@@ -47,14 +48,25 @@ export async function placeOf(
       communityId,
       viewerId,
     ]),
+    database.query('SELECT FROM bans WHERE community_id = $1 AND user_id = $2', [
+      communityId,
+      viewerId,
+    ]),
   ]);
-  return { community, role: member.rows[0]?.role, requested: request.rowCount === 1 };
+  return {
+    community,
+    role: member.rows[0]?.role,
+    requested: request.rowCount === 1,
+    banned: ban.rowCount === 1,
+  };
 }
 
-export function standingOf({ role, requested }: Place): Standing {
+export function standingOf({ role, requested, banned }: Place): Standing {
   if (role === 'owner') return Standing.STANDING_OWNER;
+  if (role === 'co-owner') return Standing.STANDING_CO_OWNER;
   if (role === 'moderator') return Standing.STANDING_MODERATOR;
   if (role === 'member') return Standing.STANDING_MEMBER;
+  if (banned) return Standing.STANDING_BANNED;
   return requested ? Standing.STANDING_REQUESTED : Standing.STANDING_OUTSIDE;
 }
 
@@ -63,8 +75,14 @@ export function seesContent({ community, role }: Place): boolean {
   return community.content === 'everyone' || role !== undefined;
 }
 
+/** The owner, a co-owner or a moderator. */
 export function moderates({ role }: Place): boolean {
-  return role === 'owner' || role === 'moderator';
+  return role !== undefined && role !== 'member';
+}
+
+/** The owner or a co-owner: who edits the community. */
+export function owns({ role }: Pick<Place, 'role'>): boolean {
+  return role === 'owner' || role === 'co-owner';
 }
 
 /** Why this viewer may not read a section, or undefined when they may. */

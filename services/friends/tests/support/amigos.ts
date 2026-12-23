@@ -2,7 +2,9 @@ import { AccountEvent } from '@orkult/contracts/accounts-events';
 import { connectTo } from '@orkult/contracts/calls';
 import { type FriendsServer, FriendsService } from '@orkult/contracts/friends';
 import { FriendsEvent } from '@orkult/contracts/friends-events';
+import { ModerationEvent } from '@orkult/contracts/moderation';
 import { ProfileEvent } from '@orkult/contracts/profiles-events';
+import { type Content, Report } from '@orkult/contracts/reports';
 import { runService } from '@orkult/service-kit';
 import { freePort, startContainer, startKafka, startPostgres, watchOutbox } from '@orkult/test-kit';
 import { expect, vi } from 'vitest';
@@ -18,7 +20,7 @@ export async function startAmigos() {
   const [postgres, redis, kafka] = await Promise.all([
     startPostgres(),
     startContainer('redis:8.12.2-alpine', [REDIS_PORT]),
-    startKafka('accounts', 'accounts.erasures', 'profiles'),
+    startKafka('accounts', 'accounts.erasures', 'profiles', 'moderation'),
   ]);
   const database = postgres.pool;
   const outbox = await watchOutbox(database);
@@ -50,17 +52,24 @@ export async function startAmigos() {
     },
 
     /** Sends the name as Perfil does and waits until it is read. */
-    async name(userId: string, firstName: string, lastName: string, created = false) {
-      const named = { userId, firstName, lastName, created };
+    async name(
+      userId: string,
+      firstName: string,
+      lastName: string,
+      created = false,
+      country = 'BR',
+    ) {
+      const named = { userId, firstName, lastName, country, created };
       await kafka.send(
         'profiles',
         ProfileEvent.encode({ event: { $case: 'named', value: named } }).finish(),
       );
       await vi.waitFor(async () => {
-        const { rows } = await database.query('SELECT sort_name FROM people WHERE user_id = $1', [
-          userId,
-        ]);
-        expect(rows[0]?.sort_name).toBe(`${firstName} ${lastName}`);
+        const { rows } = await database.query(
+          'SELECT sort_name, country FROM people WHERE user_id = $1',
+          [userId],
+        );
+        expect(rows[0]).toEqual({ sort_name: `${firstName} ${lastName}`, country });
       }, READ_WITHIN_MS);
     },
 
@@ -70,6 +79,21 @@ export async function startAmigos() {
         'accounts',
         AccountEvent.encode({ event: { $case: 'deleted', value: { userId } } }).finish(),
       );
+    },
+
+    /** As Moderação announces that the staff removed a request. */
+    async removedByStaff(content: Content): Promise<void> {
+      await kafka.send(
+        'moderation',
+        ModerationEvent.encode({ event: { $case: 'removed', value: { content } } }).finish(),
+      );
+    },
+
+    /** The reports sent to the staff since the last time. */
+    async reports() {
+      return (await outbox())
+        .filter(({ topic }) => topic === 'reports')
+        .map(({ key, payload }) => ({ key, report: Report.decode(payload) }));
     },
 
     /** What was announced since the last time. */

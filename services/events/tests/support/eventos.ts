@@ -1,5 +1,3 @@
-import { createServer } from 'node:http';
-import type { AddressInfo } from 'node:net';
 import { AccountEvent, PersonErased } from '@orkult/contracts/accounts-events';
 import { connectTo } from '@orkult/contracts/calls';
 import {
@@ -17,6 +15,7 @@ import {
   startContainer,
   startFakeService,
   startKafka,
+  startNominatim,
   startPostgres,
   watchOutbox,
 } from '@orkult/test-kit';
@@ -25,9 +24,6 @@ import { EventsModule } from '../../src/events.module.js';
 const REDIS_PORT = 6379;
 const DEADLINE_MS = 20_000;
 export const TIME_ZONE = 'America/Sao_Paulo';
-
-/** What the fake Nominatim answers for an address: a point, nothing, or a refusal. */
-type Answer = { lat: number; lon: number } | 'nothing' | 'refused' | 'broken';
 
 /** A day from today, where the events happen, as YYYY-MM-DD. */
 export function dayFromToday(days: number): string {
@@ -64,30 +60,11 @@ export async function startEventos() {
   const unlessDown = <Reply>(reply: () => Reply): Promise<Reply> =>
     amigosAnswers ? Promise.resolve(reply()) : Promise.reject(new Error('Amigos is down'));
 
-  const places = new Map<string, Answer>();
-  const asked: { q: string; userAgent: string }[] = [];
-  const nominatim = createServer((request, response) => {
-    const url = new URL(request.url ?? '/', 'http://nominatim');
-    const q = url.searchParams.get('q') ?? '';
-    asked.push({ q, userAgent: request.headers['user-agent'] ?? '' });
-    const answer = places.get(q) ?? 'nothing';
-    if (answer === 'refused' || answer === 'broken') {
-      response.writeHead(answer === 'refused' ? 403 : 500).end();
-      return;
-    }
-    response.writeHead(200, { 'Content-Type': 'application/json' });
-    response.end(
-      JSON.stringify(
-        answer === 'nothing' ? [] : [{ lat: String(answer.lat), lon: String(answer.lon) }],
-      ),
-    );
-  });
-  await new Promise<void>((resolve) => nominatim.listen(0, '127.0.0.1', resolve));
-
-  const [postgres, redis, kafka, amigos] = await Promise.all([
+  const [postgres, redis, kafka, nominatim, amigos] = await Promise.all([
     startPostgres(),
     startContainer('redis:8.12.2-alpine', [REDIS_PORT]),
     startKafka('accounts', 'accounts.erasures'),
+    startNominatim(),
     startFakeService<FriendsServer>(FriendsService, {
       closeFriends: ({ userId, among }) =>
         unlessDown(() => ({
@@ -100,6 +77,8 @@ export async function startEventos() {
             : Relation.RELATION_NONE,
           ownerIgnoresViewer: ignores.has(`${ownerId}:${viewerId}`),
           viewerIgnoresOwner: ignores.has(`${viewerId}:${ownerId}`),
+          bookmarked: false,
+          needsEmail: false,
           pending: 0,
         })),
     }),
@@ -114,7 +93,7 @@ export async function startEventos() {
     GRPC_ADDRESS: address,
     FRIENDS_ADDRESS: amigos.address,
     GEOCODING: 'on',
-    NOMINATIM_URL: `http://127.0.0.1:${(nominatim.address() as AddressInfo).port}`,
+    NOMINATIM_URL: nominatim.url,
   });
 
   const service = await runService(EventsModule, [EventsService]);
@@ -128,8 +107,8 @@ export async function startEventos() {
     /** Reads an event as its album or edit page do; `opened` as its own page does. */
     getEvent: (request: Omit<GetEventRequest, 'opened'> & { opened?: boolean }) =>
       events.calls.getEvent({ opened: false, ...request }),
-    places,
-    asked,
+    places: nominatim.places,
+    asked: nominatim.asked,
 
     newPerson(): string {
       lastId += 1;
@@ -191,7 +170,7 @@ export async function startEventos() {
     async stop() {
       events.close();
       await service.close();
-      await new Promise((resolve) => nominatim.close(resolve));
+      await nominatim.stop();
       await Promise.all([postgres.stop(), redis.stop(), kafka.stop(), amigos.stop()]);
     },
   };

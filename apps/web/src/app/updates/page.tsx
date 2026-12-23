@@ -38,7 +38,7 @@ export default async function UpdatesPage({ searchParams }: UpdatesPageProps) {
   ]);
 
   return (
-    <PageLayout signedInAs={account.email} side={<PersonColumn owner={profile} />}>
+    <PageLayout signedInAs={account} side={<PersonColumn owner={profile} />}>
       <LiveRedraw />
       <Frame
         title={t('title')}

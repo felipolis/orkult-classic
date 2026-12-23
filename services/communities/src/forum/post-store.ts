@@ -1,6 +1,4 @@
 import { Injectable } from '@nestjs/common';
-import type { Post } from '@orkult/contracts/communities';
-import { render } from '@orkult/formatting';
 import { Cassandra } from '@orkult/service-kit';
 import { types } from 'cassandra-driver';
 
@@ -22,9 +20,20 @@ export type Cursor =
   | { $case: 'after'; value: string }
   | { $case: 'before'; value: string };
 
-export type PostPage = { posts: Omit<Post, 'first'>[]; moreBefore: boolean; moreAfter: boolean };
+/** A post as it is kept: its author is there even when nobody else may know. */
+type KeptPost = {
+  id: string;
+  authorId: string;
+  anonymous: boolean;
+  text: string;
+  writtenAt: number;
+};
+
+export type PostPage = { posts: KeptPost[]; moreBefore: boolean; moreAfter: boolean };
 
 export type PostRef = { topicId: string; postId: string; authorId: string };
+
+export type FoundPost = PostRef & { anonymous: boolean };
 
 /** The posts of the forum in Cassandra. Who may write or remove one is the forum's business. */
 @Injectable()
@@ -35,18 +44,23 @@ export class PostStore {
     return this.cassandra.client;
   }
 
-  async write(topicId: string, postId: string, authorId: string, text: string): Promise<void> {
+  async write(
+    { topicId, postId, authorId }: PostRef,
+    text: string,
+    anonymous: boolean,
+  ): Promise<void> {
     // Logged: both tables get it, or neither, so an erase by author always finds it.
     await this.client.batch(
       [
         {
           query:
-            'INSERT INTO posts_by_topic (topic_id, post_id, author_id, text) VALUES (?, ?, ?, ?)',
-          params: [uuid(topicId), uuid(postId), person(authorId), text],
+            'INSERT INTO posts_by_topic (topic_id, post_id, author_id, text, anonymous) VALUES (?, ?, ?, ?, ?)',
+          params: [uuid(topicId), uuid(postId), person(authorId), text, anonymous],
         },
         {
-          query: 'INSERT INTO posts_by_author (author_id, topic_id, post_id) VALUES (?, ?, ?)',
-          params: [person(authorId), uuid(topicId), uuid(postId)],
+          query:
+            'INSERT INTO posts_by_author (author_id, topic_id, post_id, anonymous) VALUES (?, ?, ?, ?)',
+          params: [person(authorId), uuid(topicId), uuid(postId), anonymous],
         },
       ],
       { prepare: true, logged: true },
@@ -69,7 +83,7 @@ export class PostStore {
     if (cursor.$case === 'after' || cursor.$case === 'before') params.push(uuid(cursor.value));
     params.push(size + 1);
     const { rows } = await this.client.execute(
-      `SELECT post_id, author_id, text FROM posts_by_topic WHERE topic_id = ? ${where}
+      `SELECT post_id, author_id, text, anonymous FROM posts_by_topic WHERE topic_id = ? ${where}
        ORDER BY post_id ${forward ? 'ASC' : 'DESC'} LIMIT ?`,
       params,
       { prepare: true },
@@ -82,8 +96,8 @@ export class PostStore {
       return {
         id,
         authorId: row.get('author_id').toString(),
-        // Styles and smileys, never HTML: a forum may be read by everyone.
-        html: render(row.get('text'), false),
+        anonymous: row.get('anonymous') === true,
+        text: row.get('text'),
         writtenAt: writtenAt(id),
       };
     });
@@ -139,18 +153,30 @@ export class PostStore {
   }
 
   /** Everything a person wrote, a batch at a time. */
-  async *by(authorId: string): AsyncGenerator<PostRef[]> {
-    const result = await this.client.execute(
-      'SELECT topic_id, post_id FROM posts_by_author WHERE author_id = ?',
-      [person(authorId)],
-      { prepare: true, fetchSize: BATCH },
+  by(authorId: string): AsyncGenerator<FoundPost[]> {
+    return this.found(
+      'SELECT author_id, topic_id, post_id, anonymous FROM posts_by_author WHERE author_id = ?',
+      person(authorId),
     );
-    let batch: PostRef[] = [];
+  }
+
+  /** Every post of a topic, a batch at a time. */
+  of(topicId: string): AsyncGenerator<FoundPost[]> {
+    return this.found(
+      'SELECT author_id, topic_id, post_id, anonymous FROM posts_by_topic WHERE topic_id = ?',
+      uuid(topicId),
+    );
+  }
+
+  private async *found(query: string, key: unknown): AsyncGenerator<FoundPost[]> {
+    const result = await this.client.execute(query, [key], { prepare: true, fetchSize: BATCH });
+    let batch: FoundPost[] = [];
     for await (const row of result) {
       batch.push({
         topicId: row.get('topic_id').toString(),
         postId: row.get('post_id').toString(),
-        authorId,
+        authorId: row.get('author_id').toString(),
+        anonymous: row.get('anonymous') === true,
       });
       if (batch.length === BATCH) {
         yield batch;

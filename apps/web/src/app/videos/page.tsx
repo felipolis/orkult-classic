@@ -7,6 +7,7 @@ import { fullName, profileLink } from '../../people/names.ts';
 import { pageOwner } from '../../people/owner.ts';
 import { relationBetween } from '../../people/person.ts';
 import { PersonColumn } from '../../people/person-column.tsx';
+import { scrapsLink } from '../../scraps/links.ts';
 import { media } from '../../server/media.ts';
 import { REACHES, reachNamed, VIDEOS_AUDIENCE } from '../../settings/reach.ts';
 import { removeVideo, setVideosAudience } from '../../videos/actions.ts';
@@ -60,7 +61,7 @@ export default async function VideosPage({ searchParams }: VideosPageProps) {
 
   return (
     <PageLayout
-      signedInAs={person.account.email}
+      signedInAs={person.account}
       side={<PersonColumn owner={owner} relation={relation} />}
     >
       <Frame title={`${title} (${videos.length})`} heading="h1" large trail={trail}>
@@ -74,7 +75,7 @@ export default async function VideosPage({ searchParams }: VideosPageProps) {
               <div className={styles.about}>
                 <h2>{playing.title}</h2>
                 {playing.description && <p>{playing.description}</p>}
-                {own && (
+                {own ? (
                   <div className={styles.buttons}>
                     <a href={`${videosLink(undefined, playing.id)}&edit=1`}>{t('edit')}</a>
                     <form action={removeVideo}>
@@ -82,6 +83,8 @@ export default async function VideosPage({ searchParams }: VideosPageProps) {
                       <SmallButton>{t('remove')}</SmallButton>
                     </form>
                   </div>
+                ) : (
+                  <a href={scrapsLink(ownerId)}>{t('leaveScrap')}</a>
                 )}
               </div>
             )}

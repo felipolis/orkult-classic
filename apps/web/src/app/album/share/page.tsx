@@ -49,7 +49,7 @@ export default async function ShareAlbumPage({ searchParams }: ShareAlbumPagePro
   );
 
   return (
-    <PageLayout signedInAs={account.email} side={<PersonColumn owner={profile} />}>
+    <PageLayout signedInAs={account} side={<PersonColumn owner={profile} />}>
       <Frame title={t('title', { album: title })} heading="h1" large trail={trail}>
         <div className={styles.columns}>
           <section>

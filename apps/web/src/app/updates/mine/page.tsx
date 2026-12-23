@@ -36,7 +36,7 @@ export default async function MyUpdatesPage({ searchParams }: MyUpdatesPageProps
   ]);
 
   return (
-    <PageLayout signedInAs={account.email} side={<PersonColumn owner={profile} />}>
+    <PageLayout signedInAs={account} side={<PersonColumn owner={profile} />}>
       <Frame
         title={t('mine')}
         heading="h1"

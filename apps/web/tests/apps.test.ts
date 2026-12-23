@@ -83,6 +83,18 @@ test('an app goes from its developer, through the staff, to the directory and of
     await expect(page.getByText('Central do Brasil')).toBeVisible({ timeout: 1 });
   }).toPass({ timeout: 20_000 });
 
+  // On her profile she puts its box under the testimonials, where it stays.
+  await bia.page.goto('/profile');
+  const boxes = bia.page.getByRole('heading', { name: /Pipoca|depoimentos/ });
+  await expect(boxes).toHaveText([/Pipoca/, /depoimentos/]);
+  const kept = bia.page.waitForResponse(
+    (answer) => answer.request().postData()?.includes(`["testimonials","app-${appId}"`) ?? false,
+  );
+  await bia.page.getByRole('button', { name: 'mover Pipoca para baixo' }).press('Enter');
+  await kept;
+  await bia.page.reload();
+  await expect(boxes).toHaveText([/depoimentos/, /Pipoca/]);
+
   // Bia reports it; the staff remove it, and it is gone for everyone.
   await bia.page.goto(`/app/info?id=${appId}`);
   await bia.page.getByRole('link', { name: 'denunciar este aplicativo' }).click();

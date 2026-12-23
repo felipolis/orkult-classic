@@ -9,6 +9,7 @@ message ProfileEvent {
     StatusSet status_set = 2;
     FieldsUpdated fields_updated = 3;
     ProfileSearchable searchable = 6;
+    FanAdded fan_added = 7;
   }
   // Paqueras and teasers moved to CrushEvent, on a topic of their own.
   reserved 4, 5;
@@ -50,13 +51,22 @@ message ProfileSearchable {
   bool unsafe = 14;
 }
 
-// Someone joined Orkult with this name, or changed it.
+// A friend became a fan, keyed by whom they are a fan of.
+message FanAdded {
+  string fan_id = 1;
+  string idol_id = 2;
+}
+
+// Someone joined Orkult with this name and country, or changed one of them.
 message ProfileNamed {
   string user_id = 1;
   string first_name = 2;
   string last_name = 3;
   // True only the first time, when the profile is created.
   bool created = 4;
+  // The ISO code, whoever it is shown to: only for the rule of who may ask whom to be friends,
+  // never to be shown.
+  string country = 5;
 }
 
 // A tab was saved. Fields only their owner sees are left out.

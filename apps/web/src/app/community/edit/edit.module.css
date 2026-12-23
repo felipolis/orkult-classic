@@ -9,6 +9,11 @@
   padding: 0 5px 8px;
 }
 
+/* On the left, beside its button, not in the middle as in the other boxes. */
+.photo img {
+  margin: 0;
+}
+
 .delete {
   display: grid;
   justify-items: start;

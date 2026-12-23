@@ -10,18 +10,23 @@ const ACCEPTED = new Set(['jpeg', 'png', 'gif']);
 
 export type PhotoSizes = { large: Buffer; small: Buffer };
 
+/** A part of a photo, in pixels of the photo as it shows upright. */
+export type Crop = { left: number; top: number; width: number; height: number };
+
 /**
  * Makes the two sizes, as JPEG, from a JPEG, PNG or GIF. Everything else the file carries,
- * such as where the photo was taken, is left out. Undefined when it is not a photo.
+ * such as where the photo was taken, is left out. Undefined when it is not a photo, or the part
+ * asked for is not inside it.
  */
-export async function resize(image: Buffer): Promise<PhotoSizes | undefined> {
+export async function resize(image: Buffer, crop?: Crop): Promise<PhotoSizes | undefined> {
   try {
     const source = sharp(image, { limitInputPixels: MOST_PIXELS, failOn: 'error' });
     const { format } = await source.metadata();
     if (!format || !ACCEPTED.has(format)) return undefined;
 
     // A GIF with transparency would turn black.
-    const upright = source.rotate().flatten({ background: '#ffffff' });
+    const upright = source.autoOrient().flatten({ background: '#ffffff' });
+    if (crop) upright.extract(crop);
     const toSize = (side: number) =>
       upright
         .clone()

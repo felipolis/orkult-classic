@@ -10,8 +10,10 @@ import { CassandraModule, migrateCassandra, PostgresModule, runService } from '@
 import {
   freePort,
   startCassandra,
+  startContainer,
   startFakeService,
   startKafka,
+  startNominatim,
   startPostgres,
   startSeaweedfs,
   watchOutbox,
@@ -20,6 +22,7 @@ import { vi } from 'vitest';
 import { ProfilesModule } from '../../src/profiles.module.js';
 
 const DEADLINE_MS = 20_000;
+const REDIS_PORT = 6379;
 /** The only port of this machine Perfil reads feeds from in the tests. */
 export const FEEDS_TEST_PORT = 4796;
 
@@ -34,11 +37,13 @@ export async function startPerfil() {
   const ignoring = new Set<string>();
   /** Each person's friends, for the birthdays. */
   const friendsOf = new Map<string, string[]>();
-  const [postgres, cassandra, kafka, photos, amigos] = await Promise.all([
+  const [postgres, cassandra, redis, kafka, photos, nominatim, amigos] = await Promise.all([
     startPostgres(),
     startCassandra(),
+    startContainer('redis:8.12.2-alpine', [REDIS_PORT]),
     startKafka('accounts', 'accounts.erasures', 'friends', 'moderation'),
     startSeaweedfs('photos'),
+    startNominatim(),
     startFakeService<FriendsServer>(FriendsService, {
       getRelation: async ({ viewerId, ownerId }) => {
         if (amigosDown) throw new Error('Amigos is down');
@@ -46,6 +51,8 @@ export async function startPerfil() {
           relation,
           ownerIgnoresViewer: ignoring.has(`${ownerId}>${viewerId}`),
           viewerIgnoresOwner: ignoring.has(`${viewerId}>${ownerId}`),
+          bookmarked: false,
+          needsEmail: false,
           pending: 0,
         };
       },
@@ -74,6 +81,9 @@ export async function startPerfil() {
     CASSANDRA_DATACENTER: cassandra.datacenter,
     CASSANDRA_KEYSPACE: 'profiles',
     CASSANDRA_COPIES: '1',
+    REDIS_URL: `redis://127.0.0.1:${redis.getMappedPort(REDIS_PORT)}`,
+    GEOCODING: 'on',
+    NOMINATIM_URL: nominatim.url,
     KAFKA_BROKERS: kafka.address,
     S3_URL: photos.url,
     S3_ACCESS_KEY: photos.accessKey,
@@ -96,6 +106,7 @@ export async function startPerfil() {
     database,
     service,
     amigos,
+    nominatim,
     ...profiles.calls,
 
     /** What Amigos answers from now on, whoever asks. */
@@ -179,6 +190,8 @@ export async function startPerfil() {
       await Promise.all([
         postgres.stop(),
         cassandra.stop(),
+        redis.stop(),
+        nominatim.stop(),
         kafka.stop(),
         photos.stop(),
         amigos.stop(),

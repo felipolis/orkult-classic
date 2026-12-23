@@ -72,13 +72,13 @@ test('the link at the end of an e-mail turns that kind off, after a click', asyn
   const stranger = await (await browser.newContext({ locale: 'pt-BR' })).newPage();
   await stranger.goto(link);
   await page.goto('/settings?tab=notifications');
-  await expect(page.getByLabel('alguém deixar um recado para mim')).toBeChecked();
+  await expect(page.getByLabel('e-mail: alguém deixar um recado para mim')).toBeChecked();
   await stranger.getByRole('button', { name: 'não receber mais' }).click();
   await expect(stranger.getByRole('status')).toContainText(
     'você não vai mais receber um e-mail quando alguém deixar um recado para mim',
   );
   await page.reload();
-  await expect(page.getByLabel('alguém deixar um recado para mim')).not.toBeChecked();
+  await expect(page.getByLabel('e-mail: alguém deixar um recado para mim')).not.toBeChecked();
 
   // A link changed by hand opens nothing.
   await stranger.goto(`${link.slice(0, -2)}xx`);

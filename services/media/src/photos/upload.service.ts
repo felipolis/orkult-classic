@@ -2,8 +2,8 @@ import { randomUUID } from 'node:crypto';
 import { Injectable, Logger } from '@nestjs/common';
 import { type Upload, UploadDenial } from '@orkult/contracts/media';
 import {
-  ALBUM_PHOTO_TYPES,
   MAX_ALBUM_PHOTO_BYTES,
+  PHOTO_TYPES,
   UPLOADS_PER_HOUR,
 } from '@orkult/contracts/media-rules';
 import { Reason } from '@orkult/contracts/reports';
@@ -20,7 +20,7 @@ import { PeopleClient } from '../people/people.client.js';
 import { lockAlbum } from './lock-album.js';
 import { makeSizes } from './sizes.js';
 
-const TYPES = new Set<string>(ALBUM_PHOTO_TYPES);
+const TYPES = new Set<string>(PHOTO_TYPES);
 
 /**
  * An album of the owner, or their album of scraps, or the album of an event: the last two made

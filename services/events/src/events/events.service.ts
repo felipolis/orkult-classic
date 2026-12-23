@@ -9,10 +9,10 @@ import {
   type GetEventResponse,
   News,
 } from '@orkult/contracts/events';
+import { Geocoding } from '@orkult/geocoding';
 import { Flood, type FloodLimit, inTransaction, lockPeople, refuse } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
 import { FriendsClient } from '../people/friends.client.js';
-import { Geocoding } from '../places/geocoding.js';
 import { announceEvent, summaryOf } from './announce.js';
 import { checkDraft, type Draft } from './draft.js';
 import {

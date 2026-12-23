@@ -43,7 +43,7 @@ export default async function EditEventPage({ searchParams }: EditEventPageProps
   const [friends, now] = await Promise.all([closeFriendsOf(viewerId), getNow()]);
 
   return (
-    <PageLayout signedInAs={person.account.email} side={<PersonColumn owner={person.profile} />}>
+    <PageLayout signedInAs={person.account} side={<PersonColumn owner={person.profile} />}>
       <Frame
         title={t('editTitle')}
         heading="h1"

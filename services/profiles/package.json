@@ -17,6 +17,7 @@
     "@nestjs/microservices": "^12.7.0",
     "@orkult/contracts": "workspace:*",
     "@orkult/formatting": "workspace:*",
+    "@orkult/geocoding": "workspace:*",
     "@orkult/public-photos": "workspace:*",
     "@orkult/service-kit": "workspace:*",
     "cassandra-driver": "^4.10.0",

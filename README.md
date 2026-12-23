@@ -81,8 +81,9 @@ Clique em cada parte para ver os detalhes. O site existe em português e em ingl
 <summary><b>Perfil: abas, status, fãs, depoimentos e paquera</b></summary>
 
 - **As cinco abas do perfil** (geral, social, contato, profissional e pessoal), cada campo com a sua chave de "quem vê". "ver perfil inteiro" mostra tudo o que você pode ver de alguém.
+- **O seu perfil do seu jeito**: corte a foto antes de enviar, arraste as caixas para a ordem que quiser, escolha quais aparecem e quem vê o perfil inteiro. Os interesses são links para achar quem gosta do mesmo.
 - **Status** embaixo do nome, com negrito e carinhas.
-- **Fãs e carma**: na sua lista de amigos, clique na estrelinha para virar fã e nos ícones para dar confiável, legal e sexy. Ninguém sabe quem deu o quê, e o carma só aparece depois de 3 votos.
+- **Fãs e carma**: na sua lista de amigos, clique na estrelinha para virar fã e nos ícones para dar confiável, legal e sexy. Ninguém sabe quem deu o quê, e o carma só aparece depois de 3 votos. Os fãs têm uma página, e um fã novo chega como mensagem.
 - **Visitantes**: na página inicial, quantas vezes seu perfil foi visto e quem passou por lá por último.
 - **Depoimentos**: só amigos escrevem, e o depoimento só aparece no perfil depois que o dono aceita. Quem escreveu não fica sabendo se foi recusado.
 - **Lista de presentes**: um campo da aba geral para os amigos saberem o que dar. Começa visível só para eles.
@@ -101,7 +102,10 @@ Clique em cada parte para ver os detalhes. O site existe em português e em ingl
 - **Pedir amizade** com uma mensagem curta. O pedido aparece no início de quem recebe e chega por e-mail. Quem aceita já escolhe os grupos.
 - **Grupos de amigos**: os cinco de 2008 (melhores amigos, família, amigos, escola, trabalho) e outros que você criar, até 30. Só você vê os seus grupos.
 - **Ignorar** alguém: o pedido dessa pessoa nunca chega até você, e ela não fica sabendo.
-- **Desfazer amizade** e **convidar amigos** por e-mail.
+- **Desfazer amizade** e **convidar amigos** por e-mail, várias pessoas de uma vez, com a sua mensagem.
+- **Mapa dos amigos**: a cidade de cada amigo que deixa você ver o local.
+- **Favoritos**: uma lista de perfis que só você vê.
+- **Quem pode pedir amizade**: escolha os países. Quem é de outro lugar precisa saber o seu e-mail.
 
 </details>
 
@@ -111,7 +115,7 @@ Clique em cada parte para ver os detalhes. O site existe em português e em ingl
 - **Deixar recados** na página de qualquer pessoa, com cores, negrito, itálico, sublinhado e carinhas (veja "dicas de recados"). HTML, links e vídeos do YouTube só entre amigos, e o que não for seguro some. Dá para visualizar antes de enviar.
 - **Responder** um recado: a resposta vai para a página de quem escreveu, e "Exibir essa conversa" mostra as duas páginas juntas.
 - **Apagar** um recado ou vários de uma vez: o dono da página apaga qualquer um; quem escreveu, só os seus.
-- **O contador muda sozinho**: com a sua página de recados aberta, um recado novo aparece sem recarregar. Quem recebe também ganha um e-mail.
+- **O contador muda sozinho**: com a sua página de recados aberta, um recado novo aparece sem recarregar. Nas outras páginas, uma janelinha no canto mostra o começo dele. Quem recebe também ganha um e-mail.
 - Mandar muitos recados seguidos para a mesma pessoa pede uma pausa de alguns minutos, e o recado de quem você ignora fica escondido de você, sem que a pessoa saiba.
 
 </details>
@@ -126,7 +130,7 @@ Clique em cada parte para ver os detalhes. O site existe em português e em ingl
 - **Compartilhar um álbum por e-mail**, mesmo com quem não tem conta: cada pessoa recebe um link só dela, que para de funcionar quando você a remove.
 - **Vídeos favoritos**: cole o endereço de um vídeo do YouTube. O título vem do próprio YouTube, e você escolhe quem vê os seus vídeos.
 - **No perfil**, os contadores de fotos e vídeos, as 8 fotos e os 4 vídeos mais recentes que você pode ver.
-- **Foto no recado**: "adicionar foto" põe a foto no álbum "Fotos dos recados", que todos veem, como os recados. Ela só aparece quando o recado sai; se você desistir, ela some sozinha em um dia.
+- **Foto no recado**: "adicionar foto" usa uma foto dos seus álbuns ou uma nova, e põe a nova no álbum "Fotos dos recados", que todos veem, como os recados. Ela só aparece quando o recado sai; se você desistir, ela some sozinha em um dia.
 
 </details>
 
@@ -136,6 +140,8 @@ Clique em cada parte para ver os detalhes. O site existe em português e em ingl
 - **Atualizações dos amigos** na página inicial: fotos novas, vídeos favoritos, mudanças no perfil, status e depoimentos aceitos das últimas 24 horas. Chegam sem recarregar a página, e dá para ver só as de um grupo, como "melhores amigos". Em "atualizações", as dos últimos 30 dias.
 - **Minhas atualizações**: o que os seus amigos veem de você. Oculte uma delas, ou todas, em "configurações".
 - **Próximos aniversários** dos amigos, na página inicial.
+- **Comentários nas suas fotos**: os 5 últimos, na página inicial.
+- **Cada aviso do seu jeito**: por e-mail, por mensagem ou os dois.
 - **Configurações**, em quatro abas. Em "geral", o idioma, o filtro de segurança e "excluir minha conta". Em "privacidade", quem escreve e quem lê os seus recados, quem lê os depoimentos, quem comenta as fotos, quem vê os vídeos e os feeds, se você aceita ser marcado em fotos, se aparece nas visitas de perfil e quais atualizações saem. Em "notificações", que e-mails receber: sai no máximo um de cada tipo por hora, e o link no fim de cada e-mail desliga aquele tipo, mesmo sem entrar no site. Em "bate-papo", quem fica na sua lista.
 
 </details>
@@ -144,8 +150,11 @@ Clique em cada parte para ver os detalhes. O site existe em português e em ingl
 <summary><b>Comunidades</b></summary>
 
 - **Comunidades**: criar uma com nome, categoria, idioma, país, descrição e foto, e participar. Há quatro jeitos de entrar: pública (entra na hora), moderada (o dono ou um moderador aprova o pedido), validada (só quem abre o link enviado a um e-mail do domínio) e com o conteúdo só para membros. Quem não entrou no site lê a descrição, sem o nome de ninguém.
-- **Fórum**, com tópicos e respostas em páginas, a mesma formatação dos recados, e quem escreveu, o dono e os moderadores podem apagar. **Enquetes**, com um voto por membro e data para acabar, e **eventos da comunidade**, os próximos primeiro.
-- **Dono e moderadores**: o dono escolhe até 10 moderadores, edita a comunidade, desliga ou esconde o fórum, as enquetes e os eventos, e pode transferir a comunidade; quem recebe vê o aviso amarelo na página inicial. Uma comunidade sem dono passa para o primeiro membro que pedir.
+- **Fórum**, com tópicos e respostas em páginas, a mesma formatação dos recados, mensagens anônimas quando o dono deixa, e uma pesquisa só daquela comunidade. Quem escreveu, o dono e os moderadores podem apagar.
+- **Enquetes**, com imagens, uma ou várias respostas, comentários e data para acabar, e **eventos da comunidade**, os próximos primeiro.
+- **Dono e moderadores**: o dono escolhe até 2 co-donos e 10 moderadores, edita a comunidade, desliga ou esconde o fórum, as enquetes e os eventos, e pode transferir a comunidade; quem recebe vê o aviso amarelo na página inicial. Uma comunidade sem dono passa para o primeiro membro que pedir.
+- **Cuidar da comunidade**: aceitar ou recusar todos os pedidos, remover ou banir alguém, excluir tudo o que a pessoa escreveu e tirar spam, um por um ou vários de uma vez.
+- **Convidar amigos** e **comunidades relacionadas**, até 9: as que o dono escolhe e as que têm mais membros em comum.
 - **Minhas comunidades** na página inicial e no perfil, as comunidades em comum e o link "ver notícias", que abre o Google Notícias.
 
 </details>
@@ -170,7 +179,7 @@ Clique em cada parte para ver os detalhes. O site existe em português e em ingl
 <summary><b>Eventos</b></summary>
 
 - **Eventos**: em "eventos", no menu do perfil, a semana de domingo a sábado, com as setas para ir e voltar, como em 2008, e em cima o formulário para criar um evento ou convidar aquele amigo. Cada evento tem data, hora, local, detalhes com a formatação dos recados e uma de três privacidades: aberto (todos veem e podem entrar), público (todos veem, só os convidados participam) e privado (quem não foi convidado nem sabe que existe). Só amigos podem ser convidados, até 500. Cada um responde sim, talvez ou não, e os amigos de quem vai veem "vai a" nas atualizações, menos em eventos privados.
-- **Mapa do local**: o endereço vira um ponto no mapa do [OpenStreetMap](https://www.openstreetmap.org/copyright), procurado no Nominatim no máximo uma vez por segundo e guardado por 30 dias. Com `GEOCODING=off` no serviço Eventos, o endereço aparece só como texto.
+- **Mapa do local**: o endereço vira um ponto no mapa do [OpenStreetMap](https://www.openstreetmap.org/copyright), procurado no Nominatim no máximo uma vez por segundo e guardado por 30 dias. Com `GEOCODING=off` nos serviços Eventos e Perfil, o endereço aparece só como texto.
 - **Fotos do evento**: o dono e quem vai enviam fotos para um álbum do evento; o dono do evento pode apagar qualquer uma.
 - **Avisos**: um convite, uma mudança ou um cancelamento chega por e-mail e na caixa "eventos" da página inicial, que também mostra ao dono as respostas novas. Só o dono edita e cancela; cancelado, o evento continua no ar, marcado. Depois do dia, as respostas fecham, mas as fotos continuam.
 
@@ -179,8 +188,9 @@ Clique em cada parte para ver os detalhes. O site existe em português e em ingl
 <details>
 <summary><b>Denúncias, privacidade e o painel da equipe</b></summary>
 
-- **Denunciar abuso** em perfis, comunidades, tópicos, fotos e conversas do bate-papo, escolhendo o motivo; uma cópia do conteúdo vai junto. É preciso estar conectado; quem não está acha no "Centro de segurança" o canal de denúncias da SaferNet. Um recado de propaganda é marcado como spam direto na página de recados e fica numa pasta "spam" por 30 dias. Quem foi denunciado nunca sabe por quem.
+- **Denunciar abuso** em perfis, comunidades, tópicos, fotos e conversas do bate-papo, escolhendo o motivo; uma cópia do conteúdo vai junto. É preciso estar conectado; quem não está acha no "Centro de segurança" o canal de denúncias da SaferNet. Recados, mensagens e pedidos de amizade de propaganda são marcados como spam ali mesmo e ficam numa pasta "spam" por 30 dias. Quem foi denunciado nunca sabe por quem.
 - **Painel da equipe**, em <http://admin.localhost:4700>, separado do Orkult: contas próprias, com e-mail, senha e o código do telefone. São três papéis: o dono convida administradores e moderadores; administradores convidam moderadores; moderadores cuidam dos casos. O convite vai por e-mail e vale 24 horas, e quem é removido sai na mesma hora. Dentro, a fila de casos, com o conteúdo ilegal sempre primeiro; pegar um caso, ver a cópia e as denúncias, e decidir: remover, marcar como impróprio ou seguro, suspender a conta por alguns dias, excluir a conta ou arquivar. Cada passo fica num registro guardado por 5 anos, e o conteúdo ilegal fica retido para a Justiça. Quem denunciou recebe um e-mail quando a equipe decide; quem foi denunciado só descobre se a conta for excluída, ao tentar entrar. Outro registro, só para quem administra, diz quem entrou no painel, quem convidou e quem removeu.
+- **Links para fora do Orkult** perguntam antes de abrir e mostram o endereço de verdade.
 - **Filtro de segurança**, ligado para todos: fotos, perfis e comunidades marcados como impróprios aparecem atrás de um aviso, com "continuar" para ver. Desliga em "configurações". O dono sempre vê o que é seu.
 - **Excluir a conta**, com a senha: perfil, amigos, recados, depoimentos, fotos, vídeos, comunidades e eventos somem de todos os serviços. Só os registros de acesso (quem entrou, de onde e quando) ficam, até completarem 6 meses.
 - **Centro de segurança** e **Privacidade**, no rodapé: dicas, conselhos para os pais, como denunciar e o que o Orkult guarda.
@@ -224,7 +234,7 @@ Quando algo acontece, o serviço avisa os outros pelo **Kafka**, sem esperar por
 | Fotos                    | SeaweedFS (S3)                                                     |
 | Testes                   | Vitest, com bancos de verdade em contêineres, e Playwright no site |
 
-Para ver tudo isso acontecendo, abra o passeio animado: são 69 histórias, como "deixar um recado" ou "o Kafka caiu", contadas passo a passo.
+Para ver tudo isso acontecendo, abra o passeio animado: são 74 histórias, como "deixar um recado" ou "o Kafka caiu", contadas passo a passo.
 
 <img src="docs/images/viewer.webp" alt="O passeio animado: o mapa dos serviços acende no caminho de um recado, e um cartão explica cada passo">
 
@@ -257,6 +267,7 @@ services/staff/         Equipe: quem trabalha no Orkult, os papéis, e o login d
 services/apps/          Apps: os cartões, quem tem cada app, os dados dos apps e a ponte com eles
 packages/contracts/     o que os serviços dizem uns aos outros (gRPC e eventos)
 packages/app-sdk/       o kit de quem faz um app, orkult.js: o que ele usa para falar com o Orkult de dentro da janela
+packages/geocoding/     acha no mapa um endereço ou uma cidade, com as regras do Nominatim
 packages/formatting/    transforma o texto digitado em HTML seguro: cores, estilos e carinhas
 packages/public-photos/ as fotos que todos veem, de perfis e comunidades, nos dois tamanhos
 packages/service-kit/   o que todo serviço repete: início, banco, eventos e saúde

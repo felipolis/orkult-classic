@@ -3,12 +3,15 @@ import { Frame, LinkButton } from '@orkult/ui';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getFormatter, getTranslations } from 'next-intl/server';
-import { deletePost, deleteTopic, reportTopicSpam } from '../../../communities/actions.ts';
-import { communityView, isMember } from '../../../communities/community.ts';
+import { deletePost, deleteTopic } from '../../../communities/actions.ts';
+import { communityView } from '../../../communities/community.ts';
 import { CommunityColumn } from '../../../communities/community-column.tsx';
+import { CommunityNote } from '../../../communities/community-note.tsx';
 import { DeniedPage } from '../../../communities/content-denied.tsx';
 import { communityLink, forumLink, topicLink } from '../../../communities/links.ts';
+import { ManageIcon } from '../../../communities/manage-icon.tsx';
 import { PostForm } from '../../../communities/post-form.tsx';
+import { ReportThis } from '../../../communities/report-spam.tsx';
 import { FormattedHtml } from '../../../formatting/formatted-html.tsx';
 import { PageLayout } from '../../../page/page-layout.tsx';
 import { fullName, profileLink } from '../../../people/names.ts';
@@ -24,8 +27,7 @@ type TopicPageProps = {
     at?: string;
     after?: string;
     before?: string;
-    /** "denunciar spam" was just sent. */
-    reported?: string;
+    note?: string;
   }>;
 };
 
@@ -62,7 +64,8 @@ export async function generateMetadata({ searchParams }: TopicPageProps): Promis
 
 /**
  * A topic (CommMsgs of 2008): its posts, the oldest first, ten a page, each with its author and
- * time; the author, the owner and moderators take one away, and members answer at the end.
+ * time, or no name when it was posted anonymously; the author, the owner and moderators take one
+ * away, and members answer at the end.
  */
 export default async function TopicPage({ searchParams }: TopicPageProps) {
   const params = await searchParams;
@@ -78,20 +81,20 @@ export default async function TopicPage({ searchParams }: TopicPageProps) {
     const { account } = await requirePerson();
     return (
       <DeniedPage
-        signedInAs={account.email}
+        signedInAs={account}
         title={(await getTranslations('Forum'))('title')}
         denial={outcome.value}
       />
     );
   }
-  const { topic, posts, moreBefore, moreAfter, moderates, mayReply } = outcome.value;
+  const { topic, posts, moreBefore, moreAfter, mayDelete, mayReply } = outcome.value;
   if (!topic) notFound();
   const view = await communityView(topic.communityId);
   if (!view) notFound();
   const t = await getTranslations('Topic');
   const format = await getFormatter();
   const viewerId = view.person.account.userId;
-  const cards = await cardsOf([...new Set(posts.map(({ authorId }) => authorId))]);
+  const cards = await cardsOf([...new Set(posts.flatMap(({ authorId }) => authorId || []))]);
   const cardOf = new Map(cards.map((card) => [card.userId, card]));
   const { community } = view;
   const first = posts[0];
@@ -131,18 +134,15 @@ export default async function TopicPage({ searchParams }: TopicPageProps) {
   );
 
   return (
-    <PageLayout signedInAs={view.person.account.email} side={<CommunityColumn view={view} />}>
+    <PageLayout signedInAs={view.person.account} side={<CommunityColumn view={view} />}>
       <Frame title={topic.title} heading="h1" trail={trail}>
         <div className={styles.top}>
           {nav}
           <span className={styles.tools}>
-            {isMember(view.standing) && topic.authorId !== viewerId && (
-              <form action={reportTopicSpam}>
-                <input type="hidden" name="tid" value={topic.id} />
-                <LinkButton>{t('reportSpam')}</LinkButton>
-              </form>
+            {topic.authorId !== viewerId && (
+              <ReportThis kind="topic" communityId={community.id} id={topic.id} />
             )}
-            {(moderates || topic.authorId === viewerId) && (
+            {mayDelete && (
               <form action={deleteTopic}>
                 <input type="hidden" name="tid" value={topic.id} />
                 <LinkButton>{t('deleteTopic')}</LinkButton>
@@ -150,30 +150,30 @@ export default async function TopicPage({ searchParams }: TopicPageProps) {
             )}
           </span>
         </div>
-        {params.reported !== undefined && (
-          <p className={styles.notice} role="status">
-            {t('spamReported')}
-          </p>
-        )}
+        <CommunityNote note={params.note} />
         <ol className={styles.posts}>
           {posts.map((post) => {
             const author = cardOf.get(post.authorId);
             return (
               <li key={post.id} className={styles.post}>
                 <div className={styles.author}>
+                  {!post.authorId && <span>{t('anonymous')}</span>}
                   {author && (
                     <>
                       <a href={profileLink(author.userId)}>
                         <PersonPhoto card={author} size="mini" />
                       </a>
-                      <a href={profileLink(author.userId)}>{fullName(author)}</a>
+                      <span>
+                        <a href={profileLink(author.userId)}>{fullName(author)}</a>
+                        <ManageIcon view={view} userId={author.userId} name={author.firstName} />
+                      </span>
                     </>
                   )}
                 </div>
                 <div className={styles.body}>
                   <div className={styles.when}>
                     {format.dateTime(post.writtenAt, { dateStyle: 'medium', timeStyle: 'short' })}
-                    {!post.first && (moderates || post.authorId === viewerId) && (
+                    {post.mayDelete && (
                       <form action={deletePost} className={styles.delete}>
                         <input type="hidden" name="tid" value={topic.id} />
                         <input type="hidden" name="post" value={post.id} />
@@ -191,7 +191,7 @@ export default async function TopicPage({ searchParams }: TopicPageProps) {
       </Frame>
       {mayReply && (
         <Frame title={t('reply')}>
-          <PostForm topicId={topic.id} />
+          <PostForm topicId={topic.id} anonymous={community.anonymousPosts} />
         </Frame>
       )}
     </PageLayout>

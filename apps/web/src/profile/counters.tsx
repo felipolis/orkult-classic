@@ -16,6 +16,7 @@ import cool from './icons/cool.png';
 import fan from './icons/fan.png';
 import sexy from './icons/sexy.png';
 import trusty from './icons/trusty.png';
+import { fansLink } from './links.ts';
 
 type CountersProps = {
   ownerId: string;
@@ -77,10 +78,10 @@ export async function Counters({
       )}
       <li>
         <span className={styles.label}>{t('fans')}</span>
-        <span className={styles.count}>
+        <a href={fansLink(ownerId)} className={styles.count}>
           <Image src={fan} alt="" width={16} height={16} />
           {fans}
-        </span>
+        </a>
       </li>
       {karma && media && (
         <li>

@@ -72,7 +72,10 @@ describe('making a profile', () => {
     const userId = await newProfile();
 
     expect(await perfil.announced()).toEqual([
-      { $case: 'named', value: { userId, firstName: 'Ana', lastName: 'Souza', created: true } },
+      {
+        $case: 'named',
+        value: { userId, firstName: 'Ana', lastName: 'Souza', country: 'BR', created: true },
+      },
     ]);
     const again = await perfil.createProfile({ userId, general: filledIn(), acceptsTerms: true });
     expect(again.outcome).toEqual({
@@ -250,7 +253,10 @@ describe('changing a profile', () => {
     expect(await perfil.announced()).toEqual([]);
     await perfil.updateGeneral({ userId, general: filledIn({ lastName: 'Lima' }) });
     expect(await perfil.announced()).toEqual([
-      { $case: 'named', value: { userId, firstName: 'Ana', lastName: 'Lima', created: false } },
+      {
+        $case: 'named',
+        value: { userId, firstName: 'Ana', lastName: 'Lima', country: 'BR', created: false },
+      },
     ]);
   });
 

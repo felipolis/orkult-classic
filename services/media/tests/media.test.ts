@@ -522,6 +522,27 @@ describe('comments and tags', () => {
     expect(await comments()).toEqual([ana]);
   });
 
+  test('the home lists the five latest comments of others, without the ones taken away', async () => {
+    const [ana, bia] = people(2);
+    midia.befriend(ana, bia);
+    const photoId = await midia.upload(ana, await midia.newAlbum(ana));
+    const latest = async () =>
+      (await midia.latestComments({ ownerId: ana })).comments.map(({ comment }) => comment?.html);
+    await midia.commentPhoto({ authorId: ana, photoId, text: 'minha' });
+    expect(await latest()).toEqual([]);
+    const ids: string[] = [];
+    for (const text of ['1', '2', '3', '4', '5', '6']) {
+      const { outcome } = await midia.commentPhoto({ authorId: bia, photoId, text });
+      ids.push(outcome?.$case === 'written' ? outcome.value.id : '');
+    }
+    expect(await latest()).toEqual(['6', '5', '4', '3', '2']);
+    await midia.removeComment({ userId: bia, photoId, commentId: ids[4] ?? '' });
+    expect(await latest()).toEqual(['6', '4', '3', '2', '1']);
+    expect((await midia.latestComments({ ownerId: bia })).comments).toEqual([]);
+    await midia.deletePhoto({ ownerId: ana, photoId });
+    expect(await latest()).toEqual([]);
+  });
+
   test('many comments come in pages, the newest first, and none is left out', async () => {
     const [ana] = people(1);
     const photoId = await midia.upload(ana, await midia.newAlbum(ana));

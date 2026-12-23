@@ -8,9 +8,10 @@ import { cardsOf } from '../people/person.ts';
 import { PersonPhoto } from '../people/person-photo.tsx';
 import { ScrapTime } from '../scraps/scrap-time.tsx';
 import { communities } from '../server/communities.ts';
-import type { FolderKey } from './folders.ts';
+import type { FolderKey } from './folder-key.ts';
 import { messageLink } from './links.ts';
 import styles from './message-list.module.css';
+import { noticeKindOf } from './notice.ts';
 import { MESSAGES_FORM } from './selecting.tsx';
 
 type MessageListProps = { headings: Heading[]; folder: FolderKey };
@@ -50,7 +51,14 @@ export async function MessageList({ headings, folder }: MessageListProps) {
       </thead>
       <tbody>
         {headings.map((heading) => {
-          const subject = heading.subject || t('noSubject');
+          const kind = noticeKindOf(heading.notice);
+          const sender = personOf.get(heading.senderId);
+          const subject = kind
+            ? t(`notice.${kind}.subject`, {
+                name: sender ? fullName(sender) : t('someone'),
+                title: heading.notice?.detail ?? '',
+              })
+            : heading.subject || t('noSubject');
           const community = heading.communityId ? communityOf.get(heading.communityId) : undefined;
           return (
             <tr key={heading.id} className={heading.read ? undefined : styles.unread}>
@@ -67,7 +75,7 @@ export async function MessageList({ headings, folder }: MessageListProps) {
                 {folder === 'sent' ? (
                   <Recipients heading={heading} personOf={personOf} community={community} />
                 ) : (
-                  <Sender card={personOf.get(heading.senderId)} />
+                  <Sender card={sender} />
                 )}
               </td>
               <td>

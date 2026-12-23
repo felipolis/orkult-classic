@@ -12,8 +12,8 @@ export function profileLink(userId: string): string {
 }
 
 /**
- * Where the content lives on the site, to see it as it is now; nothing for a chat, which only
- * the two people see, or for what is gone.
+ * Where the content lives on the site, to see it as it is now; nothing for a chat, a message or
+ * a friend request, which only the people in it see, or for what is gone.
  */
 export function contentLink({ kind, id, authorId, placeId }: Content): string | undefined {
   switch (kind) {
@@ -25,6 +25,10 @@ export function contentLink({ kind, id, authorId, placeId }: Content): string | 
       return siteLink(`/photo?pid=${id}`);
     case ContentKind.CONTENT_KIND_TOPIC:
       return siteLink(`/community/topic?tid=${id}`);
+    case ContentKind.CONTENT_KIND_POLL:
+      return siteLink(`/community/poll?pid=${id}`);
+    case ContentKind.CONTENT_KIND_COMMUNITY_EVENT:
+      return siteLink(`/community/event?eid=${id}`);
     case ContentKind.CONTENT_KIND_SCRAP:
       return placeId ? siteLink(`/scraps?uid=${placeId}`) : undefined;
     case ContentKind.CONTENT_KIND_APP:

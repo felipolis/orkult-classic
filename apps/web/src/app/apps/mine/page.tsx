@@ -40,7 +40,7 @@ export default async function MyAppsPage({ searchParams }: MyAppsPageProps) {
   );
 
   return (
-    <PageLayout signedInAs={person.account.email} side={<PersonColumn owner={person.profile} />}>
+    <PageLayout signedInAs={person.account} side={<PersonColumn owner={person.profile} />}>
       <Frame title={t('title')} heading="h1" large trail={trail}>
         <AppsNote note={note} />
         <p className={styles.intro}>

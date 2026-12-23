@@ -53,3 +53,32 @@
   font-size: 11px;
   color: #666;
 }
+
+/* A line for each kind of notice, its two boxes first, under "e-mail" and "mensagem". */
+.notices {
+  border-collapse: collapse;
+}
+
+.notices th {
+  padding: 3px 0;
+  font-weight: 400;
+  text-align: left;
+}
+
+.notices tbody th {
+  padding-left: 10px;
+}
+
+.notices thead th {
+  color: #666;
+}
+
+.notices td,
+.notices thead th:not(:last-child) {
+  width: 70px;
+  text-align: center;
+}
+
+.notices tbody tr:nth-child(odd) {
+  background: #eff7ff;
+}

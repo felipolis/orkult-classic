@@ -5,10 +5,18 @@ import {
   type CommunitiesServer,
   CommunitiesService,
   ContentPrivacy,
+  type CreatePollRequest,
   type Draft,
+  type Poll,
+  type PollOptionDraft,
   SectionMode,
 } from '@orkult/contracts/communities';
-import { CommunityEvent, ValidationAsked } from '@orkult/contracts/communities-events';
+import {
+  CommunityEvent,
+  CommunityInvitation,
+  ValidationAsked,
+} from '@orkult/contracts/communities-events';
+import { type FriendsServer, FriendsService } from '@orkult/contracts/friends';
 import { ModerationEvent } from '@orkult/contracts/moderation';
 import { type ProfilesServer, ProfilesService } from '@orkult/contracts/profiles';
 import { Report } from '@orkult/contracts/reports';
@@ -28,6 +36,7 @@ import sharp from 'sharp';
 import { CommunitiesModule } from '../../src/communities.module.js';
 import { Cleanup } from '../../src/lifecycle/cleanup.js';
 import { ErasePerson } from '../../src/lifecycle/erase-person.js';
+import { RelatedFinder } from '../../src/related/related.finder.js';
 import { CountsAnnouncer } from '../../src/search/counts.announcer.js';
 
 const DEADLINE_MS = 20_000;
@@ -51,18 +60,22 @@ export function draft(changes: Partial<Draft> = {}): Draft {
       events: SectionMode.SECTION_MODE_SHOWN,
     },
     news: false,
+    newsKeywords: '',
     membersMessage: false,
+    anonymousPosts: true,
+    htmlFormatting: false,
     ...changes,
   };
 }
 
 /**
- * The real service, with its own Postgres, Cassandra, Redis, Kafka and SeaweedFS. Perfil is played
- * by the test, from who has a profile; Debezium too: `announced` reads what the outbox announced.
+ * The real service, with its own Postgres, Cassandra, Redis, Kafka and SeaweedFS. Perfil and Amigos
+ * are played by the test, from who has a profile and who are friends; Debezium too: `announced` reads what the outbox announced.
  */
 export async function startComunidades() {
   const withProfile = new Set<string>();
-  const [cassandra, postgres, redis, kafka, files, perfil] = await Promise.all([
+  const friendships = new Set<string>();
+  const [cassandra, postgres, redis, kafka, files, perfil, amigos] = await Promise.all([
     startCassandra(),
     startPostgres(),
     startContainer('redis:8.12.2-alpine', [REDIS_PORT]),
@@ -73,6 +86,11 @@ export async function startComunidades() {
         cards: userIds
           .filter((id) => withProfile.has(id))
           .map((userId) => ({ userId, firstName: 'Pessoa', lastName: userId, unsafe: false })),
+      }),
+    }),
+    startFakeService<FriendsServer>(FriendsService, {
+      closeFriends: async ({ userId, among }) => ({
+        userIds: among.filter((id) => friendships.has(`${userId}:${id}`)),
       }),
     }),
   ]);
@@ -87,6 +105,7 @@ export async function startComunidades() {
     REDIS_URL: redisUrl,
     KAFKA_BROKERS: kafka.address,
     PROFILES_ADDRESS: perfil.address,
+    FRIENDS_ADDRESS: amigos.address,
     GRPC_ADDRESS: address,
     S3_URL: files.url,
     S3_ACCESS_KEY: files.accessKey,
@@ -126,6 +145,10 @@ export async function startComunidades() {
       return id;
     },
 
+    befriend(one: string, other: string): void {
+      friendships.add(`${one}:${other}`).add(`${other}:${one}`);
+    },
+
     async newCommunity(ownerId: string, changes: Partial<Draft> = {}): Promise<string> {
       const { outcome } = await communities.calls.createCommunity({
         ownerId,
@@ -142,15 +165,50 @@ export async function startComunidades() {
       return people;
     },
 
-    async newTopic(communityId: string, authorId: string, title = 'Qual o melhor?') {
+    async newTopic(
+      communityId: string,
+      authorId: string,
+      title = 'Qual o melhor?',
+      anonymous = false,
+    ) {
       const { outcome } = await communities.calls.createTopic({
         communityId,
         authorId,
         title,
         body: 'O de Minas, claro.',
+        anonymous,
       });
       if (outcome?.$case !== 'created') throw new Error(`no topic: ${JSON.stringify(outcome)}`);
       return outcome.value;
+    },
+
+    reply(topicId: string, authorId: string, body: string, anonymous = false) {
+      return communities.calls.reply({ topicId, authorId, body, anonymous });
+    },
+
+    async newPoll(
+      communityId: string,
+      authorId: string,
+      asked: Partial<CreatePollRequest> = {},
+    ): Promise<Poll> {
+      const { outcome } = await communities.calls.createPoll({
+        ...poll(communityId, authorId),
+        ...asked,
+      });
+      if (outcome?.$case !== 'created') throw new Error(`no poll: ${JSON.stringify(outcome)}`);
+      return outcome.value;
+    },
+
+    /** The invitations announced since the last time. */
+    async invitations(): Promise<CommunityInvitation[]> {
+      return (await announcedTo('communities.invitations')).map((payload) =>
+        CommunityInvitation.decode(payload),
+      );
+    },
+
+    /** The related communities of each one, worked out now. */
+    async findRelated(): Promise<void> {
+      await service.get(RelatedFinder).findAll(undefined, '0 seconds');
     },
 
     /** The links to validated communities announced since the last time. */
@@ -230,6 +288,7 @@ export async function startComunidades() {
         kafka.stop(),
         files.stop(),
         perfil.stop(),
+        amigos.stop(),
       ]);
     },
   };
@@ -237,6 +296,25 @@ export async function startComunidades() {
 }
 
 export type Comunidades = Awaited<ReturnType<typeof startComunidades>>;
+
+/** A poll of two answers, for the members, each choosing one. */
+export function poll(communityId: string, authorId: string): CreatePollRequest {
+  return {
+    communityId,
+    authorId,
+    question: 'Com ou sem café?',
+    description: '',
+    options: answers('Com', 'Sem'),
+    endsAt: undefined,
+    multiple: false,
+    openToAll: false,
+  };
+}
+
+/** The options of a poll, without images. */
+export function answers(...texts: string[]): PollOptionDraft[] {
+  return texts.map((text) => ({ text, image: Buffer.alloc(0) }));
+}
 
 /** A small photo, as anyone sends one. */
 export function photo(): Promise<Buffer> {

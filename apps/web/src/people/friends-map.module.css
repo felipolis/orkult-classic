@@ -1,0 +1,55 @@
+.place {
+  display: grid;
+  grid-template-columns: 1fr 210px;
+  gap: 8px;
+  height: 460px;
+}
+
+/* Its own layer: Leaflet stacks its parts very high, over the menus of the page. */
+.map {
+  position: relative;
+  z-index: 0;
+  border: 1px solid #97adc4;
+}
+
+.friends {
+  overflow-y: auto;
+  border: 1px solid #d4e1ee;
+}
+
+.friends li:nth-child(odd) {
+  background: #eff7ff;
+}
+
+.friend {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  padding: 5px;
+  color: var(--link);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+.friend:hover {
+  color: var(--link-hover);
+}
+
+.missing {
+  display: block;
+  color: #8c8c8c;
+  font-size: 11px;
+}
+
+.bubble {
+  margin: 0;
+  padding: 0;
+  font-size: 12px;
+  line-height: 17px;
+  list-style: none;
+}

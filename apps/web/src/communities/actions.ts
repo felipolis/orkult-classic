@@ -6,24 +6,32 @@ import {
   ContentPrivacy,
   type Draft,
   DraftDenial,
+  InviteDenial,
   JoinOutcome,
   PhotoDenial,
+  RelatedDenial,
+  Role,
   RoleDenial,
   SectionMode,
   ValidateOutcome,
   ValidationDenial,
 } from '@orkult/contracts/communities';
+import { ContentKind } from '@orkult/contracts/reports';
 import { redirect } from 'next/navigation';
 import { read, readAll } from '../forms/read.ts';
 import { requirePerson } from '../people/person.ts';
 import { communities } from '../server/communities.ts';
 import { unlessInvalid } from '../server/connect.ts';
 import {
+  bannedLink,
   communitiesLink,
   communityLink,
   editCommunityLink,
+  eventLink,
   eventsLink,
   forumLink,
+  inviteLink,
+  memberLink,
   membersLink,
   pollLink,
   pollsLink,
@@ -108,6 +116,9 @@ function draftOf(form: FormData): Draft {
         : ContentPrivacy.CONTENT_PRIVACY_EVERYONE,
     sections: { forum: section('forum'), polls: section('polls'), events: section('events') },
     news: read(form, 'news') === 'on',
+    newsKeywords: read(form, 'newsKeywords'),
+    anonymousPosts: read(form, 'refuseAnonymous') !== 'on',
+    htmlFormatting: read(form, 'htmlFormatting') === 'on',
     membersMessage: access === Access.ACCESS_MODERATED && read(form, 'membersMessage') === 'on',
   };
 }
@@ -184,6 +195,7 @@ const JOIN_NOTES: Partial<Record<JoinOutcome, Note>> = {
   [JoinOutcome.JOIN_OUTCOME_JOINED]: 'joined',
   [JoinOutcome.JOIN_OUTCOME_REQUESTED]: 'requested',
   [JoinOutcome.JOIN_OUTCOME_TOO_MANY]: 'tooMany',
+  [JoinOutcome.JOIN_OUTCOME_BANNED]: 'bannedHere',
 };
 
 /** "participar": in at once, a request to the moderators, or the address of a validated one. */
@@ -212,7 +224,7 @@ export async function leave(form: FormData): Promise<void> {
 }
 
 export type ValidationFormState = {
-  error?: 'wrongDomain' | 'alreadyMember' | 'tooMany' | 'notValidated';
+  error?: 'wrongDomain' | 'alreadyMember' | 'tooMany' | 'notValidated' | 'banned';
   sentTo?: string;
 };
 
@@ -222,6 +234,7 @@ const VALIDATION_ERRORS: Record<ValidationDenial, ValidationFormState['error']> 
   [ValidationDenial.VALIDATION_DENIAL_NOT_VALIDATED]: 'notValidated',
   [ValidationDenial.VALIDATION_DENIAL_ALREADY_MEMBER]: 'alreadyMember',
   [ValidationDenial.VALIDATION_DENIAL_TOO_MANY]: 'tooMany',
+  [ValidationDenial.VALIDATION_DENIAL_BANNED]: 'banned',
   [ValidationDenial.UNRECOGNIZED]: 'notValidated',
 };
 
@@ -265,17 +278,18 @@ export async function validate(form: FormData): Promise<void> {
 
 // Owner and moderators.
 
-export async function answerJoinRequest(form: FormData): Promise<void> {
+/** "aceitar todos", "recusar todos", or yes or no beside one name (Help 16601, 2008). */
+export async function answerJoinRequests(form: FormData): Promise<void> {
   const { account } = await requirePerson();
   const communityId = read(form, 'cmm');
   const { full } = await unlessInvalid(
-    communities().answerJoinRequest({
+    communities().answerJoinRequests({
       communityId,
       viewerId: account.userId,
-      userId: read(form, 'uid'),
+      userIds: readAll(form, 'uid'),
       accept: read(form, 'answer') === 'accept',
     }),
-    { full: false },
+    { full: 0 },
   );
   redirect(full ? noted(requestsLink(communityId), 'full') : requestsLink(communityId));
 }
@@ -285,39 +299,145 @@ const ROLE_NOTES: Record<RoleDenial, Note> = {
   [RoleDenial.ROLE_DENIAL_NOT_OWNER]: 'notOwner',
   [RoleDenial.ROLE_DENIAL_NOT_MEMBER]: 'notMember',
   [RoleDenial.ROLE_DENIAL_TOO_MANY_MODERATORS]: 'tooManyModerators',
+  [RoleDenial.ROLE_DENIAL_TOO_MANY_CO_OWNERS]: 'tooManyCoOwners',
   [RoleDenial.UNRECOGNIZED]: 'notOwner',
 };
 
-/** "conceder" or "revogar privilégios de moderador", from the list of members. */
-export async function setModerator(form: FormData): Promise<void> {
+const GIVEN_ROLES: Record<string, Role> = {
+  member: Role.ROLE_MEMBER,
+  moderator: Role.ROLE_MODERATOR,
+  coOwner: Role.ROLE_CO_OWNER,
+};
+
+/** "conceder" or "revogar privilégios de moderador", and the same for a co-owner. */
+export async function setRole(form: FormData): Promise<void> {
   const { account } = await requirePerson();
   const communityId = read(form, 'cmm');
+  const memberId = read(form, 'uid');
   const { outcome } = await unlessInvalid(
-    communities().setModerator({
-      ownerId: account.userId,
+    communities().setRole({
+      viewerId: account.userId,
       communityId,
-      memberId: read(form, 'uid'),
-      moderator: read(form, 'moderator') === 'grant',
+      memberId,
+      role: GIVEN_ROLES[read(form, 'role')] ?? Role.ROLE_UNSPECIFIED,
     }),
     { outcome: undefined },
   );
-  const back = membersLink(communityId, Number(read(form, 'page')) || undefined);
-  redirect(outcome?.$case === 'denial' ? noted(back, ROLE_NOTES[outcome.value]) : back);
+  redirect(
+    noted(
+      memberLink(communityId, memberId),
+      outcome?.$case === 'done' ? 'roleChanged' : ROLE_NOTES[outcome?.value ?? 0],
+    ),
+  );
+}
+
+/** What the page behind the icon does about someone, and what it says once done. */
+const MANAGING = {
+  remove: { call: 'removeMember', note: 'removed' },
+  ban: { call: 'banMember', note: 'banned' },
+  unban: { call: 'unbanMember', note: 'unbanned' },
+  deletePosts: { call: 'deletePostsBy', note: 'postsDeleted' },
+} as const;
+
+export async function manageMember(form: FormData): Promise<void> {
+  const { account } = await requirePerson();
+  const communityId = read(form, 'cmm');
+  const memberId = read(form, 'uid');
+  const act = read(form, 'act');
+  const back = read(form, 'back') === 'banned' ? bannedLink(communityId) : undefined;
+  if (!Object.hasOwn(MANAGING, act)) redirect(membersLink(communityId));
+  const { call, note } = MANAGING[act as keyof typeof MANAGING];
+  const { done } = await unlessInvalid(
+    communities()[call]({ communityId, viewerId: account.userId, memberId }),
+    { done: false },
+  );
+  redirect(noted(back ?? memberLink(communityId, memberId), done ? note : 'notAllowed'));
+}
+
+/** "excluir mensagens anônimas": asked first by the browser, for it is for good. */
+export async function deleteAnonymousPosts(form: FormData): Promise<void> {
+  const { account } = await requirePerson();
+  const communityId = read(form, 'cmm');
+  const { done } = await unlessInvalid(
+    communities().deleteAnonymousPosts({ ownerId: account.userId, communityId }),
+    { done: false },
+  );
+  redirect(
+    done ? noted(editCommunityLink(communityId), 'anonymousDeleted') : communityLink(communityId),
+  );
+}
+
+/** "convidar amigos": each hears of it by e-mail or message, as they chose. */
+export async function inviteFriends(form: FormData): Promise<void> {
+  const { account } = await requirePerson();
+  const communityId = read(form, 'cmm');
+  const { outcome } = await unlessInvalid(
+    communities().inviteFriends({
+      communityId,
+      inviterId: account.userId,
+      friendIds: readAll(form, 'friend'),
+    }),
+    { outcome: undefined },
+  );
+  if (outcome?.$case === 'invited' && outcome.value > 0) {
+    redirect(noted(communityLink(communityId), 'invited'));
+  }
+  const tooFast =
+    outcome?.$case === 'denial' && outcome.value === InviteDenial.INVITE_DENIAL_TOO_FAST;
+  redirect(noted(inviteLink(communityId), tooFast ? 'invitedTooFast' : 'nobodyInvited'));
+}
+
+const RELATED_NOTES: Record<RelatedDenial, Note> = {
+  [RelatedDenial.RELATED_DENIAL_UNSPECIFIED]: 'notOwner',
+  [RelatedDenial.RELATED_DENIAL_NOT_OWNER]: 'notOwner',
+  [RelatedDenial.RELATED_DENIAL_NOT_FOUND]: 'relatedGone',
+  [RelatedDenial.RELATED_DENIAL_FULL]: 'relatedFull',
+  [RelatedDenial.UNRECOGNIZED]: 'notOwner',
+};
+
+export async function addRelated(form: FormData): Promise<void> {
+  const { account } = await requirePerson();
+  const communityId = read(form, 'cmm');
+  const { outcome } = await unlessInvalid(
+    communities().addRelated({
+      ownerId: account.userId,
+      communityId,
+      relatedId: read(form, 'related'),
+    }),
+    { outcome: undefined },
+  );
+  const back = communityLink(communityId);
+  redirect(outcome?.$case === 'denial' ? noted(back, RELATED_NOTES[outcome.value]) : back);
+}
+
+export async function removeRelated(form: FormData): Promise<void> {
+  const { account } = await requirePerson();
+  const communityId = read(form, 'cmm');
+  await unlessInvalid(
+    communities().removeRelated({
+      ownerId: account.userId,
+      communityId,
+      relatedId: read(form, 'related'),
+    }),
+    undefined,
+  );
+  redirect(communityLink(communityId));
 }
 
 /** "transferir a comunidade" to a member, who accepts or refuses it from their home. */
 export async function offerOwnership(form: FormData): Promise<void> {
   const { account } = await requirePerson();
   const communityId = read(form, 'cmm');
+  const toId = read(form, 'uid');
   const { outcome } = await unlessInvalid(
     communities().offerOwnership({
       ownerId: account.userId,
       communityId,
-      toId: read(form, 'uid'),
+      toId,
     }),
     { outcome: undefined },
   );
-  const back = membersLink(communityId, Number(read(form, 'page')) || undefined);
+  const back = memberLink(communityId, toId);
   redirect(noted(back, outcome?.$case === 'offered' ? 'offered' : 'notOwner'));
 }
 
@@ -345,26 +465,35 @@ export async function claimOwnership(form: FormData): Promise<void> {
 
 // The forum, polls and events.
 
-export type ContentError = 'notMember' | 'sectionOff' | 'empty' | 'tooLong' | 'tooFast' | 'gone';
-export type ContentFormState = { error?: ContentError };
+type ContentError = 'notMember' | 'sectionOff' | 'empty' | 'tooLong' | 'tooFast' | 'gone';
+/** What a form of the forum, polls or events says after it is sent; some have a problem of their own. */
+type ContentFormState<Own extends string = never> = { error?: ContentError | Own };
 
-const CONTENT_ERRORS: Record<ContentDenial, ContentError> = {
-  [ContentDenial.CONTENT_DENIAL_UNSPECIFIED]: 'gone',
-  [ContentDenial.CONTENT_DENIAL_NO_COMMUNITY]: 'gone',
+const CONTENT_ERRORS: Partial<Record<ContentDenial, ContentError>> = {
   [ContentDenial.CONTENT_DENIAL_NOT_MEMBER]: 'notMember',
   [ContentDenial.CONTENT_DENIAL_SECTION_OFF]: 'sectionOff',
   [ContentDenial.CONTENT_DENIAL_EMPTY]: 'empty',
   [ContentDenial.CONTENT_DENIAL_TOO_LONG]: 'tooLong',
   [ContentDenial.CONTENT_DENIAL_TOO_FAST]: 'tooFast',
-  [ContentDenial.CONTENT_DENIAL_NOT_FOUND]: 'gone',
-  [ContentDenial.UNRECOGNIZED]: 'gone',
 };
 
-function failed(outcome: { $case: 'denial'; value: ContentDenial } | undefined): ContentFormState {
-  return { error: outcome ? CONTENT_ERRORS[outcome.value] : 'gone' };
+type Denied = { $case: 'denial'; value: ContentDenial } | undefined;
+
+function failed(outcome: Denied): ContentFormState {
+  return { error: (outcome && CONTENT_ERRORS[outcome.value]) ?? 'gone' };
 }
 
-export async function createTopic(_: ContentFormState, form: FormData): Promise<ContentFormState> {
+/** The same, of a text that may go without a name. */
+function failedPost(outcome: Denied): ContentFormState<'notAnonymous'> {
+  return outcome?.value === ContentDenial.CONTENT_DENIAL_NOT_ANONYMOUS
+    ? { error: 'notAnonymous' }
+    : failed(outcome);
+}
+
+export async function createTopic(
+  _: ContentFormState<'notAnonymous'>,
+  form: FormData,
+): Promise<ContentFormState<'notAnonymous'>> {
   const { account } = await requirePerson();
   const { outcome } = await unlessInvalid(
     communities().createTopic({
@@ -372,22 +501,31 @@ export async function createTopic(_: ContentFormState, form: FormData): Promise<
       authorId: account.userId,
       title: read(form, 'title'),
       body: read(form, 'body'),
+      anonymous: read(form, 'anonymous') === 'on',
     }),
     { outcome: undefined },
   );
-  if (outcome?.$case !== 'created') return failed(outcome);
+  if (outcome?.$case !== 'created') return failedPost(outcome);
   redirect(topicLink(outcome.value.id));
 }
 
 /** "enviar mensagem": the answer goes to the end, and the page shows it there. */
-export async function reply(_: ContentFormState, form: FormData): Promise<ContentFormState> {
+export async function reply(
+  _: ContentFormState<'notAnonymous'>,
+  form: FormData,
+): Promise<ContentFormState<'notAnonymous'>> {
   const { account } = await requirePerson();
   const topicId = read(form, 'tid');
   const { outcome } = await unlessInvalid(
-    communities().reply({ topicId, authorId: account.userId, body: read(form, 'body') }),
+    communities().reply({
+      topicId,
+      authorId: account.userId,
+      body: read(form, 'body'),
+      anonymous: read(form, 'anonymous') === 'on',
+    }),
     { outcome: undefined },
   );
-  if (outcome?.$case !== 'posted') return failed(outcome);
+  if (outcome?.$case !== 'posted') return failedPost(outcome);
   redirect(topicLink(topicId, 'last'));
 }
 
@@ -411,18 +549,32 @@ export async function deleteTopic(form: FormData): Promise<void> {
   redirect(deleted ? forumLink(communityId) : topicLink(topicId));
 }
 
+/** Each kind that may be reported as spam: where its list is, and its own page. */
+const SPAM = {
+  topic: { kind: ContentKind.CONTENT_KIND_TOPIC, list: forumLink, page: topicLink },
+  poll: { kind: ContentKind.CONTENT_KIND_POLL, list: pollsLink, page: pollLink },
+  event: { kind: ContentKind.CONTENT_KIND_COMMUNITY_EVENT, list: eventsLink, page: eventLink },
+} as const;
+
 /**
- * "denunciar spam" of a topic: any member but its author sends it to the staff of Orkult. The
- * topic stays until they decide.
+ * "denunciar spam" of one or many topics, polls or events: they go to the staff of Orkult. From
+ * the owner or a moderator, they leave the community at once (Help 16609, 2008).
  */
-export async function reportTopicSpam(form: FormData): Promise<void> {
+export async function reportSpam(form: FormData): Promise<void> {
   const { account } = await requirePerson();
-  const topicId = read(form, 'tid');
-  const { reported } = await unlessInvalid(
-    communities().reportTopic({ reporterId: account.userId, topicId }),
-    { reported: false },
+  const name = read(form, 'kind');
+  if (!Object.hasOwn(SPAM, name)) redirect(communitiesLink());
+  const { kind, list, page } = SPAM[name as keyof typeof SPAM];
+  const ids = readAll(form, 'id');
+  const { reported, removed } = await unlessInvalid(
+    communities().reportSpam({ reporterId: account.userId, kind, ids }),
+    { reported: 0, removed: 0 },
   );
-  redirect(reported ? topicLink(topicId, 'reported') : topicLink(topicId));
+  const [only] = ids;
+  // From its own page, back to it, unless it is gone.
+  const back =
+    read(form, 'from') === 'page' && only && removed === 0 ? page(only) : list(read(form, 'cmm'));
+  redirect(reported ? noted(back, removed ? 'spamRemoved' : 'spamReported') : back);
 }
 
 /** The day and hour typed, as the time zone of the browser reads them; nothing when blank. */
@@ -431,18 +583,35 @@ function momentOf(form: FormData, field: string): number | undefined {
   return Number.isFinite(value) && value > 0 ? value : undefined;
 }
 
-export async function createPoll(_: ContentFormState, form: FormData): Promise<ContentFormState> {
+/** An image the browser made small, sent as a data address; anything else is none. */
+function imageOf(address: string | undefined): Buffer {
+  const [, bytes = ''] = /^data:image\/jpeg;base64,([\w+/=]+)$/.exec(address ?? '') ?? [];
+  return Buffer.from(bytes, 'base64');
+}
+
+export async function createPoll(
+  _: ContentFormState<'badImage'>,
+  form: FormData,
+): Promise<ContentFormState<'badImage'>> {
   const { account } = await requirePerson();
+  const images = readAll(form, 'image');
   const { outcome } = await unlessInvalid(
     communities().createPoll({
       communityId: read(form, 'cmm'),
       authorId: account.userId,
       question: read(form, 'question'),
-      options: readAll(form, 'option'),
+      description: read(form, 'description'),
+      options: readAll(form, 'option').map((text, index) => ({
+        text,
+        image: imageOf(images[index]),
+      })),
       endsAt: read(form, 'ends') === 'on' ? momentOf(form, 'endsAt') : undefined,
+      multiple: read(form, 'multiple') === 'on',
+      openToAll: read(form, 'voters') === 'anyone',
     }),
     { outcome: undefined },
   );
+  if (outcome?.value === ContentDenial.CONTENT_DENIAL_BAD_IMAGE) return { error: 'badImage' };
   if (outcome?.$case !== 'created') return failed(outcome);
   redirect(pollLink(outcome.value.id));
 }
@@ -450,10 +619,44 @@ export async function createPoll(_: ContentFormState, form: FormData): Promise<C
 export async function vote(form: FormData): Promise<void> {
   const { account } = await requirePerson();
   const pollId = read(form, 'pid');
-  const option = Number(read(form, 'option'));
-  if (Number.isInteger(option) && option >= 0) {
-    await unlessInvalid(communities().vote({ pollId, voterId: account.userId, option }), undefined);
-  }
+  const options = readAll(form, 'option')
+    .map(Number)
+    .filter((option) => Number.isInteger(option) && option >= 0);
+  await unlessInvalid(
+    communities().vote({
+      pollId,
+      voterId: account.userId,
+      options,
+      visible: read(form, 'visible') === 'on',
+    }),
+    undefined,
+  );
+  redirect(pollLink(pollId));
+}
+
+/** "publicar novo comentário" under a poll. */
+export async function commentPoll(_: ContentFormState, form: FormData): Promise<ContentFormState> {
+  const { account } = await requirePerson();
+  const pollId = read(form, 'pid');
+  const { outcome } = await unlessInvalid(
+    communities().commentPoll({ pollId, authorId: account.userId, body: read(form, 'body') }),
+    { outcome: undefined },
+  );
+  if (outcome?.$case !== 'commented') return failed(outcome);
+  redirect(pollLink(pollId));
+}
+
+export async function deletePollComment(form: FormData): Promise<void> {
+  const { account } = await requirePerson();
+  const pollId = read(form, 'pid');
+  await unlessInvalid(
+    communities().deletePollComment({
+      pollId,
+      commentId: read(form, 'comment'),
+      viewerId: account.userId,
+    }),
+    undefined,
+  );
   redirect(pollLink(pollId));
 }
 
@@ -467,24 +670,37 @@ export async function deletePoll(form: FormData): Promise<void> {
   redirect(deleted ? pollsLink(communityId) : pollLink(pollId));
 }
 
-export async function createEvent(_: ContentFormState, form: FormData): Promise<ContentFormState> {
+/** "criar evento", or its author changing one. */
+export async function saveEvent(_: ContentFormState, form: FormData): Promise<ContentFormState> {
   const { account } = await requirePerson();
   const communityId = read(form, 'cmm');
+  const eventId = read(form, 'eid');
   const startsAt = momentOf(form, 'startsAt');
   if (startsAt === undefined) return { error: 'empty' };
-  const { outcome } = await unlessInvalid(
-    communities().createEvent({
-      communityId,
-      authorId: account.userId,
-      title: read(form, 'title'),
-      description: read(form, 'description'),
-      place: read(form, 'place'),
-      startsAt,
-    }),
-    { outcome: undefined },
+  const fields = {
+    authorId: account.userId,
+    title: read(form, 'title'),
+    description: read(form, 'description'),
+    place: read(form, 'place'),
+    startsAt,
+  };
+  const { outcome } = eventId
+    ? await unlessInvalid(communities().editEvent({ eventId, ...fields }), { outcome: undefined })
+    : await unlessInvalid(communities().createEvent({ communityId, ...fields }), {
+        outcome: undefined,
+      });
+  if (!outcome || outcome.$case === 'denial') return failed(outcome);
+  redirect(eventId ? eventLink(eventId) : eventsLink(communityId));
+}
+
+/** "visualizar": the details as the event would show them. */
+export async function previewEvent(communityId: string, description: string): Promise<string> {
+  const { account } = await requirePerson();
+  const { html } = await unlessInvalid(
+    communities().previewEvent({ communityId, viewerId: account.userId, description }),
+    { html: '' },
   );
-  if (outcome?.$case !== 'created') return failed(outcome);
-  redirect(eventsLink(communityId));
+  return html;
 }
 
 export async function deleteEvent(form: FormData): Promise<void> {

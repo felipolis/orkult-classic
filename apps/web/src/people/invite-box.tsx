@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useActionState } from 'react';
 import { invite } from './actions.ts';
 import styles from './invite-box.module.css';
+import { inviteLink } from './links.ts';
 
 /** "convidar amigos": an e-mail with a link to join, at most a few a day. */
 export function InviteBox() {
@@ -22,7 +23,10 @@ export function InviteBox() {
             autoComplete="off"
             required
           />
-          <SmallButton aria-disabled={sending}>{t('send')}</SmallButton>
+          <div className={styles.buttons}>
+            <SmallButton aria-disabled={sending}>{t('send')}</SmallButton>
+            <a href={inviteLink}>{t('more')}</a>
+          </div>
           {state.done && <p role="status">{t('sent')}</p>}
           {state.error && (
             <p role="alert" className={styles.error}>

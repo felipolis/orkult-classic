@@ -5,9 +5,13 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { PageLayout } from '../../page/page-layout.tsx';
+import { PageNav, pageOf } from '../../page/page-nav.tsx';
 import { removeFriend, setFriendGroups } from '../../people/actions.ts';
+import { BulkGroups } from '../../people/bulk-groups.tsx';
+import { FriendsTabs } from '../../people/friends-tabs.tsx';
 import { groupName } from '../../people/group-name.ts';
 import { GroupsBox } from '../../people/groups-box.tsx';
+import { friendsLink } from '../../people/links.ts';
 import { fullName, profileLink } from '../../people/names.ts';
 import { pageOwner } from '../../people/owner.ts';
 import { cardsOf, relationBetween } from '../../people/person.ts';
@@ -19,8 +23,18 @@ import { friends } from '../../server/friends.ts';
 import { profiles } from '../../server/profiles.ts';
 import styles from './friends.module.css';
 
+/** The form the box beside each friend belongs to. */
+const BULK = 'bulk-groups';
+
 type FriendsPageProps = {
-  searchParams: Promise<{ uid?: string; page?: string; group?: string; edit?: string }>;
+  searchParams: Promise<{
+    uid?: string;
+    page?: string;
+    group?: string;
+    mutual?: string;
+    edit?: string;
+    added?: string;
+  }>;
 };
 
 export async function generateMetadata({ searchParams }: FriendsPageProps): Promise<Metadata> {
@@ -31,7 +45,10 @@ export async function generateMetadata({ searchParams }: FriendsPageProps): Prom
   };
 }
 
-/** Every friend, 20 a page in alphabetical order; one's own can be put in groups or removed. */
+/**
+ * Every friend, 20 a page in alphabetical order; one's own can be put in groups or removed. Of
+ * someone else's, all or only the ones in common with whoever looks.
+ */
 export default async function FriendsPage({ searchParams }: FriendsPageProps) {
   const params = await searchParams;
   const page = await pageOwner(params.uid);
@@ -40,7 +57,7 @@ export default async function FriendsPage({ searchParams }: FriendsPageProps) {
   const t = await getTranslations('Friends');
   const viewerId = person.account.userId;
   const ownerId = owner.card.userId;
-  const number = Math.max(1, Math.min(1_000, Math.trunc(Number(params.page)) || 1));
+  const number = pageOf(params.page);
   const groupId = own ? params.group : undefined;
 
   const [list, relation, { groups }] = await Promise.all([
@@ -50,18 +67,29 @@ export default async function FriendsPage({ searchParams }: FriendsPageProps) {
     own ? friends().listGroups({ ownerId }) : { groups: [] },
   ]);
   if (!list) notFound();
+  const onlyMutual = !own && params.mutual !== undefined;
+  const total = onlyMutual ? list.mutualIds.length : list.total;
+  const first = (number - 1) * FRIENDS_PER_PAGE;
+  const shownIds = owner.reduced
+    ? []
+    : onlyMutual
+      ? list.mutualIds.slice(first, first + FRIENDS_PER_PAGE)
+      : list.userIds;
   // Fans and karma are given on one's own list only, as in 2008.
   const [cards, given] = await Promise.all([
-    cardsOf(list.userIds),
-    own && list.userIds.length > 0
-      ? profiles().getGiven({ raterId: viewerId, userIds: list.userIds })
+    cardsOf(shownIds),
+    own && shownIds.length > 0
+      ? profiles().getGiven({ raterId: viewerId, userIds: shownIds })
       : { given: [] },
   ]);
   const givenTo = new Map(given.given.map((each) => [each.userId, each]));
   const mutual = new Set(list.mutualIds);
   const tGroups = await getTranslations('Groups');
   const group = groups.find((each) => each.groupId === groupId);
-  const title = own ? t('mine') : t('theirs', { name: owner.card.firstName });
+  const added = groups.find((each) => each.groupId === params.added);
+  const title = own
+    ? t('mine')
+    : t(onlyMutual ? 'inCommon' : 'theirs', { name: owner.card.firstName });
   const trail = (
     <>
       <a href="/home">{t('home')}</a> &gt;{' '}
@@ -69,19 +97,12 @@ export default async function FriendsPage({ searchParams }: FriendsPageProps) {
       {group && <> &gt; {groupName(tGroups, group)}</>}
     </>
   );
-  const pages = Math.max(1, Math.ceil(list.total / FRIENDS_PER_PAGE));
-  const link = (to: number) => {
-    const query = new URLSearchParams({
-      ...(own ? {} : { uid: ownerId }),
-      ...(groupId ? { group: groupId } : {}),
-      page: String(to),
-    });
-    return `/friends?${query}`;
-  };
+  const link = (to: number) =>
+    friendsLink({ uid: own ? undefined : ownerId, group: groupId, mutual: onlyMutual, page: to });
 
   return (
     <PageLayout
-      signedInAs={person.account.email}
+      signedInAs={person.account}
       tab={own ? 'friends' : undefined}
       side={<PersonColumn owner={owner} relation={relation} />}
       end={own && <GroupsBox groups={groups} current={groupId} />}
@@ -89,38 +110,50 @@ export default async function FriendsPage({ searchParams }: FriendsPageProps) {
       <Frame
         title={
           <>
-            {title} <span className={styles.count}>({list.total})</span>
+            {title} {!owner.reduced && <span className={styles.count}>({total})</span>}
           </>
         }
         heading="h1"
         trail={trail}
       >
-        {list.total > 0 && (
-          <nav className={styles.pages}>
-            {number > 1 && <a href={link(number - 1)}>&lt; {t('previous')}</a>}
-            <span>
-              {t('showing', {
-                first: (number - 1) * FRIENDS_PER_PAGE + 1,
-                last: Math.min(number * FRIENDS_PER_PAGE, list.total),
-                total: list.total,
-              })}
-            </span>
-            {number < pages && <a href={link(number + 1)}>{t('next')} &gt;</a>}
-          </nav>
+        {own && <FriendsTabs current="list" />}
+        {added && (
+          <p role="status" className={styles.added}>
+            {t('added', { group: groupName(tGroups, added) })}
+          </p>
+        )}
+        {!owner.reduced && (
+          <PageNav page={number} total={total} perPage={FRIENDS_PER_PAGE} link={link} />
+        )}
+        {own && cards.length > 0 && (
+          <BulkGroups
+            id={BULK}
+            groups={groups.map((each) => ({
+              groupId: each.groupId,
+              name: groupName(tGroups, each),
+            }))}
+            page={number}
+            group={groupId}
+          />
         )}
         {cards.length === 0 ? (
-          <p className={styles.empty}>{t(own ? 'noneMine' : 'noneTheirs')}</p>
+          <p className={styles.empty}>
+            {owner.reduced
+              ? t('hidden', { name: owner.card.firstName })
+              : t(own ? 'noneMine' : 'noneTheirs')}
+          </p>
         ) : (
           <ul className={styles.list}>
             {cards.map((card) => (
               <Friend
                 key={card.userId}
                 card={card}
-                mutual={mutual.has(card.userId)}
+                mutual={!onlyMutual && mutual.has(card.userId)}
                 given={givenTo.get(card.userId)}
                 editing={own && params.edit === card.userId}
                 ownerId={own ? ownerId : undefined}
                 page={number}
+                group={groupId}
               />
             ))}
           </ul>
@@ -139,12 +172,22 @@ type FriendProps = {
   /** Only on one's own list: the friend can be edited. */
   ownerId: string | undefined;
   page: number;
+  group: string | undefined;
 };
 
-async function Friend({ card, mutual, given, editing, ownerId, page }: FriendProps) {
+async function Friend({ card, mutual, given, editing, ownerId, page, group }: FriendProps) {
   const t = await getTranslations('Friends');
   return (
-    <li id={card.userId} className={styles.friend}>
+    <li id={card.userId} className={ownerId ? styles.ownFriend : styles.friend}>
+      {ownerId && (
+        <input
+          type="checkbox"
+          form={BULK}
+          name="friend"
+          value={card.userId}
+          aria-label={t('choose', { name: fullName(card) })}
+        />
+      )}
       <a href={profileLink(card.userId)}>
         <PersonPhoto card={card} size="small" />
       </a>
@@ -154,10 +197,7 @@ async function Friend({ card, mutual, given, editing, ownerId, page }: FriendPro
         {given && <Rating given={given} name={card.firstName} />}
       </div>
       {ownerId && !editing && (
-        <a
-          className={styles.edit}
-          href={`/friends?page=${page}&edit=${card.userId}#${card.userId}`}
-        >
+        <a className={styles.edit} href={friendsLink({ group, page, edit: card.userId })}>
           {t('edit')}
         </a>
       )}
@@ -192,7 +232,7 @@ async function EditFriend({ ownerId, card, page }: { ownerId: string; card: Card
         </fieldset>
         <div className={styles.editorButtons}>
           <SmallButton>{t('update')}</SmallButton>
-          <a href={`/friends?page=${page}#${card.userId}`}>{t('cancel')}</a>
+          <a href={friendsLink({ page })}>{t('cancel')}</a>
         </div>
       </form>
       <form action={removeFriend} className={styles.remove}>

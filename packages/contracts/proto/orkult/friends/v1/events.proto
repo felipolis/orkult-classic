@@ -35,4 +35,6 @@ message InvitationSent {
   string email = 2;
   // The language of the page where the invitation was typed.
   string language = 3;
+  // What the sender wrote with it, may be empty.
+  string message = 4;
 }

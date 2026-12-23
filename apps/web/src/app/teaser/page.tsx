@@ -33,7 +33,7 @@ export default async function TeaserPage({ searchParams }: TeaserPageProps) {
 
   return (
     <PageLayout
-      signedInAs={person.account.email}
+      signedInAs={person.account}
       side={<PersonColumn owner={owner} relation={relation} />}
     >
       <Frame

@@ -67,7 +67,7 @@ export default async function EventPage({ searchParams }: EventPageProps) {
 
   return (
     <PageLayout
-      signedInAs={person.account.email}
+      signedInAs={person.account}
       side={<PersonColumn owner={person.profile} />}
       end={<GuestsBox eventId={event.id} guests={event.guests} viewerId={viewerId} />}
     >

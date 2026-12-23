@@ -6,6 +6,8 @@ import { OldEmailsCleaner } from './emails/old-emails.cleaner.js';
 import { UnsubscribeLinks } from './emails/unsubscribe.js';
 import { EventsReader } from './events/events.reader.js';
 import { PeopleClient } from './events/people.client.js';
+import { NoticeEvents } from './notices/notice-events.js';
+import { NoticesService } from './notices/notices.service.js';
 import { NotificationsController } from './notifications.controller.js';
 import { SettingsService } from './settings/settings.service.js';
 import { FanOut } from './updates/fan-out.js';
@@ -27,6 +29,8 @@ import { UpdatesService } from './updates/updates.service.js';
     EventsReader,
     PeopleClient,
     SettingsService,
+    NoticeEvents,
+    NoticesService,
     FanOut,
     FriendsClient,
     MediaClient,

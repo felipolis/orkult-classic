@@ -8,6 +8,8 @@ import {
 } from '@orkult/contracts/account-rules';
 import type {
   AccountsServer,
+  ConfirmContactEmailRequest,
+  ConfirmContactEmailResponse,
   ConfirmSignUpRequest,
   ConfirmSignUpResponse,
   DeleteAccountRequest,
@@ -18,6 +20,8 @@ import type {
   GetSessionResponse,
   GetStandingRequest,
   GetStandingResponse,
+  KnowsEmailRequest,
+  KnowsEmailResponse,
   LogInRequest,
   LogInResponse,
   LogOutRequest,
@@ -25,6 +29,8 @@ import type {
   OpenedSession,
   RemoveAccountRequest,
   RemoveAccountResponse,
+  RequestContactEmailRequest,
+  RequestContactEmailResponse,
   RequestPasswordResetRequest,
   RequestPasswordResetResponse,
   ResetPasswordRequest,
@@ -42,6 +48,7 @@ import { LogInDenial } from '@orkult/contracts/accounts';
 import type { Calls } from '@orkult/contracts/calls';
 import { check, databaseId } from '@orkult/service-kit';
 import { z } from 'zod';
+import { ContactService } from './contact/contact.service.js';
 import { AccountService } from './lifecycle/account.service.js';
 import { LogInService } from './log-in/log-in.service.js';
 import { PasswordResetService } from './password/password-reset.service.js';
@@ -82,6 +89,9 @@ const deleteAccountRequest = z.object({
   clientAddress,
 });
 const setSafetyFilterRequest = z.object({ userId: databaseId, on: z.boolean() });
+const requestContactEmailRequest = z.object({ userId: databaseId, email, clientAddress });
+const knowsEmailRequest = z.object({ askerId: databaseId, userId: databaseId, email });
+const confirmContactEmailRequest = z.object({ userId: databaseId, token: z.string() });
 const suspendAccountRequest = z.object({ userId: databaseId, until: z.date() });
 const someone = z.object({ userId: databaseId });
 
@@ -95,6 +105,7 @@ export class AccountsController implements Calls<AccountsServer> {
     private readonly passwordResets: PasswordResetService,
     private readonly accounts: AccountService,
     private readonly standing: StandingService,
+    private readonly contact: ContactService,
   ) {}
 
   @GrpcMethod('Accounts', 'signUp')
@@ -169,6 +180,29 @@ export class AccountsController implements Calls<AccountsServer> {
     const { userId, on } = check(setSafetyFilterRequest, request);
     await this.accounts.setSafetyFilter(userId, on);
     return {};
+  }
+
+  @GrpcMethod('Accounts', 'requestContactEmail')
+  async requestContactEmail(
+    request: RequestContactEmailRequest,
+  ): Promise<RequestContactEmailResponse> {
+    const { userId, email, clientAddress } = check(requestContactEmailRequest, request);
+    await this.contact.request(userId, email, clientAddress);
+    return {};
+  }
+
+  @GrpcMethod('Accounts', 'confirmContactEmail')
+  async confirmContactEmail(
+    request: ConfirmContactEmailRequest,
+  ): Promise<ConfirmContactEmailResponse> {
+    const { userId, token } = check(confirmContactEmailRequest, request);
+    return { changed: await this.contact.confirm(userId, token) };
+  }
+
+  @GrpcMethod('Accounts', 'knowsEmail')
+  async knowsEmail(request: KnowsEmailRequest): Promise<KnowsEmailResponse> {
+    const { askerId, userId, email } = check(knowsEmailRequest, request);
+    return { answer: await this.contact.knows(askerId, userId, email) };
   }
 
   @GrpcMethod('Accounts', 'deleteAccount')

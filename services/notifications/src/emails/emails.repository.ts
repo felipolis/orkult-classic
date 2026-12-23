@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { Language } from '@orkult/contracts/account-rules';
-import { inTransaction } from '@orkult/service-kit';
+import { inTransaction, lockPeople } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
 import { choiceOf } from '../settings/email-choices.js';
 import type { StaffEmailKind } from './staff-texts.js';
@@ -17,7 +17,7 @@ export const TO_ANYONE: ReadonlySet<AnyKind> = new Set([
 /** At most one e-mail an hour of each kind one may turn off. */
 const LIMIT_MINUTES = 60;
 
-export type AnyKind = EmailKind | StaffEmailKind;
+type AnyKind = EmailKind | StaffEmailKind;
 
 export type NewEmail = {
   kind: AnyKind;
@@ -126,17 +126,22 @@ export class EmailsRepository {
   /** The person left Orkult: nothing else is sent to them, nor about them. */
   async eraseOf(userId: string): Promise<void> {
     await inTransaction(this.pool, async (transaction) => {
+      await lockPeople(transaction, userId);
       await transaction.query(
         'INSERT INTO erased_users (user_id) VALUES ($1) ON CONFLICT DO NOTHING',
         [userId],
       );
       await transaction.query('DELETE FROM emails WHERE user_id = $1 OR sender_id = $1', [userId]);
+      await transaction.query('DELETE FROM told_once WHERE user_id = $1 OR sender_id = $1', [
+        userId,
+      ]);
     });
   }
 
   /** Kafka keeps events for a week; after two, none of these can arrive again. */
   async forgetOld(): Promise<void> {
     await this.pool.query("DELETE FROM emails WHERE finished_at < now() - interval '14 days'");
+    await this.pool.query("DELETE FROM notices WHERE made_at < now() - interval '14 days'");
     // Updates last 30 days: until then, a copy someone made before leaving is left out on reading.
     await this.pool.query("DELETE FROM erased_users WHERE erased_at < now() - interval '31 days'");
     await this.pool.query(

@@ -37,7 +37,7 @@ Política: operations.osmfoundation.org/policies/nominatim/ (Last-Modified 29/11
 - User-Agent `Orkult/<versão> (+repositório)`;
 - opção na configuração para desligar o geocoding;
 - campo de endereço sem autocomplete;
-- geocodificar uma vez, ao salvar o evento.
+- geocodificar uma vez, ao salvar o evento ou a cidade do perfil (mapa dos amigos). O limite de 1 por segundo vale para os dois juntos, no pacote `packages/geocoding`.
 
 ## 4. Tiles do OpenStreetMap: funciona, com regras
 

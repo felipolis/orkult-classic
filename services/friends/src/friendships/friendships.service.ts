@@ -1,5 +1,9 @@
 import { Injectable } from '@nestjs/common';
-import type { FriendsBoxResponse, ListFriendsResponse } from '@orkult/contracts/friends';
+import type {
+  FriendsBoxResponse,
+  ListFriendsResponse,
+  MutualFriendsResponse,
+} from '@orkult/contracts/friends';
 import { FRIENDS_BOX_SIZE, FRIENDS_PER_PAGE } from '@orkult/contracts/people-rules';
 import { inTransaction } from '@orkult/service-kit';
 import { Pool } from 'pg';
@@ -140,6 +144,18 @@ export class FriendshipsService {
       total: totalRows.rows[0]?.total ?? 0,
       mutualIds: mutualRows.rows.map(({ id }) => id),
     };
+  }
+
+  /** The friends two people have in common, the viewer's newest first: the box on a profile. */
+  async mutual(viewerId: string, ownerId: string): Promise<MutualFriendsResponse> {
+    const { rows } = await this.pool.query<{ id: string; total: number }>(
+      `SELECT mine.friend_id::text AS id, count(*) OVER ()::int AS total FROM friendships mine
+       JOIN friendships theirs ON theirs.user_id = $2 AND theirs.friend_id = mine.friend_id
+       WHERE mine.user_id = $1
+       ORDER BY mine.since DESC, mine.friend_id LIMIT $3`,
+      [viewerId, ownerId, FRIENDS_BOX_SIZE],
+    );
+    return { userIds: rows.map(({ id }) => id), total: rows[0]?.total ?? 0 };
   }
 
   /** The newest friends first. */

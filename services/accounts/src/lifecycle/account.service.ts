@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { Language } from '@orkult/contracts/account-rules';
 import { type Account, LogInDenial } from '@orkult/contracts/accounts';
 import { Pool } from 'pg';
+import { type AccountRow, accountOf, SELECT_ACCOUNT } from '../contact/account-row.js';
 import { LogInService } from '../log-in/log-in.service.js';
 import { Departures } from './departures.js';
 
@@ -14,12 +15,11 @@ export class AccountService {
   ) {}
 
   async get(userId: string): Promise<Account | undefined> {
-    const { rows } = await this.pool.query<Account>(
-      `SELECT id AS "userId", email, language, safety_filter AS "safetyFilter"
-       FROM users WHERE id = $1`,
+    const { rows } = await this.pool.query<AccountRow>(
+      `SELECT ${SELECT_ACCOUNT} FROM users WHERE id = $1`,
       [userId],
     );
-    return rows[0];
+    return accountOf(rows[0]);
   }
 
   async setLanguage(userId: string, language: Language): Promise<void> {

@@ -45,6 +45,7 @@ export class ValidationsService {
         return ValidationDenial.VALIDATION_DENIAL_NOT_VALIDATED;
       }
       if (place.role) return ValidationDenial.VALIDATION_DENIAL_ALREADY_MEMBER;
+      if (place.banned) return ValidationDenial.VALIDATION_DENIAL_BANNED;
       const domain = domainOf(address.trim());
       const wanted = place.community.emailDomain;
       if (!domain || (domain !== wanted && !domain.endsWith(`.${wanted}`))) {

@@ -12,6 +12,15 @@ message ValidationAsked {
   string token = 5;
 }
 
+// Topic "communities.invitations", keyed by whoever invites: friends asked into a community, for
+// Notificações to tell each as they chose.
+message CommunityInvitation {
+  string community_id = 1;
+  string community_name = 2;
+  string inviter_id = 3;
+  repeated string user_ids = 4;
+}
+
 // Topic "communities", keyed by community, so what happens to one community arrives in order:
 // what the search may know of it and of the topics of its forum, whole, after each change.
 message CommunityEvent {

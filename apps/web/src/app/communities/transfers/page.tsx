@@ -30,7 +30,7 @@ export default async function TransfersPage() {
   );
 
   return (
-    <PageLayout signedInAs={account.email} side={<PersonColumn owner={profile} />}>
+    <PageLayout signedInAs={account} side={<PersonColumn owner={profile} />}>
       <Frame title={t('title')} heading="h1" trail={trail}>
         {offers.length === 0 ? (
           <p className={styles.empty}>{t('none')}</p>

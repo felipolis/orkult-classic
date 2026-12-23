@@ -2,6 +2,10 @@ import { Action } from './generated/orkult/moderation/v1/moderation.js';
 import { type Content, ContentKind } from './generated/orkult/moderation/v1/reports.js';
 import type { ReportableKind } from './moderation-rules.js';
 
+/** What falls on the author, not on the content. */
+const ON_THE_AUTHOR: readonly Action[] = [Action.ACTION_SUSPEND, Action.ACTION_REMOVE_ACCOUNT];
+const REMOVE_OR_PUNISH: readonly Action[] = [Action.ACTION_REMOVE, ...ON_THE_AUTHOR];
+
 /** What the staff can do with each kind. */
 const ACTIONS_OF: Record<ReportableKind, readonly Action[]> = {
   [ContentKind.CONTENT_KIND_PROFILE]: [
@@ -24,23 +28,16 @@ const ACTIONS_OF: Record<ReportableKind, readonly Action[]> = {
     Action.ACTION_SUSPEND,
     Action.ACTION_REMOVE_ACCOUNT,
   ],
-  [ContentKind.CONTENT_KIND_SCRAP]: [
-    Action.ACTION_REMOVE,
-    Action.ACTION_SUSPEND,
-    Action.ACTION_REMOVE_ACCOUNT,
-  ],
-  [ContentKind.CONTENT_KIND_TOPIC]: [
-    Action.ACTION_REMOVE,
-    Action.ACTION_SUSPEND,
-    Action.ACTION_REMOVE_ACCOUNT,
-  ],
-  [ContentKind.CONTENT_KIND_CONVERSATION]: [Action.ACTION_SUSPEND, Action.ACTION_REMOVE_ACCOUNT],
+  [ContentKind.CONTENT_KIND_SCRAP]: REMOVE_OR_PUNISH,
+  [ContentKind.CONTENT_KIND_TOPIC]: REMOVE_OR_PUNISH,
+  [ContentKind.CONTENT_KIND_POLL]: REMOVE_OR_PUNISH,
+  [ContentKind.CONTENT_KIND_COMMUNITY_EVENT]: REMOVE_OR_PUNISH,
+  [ContentKind.CONTENT_KIND_MESSAGE]: REMOVE_OR_PUNISH,
+  [ContentKind.CONTENT_KIND_FRIEND_REQUEST]: REMOVE_OR_PUNISH,
+  [ContentKind.CONTENT_KIND_CONVERSATION]: ON_THE_AUTHOR,
   // Removing an app takes it off the air for everyone.
   [ContentKind.CONTENT_KIND_APP]: [Action.ACTION_REMOVE],
 };
-
-/** What falls on the author, not on the content. */
-const ON_THE_AUTHOR: readonly Action[] = [Action.ACTION_SUSPEND, Action.ACTION_REMOVE_ACCOUNT];
 
 /**
  * What the staff can do about this content. A case may be left without its author: then nothing

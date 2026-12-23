@@ -2,6 +2,7 @@ import { Injectable } from '@nestjs/common';
 import type { Account, OpenedSession } from '@orkult/contracts/accounts';
 import { createToken, hashOf, inFuture } from '@orkult/service-kit';
 import { Pool } from 'pg';
+import { type AccountRow, accountOf, SELECT_ACCOUNT } from '../contact/account-row.js';
 import { REMEMBERED_SESSION_MS, SESSION_MS } from '../secrets/lifetimes.js';
 
 /**
@@ -45,14 +46,14 @@ export class SessionsService {
   }
 
   async whose(token: string): Promise<Account | undefined> {
-    const { rows } = await this.pool.query<Account>(
-      `SELECT users.id AS "userId", email, language, safety_filter AS "safetyFilter"
+    const { rows } = await this.pool.query<AccountRow>(
+      `SELECT ${SELECT_ACCOUNT}
        FROM sessions
        JOIN users ON users.id = user_id
-       WHERE token_hash = $1 AND expires_at > now() AND ${IN_GOOD_STANDING}`,
+       WHERE sessions.token_hash = $1 AND expires_at > now() AND ${IN_GOOD_STANDING}`,
       [hashOf(token)],
     );
-    return rows[0];
+    return accountOf(rows[0]);
   }
 
   async close(token: string): Promise<void> {

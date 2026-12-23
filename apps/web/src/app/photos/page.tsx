@@ -66,7 +66,7 @@ export default async function PhotosPage({ searchParams }: PhotosPageProps) {
 
   return (
     <PageLayout
-      signedInAs={person.account.email}
+      signedInAs={person.account}
       side={<PersonColumn owner={owner} relation={relation} />}
     >
       <Frame title={t('title')} heading="h1" large trail={trail}>

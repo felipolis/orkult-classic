@@ -107,6 +107,8 @@ export async function startMidia() {
                 : Relation.RELATION_NONE,
         ownerIgnoresViewer: false,
         viewerIgnoresOwner: false,
+        bookmarked: false,
+        needsEmail: false,
         pending: PendingRequest.PENDING_REQUEST_NONE,
       }),
       friendsAmong: async ({ ownerId, userIds, groupIds }) => ({

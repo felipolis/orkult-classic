@@ -4,6 +4,7 @@ import { CrushList, TeaserDenial } from '@orkult/contracts/profiles';
 import { redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { read } from '../forms/read.ts';
+import { listsLink } from '../people/links.ts';
 import { profileLink } from '../people/names.ts';
 import { requirePerson } from '../people/person.ts';
 import { unlessInvalid } from '../server/connect.ts';
@@ -25,7 +26,8 @@ export async function setOnList(form: FormData): Promise<void> {
     }),
     undefined,
   );
-  redirect(read(form, 'back') === 'lists' ? '/lists' : profileLink(personId));
+  const list = read(form, 'list') === 'hot' ? 'hot' : 'crushes';
+  redirect(read(form, 'back') === 'lists' ? listsLink(list) : profileLink(personId));
 }
 
 export type TeaserFormState = {

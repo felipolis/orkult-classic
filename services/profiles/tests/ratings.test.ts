@@ -28,12 +28,25 @@ async function shown(userId: string) {
 const NOT_FRIENDS = { $case: 'denial', value: RatingDenial.RATING_DENIAL_NOT_FRIENDS };
 
 describe('fans', () => {
+  test('someone ignored becomes a fan, and the idol is not told', async () => {
+    const [idol, fan] = [await newPerson(), await newPerson()];
+    perfil.ignores(idol, fan);
+    await perfil.announced();
+    await perfil.setFan({ fanId: fan, idolId: idol, fan: true });
+    expect((await shown(idol)).fans).toBe(1);
+    expect((await perfil.announced()).filter((event) => event?.$case === 'fanAdded')).toEqual([]);
+  });
+
   test('a friend becomes a fan once, however many times they click, and can stop', async () => {
     const [idol, fan] = [await newPerson(), await newPerson()];
 
+    await perfil.announced();
     await Promise.all(
       Array.from({ length: 10 }, () => perfil.setFan({ fanId: fan, idolId: idol, fan: true })),
     );
+    expect((await perfil.announced()).filter((event) => event?.$case === 'fanAdded')).toEqual([
+      { $case: 'fanAdded', value: { fanId: fan, idolId: idol } },
+    ]);
     expect((await shown(idol)).fans).toBe(1);
     expect((await perfil.getGiven({ raterId: fan, userIds: [idol] })).given[0]?.fan).toBe(true);
 

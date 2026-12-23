@@ -5,14 +5,15 @@ import { createServer } from 'node:net';
 import { setTimeout as wait } from 'node:timers/promises';
 import { languages } from '@orkult/contracts/account-rules';
 import { AccountEmailRequested, AccountEvent } from '@orkult/contracts/accounts-events';
-import { ValidationAsked } from '@orkult/contracts/communities-events';
+import { CommunityInvitation, ValidationAsked } from '@orkult/contracts/communities-events';
 import { Privacy } from '@orkult/contracts/events';
 import { EventsAnnouncement } from '@orkult/contracts/events-announcements';
 import { FriendsEvent } from '@orkult/contracts/friends-events';
 import { AlbumShared, MediaEvent } from '@orkult/contracts/media-events';
+import { NoticeSent } from '@orkult/contracts/messages-events';
 import { ModerationEvent } from '@orkult/contracts/moderation';
 import { EmailKind } from '@orkult/contracts/notifications';
-import { CrushEvent } from '@orkult/contracts/profiles-events';
+import { CrushEvent, ProfileEvent } from '@orkult/contracts/profiles-events';
 import { ContentKind } from '@orkult/contracts/reports';
 import { ScrapsEvent } from '@orkult/contracts/scraps-events';
 import { StaffEmailRequested } from '@orkult/contracts/staff-events';
@@ -263,10 +264,11 @@ test('a friend request is told in the language of whoever receives it, with the 
 test('an invitation goes to the address typed, in the language chosen', async () => {
   await announceFriends({
     $case: 'invited',
-    value: { fromUserId: '502', email: 'dani@example.com', language: 'pt-BR' },
+    value: { fromUserId: '502', email: 'dani@example.com', language: 'pt-BR', message: 'vem!' },
   });
 
   const [email] = await received('dani@example.com', 1);
+  expect(email?.Text).toContain('"vem!"');
   expect(email?.Subject).toBe('orkult - Você recebeu um convite para o orkult');
   expect(email?.Text).toContain('http://orkult.test/join');
 });
@@ -717,6 +719,14 @@ test('a new account gets every e-mail but "amizade aprovada", until it chooses',
     true,
     true,
     true,
+    false,
+    false,
+  ]);
+  // As a message on Orkult, only a new fan and an invitation to a community, as in 2008.
+  expect(settings?.scrapAlerts).toBe(true);
+  expect(settings?.emails.filter(({ byMessage }) => byMessage).map(({ kind }) => kind)).toEqual([
+    EmailKind.EMAIL_KIND_FAN,
+    EmailKind.EMAIL_KIND_COMMUNITY_INVITE,
   ]);
   await announceFriends({ $case: 'created', value: { requesterId: '507', accepterId: '501' } });
   await settleEmails();
@@ -724,12 +734,99 @@ test('a new account gets every e-mail but "amizade aprovada", until it chooses',
 
   await notificacoes.saveEmailSettings({
     userId: '507',
-    emails: [{ kind: EmailKind.EMAIL_KIND_FRIEND_ACCEPTED, wanted: true }],
+    emails: [{ kind: EmailKind.EMAIL_KIND_FRIEND_ACCEPTED, wanted: true, byMessage: false }],
+    scrapAlerts: true,
   });
   await announceFriends({ $case: 'created', value: { requesterId: '507', accepterId: '501' } });
   const [email] = await received('hal@example.com', 1);
   expect(email?.Subject).toBe('orkult - Ana Souza <b> has accepted your friend request');
   expect(email?.Text).toContain('to stop getting this kind of e-mail');
+});
+
+test('a notice goes to the inbox of Orkult once per cause, only to whoever wants it so', async () => {
+  const notices = await kafka.watch('messages.notices');
+  const seen: NoticeSent[] = [];
+  const arrived = () => {
+    seen.push(...notices().map(({ value }) => NoticeSent.decode(value)));
+    return seen;
+  };
+  const becomeFan = (idolId: string) =>
+    kafka.send(
+      'profiles',
+      ProfileEvent.encode({
+        event: { $case: 'fanAdded', value: { fanId: '501', idolId } },
+      }).finish(),
+      randomUUID(),
+    );
+  const toldForGood = async () =>
+    (await postgres.pool.query('SELECT FROM told_once WHERE user_id = 502')).rowCount ?? 0;
+  const before = await toldForGood();
+  await becomeFan('502');
+  await vi.waitFor(() => expect(arrived()).toHaveLength(1), 20_000);
+  expect(seen[0]).toMatchObject({ senderId: '501', recipientId: '502', kind: 'fan' });
+
+  // A fan again, months later, with the notice itself long gone: told already. Dani wants
+  // teasers as messages too, and no word of fans.
+  await vi.waitFor(async () => expect(await toldForGood()).toBe(before + 1));
+  await postgres.pool.query('DELETE FROM notices');
+  await becomeFan('502');
+  await notificacoes.saveEmailSettings({
+    userId: '505',
+    emails: [
+      { kind: EmailKind.EMAIL_KIND_FAN, wanted: false, byMessage: false },
+      { kind: EmailKind.EMAIL_KIND_TEASER, wanted: false, byMessage: true },
+    ],
+    scrapAlerts: false,
+  });
+  expect((await notificacoes.getSettings({ userId: '505' })).settings?.scrapAlerts).toBe(false);
+  await becomeFan('505');
+  await kafka.send(
+    'profiles.crushes',
+    CrushEvent.encode({
+      event: { $case: 'teaserSent', value: { fromId: '501', toId: '505', text: 'oi [x](/)' } },
+    }).finish(),
+    randomUUID(),
+  );
+  await vi.waitFor(() => expect(arrived()).toHaveLength(2), 20_000);
+  await settleEmails();
+  expect(arrived()).toHaveLength(2);
+  expect(seen[1]).toMatchObject({ recipientId: '505', kind: 'teaser', detail: 'oi [x](/)' });
+});
+
+test('an invitation to a community reaches each friend once from whoever invites them', async () => {
+  const notices = await kafka.watch('messages.notices');
+  const seen: NoticeSent[] = [];
+  const invite = (inviterId: string) =>
+    kafka.send(
+      'communities.invitations',
+      CommunityInvitation.encode({
+        communityId: '77',
+        communityName: 'Eu [i]odeio[/i] acordar cedo',
+        inviterId,
+        userIds: ['502'],
+      }).finish(),
+      randomUUID(),
+    );
+  const about = () => {
+    seen.push(
+      ...notices()
+        .map(({ value }) => NoticeSent.decode(value))
+        .filter(({ kind }) => kind === 'communityInvite'),
+    );
+    return seen;
+  };
+  await invite('501');
+  await invite('501');
+  await invite('507');
+  await vi.waitFor(() => expect(about()).toHaveLength(2), 20_000);
+  await settleEmails();
+  expect(about()).toHaveLength(2);
+  expect(seen[0]).toMatchObject({
+    senderId: '501',
+    recipientId: '502',
+    target: '77',
+    detail: 'Eu [i]odeio[/i] acordar cedo',
+  });
 });
 
 test('one e-mail an hour of each kind, however many arrive at once', async () => {
@@ -801,10 +898,11 @@ test('someone outside Orkult stops every invitation to the address with its link
   const invite = () =>
     announceFriends({
       $case: 'invited',
-      value: { fromUserId: '502', email: address, language: 'en' },
+      value: { fromUserId: '502', email: address, language: 'en', message: '' },
     });
   await invite();
   const [email] = await received(address, 1);
+  expect(email?.Text).not.toContain('""');
 
   expect(await notificacoes.unsubscribe({ token: stopTokenOf(email?.Text ?? '') })).toEqual({
     result: { $case: 'addressBlocked', value: true },
@@ -814,7 +912,7 @@ test('someone outside Orkult stops every invitation to the address with its link
   const tagged = address.replace('@', '+outra@');
   await announceFriends({
     $case: 'invited',
-    value: { fromUserId: '502', email: tagged, language: 'en' },
+    value: { fromUserId: '502', email: tagged, language: 'en', message: '' },
   });
   await settleEmails();
   expect(await mail.receivedBy(address)).toHaveLength(1);
@@ -853,7 +951,11 @@ test('choices sent from a page left open do not come back after the account is e
   await notificacoes.saveUpdateSettings({ userId, hideMyUpdates: true, hideFriendsUpdates: true });
   await notificacoes.chooseUpdatesGroup({ userId, groupId: undefined });
   const { settings } = await notificacoes.getSettings({ userId });
-  await notificacoes.saveEmailSettings({ userId, emails: settings?.emails ?? [] });
+  await notificacoes.saveEmailSettings({
+    userId,
+    emails: settings?.emails ?? [],
+    scrapAlerts: false,
+  });
   expect(await kept()).toBe(0);
 });
 

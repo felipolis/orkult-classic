@@ -58,7 +58,7 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
 
   return (
     <PageLayout
-      signedInAs={person.account.email}
+      signedInAs={person.account}
       side={<PersonColumn owner={owner} relation={relation} />}
     >
       <LiveRedraw />

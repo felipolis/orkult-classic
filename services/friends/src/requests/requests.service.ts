@@ -11,12 +11,14 @@ import { Pool, type PoolClient } from 'pg';
 import { announceFriends, pairKey } from '../events/announce.js';
 import { befriend, friendCount, lockPeopleStillHere } from '../people/people.js';
 import { RelationCache } from '../relation/relation-cache.js';
+import { askedFrom, needsTheirEmail } from './requesters.js';
 
 /**
- * Leaves out of a query on `requests` the ones whose receiver ignores the sender. They stay
- * kept, so the sender cannot tell; when the receiver stops ignoring, they show up again.
+ * Leaves out of a query on `requests` the ones the receiver reported as spam, and those from
+ * someone they ignore. They stay kept, so the sender cannot tell; when the receiver stops
+ * ignoring, they show up again.
  */
-export const HIDDEN_FROM_IGNORER = `NOT EXISTS (
+export const SEEN_BY_RECEIVER = `requests.reported_at IS NULL AND NOT EXISTS (
   SELECT FROM ignores WHERE user_id = requests.to_id AND ignored_id = requests.from_id
 )`;
 
@@ -37,9 +39,14 @@ export class RequestsService {
   /**
    * Asks to be friends. When the other person had already asked, they become friends right
    * away. The request of someone who is ignored is kept as any other, so they see it waiting, but
-   * it never reaches the person who ignores them (see {@link HIDDEN_FROM_IGNORER}).
+   * it never reaches the person who ignores them (see {@link SEEN_BY_RECEIVER}).
    */
-  async request(fromId: string, toId: string, message: string): Promise<RequestOutcome> {
+  async request(
+    fromId: string,
+    toId: string,
+    message: string,
+    knowsEmail: boolean,
+  ): Promise<RequestOutcome> {
     const outcome = await inTransaction(this.pool, async (transaction) => {
       // Someone who just left: there is nobody to ask any more.
       if (!(await lockPeopleStillHere(transaction, fromId, toId)))
@@ -74,6 +81,10 @@ export class RequestsService {
         return RequestOutcome.REQUEST_OUTCOME_TOO_MANY_FRIENDS;
       }
 
+      if (!knowsEmail && (await needsTheirEmail(transaction, fromId, toId))) {
+        return RequestOutcome.REQUEST_OUTCOME_NEEDS_EMAIL;
+      }
+
       if (await this.flood.tooFast(REQUESTS, fromId)) {
         return RequestOutcome.REQUEST_OUTCOME_TOO_MANY_TODAY;
       }
@@ -83,7 +94,8 @@ export class RequestsService {
         `INSERT INTO requests (from_id, to_id, message, expires_at)
          VALUES ($1, $2, $3, now() + $4 * interval '1 day')
          ON CONFLICT (from_id, to_id) DO UPDATE
-           SET message = excluded.message, sent_at = now(), expires_at = excluded.expires_at
+           SET message = excluded.message, sent_at = now(), expires_at = excluded.expires_at,
+               reported_at = NULL
            WHERE requests.expires_at <= now()`,
         [fromId, toId, message, REQUEST_LIFETIME_DAYS],
       );
@@ -111,7 +123,7 @@ export class RequestsService {
       }
       const { rowCount } = await transaction.query(
         `SELECT FROM requests
-         WHERE from_id = $1 AND to_id = $2 AND expires_at > now() AND ${HIDDEN_FROM_IGNORER}`,
+         WHERE from_id = $1 AND to_id = $2 AND expires_at > now() AND ${SEEN_BY_RECEIVER}`,
         [fromId, userId],
       );
       if (!rowCount) return AnswerOutcome.ANSWER_OUTCOME_NO_REQUEST;
@@ -131,10 +143,26 @@ export class RequestsService {
     return outcome;
   }
 
+  requesters(userId: string): Promise<string[]> {
+    return askedFrom(this.pool, userId);
+  }
+
+  /** From these countries on; none lets anyone ask. Requests already waiting stay. */
+  async setRequesters(userId: string, countries: string[]): Promise<void> {
+    await inTransaction(this.pool, async (transaction) => {
+      if (!(await lockPeopleStillHere(transaction, userId))) return;
+      await transaction.query('UPDATE people SET asked_from = $2 WHERE user_id = $1', [
+        userId,
+        countries.length > 0 ? countries : null,
+      ]);
+    });
+    await this.cache.changed(userId);
+  }
+
   async received(userId: string): Promise<FriendRequest[]> {
     const { rows } = await this.pool.query<FriendRequest>(
       `SELECT from_id::text AS "fromUserId", message FROM requests
-       WHERE to_id = $1 AND expires_at > now() AND ${HIDDEN_FROM_IGNORER}
+       WHERE to_id = $1 AND expires_at > now() AND ${SEEN_BY_RECEIVER}
        ORDER BY sent_at DESC LIMIT $2`,
       [userId, REQUESTS_SHOWN],
     );

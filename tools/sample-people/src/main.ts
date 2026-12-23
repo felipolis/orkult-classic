@@ -32,12 +32,15 @@ import {
   testimonials as sampleTestimonials,
   statuses,
 } from './people.ts';
+import { cities, keepPoints } from './places.ts';
 import { addQuestions } from './questions.ts';
 import { addReports } from './reports.ts';
 import { closeAll, friends, profiles, scraps, testimonials } from './services.ts';
 import { STAFF_PASSWORD, staffMember } from './staff.ts';
 import { addFreshUpdates } from './updates.ts';
 
+// Before the profiles, so nobody's city asks Nominatim.
+await keepPoints(cities);
 const ids = new Map<string, string>();
 for (const person of people) {
   const userId = await accountOf(person);
@@ -62,7 +65,12 @@ for (const { owner, friend, starter } of groups) {
 }
 
 for (const { from, to, message } of pendingRequests) {
-  await friends.requestFriendship({ fromUserId: id(from), toUserId: id(to), message });
+  await friends.requestFriendship({
+    fromUserId: id(from),
+    toUserId: id(to),
+    message,
+    knowsEmail: false,
+  });
 }
 
 // A tab is written whole, so writing it again leaves it as it was.

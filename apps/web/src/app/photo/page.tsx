@@ -130,7 +130,7 @@ export default async function PhotoPage({ searchParams }: PhotoPageProps) {
 
   return (
     <PageLayout
-      signedInAs={person?.account.email}
+      signedInAs={person?.account}
       side={side && <PersonColumn owner={side.owner} relation={side.relation} />}
     >
       <Frame title={title} heading="h1" large trail={trail}>

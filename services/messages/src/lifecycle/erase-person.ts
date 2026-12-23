@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { Cassandra } from '@orkult/service-kit';
 import type { types } from 'cassandra-driver';
-import { person } from '../ids.js';
+import { FOLDERS, person } from '../ids.js';
 import { MessageStore } from '../writing/message-store.js';
 
 /** How many rows are read at a time from a box that may be very long. */
@@ -33,7 +33,7 @@ export class ErasePerson {
       this.client.execute('DELETE FROM by_sender WHERE sender_id = ?', [user]),
       this.client.execute('DELETE FROM copies WHERE owner_id = ?', [user]),
       this.client.execute('DELETE FROM unread WHERE owner_id = ?', [user]),
-      ...(['inbox', 'sent', 'trash'] as const).map((folder) =>
+      ...FOLDERS.map((folder) =>
         this.client.execute('DELETE FROM by_folder WHERE owner_id = ? AND folder = ?', [
           user,
           folder,

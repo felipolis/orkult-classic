@@ -5,8 +5,10 @@ import {
   MAX_DESCRIPTION_LENGTH,
   MAX_DOMAIN_LENGTH,
   MAX_NAME_LENGTH,
+  MAX_NEWS_KEYWORDS_LENGTH,
   MEMBERS_MESSAGE_LIMIT,
 } from '@orkult/contracts/community-rules';
+import { PHOTO_TYPES } from '@orkult/contracts/media-rules';
 import { ErrorText, SendOnce, SmallButton, SmallButtonLink } from '@orkult/ui';
 import { useTranslations } from 'next-intl';
 import { useActionState, useState } from 'react';
@@ -32,6 +34,9 @@ export type CommunityFields = {
   polls: SectionName;
   events: SectionName;
   news: boolean;
+  newsKeywords: string;
+  refuseAnonymous: boolean;
+  htmlFormatting: boolean;
   membersMessage: boolean;
 };
 
@@ -58,6 +63,7 @@ export function CommunityForm({
   const t = useTranslations('CommunityForm');
   const [state, send, sending] = useActionState(saveCommunity, {});
   const [access, setAccess] = useState<AccessName>(fields.access);
+  const [news, setNews] = useState(fields.news);
   const tooBig = t('errors.tooBig', { kilobytes: MAX_COMMUNITY_PHOTO_BYTES / 1024 });
   const select = (name: string, label: string, options: Choice[], value: string) => (
     <>
@@ -166,7 +172,39 @@ export function CommunityForm({
         {section('events')}
         <span className={styles.label}>{t('news')}</span>
         <label className={styles.check}>
-          <input type="checkbox" name="news" defaultChecked={fields.news} /> {t('showNews')}
+          <input
+            type="checkbox"
+            name="news"
+            checked={news}
+            onChange={(event) => setNews(event.target.checked)}
+          />{' '}
+          {t('showNews')}
+        </label>
+        {news && (
+          <>
+            <label htmlFor="community-newsKeywords">{t('newsKeywords')}</label>
+            <div className={styles.withHint}>
+              <input
+                id="community-newsKeywords"
+                name="newsKeywords"
+                defaultValue={fields.newsKeywords}
+                maxLength={MAX_NEWS_KEYWORDS_LENGTH}
+              />
+              <span className={styles.hint}>
+                {t('newsKeywordsHint', { max: MAX_NEWS_KEYWORDS_LENGTH })}
+              </span>
+            </div>
+          </>
+        )}
+        <span className={styles.label}>{t('anonymous')}</span>
+        <label className={styles.check}>
+          <input type="checkbox" name="refuseAnonymous" defaultChecked={fields.refuseAnonymous} />{' '}
+          {t('refuseAnonymous')}
+        </label>
+        <span className={styles.label}>{t('html')}</span>
+        <label className={styles.check}>
+          <input type="checkbox" name="htmlFormatting" defaultChecked={fields.htmlFormatting} />{' '}
+          {t('allowHtml')}
         </label>
         {/* Only a moderated community could be written to, and only if its owner allowed it (2008). */}
         {access === 'moderated' && (
@@ -179,12 +217,12 @@ export function CommunityForm({
           </>
         )}
         <label htmlFor="community-photo">{t('photo')}</label>
-        <div className={styles.photo}>
+        <div className={styles.withHint}>
           <input
             id="community-photo"
             type="file"
             name="photo"
-            accept="image/jpeg,image/png,image/gif"
+            accept={PHOTO_TYPES.join(',')}
             onChange={(event) => {
               const file = event.target.files?.[0];
               event.target.setCustomValidity(

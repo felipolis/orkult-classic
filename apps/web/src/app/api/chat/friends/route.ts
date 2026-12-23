@@ -1,10 +1,11 @@
-import { CHOICE_NAMES, chatPeople, chatRoute, PRESENCE_NAMES } from '../../../../chat/route.ts';
+import { CHOICE_NAMES, chatPeople, PRESENCE_NAMES } from '../../../../chat/route.ts';
 import type { ChatFriend, FriendsAnswer } from '../../../../chat/shapes.ts';
 import { chat } from '../../../../server/chat.ts';
+import { siteRoute } from '../../../../server/site-route.ts';
 
 /** The friends on line, and whoever wrote something not seen yet. */
 export async function GET(request: Request): Promise<Response> {
-  return chatRoute(request, async (userId): Promise<FriendsAnswer> => {
+  return siteRoute(request, async (userId): Promise<FriendsAnswer> => {
     const [{ choice, friends }, { withIds }] = await Promise.all([
       chat().listOnline({ userId }),
       chat().listUnread({ userId }),

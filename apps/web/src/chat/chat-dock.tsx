@@ -3,7 +3,7 @@
 import { AWAY_AFTER_SECONDS, KEEP_ONLINE_EVERY_SECONDS } from '@orkult/contracts/chat-rules';
 import { redrawsPage } from '@orkult/contracts/live';
 import { useTranslations } from 'next-intl';
-import { useEffect } from 'react';
+import { type ReactNode, useEffect } from 'react';
 import { listenLive } from '../live/live-connection.ts';
 import { settingsLink } from '../settings/links.ts';
 import { askChat } from './chat-api.ts';
@@ -29,12 +29,18 @@ const LAST_TOUCH = 'orkult:chat:touched';
 /** A touch is written down at most this often. */
 const TOUCH_EVERY_MS = 5_000;
 
+type ChatDockProps = {
+  owner: string;
+  /** What else opens at the bottom right, beside the windows: there even while the chat is away. */
+  children?: ReactNode;
+};
+
 /**
  * The chat bar at the foot of every page, as in November 2008: "bate-papo (N)" opens the friends
  * on line, and each conversation is a window above the bar, on the right, that stays open from
  * page to page.
  */
-export function ChatDock({ owner }: { owner: string }) {
+export function ChatDock({ owner, children }: ChatDockProps) {
   const t = useTranslations('Chat');
   const { on, online, windows, rosterOpen, choice } = useChat();
 
@@ -93,24 +99,24 @@ export function ChatDock({ owner }: { owner: string }) {
     };
   }, [owner]);
 
-  if (!on) return null;
-
   return (
     <>
       {/* Room after the footer, so the bar never covers it. */}
-      <div className={styles.room} />
+      {on && <div className={styles.room} />}
       <div className={styles.dock}>
         <div className={styles.windows}>
-          {windows.map((window) => (
-            <ChatWindowBox
-              key={window.userId}
-              window={window}
-              presence={
-                online.find(({ userId }) => userId === window.userId)?.presence ?? 'offline'
-              }
-            />
-          ))}
-          {rosterOpen && (
+          {children}
+          {on &&
+            windows.map((window) => (
+              <ChatWindowBox
+                key={window.userId}
+                window={window}
+                presence={
+                  online.find(({ userId }) => userId === window.userId)?.presence ?? 'offline'
+                }
+              />
+            ))}
+          {on && rosterOpen && (
             <section className={styles.roster} aria-label={t('title')}>
               <header className={styles.rosterTitle}>
                 <span>{t('title')}</span>
@@ -144,17 +150,19 @@ export function ChatDock({ owner }: { owner: string }) {
             </section>
           )}
         </div>
-        <div className={styles.bar}>
-          <button
-            type="button"
-            className={styles.barButton}
-            aria-expanded={rosterOpen}
-            onClick={toggleRoster}
-          >
-            <PresenceDot presence={choice} />
-            {t('bar', { count: online.length })}
-          </button>
-        </div>
+        {on && (
+          <div className={styles.bar}>
+            <button
+              type="button"
+              className={styles.barButton}
+              aria-expanded={rosterOpen}
+              onClick={toggleRoster}
+            >
+              <PresenceDot presence={choice} />
+              {t('bar', { count: online.length })}
+            </button>
+          </div>
+        )}
       </div>
     </>
   );

@@ -85,7 +85,7 @@ export default defineFlow({
       kind: 'read',
       label: 'endereço já localizado?',
       detail: 'Ninguém usou esse endereço nos últimos 30 dias: o cache está vazio.',
-      effect: { type: 'cache', key: 'events:geo:4d71…', op: 'get', value: '(vazio)' },
+      effect: { type: 'cache', key: 'geocoding:place:4d71…', op: 'get', value: '(vazio)' },
     },
     {
       id: 'turn',
@@ -94,7 +94,7 @@ export default defineFlow({
       kind: 'write',
       label: 'minha vez de perguntar?',
       detail: 'Não há bloqueio anotado, e a vaga do segundo está livre: o worker pode perguntar.',
-      effect: { type: 'cache', key: 'events:geocoding-turn', op: 'set', value: 'NX PX 1000 → OK' },
+      effect: { type: 'cache', key: 'geocoding:turn', op: 'set', value: 'NX PX 1000 → OK' },
     },
     {
       id: 'ask',
@@ -121,8 +121,8 @@ export default defineFlow({
       kind: 'write',
       label: 'ninguém pergunta por 1 h',
       detail:
-        'O worker anota o bloqueio no Redis por 1 hora. Enquanto a chave existir, nenhuma cópia do Eventos pergunta nada. Insistir só pioraria o bloqueio.',
-      effect: { type: 'cache', key: 'events:geocoding-blocked', op: 'set', value: '1 · EX 3600' },
+        'O worker anota o bloqueio no Redis por 1 hora. Enquanto a chave existir, ninguém no Orkult pergunta nada, nem o Perfil, que usa o mesmo serviço para o mapa dos amigos. Insistir só pioraria o bloqueio.',
+      effect: { type: 'cache', key: 'geocoding:blocked', op: 'set', value: '1 · EX 3600' },
     },
     {
       id: 'giveup',
@@ -143,7 +143,7 @@ export default defineFlow({
       chapter: 'Desligar sem versão nova',
       label: 'POST /events · createEvent',
       detail:
-        'A equipe troca GEOCODING para "off" na configuração do Eventos e reinicia o serviço, sem versão nova. O worker nem liga. Depois disso, o Caio cria o "Amigo secreto da firma".',
+        'A equipe troca GEOCODING para "off" no Eventos e no Perfil e os reinicia, sem versão nova. O worker nem liga. Depois disso, o Caio cria o "Amigo secreto da firma".',
       after: ['page'],
       payload: { title: 'Amigo secreto da firma', address: 'Av. Paulista, 900, São Paulo', date: '2026-12-23' },
     },

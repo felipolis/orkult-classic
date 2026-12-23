@@ -32,6 +32,12 @@
   color: #8c8c8c;
 }
 
+/* Why there is so little of someone's profile. */
+.reduced {
+  padding: 8px 5px 4px;
+  color: #8c8c8c;
+}
+
 .more {
   padding: 6px 5px 0;
   font-weight: 700;

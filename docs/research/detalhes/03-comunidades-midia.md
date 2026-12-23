@@ -53,10 +53,9 @@ Pesquisa histórica para o clone de homenagem. Recorte: comunidades, fotos, víd
 - O dono edita o "perfil" da comunidade pelo link "edit profile". Ali ficam, por exemplo, "customized news" (dez. 2007) e as configurações de seções (out. 2007). **[oficial]** "Community News", 6 dez. 2007; "Customize your Communities", 19 out. 2007.
 - Títulos da ajuda de out. 2009 em "Managing Communities": "Become a community moderator", "Pass ownership", "Become moderator of an ownerless community", "Add multiple community moderators", "Add related communities", "Delete your orkut community", "Pencil icon", "Pending memberships", "Disabling community messaging", "Removing or banning orkut community members", "Deleting all posts from one member", "Deleting community forum topics", "Rich formatting in events and forums", "Edit description", "Change community status (public vs. moderated)", "Change community category", "Add photos to your community", "orkut community language", "Show or hide community features". **[oficial, 2009]** http://www.google.com/support/orkut/bin/topic.py?hl=en&topic=14023 (snapshot 20091027014732)
   - Nessa lista, só confirmei o **texto** de "Community standards". Os artigos de gestão não foram arquivados.
-  - Transferir posse ("Pass ownership"), banir membros, vários moderadores e comunidades relacionadas existiam em **2009**. **NÃO CONFIRMADO** que existissem exatamente assim em 2007–2008, embora seja provável [inferência].
-- **Co-donos** ("Community co-owners") **FORA DO ESCOPO**. Aparecem na ajuda de out. 2009, e um blog de terceiros de jan. 2010 os descreve como recurso novo (até 2 co-donos). **[reportado]** https://funnyscrapcodes.blogspot.com/2010/01/add-co-owners-to-your-orkut-community.html
+  - Transferir posse, banir membros, vários moderadores e comunidades relacionadas **já existiam em 2008**: os artigos estão no Arquivo.pt. Ver [`12-auditoria-2008.md`](12-auditoria-2008.md).
+- **Co-donos** ("Community co-owners"): o título já está na lista da ajuda de 23/10/2008, sem o texto. Um blog de terceiros de jan. 2010 os descreve como recurso novo (até 2 co-donos). **[reportado]** https://funnyscrapcodes.blogspot.com/2010/01/add-co-owners-to-your-orkut-community.html
 - "More controls for community owners" foi um post de **abr. 2009**, **FORA DO ESCOPO**. Vi só o título na lista de URLs arquivadas.
-- **NÃO CONFIRMADO:** número máximo de moderadores e regras exatas de banimento em 2007–2008.
 
 ### 1.5 Membros e limites
 
@@ -81,7 +80,7 @@ Pesquisa histórica para o clone de homenagem. Recorte: comunidades, fotos, víd
 - **"Mutual communities"** (ago. 2007): no perfil de alguém, "view all" abaixo das comunidades leva à aba "mutual communities", com as comunidades em comum. **[oficial]** "Finding Commonality in Communities", 20 ago. 2007.
 - **Comunidades privadas** (8 fev. 2008): o dono escolhe se o conteúdo é público ou só para membros ("only members can view your discussions, forums, and events"). **[oficial]** "Create a Private Community" (EN) e "Crie uma Comunidade Privada" (PT), 8 fev. 2008.
 - **Comunidade validada por domínio de e-mail** (até 5 jun. 2008). **[oficial]**
-- **Comunidades relacionadas:** existiam em 2009 ("Add related communities", ajuda). **NÃO CONFIRMADO** para 2007–2008.
+- **Comunidades relacionadas:** até 9, as que o dono adiciona e as sugeridas. **[oficial]** Ajuda 13643 e 13644, 2008.
 - **"Comunidades" no perfil:** o perfil mostrava as comunidades da pessoa, com "view all" para a lista completa (post de 20/08/2007). **[oficial]** NÃO CONFIRMADO: quantas apareciam no box do perfil. Do box de amigos eu sei: passou de 8 para 9 no redesign de ago. 2007 ("Redesign Preview: New Friends", 29/08/2007) **[oficial]**. [inferência] É possível que o box de comunidades seguisse a mesma grade de 9, mas não confirmei.
 
 ### 1.8 Página da comunidade (layout)
@@ -220,7 +219,6 @@ Pesquisa histórica para o clone de homenagem. Recorte: comunidades, fotos, víd
 
 ## 6. FORA DO ESCOPO (pós-2008), para não entrar no clone
 
-- Co-donos de comunidade (2009/2010).
 - "More controls for community owners" (abr. 2009).
 - Comentários inline em fotos (mar. 2009) e detecção de rostos em álbuns (jul. 2009).
 - "New orkut" com GWT/AJAX (out. 2009).
@@ -237,9 +235,9 @@ Itens de 2008 que **estão** no escopo, mas são de 2008 e não de 2007: temas (
 1. Limite de comunidades por usuário (1000?): **NÃO CONFIRMADO**. Nenhuma fonte achada.
 2. Lista completa das 28 categorias e seus nomes em PT: só 10 confirmadas.
 3. Formulário exato de criação de comunidade em 2007–2008: foto, local (cidade?), restrição de conteúdo e ordem dos campos.
-4. Layout da página da comunidade: ordem dos blocos, quantos membros aparecem e se há "comunidades relacionadas" em 2007–2008.
+4. Layout da página da comunidade: ordem dos blocos, e quantos membros aparecem.
 5. Paginação de tópicos e respostas no fórum, limites de texto e regras de exclusão em 2007–2008.
-6. Transferir posse, banir, número de moderadores e comunidade sem dono: só títulos da ajuda de 2009.
+6. Co-donos e pesquisa dentro da comunidade: só os títulos da ajuda de out. 2008.
 7. Data de surgimento dos eventos de comunidade (antes de out. 2007).
 8. Captcha em 2007–2008: não confirmado. Só a verificação por SMS (ajuda de 2009, data de início desconhecida).
 9. Comunidades em destaque, sorteios ou selo "nova comunidade": nada encontrado.

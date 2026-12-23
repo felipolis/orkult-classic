@@ -2,7 +2,7 @@ import { defineFlow } from '../../nodes.ts';
 
 const EVENT = '0193d2a8-4c1e-7b52-9e0f-3a6d8b1c7e24';
 const ADDRESS = 'Av. Paulista, 1578, São Paulo';
-const PLACE_KEY = 'events:geo:9f3c…';
+const PLACE_KEY = 'geocoding:place:9f3c…';
 
 export default defineFlow({
   id: 'create-event',
@@ -152,8 +152,8 @@ export default defineFlow({
       kind: 'write',
       label: 'minha vez de perguntar?',
       detail:
-        'O Nominatim aceita 1 pedido por segundo do Orkult inteiro. A vaga é uma chave que só um consegue criar e que some em 1 s. Se o Nominatim tiver bloqueado o Orkult, ninguém pergunta.',
-      effect: { type: 'cache', key: 'events:geocoding-turn', op: 'set', value: 'NX PX 1000 → OK' },
+        'O Nominatim aceita 1 pedido por segundo do Orkult inteiro. A vaga, dividida com o mapa dos amigos, é uma chave que só um consegue criar e que some em 1 s. Se o Nominatim tiver bloqueado o Orkult, ninguém pergunta.',
+      effect: { type: 'cache', key: 'geocoding:turn', op: 'set', value: 'NX PX 1000 → OK' },
     },
     {
       id: 'nominatim',

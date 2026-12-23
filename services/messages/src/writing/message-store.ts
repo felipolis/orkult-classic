@@ -1,8 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { MAX_NAMED_RECIPIENTS, TRASH_DAYS } from '@orkult/contracts/message-rules';
+import type { Notice } from '@orkult/contracts/messages';
 import { Cassandra } from '@orkult/service-kit';
 import type { types } from 'cassandra-driver';
-import { type FolderName, person, uuid } from '../ids.js';
+import { FOLDERS, type FolderName, isLast, type LastFolder, person, uuid } from '../ids.js';
 
 /** A message as it was sent, the same in every copy. */
 export type Letter = {
@@ -15,6 +16,8 @@ export type Letter = {
   communityId?: string;
   subject: string;
   body: string;
+  /** A notice of Orkult itself about the sender: no subject nor body. */
+  notice?: Notice;
 };
 
 /** One line of a folder, as it is kept. */
@@ -52,6 +55,15 @@ export class MessageStore {
       );
     }
     // The sender may have left while the copies were being written: then they go with them.
+    if (await this.isErased(letter.senderId)) await this.removeEverywhere(letter);
+  }
+
+  /** A notice of Orkult itself: only in the inbox of whom it is for, never in "enviadas". */
+  async deliverNotice(letter: Letter): Promise<void> {
+    if (!(await this.recordSent(letter))) return;
+    for (const recipientId of letter.recipientIds) {
+      await this.storeCopy(recipientId, 'inbox', letter);
+    }
     if (await this.isErased(letter.senderId)) await this.removeEverywhere(letter);
   }
 
@@ -115,8 +127,8 @@ export class MessageStore {
     if (await this.isGone(ownerId, letter)) return;
     await this.client.execute(
       `INSERT INTO by_folder (owner_id, folder, message_id, sender_id, addressed_ids,
-         addressed_count, community_id, subject, body)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+         addressed_count, community_id, subject, body, notice_kind, notice_detail, notice_target)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       [
         owner,
         folder,
@@ -128,6 +140,7 @@ export class MessageStore {
         letter.communityId ? person(letter.communityId) : null,
         letter.subject,
         letter.body,
+        ...noticeCells(letter.notice),
       ],
     );
     if (folder === 'inbox') {
@@ -165,8 +178,8 @@ export class MessageStore {
 
   /**
    * "apagar": from the inbox or the sent ones, the copy goes to the trash, where it stays for
-   * TRASH_DAYS; from the trash, it goes for good. Only a copy still in the folder the owner
-   * looked at: false when there was none, or another request moved it first.
+   * TRASH_DAYS; from the trash, or the "spam" folder, it goes for good. Only a copy still in the
+   * folder the owner looked at: false when there was none, or another request moved it first.
    */
   async delete(ownerId: string, from: FolderName, messageId: string): Promise<boolean> {
     const owner = person(ownerId);
@@ -177,36 +190,51 @@ export class MessageStore {
     );
     const folder = rows[0]?.get('folder') as FolderName | null | undefined;
     if (!folder || folder !== from) return false;
-    if (folder === 'trash') {
+    if (isLast(folder)) {
       await this.removeForGood(ownerId, messageId);
       return true;
     }
-    const line = await this.line(ownerId, folder, messageId);
+    return this.move(ownerId, folder, 'trash', messageId);
+  }
+
+  /** To the trash or the "spam" folder: false when the copy was not there, or no longer is. */
+  async move(
+    ownerId: string,
+    from: 'inbox' | 'sent',
+    to: LastFolder,
+    messageId: string,
+  ): Promise<boolean> {
+    const line = await this.line(ownerId, from, messageId);
     if (!line) return false;
     const moved = await this.client.execute(
-      `UPDATE copies USING TTL ${TRASH_SECONDS} SET folder = 'trash', read = true
+      `UPDATE copies USING TTL ${TRASH_SECONDS} SET folder = ?, read = true
        WHERE owner_id = ? AND message_id = ? IF folder = ?`,
-      [owner, id, folder],
+      [to, person(ownerId), uuid(messageId), from],
     );
     // Moved meanwhile by another request: that one finishes the move.
     if (!moved.wasApplied()) return false;
-    await this.finishTrashing(line, folder);
+    await this.finishMove(line, from, to);
     return true;
   }
 
   /**
-   * The folders follow a copy the row of "copies" sent to the trash. Also run when a folder
-   * shows a line whose copy is already in the trash: a fall left the move halfway.
+   * The folders follow a copy the row of "copies" already moved. Also run when a folder shows a
+   * line whose copy is in the trash or in "spam": a fall left the move halfway.
    */
-  async finishTrashing(line: FolderRow & { ownerId: string }, from: 'inbox' | 'sent') {
+  async finishMove(
+    line: FolderRow & { ownerId: string },
+    from: 'inbox' | 'sent',
+    to: LastFolder,
+  ): Promise<void> {
     const owner = person(line.ownerId);
     const id = uuid(line.messageId);
     await this.client.execute(
       `INSERT INTO by_folder (owner_id, folder, message_id, sender_id, addressed_ids,
-         addressed_count, community_id, subject, body)
-       VALUES (?, 'trash', ?, ?, ?, ?, ?, ?, ?) USING TTL ${TRASH_SECONDS}`,
+         addressed_count, community_id, subject, body, notice_kind, notice_detail, notice_target)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?) USING TTL ${TRASH_SECONDS}`,
       [
         owner,
+        to,
         id,
         person(line.senderId),
         line.addressedIds.map(person),
@@ -214,6 +242,7 @@ export class MessageStore {
         line.communityId ? person(line.communityId) : null,
         line.subject,
         line.body,
+        ...noticeCells(line.notice),
       ],
     );
     await Promise.all([
@@ -236,7 +265,7 @@ export class MessageStore {
     await Promise.all([
       this.client.execute('DELETE FROM copies WHERE owner_id = ? AND message_id = ?', [owner, id]),
       this.client.execute('DELETE FROM unread WHERE owner_id = ? AND message_id = ?', [owner, id]),
-      ...(['inbox', 'sent', 'trash'] as const).map((folder) =>
+      ...FOLDERS.map((folder) =>
         this.client.execute(
           'DELETE FROM by_folder WHERE owner_id = ? AND folder = ? AND message_id = ?',
           [owner, folder, id],
@@ -257,6 +286,18 @@ export class MessageStore {
         owners.slice(from, from + AT_ONCE).map((owner) => this.removeForGood(owner, messageId)),
       );
     }
+  }
+
+  /** The staff removed a message: whoever got a copy, or sent it, has it no more. */
+  async removedByStaff(senderId: string, messageId: string): Promise<void> {
+    const { rows } = await this.client.execute(
+      'SELECT recipient_ids FROM by_sender WHERE sender_id = ? AND message_id = ?',
+      [person(senderId), uuid(messageId)],
+    );
+    const found = rows[0];
+    if (!found) return;
+    const recipientIds = ((found.get('recipient_ids') as types.Long[] | null) ?? []).map(String);
+    await this.removeEverywhere({ senderId, messageId, recipientIds });
   }
 
   async line(
@@ -293,8 +334,13 @@ export class MessageStore {
   }
 }
 
+function noticeCells(notice: Notice | undefined): (string | null)[] {
+  return notice ? [notice.kind, notice.detail, notice.target] : [null, null, null];
+}
+
 export function folderRow(row: types.Row): FolderRow {
   const communityId = row.get('community_id') as types.Long | null;
+  const kind = row.get('notice_kind') as string | null;
   return {
     messageId: row.get('message_id').toString(),
     senderId: row.get('sender_id').toString(),
@@ -303,5 +349,14 @@ export function folderRow(row: types.Row): FolderRow {
     ...(communityId ? { communityId: communityId.toString() } : {}),
     subject: row.get('subject') ?? '',
     body: row.get('body') ?? '',
+    ...(kind
+      ? {
+          notice: {
+            kind,
+            detail: row.get('notice_detail') ?? '',
+            target: row.get('notice_target') ?? '',
+          },
+        }
+      : {}),
   };
 }

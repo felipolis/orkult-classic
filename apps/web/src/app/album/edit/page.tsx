@@ -46,7 +46,7 @@ export default async function EditAlbumPage({ searchParams }: EditAlbumPageProps
   );
 
   return (
-    <PageLayout signedInAs={account.email} side={<PersonColumn owner={profile} />}>
+    <PageLayout signedInAs={account} side={<PersonColumn owner={profile} />}>
       <Frame title={t('editTitle')} heading="h1" large trail={trail}>
         {confirm === 'delete' ? (
           <form className={styles.confirm} action={deleteAlbum}>

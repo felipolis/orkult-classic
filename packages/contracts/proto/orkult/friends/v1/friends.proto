@@ -9,6 +9,12 @@ service Friends {
   rpc AnswerRequest(AnswerRequestRequest) returns (AnswerRequestResponse);
   // The requests someone has received and not answered, newest first.
   rpc ListRequests(ListRequestsRequest) returns (ListRequestsResponse);
+  // "denunciar spam" on a request one received: it goes to one's "spam" folder for 30 days, and
+  // to the staff. Whoever sent it is not told.
+  rpc ReportRequest(ReportRequestRequest) returns (ReportRequestResponse);
+  // The requests in someone's "spam" folder, the latest reported first.
+  rpc ListReportedRequests(ListReportedRequestsRequest) returns (ListReportedRequestsResponse);
+  rpc DeleteReportedRequests(DeleteReportedRequestsRequest) returns (DeleteReportedRequestsResponse);
   // Either of the two may end it, without asking the other.
   rpc RemoveFriend(RemoveFriendRequest) returns (RemoveFriendResponse);
 
@@ -36,6 +42,21 @@ service Friends {
   // Puts a friend in exactly these groups.
   rpc SetFriendGroups(SetFriendGroupsRequest) returns (SetFriendGroupsResponse);
 
+  // Puts these friends in one more group, keeping the ones they are in.
+  rpc AddToGroup(AddToGroupRequest) returns (AddToGroupResponse);
+
+  // The friends two people have in common, the viewer's newest first.
+  rpc MutualFriends(MutualFriendsRequest) returns (MutualFriendsResponse);
+
+  // The bookmarks are private: only their owner asks for them.
+  rpc SetBookmark(SetBookmarkRequest) returns (SetBookmarkResponse);
+  rpc ListBookmarks(ListBookmarksRequest) returns (ListBookmarksResponse);
+
+  // Who may ask someone to be friends: anyone, or only people from some countries. Friends of
+  // friends always may, and so does whoever knows the person's e-mail address.
+  rpc GetRequesters(GetRequestersRequest) returns (GetRequestersResponse);
+  rpc SetRequesters(SetRequestersRequest) returns (SetRequestersResponse);
+
   // Nobody is told: the ignored person cannot find out.
   rpc Ignore(IgnoreRequest) returns (IgnoreResponse);
   rpc StopIgnoring(StopIgnoringRequest) returns (StopIgnoringResponse);
@@ -51,7 +72,7 @@ service Friends {
   // friends the two have in common.
   rpc ChatCandidates(ChatCandidatesRequest) returns (ChatCandidatesResponse);
 
-  // Asks Notificações to invite someone by e-mail. Counted per person, to stop spam.
+  // Asks Notificações to invite people by e-mail. Counted per person, to stop spam.
   rpc Invite(InviteRequest) returns (InviteResponse);
 }
 
@@ -60,6 +81,8 @@ message RequestFriendshipRequest {
   string to_user_id = 2;
   // Up to 100 characters, may be empty.
   string message = 3;
+  // The site checked with Contas that the asker typed the other person's e-mail address.
+  bool knows_email = 4;
 }
 
 message RequestFriendshipResponse {
@@ -79,6 +102,8 @@ enum RequestOutcome {
   REQUEST_OUTCOME_YOU_IGNORE = 5;
   // The asker asked too many people today.
   REQUEST_OUTCOME_TOO_MANY_TODAY = 6;
+  // The other person takes no requests from the asker's country, unless they know the e-mail.
+  REQUEST_OUTCOME_NEEDS_EMAIL = 7;
 }
 
 message AnswerRequestRequest {
@@ -111,6 +136,31 @@ message ListRequestsResponse {
   repeated FriendRequest requests = 1;
 }
 
+message ReportRequestRequest {
+  string user_id = 1;
+  string from_user_id = 2;
+}
+
+message ReportRequestResponse {
+  // False when there is no such request waiting.
+  bool reported = 1;
+}
+
+message ListReportedRequestsRequest {
+  string user_id = 1;
+}
+
+message ListReportedRequestsResponse {
+  repeated FriendRequest requests = 1;
+}
+
+message DeleteReportedRequestsRequest {
+  string user_id = 1;
+  repeated string from_user_ids = 2;
+}
+
+message DeleteReportedRequestsResponse {}
+
 message FriendRequest {
   string from_user_id = 1;
   string message = 2;
@@ -135,6 +185,10 @@ message GetRelationResponse {
   bool viewer_ignores_owner = 3;
   // A request waiting between the two, and who sent it.
   PendingRequest pending = 4;
+  // The owner is in the viewer's bookmarks.
+  bool bookmarked = 5;
+  // A request of the viewer's would need the owner's e-mail address.
+  bool needs_email = 6;
 }
 
 enum Relation {
@@ -330,14 +384,72 @@ message ChatCandidate {
 
 message InviteRequest {
   string user_id = 1;
-  string email = 2;
+  // At most the invitations of a day.
+  repeated string emails = 2;
   string language = 3;
+  // Up to 300 characters, may be empty.
+  string message = 4;
 }
 
 message InviteResponse {
-  // False when this person has already sent all the invitations of the day.
-  bool sent = 1;
+  // Fewer than were asked for when the invitations of the day ran out: the first ones went.
+  uint32 sent = 1;
 }
+
+message AddToGroupRequest {
+  string owner_id = 1;
+  string group_id = 2;
+  repeated string friend_ids = 3;
+}
+
+message AddToGroupResponse {}
+
+message MutualFriendsRequest {
+  string viewer_id = 1;
+  string owner_id = 2;
+}
+
+message MutualFriendsResponse {
+  // The first 9, for the box.
+  repeated string user_ids = 1;
+  uint32 total = 2;
+}
+
+message SetBookmarkRequest {
+  string user_id = 1;
+  string bookmarked_id = 2;
+  bool on = 3;
+}
+
+message SetBookmarkResponse {
+  // False when the list is full.
+  bool set = 1;
+}
+
+message ListBookmarksRequest {
+  string user_id = 1;
+}
+
+message ListBookmarksResponse {
+  // The most recent first.
+  repeated string user_ids = 1;
+}
+
+message GetRequestersRequest {
+  string user_id = 1;
+}
+
+message GetRequestersResponse {
+  // ISO codes; empty when anyone may ask.
+  repeated string countries = 1;
+}
+
+message SetRequestersRequest {
+  string user_id = 1;
+  repeated string countries = 2;
+}
+
+message SetRequestersResponse {}
 
 message AllFriendsRequest {
   string user_id = 1;

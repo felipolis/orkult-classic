@@ -109,6 +109,22 @@ export class GroupsService {
     });
   }
 
+  /** One more group for each of these friends; whoever is no friend, or no group of theirs, is left out. */
+  async add(ownerId: string, groupId: string, friendIds: string[]): Promise<void> {
+    await this.pool.query(
+      `WITH held AS (
+         -- Ending one of these friendships at the same moment waits for this.
+         SELECT friend_id FROM friendships
+         WHERE user_id = $1 AND friend_id = ANY($3::bigint[]) ORDER BY friend_id FOR SHARE
+       )
+       INSERT INTO group_members (group_id, owner_id, friend_id)
+       SELECT groups.id, groups.owner_id, held.friend_id FROM groups, held
+       WHERE groups.owner_id = $1 AND groups.id = $2
+       ON CONFLICT DO NOTHING`,
+      [ownerId, groupId, friendIds],
+    );
+  }
+
   /** The groups every account starts with, made once, even if the event comes twice. */
   async makeStarterGroups(transaction: PoolClient, ownerId: string): Promise<void> {
     const { rowCount } = await transaction.query(

@@ -1,0 +1,39 @@
+.comments > li {
+  display: grid;
+  grid-template-columns: 50px 1fr auto;
+  gap: 10px;
+  padding: 6px 5px;
+  border-bottom: 1px solid #d4e1ee;
+}
+
+.comments > li:nth-child(odd) {
+  background: #eff7ff;
+}
+
+.comments {
+  margin-bottom: 10px;
+}
+
+.body {
+  display: grid;
+  align-content: start;
+  gap: 3px;
+  min-width: 0;
+  line-height: 15px;
+  overflow-wrap: anywhere;
+}
+
+.voted {
+  color: #5f8a3c;
+  font-size: 11px;
+}
+
+.side {
+  display: grid;
+  align-content: start;
+  justify-items: end;
+  gap: 4px;
+  color: #8c8c8c;
+  font-size: 11px;
+  white-space: nowrap;
+}

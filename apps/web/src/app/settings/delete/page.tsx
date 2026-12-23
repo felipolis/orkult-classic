@@ -38,7 +38,7 @@ export default async function DeleteAccountPage({ searchParams }: DeletePageProp
   const error = erro === 'senha' || erro === 'tentativas' ? ERRORS[erro] : undefined;
 
   return (
-    <PageLayout signedInAs={account.email} side={<PersonColumn owner={profile} />}>
+    <PageLayout signedInAs={account} side={<PersonColumn owner={profile} />}>
       <Frame
         title={t('title')}
         heading="h1"

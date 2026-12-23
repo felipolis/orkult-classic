@@ -39,6 +39,10 @@ export const REASONS_OF: Record<ReportableKind, readonly Reason[]> = {
   ],
   [ContentKind.CONTENT_KIND_SCRAP]: [Reason.REASON_SPAM],
   [ContentKind.CONTENT_KIND_TOPIC]: [Reason.REASON_SPAM],
+  [ContentKind.CONTENT_KIND_POLL]: [Reason.REASON_SPAM],
+  [ContentKind.CONTENT_KIND_COMMUNITY_EVENT]: [Reason.REASON_SPAM],
+  [ContentKind.CONTENT_KIND_MESSAGE]: [Reason.REASON_SPAM],
+  [ContentKind.CONTENT_KIND_FRIEND_REQUEST]: [Reason.REASON_SPAM],
   [ContentKind.CONTENT_KIND_CONVERSATION]: [
     Reason.REASON_HARASSMENT,
     Reason.REASON_OFFENSIVE,

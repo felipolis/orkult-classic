@@ -140,11 +140,18 @@ enum EmailKind {
   EMAIL_KIND_TEASER = 7;
   // Invitations to events, and their changes and cancellations: one choice for the three.
   EMAIL_KIND_EVENTS = 8;
+  // A friend became a fan.
+  EMAIL_KIND_FAN = 9;
+  EMAIL_KIND_COMMUNITY_INVITE = 10;
 }
 
+// How to hear of one kind of thing: neither, one or both.
 message EmailChoice {
   EmailKind kind = 1;
+  // By e-mail.
   bool wanted = 2;
+  // As a message in the inbox of Orkult.
+  bool by_message = 3;
 }
 
 message Settings {
@@ -156,6 +163,8 @@ message Settings {
   optional string updates_group_id = 3;
   // Every kind of e-mail one may turn off, in the order of the page.
   repeated EmailChoice emails = 4;
+  // The little window that tells of a new scrap on any page.
+  bool scrap_alerts = 5;
 }
 
 message GetSettingsRequest {
@@ -185,6 +194,7 @@ message ChooseUpdatesGroupResponse {}
 message SaveEmailSettingsRequest {
   string user_id = 1;
   repeated EmailChoice emails = 2;
+  bool scrap_alerts = 3;
 }
 
 message SaveEmailSettingsResponse {}

@@ -3,7 +3,7 @@
 /** "10 MB por foto" (speakbindas.com/orkut, 03/2009) [reported]. */
 export const MAX_ALBUM_PHOTO_BYTES = 10 * 1024 * 1024;
 /** What the browser may send; the worker checks the bytes again. */
-export const ALBUM_PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/gif'] as const;
+export const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/gif'] as const;
 /** Photos have no limit since jun/2008 ("as many as you like"); only how fast they come [inferred]. */
 export const UPLOADS_PER_HOUR = 200;
 /** "Number of photos you can select to upload" was a count left; 85 with some fifteen chosen: so 100. */
@@ -34,6 +34,9 @@ export const MAX_SHARE_MESSAGE_LENGTH = 1_000;
 export const MAX_VIDEOS = 100;
 export const MAX_VIDEO_TITLE_LENGTH = 100;
 export const MAX_VIDEO_DESCRIPTION_LENGTH = 500;
+
+/** On the home: the latest comments on one's photos (Help 93142, jun/2008). */
+export const LATEST_COMMENTS = 5;
 
 /** On the profile: "8 fotos e 4 vídeos mais recentes" (Help 91923, jun/2008). */
 export const RECENT_PHOTOS = 8;

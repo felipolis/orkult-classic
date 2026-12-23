@@ -3,8 +3,12 @@ import { ErrorText, Frame, SmallButton } from '@orkult/ui';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import { deleteCommunity, removeCommunityPhoto } from '../../../communities/actions.ts';
-import { communityView } from '../../../communities/community.ts';
+import {
+  deleteAnonymousPosts,
+  deleteCommunity,
+  removeCommunityPhoto,
+} from '../../../communities/actions.ts';
+import { communityView, isOwner } from '../../../communities/community.ts';
 import { CommunityColumn } from '../../../communities/community-column.tsx';
 import {
   type AccessName,
@@ -12,12 +16,14 @@ import {
   type SectionName,
 } from '../../../communities/community-form.tsx';
 import { communityChoices } from '../../../communities/community-labels.ts';
+import { CommunityNote } from '../../../communities/community-note.tsx';
 import { CommunityPhoto } from '../../../communities/community-photo.tsx';
+import { ConfirmForm } from '../../../communities/confirm-form.tsx';
 import { communityLink } from '../../../communities/links.ts';
 import { PageLayout } from '../../../page/page-layout.tsx';
 import styles from './edit.module.css';
 
-type EditPageProps = { searchParams: Promise<{ cmm?: string; photo?: string }> };
+type EditPageProps = { searchParams: Promise<{ cmm?: string; photo?: string; note?: string }> };
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: (await getTranslations('CommunityForm'))('editTitle') };
@@ -38,11 +44,14 @@ function sectionName(mode: SectionMode | undefined): SectionName {
 
 const PHOTO_ERRORS = ['tooBig', 'notAPhoto', 'notOwner'] as const;
 
-/** "editar comunidade": the owner's alone; the photo and deleting the community are here too. */
+/**
+ * "editar comunidade", for the owner and co-owners: the photo and "excluir mensagens anônimas"
+ * (Help 16609) are here too, and deleting the community, the owner's alone.
+ */
 export default async function EditCommunityPage({ searchParams }: EditPageProps) {
-  const { cmm, photo } = await searchParams;
+  const { cmm, photo, note } = await searchParams;
   const view = await communityView(cmm);
-  if (!view || view.standing !== Standing.STANDING_OWNER) notFound();
+  if (!view || !isOwner(view.standing)) notFound();
   const t = await getTranslations('CommunityForm');
   const choices = await communityChoices();
   const { community } = view;
@@ -55,8 +64,9 @@ export default async function EditCommunityPage({ searchParams }: EditPageProps)
   );
 
   return (
-    <PageLayout signedInAs={view.person.account.email} side={<CommunityColumn view={view} />}>
+    <PageLayout signedInAs={view.person.account} side={<CommunityColumn view={view} />}>
       <Frame title={t('editTitle')} heading="h1" trail={trail}>
+        <CommunityNote note={note} />
         {photoError && (
           <p className={styles.photoError}>
             <ErrorText>{t(`photoErrors.${photoError}`)}</ErrorText>
@@ -77,6 +87,9 @@ export default async function EditCommunityPage({ searchParams }: EditPageProps)
             polls: sectionName(community.sections?.polls),
             events: sectionName(community.sections?.events),
             news: community.news,
+            newsKeywords: community.newsKeywords,
+            refuseAnonymous: !community.anonymousPosts,
+            htmlFormatting: community.htmlFormatting,
             membersMessage: community.membersMessage,
           }}
           {...choices}
@@ -94,16 +107,27 @@ export default async function EditCommunityPage({ searchParams }: EditPageProps)
           </div>
         </Frame>
       )}
-      <Frame title={t('deleteTitle')}>
-        <form action={deleteCommunity} className={styles.delete}>
+      <Frame title={t('anonymousTitle')}>
+        <ConfirmForm action={deleteAnonymousPosts} question={t('anonymousSure')}>
           <input type="hidden" name="cmm" value={community.id} />
-          <p>{t('deleteWarning')}</p>
-          <label>
-            <input type="checkbox" name="sure" required /> {t('deleteSure')}
-          </label>
-          <SmallButton>{t('delete')}</SmallButton>
-        </form>
+          <div className={styles.delete}>
+            <p>{t('anonymousWarning')}</p>
+            <SmallButton>{t('deleteAnonymous')}</SmallButton>
+          </div>
+        </ConfirmForm>
       </Frame>
+      {view.standing === Standing.STANDING_OWNER && (
+        <Frame title={t('deleteTitle')}>
+          <form action={deleteCommunity} className={styles.delete}>
+            <input type="hidden" name="cmm" value={community.id} />
+            <p>{t('deleteWarning')}</p>
+            <label>
+              <input type="checkbox" name="sure" required /> {t('deleteSure')}
+            </label>
+            <SmallButton>{t('delete')}</SmallButton>
+          </form>
+        </Frame>
+      )}
     </PageLayout>
   );
 }

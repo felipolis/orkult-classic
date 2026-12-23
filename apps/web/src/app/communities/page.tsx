@@ -12,8 +12,8 @@ import {
   createCommunityLink,
   requestsLink,
 } from '../../communities/links.ts';
-import { PageNav, pageOf } from '../../communities/page-nav.tsx';
 import { PageLayout } from '../../page/page-layout.tsx';
+import { PageNav, pageOf } from '../../page/page-nav.tsx';
 import { fullName, profileLink } from '../../people/names.ts';
 import { pageOwner } from '../../people/owner.ts';
 import { relationBetween } from '../../people/person.ts';
@@ -49,21 +49,23 @@ export default async function CommunitiesPage({ searchParams }: CommunitiesPageP
   const number = pageOf(params.page);
 
   const [list, relation] = await Promise.all([
-    common
-      ? communities()
-          .listCommonCommunities({ userId: viewerId, otherId: ownerId, page: number })
-          .then(({ communities: cards, total }) => ({
-            rows: cards.map((card) => ({ card, role: Role.ROLE_MEMBER, waiting: 0 })),
-            total,
-          }))
-      : communities()
-          .listCommunitiesOf({ userId: ownerId, page: number })
-          .then(({ communities: memberships, total }) => ({
-            rows: memberships.flatMap(({ community, role, waitingRequests }) =>
-              community ? [{ card: community, role, waiting: waitingRequests }] : [],
-            ),
-            total,
-          })),
+    owner.reduced
+      ? { rows: [], total: 0 }
+      : common
+        ? communities()
+            .listCommonCommunities({ userId: viewerId, otherId: ownerId, page: number })
+            .then(({ communities: cards, total }) => ({
+              rows: cards.map((card) => ({ card, role: Role.ROLE_MEMBER, waiting: 0 })),
+              total,
+            }))
+        : communities()
+            .listCommunitiesOf({ userId: ownerId, page: number })
+            .then(({ communities: memberships, total }) => ({
+              rows: memberships.flatMap(({ community, role, waitingRequests }) =>
+                community ? [{ card: community, role, waiting: waitingRequests }] : [],
+              ),
+              total,
+            })),
     own ? undefined : relationBetween(viewerId, ownerId),
   ]);
   const title = own ? t('mine') : t('theirs', { name: owner.card.firstName });
@@ -78,14 +80,14 @@ export default async function CommunitiesPage({ searchParams }: CommunitiesPageP
 
   return (
     <PageLayout
-      signedInAs={person.account.email}
+      signedInAs={person.account}
       tab={own ? 'communities' : undefined}
       side={<PersonColumn owner={owner} relation={relation} />}
     >
       <Frame
         title={
           <>
-            {title} <span className={styles.count}>({list.total})</span>
+            {title} {!owner.reduced && <span className={styles.count}>({list.total})</span>}
           </>
         }
         heading="h1"
@@ -113,7 +115,9 @@ export default async function CommunitiesPage({ searchParams }: CommunitiesPageP
         <PageNav page={number} total={list.total} link={link} />
         {list.rows.length === 0 ? (
           <p className={styles.empty}>
-            {t(common ? 'noneCommon' : own ? 'noneMine' : 'noneTheirs')}
+            {owner.reduced
+              ? t('hidden', { name: owner.card.firstName })
+              : t(common ? 'noneCommon' : own ? 'noneMine' : 'noneTheirs')}
           </p>
         ) : (
           <ul className={styles.list}>

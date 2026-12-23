@@ -17,11 +17,17 @@ test('without Redis, every answer comes from the database, and is right', async 
   );
   await amigos.redis.stop();
 
-  await amigos.requestFriendship({ fromUserId: ana, toUserId: bia, message: '' });
+  await amigos.requestFriendship({
+    fromUserId: ana,
+    toUserId: bia,
+    message: '',
+    knowsEmail: false,
+  });
   const { outcome } = await amigos.requestFriendship({
     fromUserId: bia,
     toUserId: ana,
     message: '',
+    knowsEmail: false,
   });
 
   expect(outcome).toBe(RequestOutcome.REQUEST_OUTCOME_BECAME_FRIENDS);

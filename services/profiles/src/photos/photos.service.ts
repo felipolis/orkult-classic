@@ -2,7 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { MAX_PHOTO_BYTES } from '@orkult/contracts/people-rules';
 import { type Card, SetPhotoDenial } from '@orkult/contracts/profiles';
-import { resize } from '@orkult/public-photos';
+import { type Crop, resize } from '@orkult/public-photos';
 import { inTransaction } from '@orkult/service-kit';
 import { Pool } from 'pg';
 import { cardOf } from '../general/profiles.service.js';
@@ -23,9 +23,9 @@ export class PhotosService {
    * noted for the cleaner before it is stored, so a failure halfway never leaves it in the
    * bucket for good; pointing the profile at it takes it off the list, and puts the old one on.
    */
-  async set(userId: string, image: Buffer): Promise<Card | SetPhotoDenial> {
+  async set(userId: string, image: Buffer, crop?: Crop): Promise<Card | SetPhotoDenial> {
     if (image.length > MAX_PHOTO_BYTES) return SetPhotoDenial.SET_PHOTO_DENIAL_TOO_BIG;
-    const sizes = await resize(image);
+    const sizes = await resize(image, crop);
     if (!sizes) return SetPhotoDenial.SET_PHOTO_DENIAL_NOT_A_PHOTO;
 
     const photo = randomUUID();

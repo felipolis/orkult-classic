@@ -40,6 +40,8 @@ export const UPCOMING_BIRTHDAY_DAYS = 30;
 /** …and how many, the nearest first [inferred: the captures show a row of a few]. */
 export const UPCOMING_BIRTHDAYS_SHOWN = 4;
 export const FRIENDS_PER_PAGE = 20;
+/** The list of fans: as the friends' [inferred]. */
+export const FANS_PER_PAGE = FRIENDS_PER_PAGE;
 export const FRIENDS_BOX_SIZE = 9;
 export const MAX_GROUPS = 30;
 export const MAX_GROUP_NAME_LENGTH = 40;
@@ -49,7 +51,13 @@ export const REQUEST_LIFETIME_DAYS = 30;
 export const REQUESTS_PER_DAY = 100;
 /** Requests waiting that the home shows, the newest; the others come as these are answered [inferred]. */
 export const REQUESTS_SHOWN = 100;
+/** A request in the "spam" folder goes by itself after this long, as scraps and messages do. */
+export const SPAM_DAYS = 30;
 export const INVITATIONS_PER_DAY = 20;
+/** What may go with invitations [inferred: the limit of 2008 is not known]. */
+export const MAX_INVITATION_MESSAGE_LENGTH = 300;
+/** People in the list of bookmarks [inferred]. */
+export const MAX_BOOKMARKS = 1_000;
 
 /** The countries of ISO 3166-1. Their names come from the browser's own list, in each language. */
 export const countries = [

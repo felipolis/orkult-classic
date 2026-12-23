@@ -1,8 +1,9 @@
 'use client';
 
-import { LinkButton, SmallButton } from '@orkult/ui';
+import { SmallButton } from '@orkult/ui';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
+import { countChecked } from '../page/select-all.tsx';
 import { deleteScraps, reportSpam } from './actions.ts';
 import styles from './selecting.module.css';
 
@@ -11,12 +12,6 @@ import styles from './selecting.module.css';
  * name it, so the answer boxes, which are forms too, can sit among them.
  */
 export const DELETE_FORM = 'delete-scraps';
-
-function checkboxes(): HTMLInputElement[] {
-  return [
-    ...document.querySelectorAll<HTMLInputElement>(`input[form="${DELETE_FORM}"][name="scrap"]`),
-  ];
-}
 
 /** Deleting is for good, and a report goes to the staff: either is asked first. */
 export function DeleteForm({ ownerId }: { ownerId: string }) {
@@ -29,7 +24,7 @@ export function DeleteForm({ ownerId }: { ownerId: string }) {
       onSubmit={(event) => {
         const submitter = (event.nativeEvent as SubmitEvent).submitter;
         const one = submitter?.getAttribute('name') === 'only';
-        const count = one ? 1 : checkboxes().filter(({ checked }) => checked).length;
+        const count = one ? 1 : countChecked(DELETE_FORM);
         // React names a button with an action of its own: "denunciar spam" is told by a mark.
         const question = submitter?.hasAttribute('data-spam') ? 'confirmSpam' : 'confirmDelete';
         if (count === 0 || !window.confirm(t(question, { count }))) event.preventDefault();
@@ -50,26 +45,6 @@ export function DeleteSelected() {
       <SmallButton form={DELETE_FORM} formAction={reportSpam} data-spam>
         {t('reportSpam')}
       </SmallButton>
-    </span>
-  );
-}
-
-/** "Selecionar: Todos, Nenhum". */
-export function SelectScraps() {
-  const t = useTranslations('Scraps');
-  const checkAll = (checked: boolean) => {
-    for (const box of checkboxes()) box.checked = checked;
-  };
-  return (
-    <span>
-      {t('select')}{' '}
-      <LinkButton type="button" onClick={() => checkAll(true)}>
-        {t('all')}
-      </LinkButton>
-      ,{' '}
-      <LinkButton type="button" onClick={() => checkAll(false)}>
-        {t('none')}
-      </LinkButton>
     </span>
   );
 }

@@ -1,11 +1,7 @@
-import { keptPoint, placeKey } from '@orkult/contracts/event-places';
 import { GuestAnswer, Privacy } from '@orkult/contracts/events';
-import { createClient } from 'redis';
+import { keepPoints, type SamplePlace } from './places.ts';
 import { events } from './services.ts';
 
-/** The Redis of pnpm dev, where Eventos keeps the points it found. */
-const REDIS_URL = 'redis://127.0.0.1:4779';
-const KEEP_SECONDS = 30 * 24 * 60 * 60;
 const TIME_ZONE = 'America/Sao_Paulo';
 const DAY_MS = 86_400_000;
 
@@ -17,7 +13,7 @@ type SampleEvent = {
   inDays: number;
   time: string;
   /** With its point, so the map shows without asking Nominatim. */
-  place?: { address: string; latitude: number; longitude: number };
+  place?: SamplePlace;
   details: string;
   answers: Record<string, GuestAnswer>;
 };
@@ -67,22 +63,8 @@ const sampleEvents: SampleEvent[] = [
  * Eventos looks before asking Nominatim.
  */
 export async function addEvents(id: (key: string) => string): Promise<void> {
-  await keepPoints();
+  await keepPoints(sampleEvents.flatMap(({ place }) => place ?? []));
   for (const sample of sampleEvents) await addEvent(sample, id);
-}
-
-async function keepPoints(): Promise<void> {
-  const redis = createClient({ url: REDIS_URL });
-  await redis.connect();
-  try {
-    for (const { place } of sampleEvents) {
-      if (!place) continue;
-      const point = keptPoint(place.latitude, place.longitude);
-      await redis.set(placeKey(place.address), point, { EX: KEEP_SECONDS });
-    }
-  } finally {
-    redis.destroy();
-  }
 }
 
 async function addEvent(sample: SampleEvent, id: (key: string) => string) {

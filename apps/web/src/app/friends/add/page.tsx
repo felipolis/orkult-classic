@@ -36,7 +36,7 @@ export default async function AddFriendPage({ searchParams }: AddFriendPageProps
 
   return (
     <PageLayout
-      signedInAs={person.account.email}
+      signedInAs={person.account}
       side={<PersonColumn owner={owner} relation={relation} />}
     >
       <Frame title={t('title')} heading="h1" large trail={trail}>
@@ -44,6 +44,7 @@ export default async function AddFriendPage({ searchParams }: AddFriendPageProps
           uid={owner.card.userId}
           firstName={owner.card.firstName}
           cancelHref={profileLink(owner.card.userId)}
+          needsEmail={relation.needsEmail}
         />
       </Frame>
     </PageLayout>

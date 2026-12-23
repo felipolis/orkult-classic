@@ -4,9 +4,9 @@ import { Frame } from '@orkult/ui';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import { PageNav, pageOf } from '../../communities/page-nav.tsx';
 import { LiveRedraw } from '../../live/use-live-redraw.ts';
 import { PageLayout } from '../../page/page-layout.tsx';
+import { PageNav, pageOf } from '../../page/page-nav.tsx';
 import { fullName, profileLink } from '../../people/names.ts';
 import { pageOwner } from '../../people/owner.ts';
 import { relationBetween } from '../../people/person.ts';
@@ -51,7 +51,7 @@ export default async function TestimonialsPage({ searchParams }: TestimonialsPag
 
   return (
     <PageLayout
-      signedInAs={person.account.email}
+      signedInAs={person.account}
       side={<PersonColumn owner={owner} relation={relation} />}
     >
       {own && <LiveRedraw />}

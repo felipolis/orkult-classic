@@ -1,30 +1,39 @@
-import type { Audience } from '@orkult/contracts/profiles';
+import type { Profile } from '@orkult/contracts/profiles';
 import { FormRows, SmallButton } from '@orkult/ui';
 import { getTranslations } from 'next-intl/server';
+import { getChoices } from '../profile/choices.ts';
+import { friends } from '../server/friends.ts';
 import { media } from '../server/media.ts';
 import { notifications } from '../server/notifications.ts';
 import { profiles } from '../server/profiles.ts';
 import { scraps } from '../server/scraps.ts';
 import { myUpdatesLink } from '../updates/links.ts';
 import { savePrivacySettings } from './actions.ts';
-import { FEEDS_AUDIENCE, REACH, reachNamed, VIDEOS_AUDIENCE } from './reach.ts';
+import { PROFILE_AUDIENCE, REACH, reachNamed, VIDEOS_AUDIENCE } from './reach.ts';
 import { ReachSelect } from './reach-select.tsx';
+import { RequestersChoice } from './requesters-choice.tsx';
 import styles from './settings.module.css';
 
-type PrivacySettingsProps = { userId: string; feedsAudience: Audience | undefined };
+type PrivacySettingsProps = {
+  userId: string;
+  /** One's own profile, which carries who sees it and its feeds. */
+  profile: Pick<Profile, 'page' | 'ownFeedsAudience'>;
+};
 
 /**
  * "privacidade" (October 2008): a select beside each feature, then tagging, the profile visits
  * and the updates. Each choice is kept by the service that owns the feature.
  */
-export async function PrivacySettings({ userId, feedsAudience }: PrivacySettingsProps) {
+export async function PrivacySettings({ userId, profile }: PrivacySettingsProps) {
   const t = await getTranslations('Settings');
-  const [updates, scrapbook, photos, videos, visitors] = await Promise.all([
+  const [updates, scrapbook, photos, videos, visitors, requesters, choices] = await Promise.all([
     notifications().getSettings({ userId }),
     scraps().getPrivacy({ userId }),
     media().getPhotoSettings({ userId }),
     media().listVideos({ ownerId: userId, viewerId: userId }),
     profiles().getVisitors({ ownerId: userId }),
+    friends().getRequesters({ userId }),
+    getChoices(),
   ]);
   const scrapsChoice = (chosen: number | undefined) => reachNamed(REACH, chosen, 'everyone');
   const hideMine = updates.settings?.hideMyUpdates;
@@ -32,6 +41,20 @@ export async function PrivacySettings({ userId, feedsAudience }: PrivacySettings
   return (
     <form action={savePrivacySettings} className={styles.form}>
       <FormRows buttons={<SmallButton>{t('save')}</SmallButton>}>
+        <fieldset className={styles.group}>
+          <legend>{t('profile')}</legend>
+          <ReachSelect
+            name="pageViewers"
+            label={t('pageViewers')}
+            chosen={reachNamed(PROFILE_AUDIENCE, profile.page?.ownAudience, 'everyone')}
+          />
+          <p className={styles.hint}>{t('pageViewersHint')}</p>
+        </fieldset>
+        <fieldset className={styles.group}>
+          <legend>{t('requesters')}</legend>
+          <RequestersChoice countries={choices.countries} chosen={requesters.countries} />
+          <p className={styles.hint}>{t('requestersHint')}</p>
+        </fieldset>
         <fieldset className={styles.group}>
           <legend>{t('whoCan')}</legend>
           <ReachSelect
@@ -62,7 +85,7 @@ export async function PrivacySettings({ userId, feedsAudience }: PrivacySettings
           <ReachSelect
             name="feedReaders"
             label={t('feedReaders')}
-            chosen={reachNamed(FEEDS_AUDIENCE, feedsAudience, 'friends')}
+            chosen={reachNamed(PROFILE_AUDIENCE, profile.ownFeedsAudience, 'friends')}
           />
         </fieldset>
         <fieldset className={styles.group}>

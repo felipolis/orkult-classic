@@ -2,10 +2,10 @@ import { Frame, SmallButton, SmallButtonLink } from '@orkult/ui';
 import type { Metadata } from 'next';
 import { notFound, redirect } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
-import { pageOf } from '../../communities/page-nav.tsx';
 import { eventOfAlbum } from '../../events/event-album.ts';
 import { eventLink, eventsLink } from '../../events/links.ts';
 import { PageLayout } from '../../page/page-layout.tsx';
+import { pageOf } from '../../page/page-nav.tsx';
 import { fullName, profileLink } from '../../people/names.ts';
 import { cardsOf } from '../../people/person.ts';
 import { PersonColumn } from '../../people/person-column.tsx';
@@ -103,7 +103,7 @@ export default async function AlbumPage({ searchParams }: AlbumPageProps) {
 
   return (
     <PageLayout
-      signedInAs={person?.account.email}
+      signedInAs={person?.account}
       side={side && <PersonColumn owner={side.owner} relation={side.relation} />}
     >
       <Frame

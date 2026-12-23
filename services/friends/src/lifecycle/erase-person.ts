@@ -30,6 +30,9 @@ export class ErasePerson {
       await transaction.query('DELETE FROM ignores WHERE user_id = $1 OR ignored_id = $1', [
         userId,
       ]);
+      await transaction.query('DELETE FROM bookmarks WHERE user_id = $1 OR bookmarked_id = $1', [
+        userId,
+      ]);
       await transaction.query('DELETE FROM invitations WHERE user_id = $1', [userId]);
       await transaction.query('DELETE FROM people WHERE user_id = $1', [userId]);
       return [...new Set(rows.map(({ id }) => id))];

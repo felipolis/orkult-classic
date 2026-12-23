@@ -14,7 +14,7 @@ import "orkult/moderation/v1/reports.proto";
 service Communities {
   // "criar comunidade". The one who creates it is its owner and first member.
   rpc CreateCommunity(CreateCommunityRequest) returns (CreateCommunityResponse);
-  // "editar comunidade": only the owner. Moderators never change the description or the photo
+  // "editar comunidade": the owner and co-owners. Moderators never change the description or the photo
   // (pt.wikipedia, dez/2008).
   rpc EditCommunity(EditCommunityRequest) returns (EditCommunityResponse);
   rpc SetPhoto(SetPhotoRequest) returns (SetPhotoResponse);
@@ -38,16 +38,36 @@ service Communities {
   rpc ListMembers(ListMembersRequest) returns (ListMembersResponse);
   // Everyone a message to the members goes to, the sender left out, or why it may not go.
   rpc ListMessageRecipients(ListMessageRecipientsRequest) returns (ListMessageRecipientsResponse);
-  // Requests to join a moderated community, the oldest first: only its owner and moderators.
+  // Requests to join a moderated community, the oldest first, 15 at a time: only its owner,
+  // co-owners and moderators, who answer one or all of those shown (Help 16601).
   rpc ListJoinRequests(ListJoinRequestsRequest) returns (ListJoinRequestsResponse);
-  rpc AnswerJoinRequest(AnswerJoinRequestRequest) returns (AnswerJoinRequestResponse);
+  rpc AnswerJoinRequests(AnswerJoinRequestsRequest) returns (AnswerJoinRequestsResponse);
+  // "convidar amigos": a member invites friends, who hear of it as they chose (blog, 11/10/2007).
+  rpc InviteFriends(InviteFriendsRequest) returns (InviteFriendsResponse);
+  // Which of these friends are not in it yet, for a member about to invite; none for others.
+  rpc ListOutside(ListOutsideRequest) returns (ListOutsideResponse);
   // The communities of a person, by name, in pages. Seen by anyone, as on the profile.
   rpc ListCommunitiesOf(ListCommunitiesOfRequest) returns (ListCommunitiesOfResponse);
   // "comunidades em comum" (blog, ago/2007), by name.
   rpc ListCommonCommunities(ListCommonCommunitiesRequest) returns (ListCommonCommunitiesResponse);
 
-  // "conceder / revogar privilégios de moderador": only the owner, up to 10 (Help 48518, 2008).
-  rpc SetModerator(SetModeratorRequest) returns (SetModeratorResponse);
+  // Where someone stands, and what the viewer may do about them, for the page behind the icon
+  // icon (Help 16608).
+  rpc GetMember(ManageMemberRequest) returns (GetMemberResponse);
+  // "conceder / revogar privilégios de moderador": up to 10 (Help 48518, 2008). Co-owners, up to
+  // 2, are named by the owner alone.
+  rpc SetRole(SetRoleRequest) returns (SetRoleResponse);
+  // "remover da comunidade": they may join again. "banir": not until they are unbanned (Help 11724).
+  rpc RemoveMember(ManageMemberRequest) returns (ManageMemberResponse);
+  rpc BanMember(ManageMemberRequest) returns (ManageMemberResponse);
+  rpc UnbanMember(ManageMemberRequest) returns (ManageMemberResponse);
+  // The latest banned first, in pages of 20, for whoever may unban them.
+  rpc ListBanned(ListBannedRequest) returns (ListBannedResponse);
+  // "excluir todas as mensagens deste usuário" (Help 16606). Those posted anonymously stay: taking
+  // them away would tell whose they were.
+  rpc DeletePostsBy(ManageMemberRequest) returns (ManageMemberResponse);
+  // "excluir mensagens anônimas" (Help 11719).
+  rpc DeleteAnonymousPosts(DeleteAnonymousPostsRequest) returns (DeleteAnonymousPostsResponse);
   // The owner offers the community to a member, who accepts or refuses it from the home.
   rpc OfferOwnership(OfferOwnershipRequest) returns (OfferOwnershipResponse);
   rpc ListOwnershipOffers(ListOwnershipOffersRequest) returns (ListOwnershipOffersResponse);
@@ -57,6 +77,11 @@ service Communities {
   // For the notices of the home: offers waiting for this person, and requests to join the
   // communities they own or moderate.
   rpc GetPending(GetPendingRequest) returns (GetPendingResponse);
+
+  // "comunidades relacionadas": up to 9, those the owner added first (Help 13643 and 13644).
+  rpc ListRelated(ListRelatedRequest) returns (ListRelatedResponse);
+  rpc AddRelated(ChangeRelatedRequest) returns (AddRelatedResponse);
+  rpc RemoveRelated(ChangeRelatedRequest) returns (RemoveRelatedResponse);
 
   // "fórum": the topics, the one with the latest post first, in pages.
   rpc ListTopics(ListTopicsRequest) returns (ListTopicsResponse);
@@ -70,17 +95,28 @@ service Communities {
   // By whoever started it, the owner or a moderator: all its posts go with it.
   rpc DeleteTopic(DeleteTopicRequest) returns (DeleteTopicResponse);
 
-  // "enquetes" (since abr/2007): any member creates one; one vote per member.
+  // "enquetes" (since abr/2007): any member creates one, and nobody edits it (Help 60502); one
+  // vote per person.
   rpc ListPolls(ListPollsRequest) returns (ListPollsResponse);
   rpc CreatePoll(CreatePollRequest) returns (CreatePollResponse);
   rpc GetPoll(GetPollRequest) returns (GetPollResponse);
   rpc Vote(VoteRequest) returns (VoteResponse);
   // By its author, the owner or a moderator (pt.wikipedia, dez/2008).
   rpc DeletePoll(DeletePollRequest) returns (DeletePollResponse);
+  // Any member comments, even without voting (Help 60498); the newest first, in pages of 10.
+  rpc ListPollComments(ListPollCommentsRequest) returns (ListPollCommentsResponse);
+  rpc CommentPoll(CommentPollRequest) returns (CommentPollResponse);
+  // By whoever wrote it, the owner or a moderator.
+  rpc DeletePollComment(DeletePollCommentRequest) returns (DeletePollCommentResponse);
 
   // "eventos": the next first, then those past. No list of who goes.
   rpc ListEvents(ListEventsRequest) returns (ListEventsResponse);
+  rpc GetEvent(GetEventRequest) returns (GetEventResponse);
   rpc CreateEvent(CreateEventRequest) returns (CreateEventResponse);
+  // Only whoever created it (Help 82421).
+  rpc EditEvent(EditEventRequest) returns (EditEventResponse);
+  // "visualizar": how the details of an event will look in this community.
+  rpc PreviewEvent(PreviewEventRequest) returns (PreviewEventResponse);
   rpc DeleteEvent(DeleteEventRequest) returns (DeleteEventResponse);
 
   // Every community, and every topic of a forum, as the search may know them, in order of id,
@@ -91,8 +127,9 @@ service Communities {
   // "denunciar abuso" on a community, by anyone who can see it: the report goes to the staff with
   // a copy of the community as it is now.
   rpc ReportCommunity(ReportCommunityRequest) returns (ReportResponse);
-  // "denunciar spam" on a topic, by any member: the topic stays until the staff decide.
-  rpc ReportTopic(ReportTopicRequest) returns (ReportResponse);
+  // "denunciar spam" on topics, polls or events, by anyone who can see them: they go at once when
+  // whoever reports looks after the community, and else stay until the staff decide (Help 16609).
+  rpc ReportSpam(ReportSpamRequest) returns (ReportSpamResponse);
 }
 
 // "tipo" (blog, 05/06/2008: "validated - email validation required").
@@ -134,6 +171,9 @@ enum Role {
   ROLE_MEMBER = 1;
   ROLE_MODERATOR = 2;
   ROLE_OWNER = 3;
+  // Up to 2: what the owner does, except handing over or deleting the community and naming
+  // co-owners [inferred: only the title "Community co-owners" is left of the help of 2008].
+  ROLE_CO_OWNER = 4;
 }
 
 // Where someone stands in a community.
@@ -145,6 +185,8 @@ enum Standing {
   STANDING_MEMBER = 3;
   STANDING_MODERATOR = 4;
   STANDING_OWNER = 5;
+  STANDING_CO_OWNER = 6;
+  STANDING_BANNED = 7;
 }
 
 message Photo {
@@ -176,7 +218,7 @@ message Community {
   string email_domain = 8;
   ContentPrivacy content = 9;
   Sections sections = 10;
-  // "ver notícias": a link to Google News about the community's name.
+  // "notícias relacionadas": a link to Google News.
   bool news = 11;
   // Absent once the owner has left Orkult and nobody has claimed it.
   optional string owner_id = 12;
@@ -189,6 +231,14 @@ message Community {
   bool members_message = 17;
   // Marked unsafe by the staff: whoever keeps the safety filter on is warned before it opens.
   bool unsafe = 18;
+  // What the news are about, separated by commas; empty for the community's name (Help 75668).
+  string news_keywords = 19;
+  repeated string co_owner_ids = 20;
+  // Members may post in the forum without their names (Help 11719).
+  bool anonymous_posts = 21;
+  // HTML in the forum and in events shows as formatting [inferred from the title "Rich formatting
+  // in events and forums" of the help of 2008]; off, as it was typed.
+  bool html_formatting = 22;
 }
 
 // What the form "criar comunidade" and "editar comunidade" send.
@@ -205,6 +255,9 @@ message Draft {
   bool news = 10;
   // "mensagem para os membros": only for a moderated community with fewer than 1,000 members.
   bool members_message = 11;
+  string news_keywords = 12;
+  bool anonymous_posts = 13;
+  bool html_formatting = 14;
 }
 
 enum DraftDenial {
@@ -214,7 +267,7 @@ enum DraftDenial {
   DRAFT_DENIAL_TOO_LONG = 3;
   // ACCESS_VALIDATED without a domain that can be one.
   DRAFT_DENIAL_BAD_DOMAIN = 4;
-  // Only the owner edits.
+  // Only the owner and co-owners edit.
   DRAFT_DENIAL_NOT_OWNER = 5;
   DRAFT_DENIAL_NO_PROFILE = 6;
   // Too many communities in a short time: a robot, not a person.
@@ -317,6 +370,7 @@ enum JoinOutcome {
   JOIN_OUTCOME_NO_PROFILE = 6;
   // A person is in up to 1,000 communities [inferred: the limit of 2008 is not known].
   JOIN_OUTCOME_TOO_MANY = 7;
+  JOIN_OUTCOME_BANNED = 8;
 }
 
 message JoinRequest {
@@ -335,6 +389,7 @@ enum ValidationDenial {
   VALIDATION_DENIAL_NOT_VALIDATED = 2;
   VALIDATION_DENIAL_ALREADY_MEMBER = 3;
   VALIDATION_DENIAL_TOO_MANY = 4;
+  VALIDATION_DENIAL_BANNED = 5;
 }
 
 message AskValidationRequest {
@@ -354,7 +409,7 @@ message AskValidationResponse {
 enum ValidateOutcome {
   VALIDATE_OUTCOME_UNSPECIFIED = 0;
   VALIDATE_OUTCOME_JOINED = 1;
-  // Unknown, used, expired, or sent for someone else.
+  // Unknown, used, expired, sent for someone else, or for someone banned since.
   VALIDATE_OUTCOME_INVALID = 2;
   VALIDATE_OUTCOME_TOO_MANY = 3;
 }
@@ -431,7 +486,6 @@ message JoinRequestEntry {
 message ListJoinRequestsRequest {
   string community_id = 1;
   string viewer_id = 2;
-  uint32 page = 3;
 }
 
 message ListJoinRequestsResponse {
@@ -439,19 +493,136 @@ message ListJoinRequestsResponse {
   uint32 total = 2;
 }
 
-message AnswerJoinRequestRequest {
+message AnswerJoinRequestsRequest {
   string community_id = 1;
-  // The owner or a moderator.
+  // The owner, a co-owner or a moderator.
   string viewer_id = 2;
-  string user_id = 3;
+  // Up to 15: the ones on the page.
+  repeated string user_ids = 3;
   bool accept = 4;
 }
 
-message AnswerJoinRequestResponse {
-  // False when there was no such request, or the viewer may not answer it.
-  bool answered = 1;
-  // Accepted, but the person is in as many communities as allowed: the request stays.
-  bool full = 2;
+message AnswerJoinRequestsResponse {
+  // Fewer than asked when some were gone, or the viewer may not answer them.
+  uint32 answered = 1;
+  // Accepted, but the person is in as many communities as allowed: their request stays.
+  uint32 full = 2;
+}
+
+message ListOutsideRequest {
+  string community_id = 1;
+  string inviter_id = 2;
+  repeated string friend_ids = 3;
+}
+
+message ListOutsideResponse {
+  repeated string user_ids = 1;
+}
+
+message InviteFriendsRequest {
+  string community_id = 1;
+  string inviter_id = 2;
+  repeated string friend_ids = 3;
+}
+
+message InviteFriendsResponse {
+  oneof outcome {
+    // Without those already in it, banned from it, or no longer friends.
+    uint32 invited = 1;
+    InviteDenial denial = 2;
+  }
+}
+
+enum InviteDenial {
+  INVITE_DENIAL_UNSPECIFIED = 0;
+  // Only members invite.
+  INVITE_DENIAL_NOT_MEMBER = 1;
+  INVITE_DENIAL_TOO_FAST = 2;
+}
+
+// Someone looks after a member of a community, or after someone who was one.
+message ManageMemberRequest {
+  string community_id = 1;
+  string viewer_id = 2;
+  string member_id = 3;
+}
+
+message ManageMemberResponse {
+  // False when the viewer may not, or there was nothing to do.
+  bool done = 1;
+}
+
+message GetMemberResponse {
+  // Unspecified for someone who is not a member.
+  Role role = 1;
+  bool banned = 2;
+  MemberPowers powers = 3;
+}
+
+// What the viewer may do about this person now. None at all for someone who looks after nothing.
+message MemberPowers {
+  bool hand_over = 1;
+  bool set_moderator = 2;
+  bool set_co_owner = 3;
+  bool remove = 4;
+  // Or unban, for someone banned.
+  bool ban = 5;
+  bool delete_posts = 6;
+}
+
+message ListBannedRequest {
+  string community_id = 1;
+  string viewer_id = 2;
+  uint32 page = 3;
+}
+
+message ListBannedResponse {
+  repeated string user_ids = 1;
+  uint32 total = 2;
+}
+
+message DeleteAnonymousPostsRequest {
+  string owner_id = 1;
+  string community_id = 2;
+}
+
+message DeleteAnonymousPostsResponse {
+  bool done = 1;
+}
+
+message ListRelatedRequest {
+  string community_id = 1;
+}
+
+message ListRelatedResponse {
+  repeated Card communities = 1;
+}
+
+message ChangeRelatedRequest {
+  // The owner or a co-owner.
+  string owner_id = 1;
+  string community_id = 2;
+  string related_id = 3;
+}
+
+enum RelatedDenial {
+  RELATED_DENIAL_UNSPECIFIED = 0;
+  RELATED_DENIAL_NOT_OWNER = 1;
+  // No such community, or the community itself.
+  RELATED_DENIAL_NOT_FOUND = 2;
+  // There are 9 already: one is removed first.
+  RELATED_DENIAL_FULL = 3;
+}
+
+message AddRelatedResponse {
+  oneof outcome {
+    bool added = 1;
+    RelatedDenial denial = 2;
+  }
+}
+
+message RemoveRelatedResponse {
+  bool removed = 1;
 }
 
 message ListCommunitiesOfRequest {
@@ -488,16 +659,18 @@ enum RoleDenial {
   ROLE_DENIAL_NOT_OWNER = 1;
   ROLE_DENIAL_NOT_MEMBER = 2;
   ROLE_DENIAL_TOO_MANY_MODERATORS = 3;
+  ROLE_DENIAL_TOO_MANY_CO_OWNERS = 4;
 }
 
-message SetModeratorRequest {
-  string owner_id = 1;
+message SetRoleRequest {
+  string viewer_id = 1;
   string community_id = 2;
   string member_id = 3;
-  bool moderator = 4;
+  // Member, moderator or co-owner: the owner changes only through an offer.
+  Role role = 4;
 }
 
-message SetModeratorResponse {
+message SetRoleResponse {
   oneof outcome {
     bool done = 1;
     RoleDenial denial = 2;
@@ -575,29 +748,38 @@ enum ContentDenial {
   // Too much in a short time.
   CONTENT_DENIAL_TOO_FAST = 6;
   CONTENT_DENIAL_NOT_FOUND = 7;
+  // The owner does not let members post anonymously.
+  CONTENT_DENIAL_NOT_ANONYMOUS = 8;
+  // An image of a poll that is not one, or too big.
+  CONTENT_DENIAL_BAD_IMAGE = 9;
 }
 
 message Topic {
   string id = 1;
   string community_id = 2;
   string title = 3;
+  // Empty when it was started anonymously.
   string author_id = 4;
   // All the posts, the first included.
   uint32 post_count = 5;
   int64 created_at = 6;
   int64 last_post_at = 7;
-  // Empty once they left Orkult.
+  // Empty when posted anonymously, or once they left Orkult.
   string last_author_id = 8;
+  bool last_anonymous = 9;
 }
 
 message Post {
   string id = 1;
+  // Empty when posted anonymously.
   string author_id = 2;
-  // Styles and smileys of the forum, never HTML (Help, 2008).
+  // Styles and smileys; the harmless part of HTML too where the owner lets it.
   string html = 3;
   int64 written_at = 4;
   // The first post of the topic.
   bool first = 5;
+  // The viewer may delete it: they wrote it, or look after the community.
+  bool may_delete = 6;
 }
 
 message ListTopicsRequest {
@@ -626,6 +808,7 @@ message CreateTopicRequest {
   string author_id = 2;
   string title = 3;
   string body = 4;
+  bool anonymous = 5;
 }
 
 message CreateTopicResponse {
@@ -657,10 +840,10 @@ message TopicWithPosts {
   // Whether there are posts before the first of this page, and after its last.
   bool more_before = 3;
   bool more_after = 4;
-  // The viewer is the owner or a moderator.
-  bool moderates = 5;
   // The viewer may reply.
   bool may_reply = 6;
+  // The viewer may delete the whole topic.
+  bool may_delete = 7;
 }
 
 message GetTopicResponse {
@@ -674,6 +857,7 @@ message ReplyRequest {
   string topic_id = 1;
   string author_id = 2;
   string body = 3;
+  bool anonymous = 4;
 }
 
 message ReplyResponse {
@@ -706,6 +890,7 @@ message DeleteTopicResponse {
 message PollOption {
   string text = 1;
   uint32 votes = 2;
+  optional Photo image = 3;
 }
 
 message Poll {
@@ -714,12 +899,18 @@ message Poll {
   string author_id = 3;
   string question = 4;
   repeated PollOption options = 5;
+  // How many people voted: with more than one answer each, the options add up to more.
   uint32 total_votes = 6;
   int64 created_at = 7;
   // Absent when it never ends.
   optional int64 ends_at = 8;
-  // The option the viewer chose, counted from 0.
-  optional uint32 voted = 9;
+  // The options the viewer chose, counted from 0; none before they vote.
+  repeated uint32 voted = 9;
+  // Styles and smileys; empty without a description.
+  string description_html = 10;
+  bool multiple = 11;
+  // Anyone signed in who sees the community's content votes, not only its members.
+  bool open_to_all = 12;
 }
 
 message ListPollsRequest {
@@ -745,9 +936,19 @@ message CreatePollRequest {
   string community_id = 1;
   string author_id = 2;
   string question = 3;
-  repeated string options = 4;
+  // Up to 30 (Help 60493).
+  repeated PollOptionDraft options = 4;
   // Unix milliseconds, in the future; absent when it never ends.
   optional int64 ends_at = 5;
+  string description = 6;
+  bool multiple = 7;
+  bool open_to_all = 8;
+}
+
+message PollOptionDraft {
+  string text = 1;
+  // A JPEG, PNG or GIF; empty without one.
+  bytes image = 2;
 }
 
 message CreatePollResponse {
@@ -765,8 +966,10 @@ message GetPollRequest {
 message PollView {
   Poll poll = 1;
   bool moderates = 2;
-  // A member who has not voted, while the poll is open.
+  // Someone allowed to vote who has not, while the poll is open.
   bool may_vote = 3;
+  // A member.
+  bool may_comment = 4;
 }
 
 message GetPollResponse {
@@ -788,7 +991,10 @@ enum VoteOutcome {
 message VoteRequest {
   string poll_id = 1;
   string voter_id = 2;
-  uint32 option = 3;
+  repeated uint32 options = 3;
+  // "meu voto está visível para outras pessoas" (Help 60494): shown beside the comments of
+  // whoever voted, and nowhere else.
+  bool visible = 4;
 }
 
 message VoteResponse {
@@ -805,16 +1011,64 @@ message DeletePollResponse {
   string community_id = 2;
 }
 
+message PollComment {
+  string id = 1;
+  string author_id = 2;
+  string html = 3;
+  int64 written_at = 4;
+  // What they voted for, when they let others see it.
+  repeated uint32 voted = 5;
+  bool may_delete = 6;
+}
+
+message ListPollCommentsRequest {
+  string poll_id = 1;
+  string viewer_id = 2;
+  uint32 page = 3;
+}
+
+message ListPollCommentsResponse {
+  repeated PollComment comments = 1;
+  uint32 total = 2;
+}
+
+message CommentPollRequest {
+  string poll_id = 1;
+  string author_id = 2;
+  string body = 3;
+}
+
+message CommentPollResponse {
+  oneof outcome {
+    // The id of the comment.
+    string commented = 1;
+    ContentDenial denial = 2;
+  }
+}
+
+message DeletePollCommentRequest {
+  string poll_id = 1;
+  string comment_id = 2;
+  string viewer_id = 3;
+}
+
+message DeletePollCommentResponse {
+  bool deleted = 1;
+}
+
 message Event {
   string id = 1;
   string community_id = 2;
   string author_id = 3;
   string title = 4;
+  // As it was typed, for editing it.
   string description = 5;
   string place = 6;
   // Unix milliseconds.
   int64 starts_at = 7;
   int64 created_at = 8;
+  // As it is shown.
+  string description_html = 9;
 }
 
 message ListEventsRequest {
@@ -828,8 +1082,6 @@ message ListEventsRequest {
 message EventPage {
   repeated Event events = 1;
   uint32 total = 2;
-  // Whether the viewer is the owner or a moderator.
-  bool moderates = 3;
 }
 
 message ListEventsResponse {
@@ -853,6 +1105,50 @@ message CreateEventResponse {
     Event created = 1;
     ContentDenial denial = 2;
   }
+}
+
+message GetEventRequest {
+  string event_id = 1;
+  string viewer_id = 2;
+}
+
+message EventView {
+  Event event = 1;
+  bool may_edit = 2;
+  bool may_delete = 3;
+}
+
+message GetEventResponse {
+  oneof outcome {
+    EventView event = 1;
+    ContentDenial denial = 2;
+  }
+}
+
+message EditEventRequest {
+  string event_id = 1;
+  string author_id = 2;
+  string title = 3;
+  string description = 4;
+  string place = 5;
+  int64 starts_at = 6;
+}
+
+message EditEventResponse {
+  oneof outcome {
+    Event edited = 1;
+    ContentDenial denial = 2;
+  }
+}
+
+message PreviewEventRequest {
+  string community_id = 1;
+  string viewer_id = 2;
+  string description = 3;
+}
+
+message PreviewEventResponse {
+  string html = 1;
 }
 
 message DeleteEventRequest {
@@ -888,12 +1184,22 @@ message ReportCommunityRequest {
   string details = 4;
 }
 
-message ReportTopicRequest {
-  string reporter_id = 1;
-  string topic_id = 2;
+message ReportResponse {
+  // False when there is no such community.
+  bool reported = 1;
 }
 
-message ReportResponse {
-  // False when there is no such community or topic, or the reporter may not report it.
-  bool reported = 1;
+message ReportSpamRequest {
+  string reporter_id = 1;
+  // A topic, a poll or an event of a community.
+  orkult.moderation.v1.ContentKind kind = 2;
+  // Those checked on a page: up to 20.
+  repeated string ids = 3;
+}
+
+message ReportSpamResponse {
+  // Without those that are gone, or that the reporter may not see or wrote.
+  uint32 reported = 1;
+  // Taken away at once, because the reporter looks after the community.
+  uint32 removed = 2;
 }

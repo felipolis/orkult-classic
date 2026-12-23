@@ -32,7 +32,7 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
   const userId = account.userId;
 
   return (
-    <PageLayout signedInAs={account.email} side={<PersonColumn owner={profile} />}>
+    <PageLayout signedInAs={account} side={<PersonColumn owner={profile} />}>
       <Frame
         title={t('title')}
         heading="h1"
@@ -59,8 +59,8 @@ export default async function SettingsPage({ searchParams }: SettingsPageProps) 
         )}
         {
           {
-            general: <GeneralSettings safetyFilter={account.safetyFilter} />,
-            privacy: <PrivacySettings userId={userId} feedsAudience={profile.ownFeedsAudience} />,
+            general: <GeneralSettings safetyFilter={account.safetyFilter} page={profile.page} />,
+            privacy: <PrivacySettings userId={userId} profile={profile} />,
             notifications: <NotificationSettings userId={userId} />,
             chat: <ChatSettings userId={userId} />,
           }[tab]

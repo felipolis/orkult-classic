@@ -47,6 +47,6 @@ export class ErasePerson {
       await transaction.query('DELETE FROM album_viewers WHERE user_id = $1', [userId]);
       await transaction.query('DELETE FROM tags WHERE person_id = $1 OR tagger_id = $1', [userId]);
     });
-    await this.comments.eraseAuthor(userId);
+    await this.comments.erasePerson(userId);
   }
 }

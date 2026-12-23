@@ -7,10 +7,16 @@ import { useActionState, useEffect, useRef, useState } from 'react';
 import { requestFriendship } from './actions.ts';
 import styles from './request-form.module.css';
 
-type RequestFormProps = { uid: string; firstName: string; cancelHref: string };
+type RequestFormProps = {
+  uid: string;
+  firstName: string;
+  cancelHref: string;
+  /** They take requests from other countries: whoever knows their e-mail may still ask. */
+  needsEmail: boolean;
+};
 
 /** "Adicionar amigo": a short message so the other person knows who is asking. */
-export function RequestForm({ uid, firstName, cancelHref }: RequestFormProps) {
+export function RequestForm({ uid, firstName, cancelHref, needsEmail }: RequestFormProps) {
   const t = useTranslations('RequestForm');
   const [state, send, sending] = useActionState(requestFriendship, {});
   const [length, setLength] = useState(0);
@@ -21,7 +27,7 @@ export function RequestForm({ uid, firstName, cancelHref }: RequestFormProps) {
   return (
     <SendOnce send={send} sending={sending}>
       <input type="hidden" name="uid" value={uid} />
-      {state.error && <ErrorText>{t(`errors.${state.error}` as 'errors.invalid')}</ErrorText>}
+      {state.error && <ErrorText>{t(`errors.${state.error}`, { name: firstName })}</ErrorText>}
       <FormRows
         buttons={
           <>
@@ -32,6 +38,21 @@ export function RequestForm({ uid, firstName, cancelHref }: RequestFormProps) {
           </>
         }
       >
+        {(needsEmail || state.error === 'needsEmail') && (
+          <FieldRow label={t('email')} htmlFor="email">
+            <div className={styles.message}>
+              <p id="email-hint">{t('emailHint', { name: firstName })}</p>
+              <input
+                id="email"
+                type="email"
+                name="email"
+                autoComplete="off"
+                aria-describedby="email-hint"
+                required
+              />
+            </div>
+          </FieldRow>
+        )}
         <FieldRow label={t('message')} htmlFor="message">
           <div className={styles.message}>
             <p>{t('explanation', { name: firstName, max: MAX_REQUEST_MESSAGE_LENGTH })}</p>

@@ -8,8 +8,10 @@ import {
 import { type FriendsServer, FriendsService } from '@orkult/contracts/friends';
 import { liveChannel } from '@orkult/contracts/live';
 import { type MessagesServer, MessagesService } from '@orkult/contracts/messages';
-import { MessagesEvent } from '@orkult/contracts/messages-events';
+import { MessagesEvent, NoticeSent } from '@orkult/contracts/messages-events';
+import { ModerationEvent } from '@orkult/contracts/moderation';
 import { type ProfilesServer, ProfilesService } from '@orkult/contracts/profiles';
+import { type Content, Report } from '@orkult/contracts/reports';
 import { Cassandra, CassandraModule, migrateCassandra, runService } from '@orkult/service-kit';
 import {
   freePort,
@@ -41,7 +43,14 @@ export async function startMensagens() {
   const [cassandra, redis, kafka, perfil, amigos, comunidades] = await Promise.all([
     startCassandra(),
     startContainer('redis:8.12.2-alpine', [REDIS_PORT]),
-    startKafka('accounts', 'accounts.erasures', 'messages'),
+    startKafka(
+      'accounts',
+      'accounts.erasures',
+      'messages',
+      'messages.notices',
+      'moderation',
+      'reports',
+    ),
     startFakeService<ProfilesServer>(ProfilesService, {
       getCards: async ({ userIds }) => ({
         cards: userIds
@@ -103,6 +112,7 @@ export async function startMensagens() {
   });
   await migrateCassandra('cassandra');
   const announced = await kafka.watch('messages');
+  const reports = await kafka.watch('reports');
 
   const service = await runService(MessagesModule, [MessagesService], [CassandraModule]);
   const messages = connectTo<MessagesServer>(MessagesService, address, DEADLINE_MS);
@@ -145,6 +155,11 @@ export async function startMensagens() {
       return live.xLen(liveChannel(userId));
     },
 
+    /** As Notificações asks for it. */
+    async notice(notice: NoticeSent): Promise<void> {
+      await kafka.send('messages.notices', NoticeSent.encode(notice).finish());
+    },
+
     /** As Contas announces it. Perfil takes the profile away too. */
     async deleteAccount(userId: string): Promise<void> {
       withProfile.delete(userId);
@@ -161,6 +176,19 @@ export async function startMensagens() {
         id,
         event: MessagesEvent.decode(value).event,
       }));
+    },
+
+    /** The reports sent to the staff since the last time. */
+    reports() {
+      return reports().map(({ key, id, value }) => ({ key, id, report: Report.decode(value) }));
+    },
+
+    /** As Moderação announces that the staff removed a message. */
+    async removedByStaff(content: Content): Promise<void> {
+      await kafka.send(
+        'moderation',
+        ModerationEvent.encode({ event: { $case: 'removed', value: { content } } }).finish(),
+      );
     },
 
     /** Runs a statement on the service's own tables, as a fall halfway would leave them. */

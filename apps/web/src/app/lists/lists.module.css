@@ -1,20 +1,12 @@
-.section + .section {
-  margin-top: 14px;
-}
-
-.heading {
-  padding: 0 5px 4px;
-  font-family: Tahoma, Verdana, Arial, sans-serif;
-  font-size: 15px;
-}
-
-.count {
-  color: #02679c;
+.full {
+  margin: 8px 5px 0;
+  padding: 4px 6px;
+  background: #ffffe0;
 }
 
 .intro,
 .empty {
-  padding: 0 5px 10px;
+  padding: 8px 5px 10px;
   line-height: 15px;
 }
 

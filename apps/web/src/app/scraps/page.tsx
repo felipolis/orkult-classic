@@ -6,22 +6,24 @@ import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { onLineAmong } from '../../chat/presence.ts';
 import { PageLayout } from '../../page/page-layout.tsx';
+import { SelectAll } from '../../page/select-all.tsx';
 import { StepNav } from '../../page/step-nav.tsx';
 import { fullName, profileLink } from '../../people/names.ts';
 import { pageOwner } from '../../people/owner.ts';
 import { relationBetween } from '../../people/person.ts';
 import { PersonColumn } from '../../people/person-column.tsx';
-import { scrapsLink, spamLink } from '../../scraps/links.ts';
+import { scrapsLink } from '../../scraps/links.ts';
 import { LiveScraps } from '../../scraps/live-scraps.tsx';
 import { PageSize } from '../../scraps/page-size.tsx';
 import { ScrapForm } from '../../scraps/scrap-form.tsx';
 import { ScrapItem } from '../../scraps/scrap-item.tsx';
 import { viewsOf } from '../../scraps/scrap-view.ts';
-import { DeleteForm, DeleteSelected, SelectScraps } from '../../scraps/selecting.tsx';
+import { DELETE_FORM, DeleteForm, DeleteSelected } from '../../scraps/selecting.tsx';
 import { unlessInvalid } from '../../server/connect.ts';
 import { scraps } from '../../server/scraps.ts';
 import { settingsLink } from '../../settings/links.ts';
 import { REACH, reachNamed } from '../../settings/reach.ts';
+import { spamLink } from '../../spam/links.ts';
 import styles from './scraps.module.css';
 
 type ScrapsSearch = {
@@ -95,7 +97,7 @@ export default async function ScrapsPage({ searchParams }: ScrapsPageProps) {
 
   return (
     <PageLayout
-      signedInAs={person.account.email}
+      signedInAs={person.account}
       tab={own ? 'scraps' : undefined}
       side={<PersonColumn owner={owner} relation={relation} />}
     >
@@ -137,7 +139,7 @@ export default async function ScrapsPage({ searchParams }: ScrapsPageProps) {
         {own && params.spam !== undefined && (
           <p className={styles.notice} role="status">
             {t('spamReported', { count: Number(params.spam) || 0 })}{' '}
-            <a href={spamLink}>{t('spamFolder')}</a>
+            <a href={spamLink()}>{t('spamFolder')}</a>
           </p>
         )}
         <div className={styles.toolbar}>
@@ -146,7 +148,7 @@ export default async function ScrapsPage({ searchParams }: ScrapsPageProps) {
         </div>
         {list.total > 0 && !list.closed && (
           <div className={styles.toolbar}>
-            {own ? <SelectScraps /> : <span />}
+            {own ? <SelectAll form={DELETE_FORM} /> : <span />}
             {pager}
           </div>
         )}
@@ -171,7 +173,7 @@ export default async function ScrapsPage({ searchParams }: ScrapsPageProps) {
         )}
         {(views.length > 0 || own) && (
           <div className={styles.bottom}>
-            {own ? <a href={spamLink}>{t('spamFolder')}</a> : <span />}
+            {own ? <a href={spamLink()}>{t('spamFolder')}</a> : <span />}
             {views.length > 0 && pager}
           </div>
         )}

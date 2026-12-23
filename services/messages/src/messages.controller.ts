@@ -14,12 +14,15 @@ import {
   type MessagesServer,
   type OpenMessageRequest,
   type OpenMessageResponse,
+  type ReportSpamRequest,
+  type ReportSpamResponse,
   type SendMessageRequest,
   type SendMessageResponse,
 } from '@orkult/contracts/messages';
 import { check, databaseId, refuse } from '@orkult/service-kit';
 import { z } from 'zod';
 import { FoldersService, folderName } from './reading/folders.service.js';
+import { SpamService } from './spam/spam.service.js';
 import { SendService } from './writing/send.service.js';
 
 const messageId = z.uuid({ version: 'v7' });
@@ -53,7 +56,8 @@ const listMessagesRequest = z.object({
 });
 const openMessageRequest = z.object({ ownerId: databaseId, messageId, keepUnread: z.boolean() });
 const messageIds = z.array(messageId).min(1).max(MAX_MESSAGES_CHANGED);
-const markReadRequest = z.object({ ownerId: databaseId, messageIds });
+/** "marcar como lida" and "denunciar spam". */
+const inboxRequest = z.object({ ownerId: databaseId, messageIds });
 const deleteMessagesRequest = z.object({ ownerId: databaseId, folder: z.number(), messageIds });
 
 @Controller()
@@ -61,6 +65,7 @@ export class MessagesController implements Calls<MessagesServer> {
   constructor(
     private readonly sending: SendService,
     private readonly folders: FoldersService,
+    private readonly spam: SpamService,
   ) {}
 
   @GrpcMethod('Messages', 'sendMessage')
@@ -85,7 +90,7 @@ export class MessagesController implements Calls<MessagesServer> {
 
   @GrpcMethod('Messages', 'markRead')
   async markRead(request: MarkReadRequest): Promise<MarkReadResponse> {
-    const { ownerId, messageIds } = check(markReadRequest, request);
+    const { ownerId, messageIds } = check(inboxRequest, request);
     await this.folders.markRead(ownerId, messageIds);
     return {};
   }
@@ -96,6 +101,12 @@ export class MessagesController implements Calls<MessagesServer> {
     const name = folderName(folder);
     if (!name) return refuse('There is no such folder');
     return { deleted: await this.folders.delete(ownerId, name, messageIds) };
+  }
+
+  @GrpcMethod('Messages', 'reportSpam')
+  async reportSpam(request: ReportSpamRequest): Promise<ReportSpamResponse> {
+    const { ownerId, messageIds } = check(inboxRequest, request);
+    return { reported: await this.spam.report(ownerId, messageIds) };
   }
 
   @GrpcMethod('Messages', 'countUnread')

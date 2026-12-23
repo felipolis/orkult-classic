@@ -1,0 +1,30 @@
+/* A line for each comment: who, the words, then when and the photo, on alternating light blue. */
+.comments li {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 6px 4px;
+}
+
+.comments li:nth-child(odd) {
+  background: #eff7ff;
+}
+
+.comments li > a img {
+  display: block;
+  flex: none;
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.side {
+  display: grid;
+  flex: none;
+  gap: 3px;
+  justify-items: end;
+  color: #666;
+}

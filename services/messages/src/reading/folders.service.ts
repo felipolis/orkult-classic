@@ -8,7 +8,7 @@ import {
 } from '@orkult/contracts/messages';
 import { render } from '@orkult/formatting';
 import { Cassandra, LiveNotices } from '@orkult/service-kit';
-import { type FolderName, person, sentAt, uuid } from '../ids.js';
+import { type FolderName, isLast, person, sentAt, uuid } from '../ids.js';
 import { type FolderRow, folderRow, MessageStore } from '../writing/message-store.js';
 
 type Page = NonNullable<ListMessagesRequest['page']>;
@@ -21,11 +21,13 @@ const NAME_OF: Record<
   [Folder.FOLDER_INBOX]: 'inbox',
   [Folder.FOLDER_SENT]: 'sent',
   [Folder.FOLDER_TRASH]: 'trash',
+  [Folder.FOLDER_SPAM]: 'spam',
 };
 const FOLDER_OF: Record<FolderName, Folder> = {
   inbox: Folder.FOLDER_INBOX,
   sent: Folder.FOLDER_SENT,
   trash: Folder.FOLDER_TRASH,
+  spam: Folder.FOLDER_SPAM,
 };
 /** Copies asked about at once. */
 const AT_ONCE = 100;
@@ -192,8 +194,7 @@ export class FoldersService {
   }
 
   /**
-   * A line whose copy is elsewhere: a move to the trash that a fall left halfway is finished, and
-   * a line whose copy is gone goes too. A copy still being written has no row yet: left alone.
+   * A line whose copy is elsewhere: a move that a fall left halfway is finished, and a line whose copy is gone goes too. A copy still being written has no row yet: left alone.
    */
   private async putRight(
     ownerId: string,
@@ -202,8 +203,8 @@ export class FoldersService {
     copy: Copy | undefined,
   ): Promise<void> {
     if (!copy) return;
-    if (copy.folder === 'trash' && folder !== 'trash') {
-      await this.store.finishTrashing({ ownerId, ...line }, folder);
+    if (isLast(copy.folder) && !isLast(folder)) {
+      await this.store.finishMove({ ownerId, ...line }, folder, copy.folder);
       return;
     }
     await this.client.execute(
@@ -223,5 +224,6 @@ function heading(line: FolderRow, read: boolean): Heading {
     subject: line.subject,
     sentAt: sentAt(line.messageId),
     read,
+    ...(line.notice ? { notice: line.notice } : {}),
   };
 }

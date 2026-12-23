@@ -14,7 +14,8 @@ export type SampleCommunity = {
   content: ContentPrivacy;
   /** Left out: every section on the community's page. */
   sections?: { forum?: SectionMode; polls?: SectionMode; events?: SectionMode };
-  news?: boolean;
+  /** What "notícias relacionadas" looks for; left out, the community has none. */
+  newsKeywords?: string;
   /** Only for Access.ACCESS_MODERATED: the owner and moderators may write to every member. */
   membersMessage?: boolean;
   /** The file in communities/, made in Google Flow. */
@@ -26,14 +27,21 @@ export type SampleCommunity = {
   waiting?: string[];
   /** A transfer left unanswered, so this member's home shows the yellow notice. */
   offeredTo?: string;
-  topics?: { author: string; title: string; posts: { author: string; body: string }[] }[];
+  topics?: {
+    author: string;
+    title: string;
+    posts: { author: string; body: string; anonymous?: boolean }[];
+  }[];
   polls?: {
     author: string;
     question: string;
+    description?: string;
     options: string[];
+    /** Whether each person may choose more than one answer. */
+    multiple?: boolean;
     /** Days from now; left out, the poll never ends. */
     endsInDays?: number;
-    votes: { voter: string; option: number }[];
+    votes: { voter: string; options: number[] }[];
   }[];
   /** inDays from now, negative for one that already happened, at hour o'clock. */
   events?: {
@@ -87,10 +95,10 @@ export const communities: SampleCommunity[] = [
         options: ['Blue', 'Green', 'Yellow'],
         endsInDays: 10,
         votes: [
-          { voter: 'ben', option: 0 },
-          { voter: 'noah', option: 1 },
-          { voter: 'daniel', option: 0 },
-          { voter: 'henry', option: 0 },
+          { voter: 'ben', options: [0] },
+          { voter: 'noah', options: [1] },
+          { voter: 'daniel', options: [0] },
+          { voter: 'henry', options: [0] },
         ],
       },
     ],
@@ -144,9 +152,9 @@ export const communities: SampleCommunity[] = [
         question: 'Which day suits you best?',
         options: ['Tuesday', 'Wednesday', 'Thursday'],
         votes: [
-          { voter: 'grace', option: 2 },
-          { voter: 'henry', option: 2 },
-          { voter: 'alice', option: 0 },
+          { voter: 'grace', options: [2] },
+          { voter: 'henry', options: [2] },
+          { voter: 'alice', options: [0] },
         ],
       },
     ],
@@ -171,7 +179,7 @@ export const communities: SampleCommunity[] = [
     access: Access.ACCESS_OPEN,
     content: ContentPrivacy.CONTENT_PRIVACY_EVERYONE,
     sections: { events: SectionMode.SECTION_MODE_OFF },
-    news: true,
+    newsKeywords: 'café',
     photo: 'coffee.jpg',
     members: ['ben', 'chloe', 'felix', 'grace', 'isla', 'jack', 'lily', 'emma', 'noah'],
     topics: [
@@ -183,6 +191,7 @@ export const communities: SampleCommunity[] = [
           { author: 'felix', body: 'A [b]bica[/b], as they say in Lisbon.' },
           { author: 'jack', body: 'With milk and two sugars. Sorry [:o]' },
           { author: 'isla', body: 'Iced, always.' },
+          { author: 'noah', body: 'I only drink tea. Please do not ban me.', anonymous: true },
         ],
       },
     ],
@@ -190,13 +199,14 @@ export const communities: SampleCommunity[] = [
       {
         author: 'alice',
         question: 'How many cups a day?',
+        description: 'Count the small ones too [;)]',
         options: ['One', 'Two or three', 'I lost count'],
         votes: [
-          { voter: 'alice', option: 2 },
-          { voter: 'ben', option: 1 },
-          { voter: 'chloe', option: 0 },
-          { voter: 'felix', option: 2 },
-          { voter: 'jack', option: 1 },
+          { voter: 'alice', options: [2] },
+          { voter: 'ben', options: [1] },
+          { voter: 'chloe', options: [0] },
+          { voter: 'felix', options: [2] },
+          { voter: 'jack', options: [1] },
         ],
       },
     ],
@@ -211,7 +221,7 @@ export const communities: SampleCommunity[] = [
     access: Access.ACCESS_OPEN,
     content: ContentPrivacy.CONTENT_PRIVACY_EVERYONE,
     sections: { polls: SectionMode.SECTION_MODE_LEFT_ONLY },
-    news: true,
+    newsKeywords: 'Lisboa, fado',
     photo: 'lisbon.jpg',
     members: ['emma', 'alice', 'jack'],
     offeredTo: 'emma',

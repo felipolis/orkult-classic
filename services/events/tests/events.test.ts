@@ -472,7 +472,11 @@ describe('the map', () => {
 
     const asked = eventos.asked.filter(({ q }) => q.toLowerCase().includes('paulista'));
     expect(asked).toEqual([
-      { q: 'Av. Paulista, 1578, São Paulo', userAgent: expect.stringMatching(/^Orkult\/\d/) },
+      {
+        q: 'Av. Paulista, 1578, São Paulo',
+        country: null,
+        userAgent: expect.stringMatching(/^Orkult\/\d/),
+      },
     ]);
   });
 

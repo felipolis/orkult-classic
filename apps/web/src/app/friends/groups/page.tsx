@@ -7,6 +7,7 @@ import { deleteGroup } from '../../../people/actions.ts';
 import { GroupForm } from '../../../people/group-form.tsx';
 import { groupName } from '../../../people/group-name.ts';
 import wrenchIcon from '../../../people/icons/wrench.png';
+import { friendsLink } from '../../../people/links.ts';
 import { requirePerson } from '../../../people/person.ts';
 import { PersonColumn } from '../../../people/person-column.tsx';
 import { friends } from '../../../server/friends.ts';
@@ -30,13 +31,13 @@ export default async function GroupsPage({ searchParams }: GroupsPageProps) {
   const { groups } = await friends().listGroups({ ownerId: account.userId });
   const trail = (
     <>
-      <a href="/home">{t('home')}</a> &gt; <a href="/friends">{t('friends')}</a> &gt;{' '}
+      <a href="/home">{t('home')}</a> &gt; <a href={friendsLink()}>{t('friends')}</a> &gt;{' '}
       {t('pageTitle')}
     </>
   );
 
   return (
-    <PageLayout signedInAs={account.email} side={<PersonColumn owner={profile} />}>
+    <PageLayout signedInAs={account} side={<PersonColumn owner={profile} />}>
       <Frame title={t('pageTitle')} heading="h1" large trail={trail}>
         <p className={styles.intro}>{t('explanation')}</p>
         <ul className={styles.groups}>
@@ -45,7 +46,7 @@ export default async function GroupsPage({ searchParams }: GroupsPageProps) {
             return (
               <li key={group.groupId}>
                 <div className={styles.row}>
-                  <a href={`/friends?group=${group.groupId}`}>{name}</a> ({group.members})
+                  <a href={friendsLink({ group: group.groupId })}>{name}</a> ({group.members})
                   <a
                     className={styles.tool}
                     href={`/friends/groups?group=${group.groupId}`}

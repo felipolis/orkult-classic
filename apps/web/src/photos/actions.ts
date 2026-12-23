@@ -3,6 +3,7 @@
 import {
   AlbumAudience,
   AlbumDenial,
+  AlbumKind,
   CommentDenial,
   ShareDenial,
   TagDenial,
@@ -120,6 +121,32 @@ export async function startUpload(
 export async function finishUpload(photoId: string): Promise<void> {
   const { account } = await requirePerson();
   await unlessInvalid(media().finishUpload({ ownerId: account.userId, photoId }), undefined);
+}
+
+/** A page of the photos already sent in scraps, to choose one again. */
+export type ScrapAlbumPage = {
+  photos: { id: string; thumb: string; name: string }[];
+  /** Of all pages. */
+  total: number;
+};
+
+export async function scrapAlbumPage(page: number): Promise<ScrapAlbumPage> {
+  const { account } = await requirePerson();
+  const ownerId = account.userId;
+  const { albums } = await media().listAlbums({ ownerId, viewerId: ownerId });
+  const album = albums.find(({ kind }) => kind === AlbumKind.ALBUM_KIND_SCRAPS);
+  if (!album) return { photos: [], total: 0 };
+  const { photos, total } = await unlessInvalid(
+    media().getAlbum({ albumId: album.id, viewerId: ownerId, page }),
+    { photos: [], total: 0 },
+  );
+  return {
+    // One still being made has nothing to show yet.
+    photos: photos.flatMap(({ id, files, caption }) =>
+      files ? [{ id, thumb: files.thumb, name: caption }] : [],
+    ),
+    total,
+  };
 }
 
 /** "editar" on a photo: its caption, and whether it is the album's cover. */

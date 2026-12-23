@@ -1,7 +1,9 @@
-import type { FolderKey } from './folders.ts';
+import { spamLink } from '../spam/links.ts';
+import type { FolderKey } from './folder-key.ts';
 
 /** "mensagens", on one of its folders: the inbox when none is named. */
 export function messagesLink(folder: FolderKey = 'inbox', page?: Record<string, string>): string {
+  if (folder === 'spam') return spamLink('messages', page);
   const query = new URLSearchParams({
     ...(folder === 'inbox' ? {} : { folder }),
     ...page,

@@ -16,6 +16,11 @@
   border-bottom: 1px solid #d4e1ee;
 }
 
+/* A list whose rows start with the photo of a community. */
+.pictured > li {
+  grid-template-columns: 80px 1fr auto;
+}
+
 .list > li:nth-child(odd) {
   background: #eff7ff;
 }
@@ -27,13 +32,6 @@
 
 .role {
   color: #8c8c8c;
-  font-size: 11px;
-}
-
-.actions {
-  display: grid;
-  justify-items: end;
-  gap: 2px;
   font-size: 11px;
 }
 
@@ -49,4 +47,35 @@
 
 .top {
   padding: 0 5px 8px;
+}
+
+.search {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 5px 8px;
+}
+
+.search input[type="search"] {
+  width: 220px;
+  height: 20px;
+  padding: 1px 3px;
+  font: inherit;
+  background: #fff;
+  border: 1px solid #97adc4;
+}
+
+/* "aceitar todos" and "recusar todos", over the list. */
+.all {
+  display: flex;
+  gap: 6px;
+  padding: 0 5px 8px;
+}
+
+/* What may be done about the one thing the page shows. */
+.tools {
+  display: flex;
+  gap: 12px;
+  padding: 8px 5px 6px;
+  font-size: 11px;
 }

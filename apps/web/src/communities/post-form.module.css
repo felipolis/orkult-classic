@@ -48,7 +48,40 @@
   color: #666;
 }
 
-.options input {
+/* An option of a poll, its image and the link to choose or take it away. */
+.option {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 8px;
+}
+
+.option img {
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+}
+
+.addImage {
+  color: var(--link);
+  font-size: 11px;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.addImage:focus-within {
+  outline: 2px solid #36c;
+}
+
+/* Still reached with the keyboard: only its look is the link's. */
+.addImage input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+.options input[name="option"] {
   width: 100%;
   height: 20px;
   padding: 1px 3px;
@@ -59,7 +92,7 @@
 .more {
   justify-self: start;
   padding: 0;
-  color: #36c;
+  color: var(--link);
   font: inherit;
   font-size: 11px;
   text-decoration: underline;
@@ -72,6 +105,31 @@
   display: flex;
   align-items: center;
   gap: 4px;
+}
+
+.choices {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.choices legend {
+  padding-bottom: 3px;
+  color: #666;
+}
+
+.hint {
+  color: #7b7b7b;
+  font-size: 11px;
+}
+
+.preview {
+  padding: 6px 8px;
+  overflow-wrap: anywhere;
+  background: #fff;
+  border: 1px solid #c5d6ea;
 }
 
 .field input.moment {

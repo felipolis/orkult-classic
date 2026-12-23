@@ -39,7 +39,7 @@ export class PeopleClient implements OnApplicationShutdown {
     const { account } = await this.accounts.calls.getAccount({ userId });
     const language = languages.find((each) => each === account?.language);
     if (!account || !language) return undefined;
-    return { recipient: account.email, language, userId };
+    return { recipient: account.contactEmail, language, userId };
   }
 
   /** Undefined for someone without a profile, or who has left. */

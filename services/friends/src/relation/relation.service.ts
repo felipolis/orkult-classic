@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import { type GetRelationResponse, PendingRequest, Relation } from '@orkult/contracts/friends';
 import { Pool } from 'pg';
-import { HIDDEN_FROM_IGNORER } from '../requests/requests.service.js';
+import { needsTheirEmail } from '../requests/requesters.js';
+import { SEEN_BY_RECEIVER } from '../requests/requests.service.js';
 import { RelationCache } from './relation-cache.js';
 
 @Injectable()
@@ -19,6 +20,8 @@ export class RelationService {
         ownerIgnoresViewer: false,
         viewerIgnoresOwner: false,
         pending: PendingRequest.PENDING_REQUEST_NONE,
+        bookmarked: false,
+        needsEmail: false,
       };
     }
     return this.cache.get(viewerId, ownerId, () => this.load(viewerId, ownerId));
@@ -54,6 +57,7 @@ export class RelationService {
       ownerIgnores: boolean;
       viewerIgnores: boolean;
       requestFrom: string | null;
+      bookmarked: boolean;
     }>(
       `SELECT
          EXISTS (SELECT FROM friendships WHERE user_id = $1 AND friend_id = $2) AS friends,
@@ -67,9 +71,12 @@ export class RelationService {
          (SELECT from_id::text FROM requests
           WHERE ((from_id = $1 AND to_id = $2) OR (from_id = $2 AND to_id = $1))
             AND expires_at > now()
-            -- The sender sees it waiting; a receiver who ignores them does not see it.
-            AND (to_id <> $1 OR ${HIDDEN_FROM_IGNORER})
-          LIMIT 1) AS "requestFrom"`,
+            -- The sender sees it waiting; a receiver who ignores or reported them does not.
+            AND (to_id <> $1 OR ${SEEN_BY_RECEIVER})
+          LIMIT 1) AS "requestFrom",
+         EXISTS (
+           SELECT FROM bookmarks WHERE user_id = $1 AND bookmarked_id = $2
+         ) AS bookmarked`,
       [viewerId, ownerId],
     );
     const found = rows[0];
@@ -88,6 +95,10 @@ export class RelationService {
       ownerIgnoresViewer: found.ownerIgnores,
       viewerIgnoresOwner: found.viewerIgnores,
       pending,
+      bookmarked: found.bookmarked,
+      needsEmail:
+        relation === Relation.RELATION_NONE &&
+        (await needsTheirEmail(this.pool, viewerId, ownerId)),
     };
   }
 }

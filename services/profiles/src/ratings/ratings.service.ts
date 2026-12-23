@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { KARMA_SHOWN_FROM, MAX_KARMA } from '@orkult/contracts/people-rules';
+import { FANS_PER_PAGE, KARMA_SHOWN_FROM, MAX_KARMA } from '@orkult/contracts/people-rules';
 import { type Given, type Karma, RatingDenial } from '@orkult/contracts/profiles';
-import { inTransaction, lockPeople } from '@orkult/service-kit';
+import { ProfileEvent } from '@orkult/contracts/profiles-events';
+import { announce, inTransaction, lockPeople } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
 import { FriendsClient } from '../viewing/friends.client.js';
 
@@ -21,7 +22,9 @@ export class RatingsService {
     private readonly friends: FriendsClient,
   ) {}
 
+  /** Whoever the idol ignores becomes a fan like any other, but the idol is not told. */
   async setFan(fanId: string, idolId: string, fan: boolean): Promise<RatingDenial | undefined> {
+    const { bIgnoresA: ignored } = await this.friends.eitherIgnores(fanId, idolId);
     return this.betweenFriends(fanId, idolId, async (transaction) => {
       const { rowCount } = await (fan
         ? transaction.query(
@@ -32,7 +35,16 @@ export class RatingsService {
             idolId,
             fanId,
           ]));
-      if (rowCount) await addTotals(transaction, idolId, { fans: fan ? 1 : -1 });
+      if (!rowCount) return;
+      await addTotals(transaction, idolId, { fans: fan ? 1 : -1 });
+      if (!fan || ignored) return;
+      await announce(transaction, {
+        topic: 'profiles',
+        key: idolId,
+        payload: ProfileEvent.encode({
+          event: { $case: 'fanAdded', value: { fanId, idolId } },
+        }).finish(),
+      });
     });
   }
 
@@ -59,6 +71,18 @@ export class RatingsService {
         sexy: given.sexy - (before?.sexy ?? 0),
       });
     });
+  }
+
+  /** A page of someone's fans, the newest first. One the staff removed is not counted. */
+  async fansOf(idolId: string, page: number): Promise<{ fanIds: string[]; total: number }> {
+    const { rows } = await this.pool.query<{ fanId: string; total: number }>(
+      `SELECT fan_id::text AS "fanId", (count(*) OVER ())::integer AS total
+       FROM fans JOIN general ON general.user_id = fan_id
+       WHERE idol_id = $1 AND NOT removed
+       ORDER BY added_at DESC, fan_id LIMIT $2 OFFSET $3`,
+      [idolId, FANS_PER_PAGE, (page - 1) * FANS_PER_PAGE],
+    );
+    return { fanIds: rows.map(({ fanId }) => fanId), total: rows[0]?.total ?? 0 };
   }
 
   /** What the rater gave each person, in the order asked. */

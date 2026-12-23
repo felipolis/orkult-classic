@@ -75,7 +75,7 @@ export default async function CanvasPage({ searchParams }: CanvasPageProps) {
 
   return (
     <PageLayout
-      signedInAs={person.account.email}
+      signedInAs={person.account}
       side={<PersonColumn owner={owner} relation={relation} />}
     >
       <Frame title={title} heading="h1" large trail={trail}>

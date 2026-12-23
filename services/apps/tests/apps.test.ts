@@ -276,6 +276,17 @@ describe('adding apps', () => {
     expect(await seen()).toEqual([]);
   });
 
+  test('whoever does not see the whole profile sees no app of it, nor opens one', async () => {
+    const [ana, bia] = [apps.newPerson(), apps.newPerson()];
+    const appId = await apps.approvedApp();
+    await apps.add(ana, appId);
+    apps.closeProfile(ana);
+    expect((await apps.listAdded({ ownerId: ana, viewerId: bia })).apps).toEqual([]);
+    const open = { viewerId: bia, ownerId: ana, appId, view: View.VIEW_CANVAS };
+    expect((await apps.openApp(open)).opened).toBeUndefined();
+    expect((await apps.openApp({ ...open, viewerId: ana })).opened).toBeDefined();
+  });
+
   test('removing an app takes the person’s data, rating and updates with it', async () => {
     const ana = apps.newPerson();
     const appId = await apps.approvedApp();

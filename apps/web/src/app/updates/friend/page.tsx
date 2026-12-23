@@ -47,7 +47,7 @@ export default async function FriendUpdatesPage({ searchParams }: FriendUpdatesP
 
   return (
     <PageLayout
-      signedInAs={person.account.email}
+      signedInAs={person.account}
       side={<PersonColumn owner={owner} relation={relation} />}
     >
       <Frame

@@ -6,6 +6,7 @@ import { Indexer } from './indexing/indexer.js';
 import { OpenSearchModule } from './opensearch/opensearch.module.js';
 import { SearchController } from './search.controller.js';
 import { SearchService } from './searching/search.service.js';
+import { CommunitiesClient } from './sources/communities.client.js';
 import { FriendsClient } from './sources/friends.client.js';
 import { Sources } from './sources/sources.js';
 
@@ -15,6 +16,7 @@ import { Sources } from './sources/sources.js';
   providers: [
     { provide: Sources, useFactory: () => Sources.fromSettings() },
     FriendsClient,
+    CommunitiesClient,
     Targets,
     Indexer,
     Builder,

@@ -1,0 +1,12 @@
+.address {
+  max-height: 120px;
+  margin: 8px 0 14px;
+  overflow: auto;
+  color: #02679c;
+  overflow-wrap: anywhere;
+}
+
+.buttons {
+  display: flex;
+  gap: 8px;
+}

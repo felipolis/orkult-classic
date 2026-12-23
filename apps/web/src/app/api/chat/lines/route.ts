@@ -1,13 +1,14 @@
-import { chatPeople, chatRoute } from '../../../../chat/route.ts';
+import { chatPeople } from '../../../../chat/route.ts';
 import type { LinesAnswer } from '../../../../chat/shapes.ts';
 import { chat } from '../../../../server/chat.ts';
+import { siteRoute } from '../../../../server/site-route.ts';
 
 /**
  * A conversation: the newest lines with the person they are with, those before a number when
  * going back, or those after one when the page catches up.
  */
 export async function GET(request: Request): Promise<Response> {
-  return chatRoute(request, async (userId): Promise<LinesAnswer> => {
+  return siteRoute(request, async (userId): Promise<LinesAnswer> => {
     const asked = new URL(request.url).searchParams;
     const withId = asked.get('with') ?? '';
     const after = numberOf(asked.get('after'));

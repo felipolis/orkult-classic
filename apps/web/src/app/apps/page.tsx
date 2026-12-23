@@ -7,8 +7,8 @@ import { getTranslations } from 'next-intl/server';
 import { AppRows, SideApps } from '../../apps/app-rows.tsx';
 import { AppSearch } from '../../apps/app-search.tsx';
 import { developersLink, directoryLink } from '../../apps/links.ts';
-import { pageOf } from '../../communities/page-nav.tsx';
 import { PageLayout } from '../../page/page-layout.tsx';
+import { pageOf } from '../../page/page-nav.tsx';
 import { StepNav } from '../../page/step-nav.tsx';
 import { fullName, profileLink } from '../../people/names.ts';
 import { requirePerson } from '../../people/person.ts';
@@ -72,7 +72,7 @@ export default async function DirectoryPage({ searchParams }: DirectoryPageProps
 
   return (
     <PageLayout
-      signedInAs={person.account.email}
+      signedInAs={person.account}
       side={<PersonColumn owner={person.profile} />}
       end={
         <>

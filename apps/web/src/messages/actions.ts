@@ -5,8 +5,10 @@ import { SendDenial, type SendMessageRequest } from '@orkult/contracts/messages'
 import { redirect } from 'next/navigation';
 import { read, readAll } from '../forms/read.ts';
 import { requirePerson } from '../people/person.ts';
+import { unlessInvalid } from '../server/connect.ts';
 import { messages } from '../server/messages.ts';
-import { FOLDERS, folderNamed } from './folders.ts';
+import { folderNamed } from './folder-key.ts';
+import { FOLDERS } from './folders.ts';
 import { messagesLink } from './links.ts';
 
 // Who sends, reads or deletes is always whoever is signed in, never someone the request names.
@@ -69,6 +71,19 @@ export async function deleteMessages(form: FormData): Promise<void> {
   redirect(backTo(read(form, 'back')) ?? messagesLink(folder));
 }
 
+/** "denunciar spam": to the folder "spam", and to the staff. */
+export async function reportSpam(form: FormData): Promise<void> {
+  const { account } = await requirePerson();
+  const only = read(form, 'only');
+  const messageIds = only ? [only] : readAll(form, 'message');
+  if (messageIds.length > 0) {
+    const report = messages().reportSpam({ ownerId: account.userId, messageIds });
+    const { reported } = await unlessInvalid(report, { reported: 0 });
+    if (reported > 0) redirect(messagesLink('inbox', { spam: String(reported) }));
+  }
+  redirect(messagesLink());
+}
+
 /** "marcar como lida": every message checked. */
 export async function markRead(form: FormData): Promise<void> {
   const { account } = await requirePerson();
@@ -99,7 +114,7 @@ async function ignoringBadIds(call: Promise<unknown>): Promise<void> {
 
 /** Back to the folder the change was made from; never to another site. */
 function backTo(back: string): string | undefined {
-  return /^\/messages(\?|$)/.test(back) ? back : undefined;
+  return /^\/(messages|spam)(\?|$)/.test(back) ? back : undefined;
 }
 
 /** A moment without Kafka or without one of the services: the same key works later. */

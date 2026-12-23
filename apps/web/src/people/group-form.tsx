@@ -34,7 +34,7 @@ export function GroupForm({ groupId, name }: GroupFormProps) {
         required
       />
       <SmallButton aria-disabled={sending}>{t(groupId ? 'save' : 'add')}</SmallButton>
-      {state.error && <ErrorText>{t(`errors.${state.error}` as 'errors.invalid')}</ErrorText>}
+      {state.error && <ErrorText>{t(`errors.${state.error}`)}</ErrorText>}
     </SendOnce>
   );
 }

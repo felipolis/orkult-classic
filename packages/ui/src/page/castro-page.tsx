@@ -2,7 +2,13 @@ import type { ReactElement, ReactNode } from 'react';
 import { SmallLogo } from '../brand/small-logo.tsx';
 import styles from './castro-page.module.css';
 
-export type PageLink = { label: string; href: string; current?: boolean };
+export type PageLink = {
+  label: string;
+  href: string;
+  current?: boolean;
+  /** With the keys the browser asks for, such as alt+shift, it opens the page. */
+  accessKey?: string;
+};
 
 type CastroPageProps = {
   menu: PageLink[];
@@ -62,9 +68,10 @@ export function CastroPage(props: CastroPageProps) {
 function Links({ links, end }: { links: PageLink[]; end?: ReactElement[] }) {
   return (
     <ul className={styles.links}>
-      {links.map(({ label, href, current }) => (
+      {links.map(({ label, href, current, accessKey }) => (
         <li key={href}>
-          <a href={href} aria-current={current ? 'page' : undefined}>
+          {/* biome-ignore lint/a11y/noAccessKey: the keys orkut itself gave these links in 2008. */}
+          <a href={href} aria-current={current ? 'page' : undefined} accessKey={accessKey}>
             {label}
           </a>
         </li>

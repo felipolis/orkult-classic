@@ -9,7 +9,7 @@ export default defineFlow({
   domain: 'communities',
   teaser: 'Como uma enquete garante um voto só por pessoa, mesmo com dois cliques?',
   summary:
-    'O Caio cria uma enquete na comunidade, com 4 opções e data de término. A Bia vota: o voto, o total da opção e o total da enquete entram numa só transação do Postgres. Se o voto chegar duas vezes, a chave (enquete, pessoa) recusa o segundo, e nada muda.',
+    'O Caio cria uma enquete na comunidade, com 4 opções e data de término. A Bia vota: o voto, o total de cada opção escolhida e o da enquete entram numa só transação do Postgres. Se o voto chegar duas vezes, a chave (enquete, pessoa) recusa o segundo, e nada muda.',
   steps: [
     {
       id: 'send',
@@ -18,7 +18,7 @@ export default defineFlow({
       kind: 'request',
       chapter: 'O Caio cria a enquete',
       label: 'POST /community/polls/new',
-      detail: 'O Caio escreve a pergunta, as opções e marca uma data de término. Qualquer membro pode criar enquete. O formulário chama a ação createPoll.',
+      detail: 'O Caio escreve a pergunta, as opções e uma data de término. Também dá para pôr uma imagem em cada opção, aceitar várias respostas e deixar qualquer um votar. O formulário chama a ação createPoll.',
       after: [],
       payload: {
         cmm: CMM,
@@ -63,7 +63,7 @@ export default defineFlow({
       label: 'gRPC CreatePoll',
       detail: 'A API chama as Comunidades por gRPC. Antes do banco, o serviço tira as opções em branco e confere os tamanhos.',
       payload: { communityId: CMM, authorId: '44190', options: 4, endsAt: 1_798_682_400_000 },
-      effect: { type: 'checks', checks: ['pergunta até 200', 'de 2 a 10 opções', 'cada opção até 100', 'término no futuro'] },
+      effect: { type: 'checks', checks: ['de 2 a 30 opções', 'tamanho dos textos', 'imagens de verdade', 'término no futuro'] },
     },
     {
       id: 'member',
@@ -129,7 +129,7 @@ export default defineFlow({
       label: 'POST /community/poll (vote)',
       detail: 'A Bia, que é membro, abre a enquete e escolhe "lanche da tarde".',
       after: [],
-      payload: { pid: POLL, option: 1 },
+      payload: { pid: POLL, option: [1] },
     },
     {
       id: 'voteroute',
@@ -146,7 +146,7 @@ export default defineFlow({
       kind: 'request',
       label: 'gRPC Vote',
       detail: 'A API chama as Comunidades. Votar não conta no limite de 10 escritas por minuto.',
-      payload: { pollId: POLL, voterId: '20871', option: 1 },
+      payload: { pollId: POLL, voterId: '20871', options: [1], visible: false },
     },
     {
       id: 'open',
@@ -165,8 +165,8 @@ export default defineFlow({
       kind: 'write',
       label: 'voto da Bia',
       detail:
-        'O voto entra com chave (enquete, pessoa). Quem votou fica guardado, porque é isso que impede o segundo voto; a página nunca mostra quem votou em quê.',
-      effect: { type: 'row', table: 'communities.poll_votes', row: { poll_id: POLL, user_id: 20871, position: 1 } },
+        'O voto entra com chave (enquete, pessoa). Quem votou fica guardado, porque é isso que impede o segundo voto. A escolha só aparece ao lado dos comentários da Bia se ela marcar "meu voto está visível".',
+      effect: { type: 'row', table: 'communities.poll_votes', row: { poll_id: POLL, user_id: 20871, positions: '{1}', visible: false } },
     },
     {
       id: 'total',
@@ -203,7 +203,7 @@ export default defineFlow({
       chapter: 'O mesmo voto, de novo',
       label: 'POST /community/poll (vote)',
       detail: 'A Bia tinha a enquete aberta em outra aba, ainda com os botões, e clica em "madrugada". Um segundo voto chega.',
-      payload: { pid: POLL, option: 2 },
+      payload: { pid: POLL, option: [2] },
     },
     {
       id: 'againroute',
@@ -220,7 +220,7 @@ export default defineFlow({
       kind: 'request',
       label: 'gRPC Vote',
       detail: 'As Comunidades repetem as conferências: a Bia é membro e a enquete está aberta.',
-      payload: { pollId: POLL, voterId: '20871', option: 2 },
+      payload: { pollId: POLL, voterId: '20871', options: [2], visible: false },
     },
     {
       id: 'unique',
@@ -230,7 +230,7 @@ export default defineFlow({
       label: 'chave já existe',
       detail:
         'O voto tenta entrar, mas a chave (enquete, Bia) já existe e nenhuma linha é gravada. Sem linha nova, os totais não mudam. Mesmo dois cliques no mesmo instante dão um voto só.',
-      effect: { type: 'row', table: 'communities.poll_votes', row: { poll_id: POLL, user_id: 20871, position: 1 } },
+      effect: { type: 'row', table: 'communities.poll_votes', row: { poll_id: POLL, user_id: 20871, positions: '{1}' } },
     },
     {
       id: 'already',

@@ -1,7 +1,7 @@
 # Domínio 6 · Comunidades: as decisões detalhadas.
 # Cada domínio tem o seu arquivo porque o D2 limita o trabalho de estilo por
 # arquivo. O card do domínio em orkult-decisions.d2 abre este arquivo pelo link "diagram:".
-# Base: docs/research/orkut.md §8 e docs/research/detalhes/03-comunidades-midia.md §1.
+# Base: docs/research/orkut.md §8, docs/research/detalhes/03-comunidades-midia.md §1 e 12-auditoria-2008.md.
 
 vars: {
   d2-config: {
@@ -38,9 +38,11 @@ roles: "dono e moderadores" {
   class: layer
   grid-columns: 3
   grid-gap: 48
-  mods: "✔ Dono e até 10 moderadores\nlimite checado numa transação;\napagam posts de qualquer um" {class: [decided; flow]}
+  mods: "✔ Dono, co-donos e moderadores\naté 2 e até 10, na transação;\nninguém mexe em quem é igual ou acima" {class: [decided; flow]}
   transfer: "✔ Transferir a posse\npedido aceito ou recusado na home;\nsem dono: o primeiro membro assume" {class: [decided; flow]}
-  ban: "✔ Banir fica fora\nsó aparece na Ajuda de 2009" {class: [decided; flow]}
+  ban: "✔ Remover e banir\nremovido pode voltar, banido não;\nexcluir tudo o que a pessoa escreveu" {class: [decided; flow]}
+  requests: "✔ Pedidos para participar\num a um ou os 15 da página,\naceitos ou recusados" {class: [decided; flow]}
+  invite: "✔ Convidar amigos\no convite vira mensagem ou e-mail;\nquem foi banido fica de fora" {class: [decided; flow]}
 }
 
 forum: "fórum" {
@@ -48,24 +50,27 @@ forum: "fórum" {
   grid-columns: 3
   grid-gap: 48
   topics: "✔ Tópicos e respostas\nlista no Postgres, pela última resposta;\nposts na Cassandra; 10 por minuto" {class: [decided; flow]}
-  format: "✔ Formatação no fórum\ntags de colchete e smileys, sem HTML;\nninguém edita; limite em configuração" {class: [decided; flow]}
-  spam: "✔ Denunciar spam\nqualquer membro; Kafka para a\nmoderação, dono e moderadores veem" {class: [decided; flow]}
+  format: "✔ Formatação no fórum\ntags de colchete e smileys;\nHTML se o dono ligar; ninguém edita" {class: [decided; flow]}
+  spam: "✔ Denunciar spam\ntópicos, enquetes e eventos;\nde quem cuida, sai na hora" {class: [decided; flow]}
+  anonymous: "✔ Mensagens anônimas\no autor fica guardado só aqui dentro\ne nunca sai do serviço" {class: [decided; flow]}
+  search: "✔ Pesquisar na comunidade\nna Busca, só os tópicos dela;\nsó membros, se for privada" {class: [decided; flow]}
 }
 
 sections: "enquetes, eventos e seções" {
   class: layer
   grid-columns: 3
   grid-gap: 48
-  polls: "✔ Enquetes\nPostgres, um voto por membro\n(chave única); total na transação" {class: [decided; flow]}
-  events: "✔ Eventos da comunidade\nPostgres, próximos primeiro;\nsem presença; não é o domínio 11" {class: [decided; flow]}
-  toggle: "✔ Desligar ou ocultar seções\nsó o dono; o serviço recusa\nseção desligada" {class: [decided; flow]}
+  polls: "✔ Enquetes\num voto por pessoa (chave única),\nvárias respostas, imagens, comentários" {class: [decided; flow]}
+  events: "✔ Eventos da comunidade\npróximos primeiro, sem presença;\nsó quem criou edita" {class: [decided; flow]}
+  toggle: "✔ Desligar ou ocultar seções\ndono e co-donos; o serviço recusa\nseção desligada" {class: [decided; flow]}
 }
 
 extras: "extras" {
   class: layer
   grid-columns: 3
   grid-gap: 48
-  news: "✔ Notícias da comunidade\nlink \"ver notícias\" no Google\nNotícias; servidor não busca nada" {class: [decided; flow]}
+  news: "✔ Notícias da comunidade\nlink para o Google Notícias, com as\npalavras do dono; nada é buscado" {class: [decided; flow]}
   common: "✔ Comunidades em comum\ncruzamento no Postgres, na hora;\nsem cache" {class: [decided; flow]}
+  related: "✔ Comunidades relacionadas\naté 9: as do dono primeiro, depois\nas que têm mais membros em comum" {class: [decided; flow]}
   message: "✔ Mensagem para os membros\nmoderada, dono habilita, < 1.000;\nlista por gRPC, envio pelo Kafka" {class: [decided; flow]}
 }

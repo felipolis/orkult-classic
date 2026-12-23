@@ -79,7 +79,7 @@ test('whom Ana ignores cannot reach her, and an ex-friend leaves both lists', as
   await page.goto('/home');
   await expect(page.getByText('novos pedidos de amizade')).toBeHidden();
 
-  await page.goto('/lists');
+  await page.goto('/lists?list=ignored');
   await page.getByRole('button', { name: 'parar de ignorar' }).click();
   await askFrom(page, bia.uid);
   await page.goto(`/profile?uid=${bia.uid}`);
@@ -106,12 +106,19 @@ test('a photo sent from the site is seen by others, and a text file is refused',
     mimeType: 'image/jpeg',
     buffer: Buffer.from('no'),
   });
-  await page.getByRole('button', { name: 'enviar foto' }).click();
   await expect(page.getByText('Este arquivo não é uma foto JPG, GIF ou PNG.')).toBeVisible();
 
+  // Choosing a photo opens the box that crops it (Help 57818).
   await photo.setInputFiles(SAMPLE_PHOTO);
-  await page.getByRole('button', { name: 'enviar foto' }).click();
-  await expect(page.getByText('Este arquivo não é uma foto')).toBeHidden();
+  await page
+    .getByRole('dialog', { name: 'cortar foto' })
+    .getByRole('button', { name: 'cortar foto' })
+    .click();
+  await expect(page.getByRole('img', { name: 'Ana Example' }).first()).toHaveAttribute(
+    'src',
+    /\/photos\//,
+    { timeout: 20_000 },
+  );
 
   await bia.page.goto(`/profile?uid=${ana.uid}`);
   const shown = bia.page.getByRole('img', { name: 'Ana Example' }).first();

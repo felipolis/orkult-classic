@@ -35,7 +35,11 @@ export default async function NewTopicPage({ searchParams }: NewTopicPageProps) 
         </>
       }
     >
-      <PostForm communityId={view.community.id} cancel={back} />
+      <PostForm
+        communityId={view.community.id}
+        cancel={back}
+        anonymous={view.community.anonymousPosts}
+      />
     </SectionPage>
   );
 }

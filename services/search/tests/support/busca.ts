@@ -2,7 +2,11 @@ import { AccountEvent } from '@orkult/contracts/accounts-events';
 import { type AppsServer, AppsService } from '@orkult/contracts/apps';
 import { type AppListed, AppsAnnouncement } from '@orkult/contracts/apps-events';
 import { connectTo } from '@orkult/contracts/calls';
-import { type CommunitiesServer, CommunitiesService } from '@orkult/contracts/communities';
+import {
+  type CommunitiesServer,
+  CommunitiesService,
+  Standing,
+} from '@orkult/contracts/communities';
 import {
   CommunityEvent,
   type CommunitySearchable,
@@ -46,6 +50,8 @@ export async function startBusca() {
   const topics = new Map<string, TopicSearchable>();
   const apps = new Map<string, AppListed>();
   const friendsOf = new Map<string, { friends: Set<string>; theirs: Set<string> }>();
+  /** Who may read the forum of each community. */
+  const readers = new Map<string, Set<string>>();
   let friendsDown = false;
   let version = 0;
   let lastId = 7_000;
@@ -59,6 +65,12 @@ export async function startBusca() {
       }),
     }),
     startFakeService<CommunitiesServer>(CommunitiesService, {
+      getCommunity: async ({ communityId, viewerId = '' }) => ({
+        standing: Standing.STANDING_OUTSIDE,
+        seesContent: readers.get(communityId)?.has(viewerId) ?? false,
+        offered: false,
+        waitingRequests: 0,
+      }),
       listSearchableCommunities: async ({ afterId, limit }) => ({
         communities: after(communities, afterId, limit),
       }),
@@ -284,6 +296,10 @@ export async function startBusca() {
 
     befriend(viewerId: string, friends: string[], theirs: string[] = []) {
       friendsOf.set(viewerId, { friends: new Set(friends), theirs: new Set(theirs) });
+    },
+
+    mayRead(communityId: string, viewerId: string) {
+      readers.set(communityId, (readers.get(communityId) ?? new Set<string>()).add(viewerId));
     },
 
     friendsAreDown(down: boolean) {

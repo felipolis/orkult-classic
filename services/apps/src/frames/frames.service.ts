@@ -68,11 +68,11 @@ export class FramesService {
     return { ...session, app };
   }
 
-  /** The owner has the app, and shows it to this viewer: on the profile, to whom they do not ignore. */
+  /** The owner has the app, and shows it to this viewer: on the profile, to whom sees it. */
   private async reachable(viewerId: string, ownerId: string, appId: string): Promise<boolean> {
     const addition = await this.additions.addition(ownerId, appId);
     if (!addition) return false;
     if (viewerId === ownerId) return true;
-    return addition.onProfile && !(await this.people.ownerIgnores(ownerId, viewerId));
+    return addition.onProfile && (await this.people.showsProfile(ownerId, viewerId));
   }
 }

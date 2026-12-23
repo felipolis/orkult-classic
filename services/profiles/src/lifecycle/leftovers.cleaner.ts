@@ -6,12 +6,14 @@ import {
 import { inTransaction, type Repetition, repeat } from '@orkult/service-kit';
 import { Pool } from 'pg';
 import { PhotoStore } from '../photos/photo-store.js';
+import { LIVED_IN } from '../places/city-places.worker.js';
 
 const MINUTE_MS = 60 * 1000;
 
 /**
  * Erases what nobody needs any more: from the bucket, the photos no profile points to; from the
- * database, after two weeks, the note of who left, when nothing about them can still be on its way.
+ * database, the places where nobody lives any more and, after two weeks, the note of who left, when
+ * nothing about them can still be on its way.
  */
 @Injectable()
 export class LeftoversCleaner implements OnApplicationBootstrap, OnApplicationShutdown {
@@ -33,7 +35,22 @@ export class LeftoversCleaner implements OnApplicationBootstrap, OnApplicationSh
   /** One photo at a time, each taken by one copy of the service only. */
   async clean(stopping?: AbortSignal): Promise<void> {
     while (!stopping?.aborted && (await this.eraseNext()));
+    await this.forgetPlaces();
     await this.pool.query("DELETE FROM erased_users WHERE erased_at < now() - interval '14 days'");
+  }
+
+  /** Held first and looked at again after: someone may have moved in meanwhile. */
+  private forgetPlaces(): Promise<void> {
+    return inTransaction(this.pool, async (transaction) => {
+      const { rows } = await transaction.query<{ place: string }>(
+        `SELECT ctid::text AS place FROM places WHERE NOT ${LIVED_IN} FOR UPDATE SKIP LOCKED`,
+      );
+      if (rows.length === 0) return;
+      await transaction.query(
+        `DELETE FROM places WHERE ctid = ANY($1::tid[]) AND NOT ${LIVED_IN}`,
+        [rows.map(({ place }) => place)],
+      );
+    });
   }
 
   private eraseNext(): Promise<boolean> {

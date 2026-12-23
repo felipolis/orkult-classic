@@ -19,6 +19,8 @@ service Profiles {
   rpc UpdateFields(UpdateFieldsRequest) returns (UpdateFieldsResponse);
   // A JPEG, PNG or GIF of up to 500 KB. Stored again as JPEG, in two sizes.
   rpc SetPhoto(SetPhotoRequest) returns (SetPhotoResponse);
+  // How the owner set up the page: only what the request carries changes.
+  rpc UpdatePage(UpdatePageRequest) returns (UpdatePageResponse);
   rpc RemovePhoto(RemovePhotoRequest) returns (RemovePhotoResponse);
   // Name and photo of many people at once, for grids and lists. Leaves out who has no profile.
   rpc GetCards(GetCardsRequest) returns (GetCardsResponse);
@@ -30,7 +32,13 @@ service Profiles {
   // The line under the name, up to 140 characters with styles and smileys. Empty takes it away.
   rpc SetStatus(SetStatusRequest) returns (SetStatusResponse);
   // Becoming a fan of a friend, or not anymore. Only friends: a fan goes with the friendship.
+  // Whether someone may see the whole profile of another; for the services that keep a part of it.
+  rpc SeesPage(SeesPageRequest) returns (SeesPageResponse);
   rpc SetFan(SetFanRequest) returns (SetFanResponse);
+  // "friends map": the viewer's friends in alphabetical order, each with the point of their city.
+  rpc FriendsMap(FriendsMapRequest) returns (FriendsMapResponse);
+  // The fans of someone, the newest first, for whoever may see the whole profile.
+  rpc ListFans(ListFansRequest) returns (ListFansResponse);
   // Karma: 0 to 3 for each of trusty, cool and sexy, given to a friend. Nobody learns who gave it.
   rpc Rate(RateRequest) returns (RateResponse);
   // What the rater gave each of these people, to draw the stars and icons of a friends list.
@@ -182,7 +190,40 @@ message Profile {
   repeated Feed feeds = 16;
   // Only for the owner: who sees the feeds.
   optional Audience own_feeds_audience = 17;
+  Page page = 18;
+  // The viewer is outside "profile information": the photo, the place, the birthday, the age,
+  // the relationship and "about me" are all there is, and the site leaves out the rest.
+  bool reduced = 19;
 }
+
+// How the owner set up the page.
+message Page {
+  // Whether the boxes of recent photos and videos show.
+  bool shows_photos = 1;
+  bool shows_videos = 2;
+  // The boxes under the profile, in the order the owner dragged them to; see profile-boxes.ts.
+  repeated string boxes = 3;
+  // Only for the owner: who sees the whole profile.
+  optional Audience own_audience = 4;
+  // Only for the owner: whether the home page shows the next birthdays of friends.
+  optional bool own_birthday_reminders = 5;
+}
+
+message UpdatePageRequest {
+  string user_id = 1;
+  // Friends, friends of friends or everyone.
+  optional Audience audience = 2;
+  optional bool shows_photos = 3;
+  optional bool shows_videos = 4;
+  optional bool birthday_reminders = 5;
+  optional BoxOrder order = 6;
+}
+
+message BoxOrder {
+  repeated string boxes = 1;
+}
+
+message UpdatePageResponse {}
 
 message Feed {
   string id = 1;
@@ -274,6 +315,16 @@ enum UpdateGeneralDenial {
 message SetPhotoRequest {
   string user_id = 1;
   bytes image = 2;
+  // "crop photo"; without it the whole photo is kept.
+  optional Crop crop = 3;
+}
+
+// A part of the photo, in its own pixels, as it shows upright.
+message Crop {
+  uint32 left = 1;
+  uint32 top = 2;
+  uint32 width = 3;
+  uint32 height = 4;
 }
 
 message SetPhotoResponse {
@@ -328,6 +379,28 @@ message SetFanResponse {
 }
 
 message FanSet {}
+
+message SeesPageRequest {
+  string owner_id = 1;
+  string viewer_id = 2;
+}
+
+message SeesPageResponse {
+  bool sees = 1;
+}
+
+message ListFansRequest {
+  string idol_id = 1;
+  string viewer_id = 2;
+  // From 1.
+  uint32 page = 3;
+}
+
+message ListFansResponse {
+  // Up to FANS_PER_PAGE. Empty for whoever may not see the whole profile.
+  repeated string fan_ids = 1;
+  uint32 total = 2;
+}
 
 message RateRequest {
   string rater_id = 1;
@@ -580,4 +653,23 @@ message ReportProfileRequest {
 message ReportProfileResponse {
   // False when there is no such profile, or it is the reporter's own.
   bool reported = 1;
+}
+
+message FriendsMapRequest {
+  string viewer_id = 1;
+}
+
+message FriendsMapResponse {
+  repeated FriendPlace friends = 1;
+}
+
+message FriendPlace {
+  Card card = 1;
+  // Absent when they show no city to friends, or it was not found on the map.
+  MapPoint point = 2;
+}
+
+message MapPoint {
+  double latitude = 1;
+  double longitude = 2;
 }

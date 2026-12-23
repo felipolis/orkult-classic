@@ -1,0 +1,81 @@
+/* The alert of a new scrap, beside the windows of the chat and drawn as one of them. */
+
+.alert {
+  width: 220px;
+  pointer-events: auto;
+  background: #fff;
+  border: 1px solid #7fa3d3;
+  border-bottom: 0;
+  border-radius: 4px 4px 0 0;
+  box-shadow: 0 0 6px rgb(51 85 132 / 25%);
+}
+
+.title {
+  display: flex;
+  align-items: center;
+  height: 22px;
+  padding: 0 3px 0 6px;
+  color: #fff;
+  font-weight: 700;
+  background: linear-gradient(#7aa5dc, #4d80c4 55%, #3f73b8);
+  border-radius: 3px 3px 0 0;
+}
+
+.title > :first-child {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.unfold,
+.close {
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+.close {
+  width: 16px;
+  height: 16px;
+  font-size: 14px;
+  line-height: 14px;
+  text-align: center;
+  border: 1px solid transparent;
+  border-radius: 2px;
+}
+
+.close:hover {
+  background: rgb(255 255 255 / 20%);
+  border-color: rgb(255 255 255 / 50%);
+}
+
+/* At most four lines of it: the rest is in the scrapbook. */
+.text {
+  display: -webkit-box;
+  max-height: 60px;
+  margin: 6px 8px;
+  overflow: hidden;
+  color: #333;
+  line-height: 15px;
+  text-decoration: none;
+  overflow-wrap: anywhere;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 4;
+}
+
+.text:hover {
+  text-decoration: underline;
+}
+
+.footer {
+  display: flex;
+  justify-content: space-between;
+  padding: 4px 8px;
+  border-top: 1px solid #d9e6f7;
+}

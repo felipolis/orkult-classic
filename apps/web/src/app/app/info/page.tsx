@@ -61,7 +61,7 @@ export default async function AppInfoPage({ searchParams }: AppInfoPageProps) {
   );
 
   return (
-    <PageLayout signedInAs={person.account.email} side={<PersonColumn owner={person.profile} />}>
+    <PageLayout signedInAs={person.account} side={<PersonColumn owner={person.profile} />}>
       <Frame title={card.title} heading="h1" large trail={trail}>
         <AppsNote note={note} />
         {!approved && (

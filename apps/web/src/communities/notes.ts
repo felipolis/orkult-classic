@@ -12,6 +12,22 @@ export const NOTES = [
   'owner',
   'notClaimed',
   'full',
+  'bannedHere',
+  'removed',
+  'banned',
+  'unbanned',
+  'roleChanged',
+  'tooManyCoOwners',
+  'postsDeleted',
+  'anonymousDeleted',
+  'invited',
+  'nobodyInvited',
+  'invitedTooFast',
+  'notAllowed',
+  'relatedFull',
+  'relatedGone',
+  'spamReported',
+  'spamRemoved',
 ] as const;
 export type Note = (typeof NOTES)[number];
 
@@ -23,6 +39,13 @@ const PROBLEMS: ReadonlySet<Note> = new Set([
   'tooManyModerators',
   'notClaimed',
   'full',
+  'bannedHere',
+  'tooManyCoOwners',
+  'nobodyInvited',
+  'invitedTooFast',
+  'notAllowed',
+  'relatedFull',
+  'relatedGone',
 ]);
 
 export function noteOf(value: string | undefined): Note | undefined {

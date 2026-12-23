@@ -30,6 +30,15 @@ service Accounts {
   rpc SetLanguage(SetLanguageRequest) returns (SetLanguageResponse);
   rpc SetSafetyFilter(SetSafetyFilterRequest) returns (SetSafetyFilterResponse);
 
+  // The address the notices go to; the login's stays the same. A link goes to the new address, and
+  // nothing changes until ConfirmContactEmail. The address in use gives a waiting change up.
+  // Fails with RESOURCE_EXHAUSTED when too many e-mails were asked for.
+  rpc RequestContactEmail(RequestContactEmailRequest) returns (RequestContactEmailResponse);
+  rpc ConfirmContactEmail(ConfirmContactEmailRequest) returns (ConfirmContactEmailResponse);
+  // Whether the asker typed an address of this person: how someone is told apart from a stranger
+  // when a friend request needs it. Counted per asker, so nobody finds an address by trying.
+  rpc KnowsEmail(KnowsEmailRequest) returns (KnowsEmailResponse);
+
   // Erases the account at once and tells the other services to erase what they keep.
   rpc DeleteAccount(DeleteAccountRequest) returns (DeleteAccountResponse);
 
@@ -49,6 +58,10 @@ message Account {
   reserved 4;
   // Hides what the staff marked unsafe behind a warning. On unless the person turns it off.
   bool safety_filter = 5;
+  // Where the notices go: the login's address until another one is proven.
+  string contact_email = 6;
+  // Waiting for its link to be opened.
+  optional string pending_contact_email = 7;
 }
 
 message SignUpRequest {
@@ -180,6 +193,26 @@ message SetSafetyFilterRequest {
 
 message SetSafetyFilterResponse {}
 
+message RequestContactEmailRequest {
+  string user_id = 1;
+  string email = 2;
+  // Where the request comes from, to count the e-mails asked for.
+  string client_address = 3;
+}
+
+message RequestContactEmailResponse {}
+
+message ConfirmContactEmailRequest {
+  // Whoever is signed in: the link works for nobody else.
+  string user_id = 1;
+  string token = 2;
+}
+
+message ConfirmContactEmailResponse {
+  // False when the link is wrong, too old, already used or somebody else's.
+  bool changed = 1;
+}
+
 message DeleteAccountRequest {
   string user_id = 1;
   // Asked again: a forgotten open session is not enough to erase an account.
@@ -224,4 +257,23 @@ message GetStandingResponse {
   // Only while it lasts.
   optional google.protobuf.Timestamp suspended_until = 2;
   bool removed = 3;
+}
+
+message KnowsEmailRequest {
+  string asker_id = 1;
+  string user_id = 2;
+  string email = 3;
+}
+
+message KnowsEmailResponse {
+  KnowsEmailAnswer answer = 1;
+}
+
+enum KnowsEmailAnswer {
+  KNOWS_EMAIL_ANSWER_UNSPECIFIED = 0;
+  KNOWS_EMAIL_ANSWER_YES = 1;
+  // Also when the address is somebody else's: the asker is told nothing more.
+  KNOWS_EMAIL_ANSWER_NO = 2;
+  // The asker tried too many today.
+  KNOWS_EMAIL_ANSWER_TOO_MANY = 3;
 }

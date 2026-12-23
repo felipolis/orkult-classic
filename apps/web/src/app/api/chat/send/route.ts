@@ -1,7 +1,7 @@
 import { LineDenial } from '@orkult/contracts/chat';
-import { chatRoute, readBody } from '../../../../chat/route.ts';
 import type { SendAnswer } from '../../../../chat/shapes.ts';
 import { chat } from '../../../../server/chat.ts';
+import { readBody, siteRoute } from '../../../../server/site-route.ts';
 
 const DENIALS = new Map<LineDenial, 'empty' | 'tooLong' | 'notFriends'>([
   [LineDenial.LINE_DENIAL_EMPTY, 'empty'],
@@ -11,7 +11,7 @@ const DENIALS = new Map<LineDenial, 'empty' | 'tooLong' | 'notFriends'>([
 
 /** A line typed in a window, with the id the page gave it so a second try is the same line. */
 export async function POST(request: Request): Promise<Response> {
-  return chatRoute(request, async (senderId): Promise<SendAnswer> => {
+  return siteRoute(request, async (senderId): Promise<SendAnswer> => {
     const { to, clientId, text } = await readBody(request);
     const { outcome } = await chat().sendLine({
       senderId,

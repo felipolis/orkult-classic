@@ -1,10 +1,6 @@
 'use client';
 
-import {
-  ALBUM_PHOTO_TYPES,
-  MAX_ALBUM_PHOTO_BYTES,
-  PHOTOS_AT_ONCE,
-} from '@orkult/contracts/media-rules';
+import { MAX_ALBUM_PHOTO_BYTES, PHOTO_TYPES, PHOTOS_AT_ONCE } from '@orkult/contracts/media-rules';
 import { ErrorText, LinkButton, SmallButton } from '@orkult/ui';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
@@ -111,7 +107,7 @@ export function UploadForm({ into }: { into: UploadInto }) {
           ref={picker}
           className={styles.picker}
           type="file"
-          accept={ALBUM_PHOTO_TYPES.join(',')}
+          accept={PHOTO_TYPES.join(',')}
           multiple
           tabIndex={-1}
           aria-label={t('choose')}

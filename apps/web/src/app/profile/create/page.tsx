@@ -23,7 +23,7 @@ export default async function CreateProfilePage() {
   const t = await getTranslations('CreateProfile');
 
   return (
-    <PageLayout signedInAs={account.email}>
+    <PageLayout signedInAs={account}>
       <Frame title={t('title')} heading="h1">
         <p className={styles.intro}>{t('explanation')}</p>
         <GeneralForm

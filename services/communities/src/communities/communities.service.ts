@@ -14,12 +14,17 @@ import {
   MAX_DOMAIN_LENGTH,
   MAX_MEMBERSHIPS,
   MAX_NAME_LENGTH,
+  MAX_NEWS_KEYWORDS_LENGTH,
   PER_PAGE,
 } from '@orkult/contracts/community-rules';
 import { inTransaction, lockPeople } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
 import { dropTopics } from '../forum/forum.service.js';
+import { isErased } from '../lifecycle/erased.js';
+import { noteForCleanup } from '../lifecycle/notes.js';
 import { ProfilesClient } from '../people/profiles.client.js';
+import { dropPolls } from '../polls/polls.service.js';
+import { roleOf } from '../roles/roles.service.js';
 import {
   announceAllTopics,
   announceCommunity,
@@ -37,6 +42,7 @@ import {
   type ContentName,
   cardOf,
   communityOf,
+  type Keepers,
   ROLE_OF,
   type RoleName,
   SECTION_NAMES,
@@ -44,7 +50,7 @@ import {
 } from './rows.js';
 
 /** The form, as the controller checked it: category, language and country among the lists. */
-export type CheckedDraft = {
+type CheckedDraft = {
   name: string;
   description: string;
   category: string;
@@ -55,7 +61,10 @@ export type CheckedDraft = {
   content: keyof typeof CONTENT_NAMES;
   sections: { [Key in keyof Sections]: keyof typeof SECTION_NAMES };
   news: boolean;
+  newsKeywords: string;
   membersMessage: boolean;
+  anonymousPosts: boolean;
+  htmlFormatting: boolean;
 };
 
 type DraftRow = {
@@ -71,7 +80,10 @@ type DraftRow = {
   polls: SectionName;
   events: SectionName;
   news: boolean;
+  newsKeywords: string;
   membersMessage: boolean;
+  anonymousPosts: boolean;
+  htmlFormatting: boolean;
 };
 
 /** A domain such as "example.edu": labels of letters, digits and hyphens, and a dot at least. */
@@ -83,7 +95,12 @@ function rowOf(draft: CheckedDraft): DraftRow | DraftDenial {
   const description = draft.description.trim();
   if (!name) return DraftDenial.DRAFT_DENIAL_NO_NAME;
   if (!description) return DraftDenial.DRAFT_DENIAL_NO_DESCRIPTION;
-  if (name.length > MAX_NAME_LENGTH || description.length > MAX_DESCRIPTION_LENGTH) {
+  const newsKeywords = draft.newsKeywords.trim();
+  if (
+    name.length > MAX_NAME_LENGTH ||
+    description.length > MAX_DESCRIPTION_LENGTH ||
+    newsKeywords.length > MAX_NEWS_KEYWORDS_LENGTH
+  ) {
     return DraftDenial.DRAFT_DENIAL_TOO_LONG;
   }
   const access = ACCESS_NAMES[draft.access];
@@ -108,24 +125,26 @@ function rowOf(draft: CheckedDraft): DraftRow | DraftDenial {
     polls: SECTION_NAMES[draft.sections.polls],
     events: SECTION_NAMES[draft.sections.events],
     news: draft.news,
+    newsKeywords,
     membersMessage: draft.membersMessage,
+    anonymousPosts: draft.anonymousPosts,
+    htmlFormatting: draft.htmlFormatting,
   };
 }
 
-/** The owner, if there is one, and the moderators, the oldest first. */
-async function rolesOf(
-  database: Pool | PoolClient,
-  communityId: string,
-): Promise<{ ownerId?: string; moderatorIds: string[] }> {
+async function keepersOf(database: Pool | PoolClient, communityId: string): Promise<Keepers> {
   const { rows } = await database.query<{ userId: string; role: RoleName }>(
     `SELECT user_id::text AS "userId", role FROM members
-     WHERE community_id = $1 AND role IN ('owner', 'moderator')
+     WHERE community_id = $1 AND role <> 'member'
      ORDER BY joined_at, user_id`,
     [communityId],
   );
+  const those = (wanted: RoleName) =>
+    rows.filter(({ role }) => role === wanted).map(({ userId }) => userId);
   return {
-    ownerId: rows.find(({ role }) => role === 'owner')?.userId,
-    moderatorIds: rows.filter(({ role }) => role === 'moderator').map(({ userId }) => userId),
+    ownerId: those('owner')[0],
+    coOwnerIds: those('co-owner'),
+    moderatorIds: those('moderator'),
   };
 }
 
@@ -137,13 +156,6 @@ export async function membershipsOf(transaction: PoolClient, userId: string): Pr
     [userId],
   );
   return rows[0]?.count ?? 0;
-}
-
-export async function isErased(transaction: PoolClient, userId: string): Promise<boolean> {
-  const { rowCount } = await transaction.query('SELECT FROM erased_users WHERE user_id = $1', [
-    userId,
-  ]);
-  return rowCount === 1;
 }
 
 /** Creating, editing and showing communities, and the lists of them. */
@@ -175,8 +187,9 @@ export class CommunitiesService {
 
       const { rows } = await transaction.query<CommunityRow>(
         `INSERT INTO communities (name, description, category, language, country, access,
-           email_domain, content, forum, polls, events, news, members_message, member_count, created_by)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, 1, $14)
+           email_domain, content, forum, polls, events, news, members_message, news_keywords,
+           anonymous_posts, html_formatting, member_count, created_by)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, 1, $17)
          RETURNING ${COMMUNITY_COLUMNS}`,
         [...draftValues(row), ownerId],
       );
@@ -186,7 +199,7 @@ export class CommunitiesService {
         [community.id, ownerId],
       );
       await announceCommunity(transaction, community.id);
-      return communityOf(community, ownerId, []);
+      return communityOf(community, { ownerId, coOwnerIds: [], moderatorIds: [] });
     });
   }
 
@@ -208,9 +221,11 @@ export class CommunitiesService {
       const { rows } = await transaction.query<CommunityRow>(
         `UPDATE communities SET name = $1, description = $2, category = $3, language = $4,
            country = $5, access = $6, email_domain = $7, content = $8, forum = $9, polls = $10,
-           events = $11, news = $12, members_message = $13
-         WHERE id = $14 AND EXISTS (
-           SELECT FROM members WHERE community_id = $14 AND user_id = $15 AND role = 'owner'
+           events = $11, news = $12, members_message = $13, news_keywords = $14,
+           anonymous_posts = $15, html_formatting = $16
+         WHERE id = $17 AND EXISTS (
+           SELECT FROM members
+           WHERE community_id = $17 AND user_id = $18 AND role IN ('owner', 'co-owner')
          )
          RETURNING ${COMMUNITY_COLUMNS}`,
         [...draftValues(row), communityId, ownerId],
@@ -226,8 +241,7 @@ export class CommunitiesService {
         await transaction.query('DELETE FROM validations WHERE community_id = $1', [communityId]);
       }
       await announceCommunity(transaction, communityId);
-      const { moderatorIds } = await rolesOf(transaction, communityId);
-      return communityOf(community, ownerId, moderatorIds);
+      return communityOf(community, await keepersOf(transaction, communityId));
     });
   }
 
@@ -235,13 +249,12 @@ export class CommunitiesService {
   async delete(ownerId: string, communityId: string): Promise<boolean> {
     return inTransaction(this.pool, async (transaction) => {
       const { rows } = await transaction.query<{ photo: string | null }>(
-        `SELECT c.photo FROM communities c
-         JOIN members m ON m.community_id = c.id AND m.user_id = $2 AND m.role = 'owner'
-         WHERE c.id = $1 FOR UPDATE OF c`,
-        [communityId, ownerId],
+        'SELECT photo FROM communities WHERE id = $1 FOR UPDATE',
+        [communityId],
       );
       const community = rows[0];
-      if (!community) return false;
+      // Read once the community is held: whoever just handed it over deletes nothing.
+      if (!community || (await roleOf(transaction, communityId, ownerId)) !== 'owner') return false;
       await drop(transaction, communityId, community.photo);
       return true;
     });
@@ -285,8 +298,8 @@ export class CommunitiesService {
         offered: false,
       };
     }
-    const [{ ownerId, moderatorIds }, waiting, offered] = await Promise.all([
-      rolesOf(this.pool, communityId),
+    const [keepers, waiting, offered] = await Promise.all([
+      keepersOf(this.pool, communityId),
       moderates(place)
         ? this.pool.query<{ count: number }>(
             'SELECT count(*)::int AS count FROM join_requests WHERE community_id = $1',
@@ -299,7 +312,7 @@ export class CommunitiesService {
       ]),
     ]);
     return {
-      community: communityOf(place.community, ownerId, moderatorIds),
+      community: communityOf(place.community, keepers),
       standing: standingOf(place),
       seesContent: seesContent(place),
       waitingRequests: waiting?.rows[0]?.count ?? 0,
@@ -382,6 +395,9 @@ function draftValues(row: DraftRow): unknown[] {
     row.events,
     row.news,
     row.membersMessage,
+    row.newsKeywords,
+    row.anonymousPosts,
+    row.htmlFormatting,
   ];
 }
 
@@ -402,12 +418,15 @@ async function drop(
     transaction,
     topics.map(({ id }) => id),
   );
-  if (photo) {
-    await transaction.query(
-      `INSERT INTO cleanups (kind, target) VALUES ('photo', $1) ON CONFLICT DO NOTHING`,
-      [photo],
-    );
-  }
+  const { rows: polls } = await transaction.query<{ id: string }>(
+    'SELECT id::text FROM polls WHERE community_id = $1',
+    [communityId],
+  );
+  await dropPolls(
+    transaction,
+    polls.map(({ id }) => id),
+  );
+  if (photo) await noteForCleanup(transaction, 'photo', [photo]);
   await transaction.query('DELETE FROM communities WHERE id = $1', [communityId]);
   await announceCommunityGone(transaction, communityId);
 }

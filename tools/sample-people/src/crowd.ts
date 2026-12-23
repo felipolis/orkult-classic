@@ -152,7 +152,12 @@ console.log(`Ready. Sign in as ${NINA}, with the password "${PASSWORD}".`);
 /** Requests waiting, fans, karma, visits, statuses and testimonials: made again, they stay as they are. */
 async function fillProfile(): Promise<void> {
   await inParallel(crowd.slice(0, WAITING), async (fromUserId) => {
-    await friends.requestFriendship({ fromUserId, toUserId: nina, message: 'Lembra de mim?' });
+    await friends.requestFriendship({
+      fromUserId,
+      toUserId: nina,
+      message: 'Lembra de mim?',
+      knowsEmail: false,
+    });
   });
   await inParallel(friendsOfNina, async (person, n) => {
     await profiles.setFan({ fanId: person, idolId: nina, fan: true });
@@ -206,7 +211,12 @@ async function fillCommunities(): Promise<void> {
   await inParallel(crowd, (person) => join(person, big));
   const long = await topicOf(big, nina, 'Say hello! (a long one)');
   await inParallel(crowd, async (authorId, n) => {
-    const { outcome } = await communities.reply({ topicId: long, authorId, body: pick(LINES, n) });
+    const { outcome } = await communities.reply({
+      topicId: long,
+      authorId,
+      body: pick(LINES, n),
+      anonymous: false,
+    });
     if (outcome?.$case !== 'posted') throw new Error('A post was refused');
   });
   await inParallel(crowd.slice(0, TOPICS), (person, n) => topicOf(big, person, `Topic ${n + 1}`));
@@ -214,12 +224,20 @@ async function fillCommunities(): Promise<void> {
     communityId: big,
     authorId: nina,
     question: 'Qual o melhor dia da semana?',
-    options: ['sexta', 'sábado', 'domingo'],
+    description: '',
+    options: ['sexta', 'sábado', 'domingo'].map((text) => ({ text, image: Buffer.alloc(0) })),
+    multiple: false,
+    openToAll: false,
   });
   if (poll.outcome?.$case !== 'created') throw new Error('The poll was refused');
   const pollId = poll.outcome.value.id;
   await inParallel(crowd, async (voterId, n) => {
-    const { outcome } = await communities.vote({ pollId, voterId, option: n % 3 });
+    const { outcome } = await communities.vote({
+      pollId,
+      voterId,
+      options: [n % 3],
+      visible: n % 2 === 0,
+    });
     if (outcome !== VoteOutcome.VOTE_OUTCOME_COUNTED) throw new Error('A vote was refused');
   });
   await inParallel(crowd.slice(0, SMALL_COMMUNITIES), async (owner, n) => {
@@ -310,7 +328,10 @@ async function communityOf(ownerId: string, name: string): Promise<string> {
       content: ContentPrivacy.CONTENT_PRIVACY_EVERYONE,
       sections: { forum: SHOWN, polls: SHOWN, events: SHOWN },
       news: false,
+      newsKeywords: '',
       membersMessage: false,
+      anonymousPosts: true,
+      htmlFormatting: false,
     },
   });
   if (outcome?.$case !== 'created') throw new Error(`${name} was refused`);
@@ -318,7 +339,13 @@ async function communityOf(ownerId: string, name: string): Promise<string> {
 }
 
 async function topicOf(communityId: string, authorId: string, title: string): Promise<string> {
-  const { outcome } = await communities.createTopic({ communityId, authorId, title, body: title });
+  const { outcome } = await communities.createTopic({
+    communityId,
+    authorId,
+    title,
+    body: title,
+    anonymous: false,
+  });
   if (outcome?.$case !== 'created') throw new Error(`The topic "${title}" was refused`);
   return outcome.value.id;
 }

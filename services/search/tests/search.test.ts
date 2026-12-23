@@ -241,6 +241,32 @@ describe('communities and topics', () => {
     ]);
   });
 
+  test('inside a community: only its topics, those of members only too, for whoever reads them', async () => {
+    const closed = await busca.community({ name: 'Mergulho fechado' });
+    const other = await busca.community({ name: 'Mergulho aberto' });
+    const [member, outsider] = [busca.newId(), busca.newId()];
+    busca.mayRead(closed.communityId, member);
+    const inside = await busca.topic(closed.communityId, {
+      title: 'Escafandro antigo',
+      shown: false,
+    });
+    await busca.topic(other.communityId, { title: 'Escafandro novo' });
+    const searchIn = (viewerId: string) =>
+      busca.search({
+        viewerId,
+        query: 'escafandro',
+        tab: Tab.TAB_TOPICS,
+        page: 1,
+        filters: {},
+        hideUnsafe: false,
+        communityId: closed.communityId,
+      });
+    expect(idsOf((await searchIn(member)).results)).toEqual([inside.topicId]);
+    expect(await searchIn(outsider)).toMatchObject({ results: [], total: 0 });
+    await busca.topicGone(inside);
+    expect((await searchIn(member)).total).toBe(0);
+  });
+
   test('a topic or community that went is found no more', async () => {
     const community = await busca.community({ name: 'Origami tsuru' });
     const topic = await busca.topic(community.communityId, { title: 'Origami tsuru gigante' });

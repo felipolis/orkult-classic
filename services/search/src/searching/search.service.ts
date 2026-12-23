@@ -12,6 +12,7 @@ import {
 import { MOST_RESULTS, RESULTS_PER_PAGE } from '@orkult/contracts/search-rules';
 import type { SiteKind } from '../indexes/kinds.js';
 import { OpenSearch } from '../opensearch/opensearch.module.js';
+import { CommunitiesClient } from '../sources/communities.client.js';
 import { FriendsClient } from '../sources/friends.client.js';
 import { appQueryOf, filtersOf, type Place, queryOf, suggestionOf } from './queries.js';
 
@@ -238,7 +239,38 @@ export class SearchService {
   constructor(
     private readonly openSearch: OpenSearch,
     private readonly friends: FriendsClient,
+    private readonly communities: CommunitiesClient,
   ) {}
+
+  /**
+   * "pesquisar nesta comunidade": its topics, for whoever reads its forum, those of members only
+   * too. No other way to write the words is offered: it would come from what others see.
+   */
+  async searchCommunity(
+    viewerId: string,
+    words: string,
+    communityId: string,
+    page: number,
+    hideUnsafe: boolean,
+  ): Promise<SearchResponse> {
+    if (!(await this.communities.seesForum(viewerId, communityId))) {
+      return { results: [], total: 0, more: false, countries: [], languages: [] };
+    }
+    const here = { term: { community_id: { value: communityId } } };
+    const searching = new Searching(
+      this.openSearch,
+      this.friends,
+      viewerId,
+      words,
+      new Map([['topics', hideUnsafe ? [here, SAFE_ONLY] : [here]]]),
+      {},
+    );
+    const [{ total, more }, results] = await Promise.all([
+      searching.summary('topics'),
+      searching.slice('topics', (page - 1) * RESULTS_PER_PAGE, RESULTS_PER_PAGE),
+    ]);
+    return { results, total, more, countries: [], languages: [] };
+  }
 
   async search(
     viewerId: string,

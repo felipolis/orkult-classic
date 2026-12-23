@@ -15,10 +15,13 @@ type SectionPageProps = {
   /** "criar enquete" and the like, for members. */
   create?: { href: string; label: string };
   children: ReactNode;
+  /** The boxes under it. */
+  after?: ReactNode;
 };
 
 /** A page of a community's section: its column, one box, "Início > Comunidade > Enquetes". */
-export async function SectionPage({ view, title, steps, create, children }: SectionPageProps) {
+export async function SectionPage(props: SectionPageProps) {
+  const { view, title, steps, create, children, after } = props;
   const t = await getTranslations('Community');
   const { community } = view;
   const trail = (
@@ -28,7 +31,7 @@ export async function SectionPage({ view, title, steps, create, children }: Sect
     </>
   );
   return (
-    <PageLayout signedInAs={view.person.account.email} side={<CommunityColumn view={view} />}>
+    <PageLayout signedInAs={view.person.account} side={<CommunityColumn view={view} />}>
       <Frame title={title} heading="h1" trail={trail}>
         {create && (
           <p className={styles.top}>
@@ -37,6 +40,7 @@ export async function SectionPage({ view, title, steps, create, children }: Sect
         )}
         {children}
       </Frame>
+      {after}
     </PageLayout>
   );
 }

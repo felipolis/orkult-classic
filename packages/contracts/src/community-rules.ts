@@ -47,6 +47,16 @@ export const MAX_COMMUNITY_PHOTO_BYTES = 500 * 1024;
 
 /** "até 10 moderadores" (Help 48518, mar/2008). */
 export const MAX_MODERATORS = 10;
+/** "Community co-owners" (title in the help of out/2008); two, as told of them later [inferred]. */
+export const MAX_CO_OWNERS = 2;
+/** "accept or decline up to 15 membership requests in one step" (Help 16601). */
+export const REQUESTS_PER_PAGE = 15;
+/** Friends invited to a community at once [inferred]. */
+export const MAX_INVITED = 50;
+/** "Once there are fewer than 9 related communities, an add button will appear" (Help 13643). */
+export const MAX_RELATED = 9;
+/** "You can enter up to 30 characters in the text box" (Help 75668). */
+export const MAX_NEWS_KEYWORDS_LENGTH = 30;
 /** Communities a person is in [inferred]. */
 export const MAX_MEMBERSHIPS = 1_000;
 /** "mensagem para os membros" only while the community has fewer members than this (help 11723, 2008). */
@@ -62,11 +72,16 @@ export const POSTS_PER_MINUTE = 10;
 export const TOPICS_PER_PAGE = 20;
 export const POSTS_PER_PAGE = 10;
 
-/** Polls [inferred]. */
+/** Polls: 30 answers (Help 60493); the lengths are inferred. */
 export const MAX_QUESTION_LENGTH = 200;
+export const MAX_POLL_DESCRIPTION_LENGTH = 1_000;
+export const MAX_POLL_COMMENT_LENGTH = 1_024;
+export const POLL_COMMENTS_PER_PAGE = 10;
+/** An image beside an answer: the form makes it small before sending it. */
+export const MAX_POLL_IMAGE_BYTES = 100 * 1024;
 export const MAX_OPTION_LENGTH = 100;
 export const MIN_POLL_OPTIONS = 2;
-export const MAX_POLL_OPTIONS = 10;
+export const MAX_POLL_OPTIONS = 30;
 
 /** Events [inferred]. */
 export const MAX_EVENT_TITLE_LENGTH = 100;

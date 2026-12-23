@@ -44,6 +44,8 @@ service Media {
   // comenta foto de amigo"); the author or the photo's owner remove it.
   rpc CommentPhoto(CommentPhotoRequest) returns (CommentPhotoResponse);
   rpc RemoveComment(RemoveCommentRequest) returns (RemoveCommentResponse);
+  // The five latest comments of others on one's photos, for one's home page.
+  rpc LatestComments(LatestCommentsRequest) returns (LatestCommentsResponse);
 
   // The owner and their friends tag friends of whoever tags, or themselves [inferred]; the
   // person tagged is told by e-mail.
@@ -349,6 +351,20 @@ message PhotoComment {
   // Styles and smileys, as in scraps; never HTML.
   string html = 3;
   int64 written_at = 4;
+}
+
+message LatestCommentsRequest {
+  string owner_id = 1;
+}
+
+message LatestCommentsResponse {
+  // Newest first.
+  repeated LatestComment comments = 1;
+}
+
+message LatestComment {
+  PhotoComment comment = 1;
+  string photo_id = 2;
 }
 
 message EditPhotoRequest {

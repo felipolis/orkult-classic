@@ -30,6 +30,8 @@ message SearchRequest {
   Filters filters = 5;
   // The viewer keeps the safety filter on: what the staff marked unsafe is left out.
   bool hide_unsafe = 6;
+  // "pesquisar nesta comunidade": only the topics of this one, which the viewer must see.
+  optional string community_id = 7;
 }
 
 // Each one absent when not chosen. A filter of people leaves communities and topics out, and the

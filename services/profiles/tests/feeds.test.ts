@@ -100,6 +100,19 @@ describe('adding a feed', () => {
     expect(page.items[0]?.publishedAt?.toISOString()).toBe('2008-12-13T10:00:00.000Z');
   });
 
+  test('whoever does not see the whole profile reads no feed of it', async () => {
+    const [owner, stranger] = [await newPerson(), await newPerson()];
+    const outcome = await add(owner, serve(rss('Open', [{ title: 'One' }])));
+    if (outcome?.$case !== 'added') throw new Error('not added');
+    await perfil.setFeedsAudience({ userId: owner, audience: Audience.AUDIENCE_EVERYONE });
+    const seen = async () =>
+      (await perfil.getFeedItems({ ownerId: owner, viewerId: stranger, feedId: outcome.value.id }))
+        .items.length;
+    expect(await seen()).toBe(1);
+    await perfil.updatePage({ userId: owner, audience: Audience.AUDIENCE_FRIENDS });
+    expect(await seen()).toBe(0);
+  });
+
   test('reads Atom, and keeps only http links', async () => {
     const owner = await newPerson();
     const url = serve(

@@ -1,0 +1,14 @@
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 0 5px 6px;
+  font-size: 11px;
+}
+
+.actions select {
+  height: 20px;
+  font: inherit;
+  border: 1px solid #97adc4;
+}

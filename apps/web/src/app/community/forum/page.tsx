@@ -3,15 +3,18 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { communityView, isMember } from '../../../communities/community.ts';
+import { CommunityNote } from '../../../communities/community-note.tsx';
 import { ContentDenied } from '../../../communities/content-denied.tsx';
 import { forumLink, newTopicLink } from '../../../communities/links.ts';
-import { PageNav, pageOf } from '../../../communities/page-nav.tsx';
+import { ReportSelected } from '../../../communities/report-spam.tsx';
 import { TopicTable } from '../../../communities/topic-table.tsx';
+import { PageNav, pageOf } from '../../../page/page-nav.tsx';
 import { communities } from '../../../server/communities.ts';
 import styles from '../community-lists.module.css';
+import { SearchBox } from '../search-box.tsx';
 import { SectionPage } from '../section-page.tsx';
 
-type ForumPageProps = { searchParams: Promise<{ cmm?: string; page?: string }> };
+type ForumPageProps = { searchParams: Promise<{ cmm?: string; page?: string; note?: string }> };
 
 export async function generateMetadata({ searchParams }: ForumPageProps): Promise<Metadata> {
   const view = await communityView((await searchParams).cmm);
@@ -40,10 +43,16 @@ export default async function ForumPage({ searchParams }: ForumPageProps) {
 
   return (
     <SectionPage view={view} title={t('title')} create={create}>
+      <CommunityNote note={params.note} />
       {outcome?.$case !== 'topics' ? (
         <ContentDenied denial={outcome?.value} />
       ) : (
         <>
+          <SearchBox
+            action="/community/search"
+            communityId={community.id}
+            label={(await getTranslations('SearchCommunity'))('look')}
+          />
           <PageNav
             page={number}
             total={outcome.value.total}
@@ -53,7 +62,10 @@ export default async function ForumPage({ searchParams }: ForumPageProps) {
           {outcome.value.topics.length === 0 ? (
             <p className={styles.empty}>{t('none')}</p>
           ) : (
-            <TopicTable topics={outcome.value.topics} />
+            <>
+              <TopicTable topics={outcome.value.topics} selectable />
+              <ReportSelected kind="topic" communityId={community.id} />
+            </>
           )}
         </>
       )}

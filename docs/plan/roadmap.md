@@ -344,6 +344,20 @@ Antes, a equipe entrava no painel com a conta do Orkult, marcada por um comando.
 - **Fora da época, de propósito:** em 2007 o "ask friends" só funcionava em inglês, e ele não aparece nas capturas em português de dez/2008. Aqui vale nas duas línguas.
 - **Sem fonte da época, deduzido:** todos os textos em português, o desenho da página, os 16 marcadores sugeridos, os 10 avisados e o peso de cada sinal, os limites (1.024 letras, 20 perguntas por dia, 50 respostas por pergunta), "não responder" e os avisos na página inicial. Não sai e-mail, porque nenhuma fonte fala de um. O link do menu já vem ligado, sem passar por "add stuff".
 
+**A lista fechada (22/12/2026):** uma auditoria leu o blog oficial de 2007 e 2008 e 246 artigos da Ajuda da época, e comparou tudo com o nosso código. Faltavam 36 recursos, e todos foram construídos. A lista, com a fonte de cada um, está em [`docs/research/detalhes/12-auditoria-2008.md`](../research/detalhes/12-auditoria-2008.md). Fluxos novos: `ban-member`, `change-contact-email` e `scrap-alert`.
+
+**Decidido ao construir:**
+
+- **Mensagem anônima:** quem escreveu fica guardado só dentro das Comunidades, para a própria pessoa poder apagar, para a exclusão da conta e para a equipe. "Excluir todas as mensagens deste usuário" deixa as anônimas dela, porque apagá-las mostraria de quem eram.
+- **Cargos:** ninguém remove, bane ou muda o cargo de quem é igual ou está acima. O co-dono faz tudo o que o dono faz, menos apagar ou transferir a comunidade e escolher co-donos.
+- **E-mail de contato:** só muda depois do clique no link, com a pessoa conectada. O e-mail de entrar continua o mesmo, e o endereço antigo recebe um aviso.
+- **Mapa dos amigos:** mostra a cidade do perfil, nunca um endereço, e só de quem deixa você ver o local. A busca do ponto divide com os eventos o limite de 1 pedido por segundo ao Nominatim.
+- **Perfil completo só para alguns:** quem fica de fora também não vê amigos, fãs, comunidades, feeds nem aplicativos, mesmo digitando o endereço. Recados, depoimentos, fotos e vídeos seguem a privacidade própria de cada um.
+- **Aviso de fã, de marcação em foto e de convite para comunidade:** chega uma vez só, para sempre. Quem você ignora não avisa nada.
+- **Links para fora:** pedem confirmação nos recados, no bate-papo e nos feeds. As mensagens privadas não têm links clicáveis.
+- **Sem fonte da época, deduzido:** a pesquisa dentro da comunidade, os co-donos (até 2) e a escolha dos países de quem pede amizade, de que só sobrou o título; e os textos em português que não apareciam em nenhuma captura.
+- **Ficou de fora:** pôr num recado a foto de um endereço da internet, porque o Orkult não mostra imagens de outros sites.
+
 **Último marco: Orkult pronto.** Só depois dele se fala numa versão moderna.
 
 ---

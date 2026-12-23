@@ -56,11 +56,6 @@
   font-size: 11px;
 }
 
-/* Chosen with "adicionar foto": the button opens it. */
-.file {
-  display: none;
-}
-
 .photo {
   margin-top: 8px;
   color: #444;

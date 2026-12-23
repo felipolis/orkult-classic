@@ -18,7 +18,8 @@ export const VIDEOS_AUDIENCE: Record<ReachName, VideosAudience> = {
   friendsOfFriends: VideosAudience.VIDEOS_AUDIENCE_FRIENDS_OF_FRIENDS,
   everyone: VideosAudience.VIDEOS_AUDIENCE_EVERYONE,
 };
-export const FEEDS_AUDIENCE: Record<ReachName, Audience> = {
+/** Of the feeds, and of the whole profile. */
+export const PROFILE_AUDIENCE: Record<ReachName, Audience> = {
   friends: Audience.AUDIENCE_FRIENDS,
   friendsOfFriends: Audience.AUDIENCE_FRIENDS_OF_FRIENDS,
   everyone: Audience.AUDIENCE_EVERYONE,

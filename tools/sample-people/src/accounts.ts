@@ -65,6 +65,7 @@ export async function befriend(askingId: string, answeringId: string): Promise<v
     fromUserId: askingId,
     toUserId: answeringId,
     message: '',
+    knowsEmail: false,
   });
   if (outcome !== RequestOutcome.REQUEST_OUTCOME_SENT) return;
   const answer = await friends.answerRequest({

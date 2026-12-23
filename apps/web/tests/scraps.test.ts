@@ -1,6 +1,12 @@
+import { fileURLToPath } from 'node:url';
 import { expect, type Page, test } from '@playwright/test';
 import { receivedBy } from './mailbox.ts';
 import { befriend, newMember, secondPerson } from './member.ts';
+
+/** One of the photos made for the sample people. */
+const SAMPLE_PHOTO = fileURLToPath(
+  new URL('../../../tools/sample-people/photos/01.jpg', import.meta.url),
+);
 
 test.use({ locale: 'pt-BR' });
 
@@ -95,6 +101,60 @@ test('HTML only between friends; whoever wrote, or the owner, deletes', async ({
   await page.getByRole('button', { name: 'excluir recados selecionados' }).click();
   await expect(page.getByRole('heading', { name: 'Minha página de recados (0)' })).toBeVisible();
   await expect(page.getByText('Você ainda não tem recados.')).toBeVisible();
+});
+
+test('a photo sent in one scrap is chosen again, from the album, in another', async ({
+  page,
+  browser,
+}) => {
+  await newMember(page, 'Ana');
+  const bia = await secondPerson(browser, 'Bia');
+  await page.goto(`/scraps?uid=${bia.uid}`);
+  const picker = page.getByRole('dialog', { name: 'Adicionar foto' });
+
+  await page.getByRole('button', { name: 'adicionar foto' }).click();
+  await expect(picker.getByText('Nenhuma foto ainda.')).toBeVisible();
+  await picker.getByLabel('Meu computador').setInputFiles(SAMPLE_PHOTO);
+  await expect(page.getByText('(vai junto com o recado)')).toBeVisible();
+  await page.getByRole('button', { name: 'enviar recado' }).click();
+  await expect(page.getByRole('heading', { name: /\(1\)$/ })).toBeVisible();
+
+  // Mídia takes a moment to prepare a photo; until then the album does not have it.
+  const sent = picker.getByRole('button', { name: 'foto sem legenda' });
+  await expect(async () => {
+    await page.reload();
+    await page.getByRole('button', { name: 'adicionar foto' }).click();
+    await expect(sent).toBeVisible({ timeout: 2_000 });
+  }).toPass();
+  await sent.click();
+  await expect(picker).toBeHidden();
+  await expect(page.getByText('Foto do seu álbum')).toBeVisible();
+  await scrapBox(page).fill('De novo, porque ficou boa');
+  await page.getByRole('button', { name: 'enviar recado' }).click();
+  await expect(page.getByRole('heading', { name: /\(2\)$/ })).toBeVisible();
+
+  await bia.page.goto('/scraps');
+  await expect(bia.page.getByRole('img', { name: 'Foto do recado' })).toHaveCount(2);
+});
+
+test('a link that leaves Orkult asks first', async ({ page, browser }) => {
+  const ana = await newMember(page, 'Ana');
+  const bia = await secondPerson(browser, 'Bia');
+  await befriend(bia.page, page, ana.uid, 'Bia');
+  await bia.page.goto(`/scraps?uid=${ana.uid}`);
+  await scrapBox(bia.page).fill('<a href="http://example.com/premio">ganhe um prêmio</a>');
+  await bia.page.getByRole('button', { name: 'enviar recado' }).click();
+  await expect(bia.page.getByRole('link', { name: 'ganhe um prêmio' })).toBeVisible();
+
+  await page.goto('/scraps');
+  await page.getByRole('link', { name: 'ganhe um prêmio' }).click();
+  const warning = page.getByRole('dialog', {
+    name: 'Tem certeza de que deseja visitar este site?',
+  });
+  await expect(warning.getByText('http://example.com/premio')).toBeVisible();
+  await warning.getByRole('button', { name: 'cancelar' }).click();
+  await expect(warning).toBeHidden();
+  expect(page.context().pages()).toHaveLength(1);
 });
 
 function scrapBox(page: Page) {

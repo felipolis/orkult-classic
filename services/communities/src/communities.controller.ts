@@ -3,14 +3,18 @@ import { GrpcMethod } from '@nestjs/microservices';
 import type { Calls } from '@orkult/contracts/calls';
 import {
   Access,
-  type AnswerJoinRequestRequest,
-  type AnswerJoinRequestResponse,
+  type AddRelatedResponse,
+  type AnswerJoinRequestsRequest,
+  type AnswerJoinRequestsResponse,
   type AnswerOwnershipOfferRequest,
   type AnswerOwnershipOfferResponse,
   type AskValidationRequest,
   type AskValidationResponse,
+  type ChangeRelatedRequest,
   type ClaimOwnershipRequest,
   type ClaimOwnershipResponse,
+  type CommentPollRequest,
+  type CommentPollResponse,
   type CommunitiesServer,
   ContentDenial,
   ContentPrivacy,
@@ -22,10 +26,14 @@ import {
   type CreatePollResponse,
   type CreateTopicRequest,
   type CreateTopicResponse,
+  type DeleteAnonymousPostsRequest,
+  type DeleteAnonymousPostsResponse,
   type DeleteCommunityRequest,
   type DeleteCommunityResponse,
   type DeleteEventRequest,
   type DeleteEventResponse,
+  type DeletePollCommentRequest,
+  type DeletePollCommentResponse,
   type DeletePollRequest,
   type DeletePollResponse,
   type DeletePostRequest,
@@ -34,20 +42,29 @@ import {
   type DeleteTopicResponse,
   type EditCommunityRequest,
   type EditCommunityResponse,
+  type EditEventRequest,
+  type EditEventResponse,
   type GetCardsRequest,
   type GetCardsResponse,
   type GetCommunityRequest,
   type GetCommunityResponse,
+  type GetEventRequest,
+  type GetEventResponse,
+  type GetMemberResponse,
   type GetPendingRequest,
   type GetPendingResponse,
   type GetPollRequest,
   type GetPollResponse,
   type GetTopicRequest,
   type GetTopicResponse,
+  type InviteFriendsRequest,
+  type InviteFriendsResponse,
   type JoinRequest,
   type JoinResponse,
   type LeaveRequest,
   type LeaveResponse,
+  type ListBannedRequest,
+  type ListBannedResponse,
   type ListCommonCommunitiesRequest,
   type ListCommonCommunitiesResponse,
   type ListCommunitiesOfRequest,
@@ -60,35 +77,54 @@ import {
   type ListMembersResponse,
   type ListMessageRecipientsRequest,
   type ListMessageRecipientsResponse,
+  type ListOutsideRequest,
+  type ListOutsideResponse,
   type ListOwnershipOffersRequest,
   type ListOwnershipOffersResponse,
+  type ListPollCommentsRequest,
+  type ListPollCommentsResponse,
   type ListPollsRequest,
   type ListPollsResponse,
+  type ListRelatedRequest,
+  type ListRelatedResponse,
   type ListSearchableCommunitiesResponse,
   type ListSearchableRequest,
   type ListSearchableTopicsResponse,
   type ListTopicsRequest,
   type ListTopicsResponse,
+  type ManageMemberRequest,
+  type ManageMemberResponse,
   type OfferOwnershipRequest,
   type OfferOwnershipResponse,
+  type PreviewEventRequest,
+  type PreviewEventResponse,
+  type RemoveRelatedResponse,
   type ReplyRequest,
   type ReplyResponse,
   type ReportCommunityRequest,
   type ReportResponse,
-  type ReportTopicRequest,
+  type ReportSpamRequest,
+  type ReportSpamResponse,
+  Role,
   SectionMode,
-  type SetModeratorRequest,
-  type SetModeratorResponse,
   type SetPhotoRequest,
   type SetPhotoResponse,
+  type SetRoleRequest,
+  type SetRoleResponse,
   type ValidateRequest,
   type ValidateResponse,
   type VoteRequest,
   type VoteResponse,
 } from '@orkult/contracts/communities';
-import { CATEGORIES, MAX_POLL_OPTIONS, PER_PAGE } from '@orkult/contracts/community-rules';
+import {
+  CATEGORIES,
+  MAX_INVITED,
+  MAX_POLL_OPTIONS,
+  PER_PAGE,
+  REQUESTS_PER_PAGE,
+} from '@orkult/contracts/community-rules';
 import { MAX_REPORT_DETAILS_LENGTH, REASONS_OF } from '@orkult/contracts/moderation-rules';
-import { countries } from '@orkult/contracts/people-rules';
+import { countries, MAX_FRIENDS } from '@orkult/contracts/people-rules';
 import { LANGUAGES } from '@orkult/contracts/profile-fields';
 import { ContentKind, Reason } from '@orkult/contracts/reports';
 import { check, databaseId } from '@orkult/service-kit';
@@ -96,12 +132,17 @@ import { z } from 'zod';
 import { CommunitiesService } from './communities/communities.service.js';
 import { CommunityEventsService } from './community-events/community-events.service.js';
 import { ForumService } from './forum/forum.service.js';
+import { Sweeps } from './forum/sweeps.js';
+import { InvitationsService } from './members/invitations.service.js';
+import { ManagingService } from './members/managing.service.js';
 import { MembersService } from './members/members.service.js';
 import { ValidationsService } from './members/validations.service.js';
 import { Reports } from './moderation/reports.js';
 import { PhotosService } from './photos/photos.service.js';
+import { PollCommentsService } from './polls/poll-comments.service.js';
 import { PollsService } from './polls/polls.service.js';
-import { RolesService } from './roles/roles.service.js';
+import { RelatedService } from './related/related.service.js';
+import { type GivenRole, RolesService } from './roles/roles.service.js';
 import { SearchableService } from './search/searchable.service.js';
 
 /** Generous: the length rules are denials the site shows, not malformed calls. */
@@ -130,7 +171,10 @@ const draft = z.object({
   ]),
   sections: z.object({ forum: section, polls: section, events: section }),
   news: z.boolean(),
+  newsKeywords: text,
   membersMessage: z.boolean(),
+  anonymousPosts: z.boolean(),
+  htmlFormatting: z.boolean(),
 });
 const community = { communityId: databaseId };
 const createRequest = z.object({ ownerId: databaseId, draft });
@@ -150,20 +194,38 @@ const validateRequest = z.object({
   token: z.string().regex(/^[A-Za-z0-9_-]{43}$/),
 });
 const pageRequest = z.object({ ...community, page });
-const viewerPageRequest = z.object({ ...community, viewerId: databaseId, page });
-const answerJoinRequest = z.object({
-  ...community,
-  viewerId: databaseId,
-  userId: databaseId,
+const viewerRequest = z.object({ ...community, viewerId: databaseId });
+const viewerPageRequest = viewerRequest.extend({ page });
+const manageRequest = viewerRequest.extend({ memberId: databaseId });
+const answerJoinRequests = viewerRequest.extend({
+  userIds: z.array(databaseId).min(1).max(REQUESTS_PER_PAGE),
   accept: z.boolean(),
 });
+const outsideRequest = z.object({
+  ...community,
+  inviterId: databaseId,
+  friendIds: z.array(databaseId).max(MAX_FRIENDS),
+});
+const inviteRequest = z.object({
+  ...community,
+  inviterId: databaseId,
+  friendIds: z.array(databaseId).max(MAX_INVITED),
+});
+const relatedRequest = z.object({ ...community, ownerId: databaseId, relatedId: databaseId });
 const communitiesOfRequest = z.object({ userId: databaseId, page });
 const commonRequest = z.object({ userId: databaseId, otherId: databaseId, page });
-const moderatorRequest = z.object({
-  ownerId: databaseId,
-  ...community,
-  memberId: databaseId,
-  moderator: z.boolean(),
+const GIVEN_ROLES: Partial<Record<Role, GivenRole>> = {
+  [Role.ROLE_MEMBER]: 'member',
+  [Role.ROLE_MODERATOR]: 'moderator',
+  [Role.ROLE_CO_OWNER]: 'co-owner',
+};
+const roleRequest = manageRequest.extend({
+  role: z.enum(Role).transform((role, context) => {
+    const given = GIVEN_ROLES[role];
+    if (given) return given;
+    context.addIssue('not a role to give');
+    return z.NEVER;
+  }),
 });
 const offerRequest = z.object({ ownerId: databaseId, ...community, toId: databaseId });
 const pendingRequest = z.object({ userId: databaseId });
@@ -174,6 +236,7 @@ const createTopicRequest = z.object({
   authorId: databaseId,
   title: text,
   body: text,
+  anonymous: z.boolean(),
 });
 const cursor = z
   .discriminatedUnion('$case', [
@@ -196,31 +259,47 @@ const reportCommunityRequest = z.object({
     .refine((reason) => REASONS_OF[ContentKind.CONTENT_KIND_COMMUNITY].includes(reason)),
   details: z.string().trim().max(MAX_REPORT_DETAILS_LENGTH),
 });
-const reportTopicRequest = z.object({ reporterId: databaseId, topicId: z.uuid() });
-const replyRequest = z.object({ topicId: z.uuid(), authorId: databaseId, body: text });
+const reportSpamRequest = z.object({
+  reporterId: databaseId,
+  kind: z.literal([
+    ContentKind.CONTENT_KIND_TOPIC,
+    ContentKind.CONTENT_KIND_POLL,
+    ContentKind.CONTENT_KIND_COMMUNITY_EVENT,
+  ]),
+  ids: z.array(z.uuid()).min(1).max(PER_PAGE),
+});
+const replyRequest = z.object({
+  topicId: z.uuid(),
+  authorId: databaseId,
+  body: text,
+  anonymous: z.boolean(),
+});
 const deletePostRequest = z.object({ topicId: z.uuid(), postId: z.uuid(), viewerId: databaseId });
 const topicRequest = z.object({ topicId: z.uuid(), viewerId: databaseId });
 const createPollRequest = z.object({
   ...community,
   authorId: databaseId,
   question: text,
-  options: z.array(text).max(MAX_POLL_OPTIONS * 2),
+  description: text,
+  options: z.array(z.object({ text, image: z.instanceof(Uint8Array) })).max(MAX_POLL_OPTIONS * 2),
   endsAt: moment.optional(),
+  multiple: z.boolean(),
+  openToAll: z.boolean(),
 });
 const pollRequest = z.object({ pollId: z.uuid(), viewerId: databaseId });
 const voteRequest = z.object({
   pollId: z.uuid(),
   voterId: databaseId,
-  option: z.number().int().min(0).max(MAX_POLL_OPTIONS),
+  options: z.array(z.number().int().min(0).max(MAX_POLL_OPTIONS)).max(MAX_POLL_OPTIONS),
+  visible: z.boolean(),
 });
-const createEventRequest = z.object({
-  ...community,
-  authorId: databaseId,
-  title: text,
-  description: text,
-  place: text,
-  startsAt: moment,
-});
+const pollCommentsRequest = pollRequest.extend({ page });
+const commentPollRequest = z.object({ pollId: z.uuid(), authorId: databaseId, body: text });
+const deletePollCommentRequest = pollRequest.extend({ commentId: z.uuid() });
+const eventFields = { title: text, description: text, place: text, startsAt: moment };
+const createEventRequest = z.object({ ...community, authorId: databaseId, ...eventFields });
+const editEventRequest = z.object({ eventId: z.uuid(), authorId: databaseId, ...eventFields });
+const previewEventRequest = viewerRequest.extend({ description: text });
 const eventRequest = z.object({ eventId: z.uuid(), viewerId: databaseId });
 
 /** An outcome of the contract: what the service made, or why it would not. */
@@ -246,9 +325,14 @@ export class CommunitiesController implements Calls<CommunitiesServer> {
     private readonly photos: PhotosService,
     private readonly members: MembersService,
     private readonly validations: ValidationsService,
+    private readonly managing: ManagingService,
+    private readonly invitations: InvitationsService,
     private readonly roles: RolesService,
+    private readonly related: RelatedService,
     private readonly forum: ForumService,
+    private readonly sweeps: Sweeps,
     private readonly polls: PollsService,
+    private readonly pollComments: PollCommentsService,
     private readonly events: CommunityEventsService,
     private readonly searchable: SearchableService,
     private readonly reports: Reports,
@@ -260,10 +344,10 @@ export class CommunitiesController implements Calls<CommunitiesServer> {
     return { reported: await this.reports.community(reporterId, communityId, reason, details) };
   }
 
-  @GrpcMethod('Communities', 'reportTopic')
-  async reportTopic(request: ReportTopicRequest): Promise<ReportResponse> {
-    const { reporterId, topicId } = check(reportTopicRequest, request);
-    return { reported: await this.reports.topic(reporterId, topicId) };
+  @GrpcMethod('Communities', 'reportSpam')
+  async reportSpam(request: ReportSpamRequest): Promise<ReportSpamResponse> {
+    const { reporterId, kind, ids } = check(reportSpamRequest, request);
+    return this.reports.spam(reporterId, kind, ids);
   }
 
   @GrpcMethod('Communities', 'createCommunity')
@@ -387,15 +471,100 @@ export class CommunitiesController implements Calls<CommunitiesServer> {
 
   @GrpcMethod('Communities', 'listJoinRequests')
   async listJoinRequests(request: ListJoinRequestsRequest): Promise<ListJoinRequestsResponse> {
-    const { communityId, viewerId, page: number } = check(viewerPageRequest, request);
-    return this.members.requests(communityId, viewerId, number);
+    const { communityId, viewerId } = check(viewerRequest, request);
+    return this.members.requests(communityId, viewerId);
   }
 
-  @GrpcMethod('Communities', 'answerJoinRequest')
-  async answerJoinRequest(request: AnswerJoinRequestRequest): Promise<AnswerJoinRequestResponse> {
-    const { communityId, viewerId, userId, accept } = check(answerJoinRequest, request);
-    const answer = await this.members.answer(communityId, viewerId, userId, accept);
-    return { answered: answer === 'answered', full: answer === 'full' };
+  @GrpcMethod('Communities', 'answerJoinRequests')
+  async answerJoinRequests(
+    request: AnswerJoinRequestsRequest,
+  ): Promise<AnswerJoinRequestsResponse> {
+    const { communityId, viewerId, userIds, accept } = check(answerJoinRequests, request);
+    return this.members.answerAll(communityId, viewerId, userIds, accept);
+  }
+
+  @GrpcMethod('Communities', 'listOutside')
+  async listOutside(request: ListOutsideRequest): Promise<ListOutsideResponse> {
+    const { communityId, inviterId, friendIds } = check(outsideRequest, request);
+    return { userIds: await this.invitations.outside(communityId, inviterId, friendIds) };
+  }
+
+  @GrpcMethod('Communities', 'inviteFriends')
+  async inviteFriends(request: InviteFriendsRequest): Promise<InviteFriendsResponse> {
+    const { communityId, inviterId, friendIds } = check(inviteRequest, request);
+    const invited = await this.invitations.invite(communityId, inviterId, friendIds);
+    return {
+      outcome:
+        typeof invited === 'object'
+          ? { $case: 'invited', value: invited.invited }
+          : { $case: 'denial', value: invited },
+    };
+  }
+
+  @GrpcMethod('Communities', 'getMember')
+  async getMember(request: ManageMemberRequest): Promise<GetMemberResponse> {
+    const { communityId, viewerId, memberId } = check(manageRequest, request);
+    return this.managing.get(communityId, viewerId, memberId);
+  }
+
+  @GrpcMethod('Communities', 'removeMember')
+  async removeMember(request: ManageMemberRequest): Promise<ManageMemberResponse> {
+    const { communityId, viewerId, memberId } = check(manageRequest, request);
+    return { done: await this.managing.remove(communityId, viewerId, memberId) };
+  }
+
+  @GrpcMethod('Communities', 'banMember')
+  async banMember(request: ManageMemberRequest): Promise<ManageMemberResponse> {
+    const { communityId, viewerId, memberId } = check(manageRequest, request);
+    return { done: await this.managing.ban(communityId, viewerId, memberId) };
+  }
+
+  @GrpcMethod('Communities', 'unbanMember')
+  async unbanMember(request: ManageMemberRequest): Promise<ManageMemberResponse> {
+    const { communityId, viewerId, memberId } = check(manageRequest, request);
+    return { done: await this.managing.unban(communityId, viewerId, memberId) };
+  }
+
+  @GrpcMethod('Communities', 'listBanned')
+  async listBanned(request: ListBannedRequest): Promise<ListBannedResponse> {
+    const { communityId, viewerId, page: number } = check(viewerPageRequest, request);
+    return this.managing.banned(communityId, viewerId, number);
+  }
+
+  @GrpcMethod('Communities', 'deletePostsBy')
+  async deletePostsBy(request: ManageMemberRequest): Promise<ManageMemberResponse> {
+    const { communityId, viewerId, memberId } = check(manageRequest, request);
+    return { done: await this.sweeps.postsBy(communityId, viewerId, memberId) };
+  }
+
+  @GrpcMethod('Communities', 'deleteAnonymousPosts')
+  async deleteAnonymousPosts(
+    request: DeleteAnonymousPostsRequest,
+  ): Promise<DeleteAnonymousPostsResponse> {
+    const { communityId, ownerId } = check(ownerRequest, request);
+    return { done: await this.sweeps.anonymousPosts(communityId, ownerId) };
+  }
+
+  @GrpcMethod('Communities', 'listRelated')
+  async listRelated(request: ListRelatedRequest): Promise<ListRelatedResponse> {
+    const { communityId } = check(z.object(community), request);
+    return { communities: await this.related.list(communityId) };
+  }
+
+  @GrpcMethod('Communities', 'addRelated')
+  async addRelated(request: ChangeRelatedRequest): Promise<AddRelatedResponse> {
+    const { ownerId, communityId, relatedId } = check(relatedRequest, request);
+    const added = await this.related.add(ownerId, communityId, relatedId);
+    return {
+      outcome:
+        added === 'added' ? { $case: 'added', value: true } : { $case: 'denial', value: added },
+    };
+  }
+
+  @GrpcMethod('Communities', 'removeRelated')
+  async removeRelated(request: ChangeRelatedRequest): Promise<RemoveRelatedResponse> {
+    const { ownerId, communityId, relatedId } = check(relatedRequest, request);
+    return { removed: await this.related.remove(ownerId, communityId, relatedId) };
   }
 
   @GrpcMethod('Communities', 'listCommunitiesOf')
@@ -412,10 +581,10 @@ export class CommunitiesController implements Calls<CommunitiesServer> {
     return this.communities.common(userId, otherId, number);
   }
 
-  @GrpcMethod('Communities', 'setModerator')
-  async setModerator(request: SetModeratorRequest): Promise<SetModeratorResponse> {
-    const { ownerId, communityId, memberId, moderator } = check(moderatorRequest, request);
-    const done = await this.roles.setModerator(ownerId, communityId, memberId, moderator);
+  @GrpcMethod('Communities', 'setRole')
+  async setRole(request: SetRoleRequest): Promise<SetRoleResponse> {
+    const { viewerId, communityId, memberId, role } = check(roleRequest, request);
+    const done = await this.roles.setRole(viewerId, communityId, memberId, role);
     return {
       outcome: done === 'done' ? { $case: 'done', value: true } : { $case: 'denial', value: done },
     };
@@ -470,8 +639,8 @@ export class CommunitiesController implements Calls<CommunitiesServer> {
 
   @GrpcMethod('Communities', 'createTopic')
   async createTopic(request: CreateTopicRequest): Promise<CreateTopicResponse> {
-    const { communityId, authorId, title, body } = check(createTopicRequest, request);
-    const created = await this.forum.create(communityId, authorId, title, body);
+    const { communityId, authorId, title, body, anonymous } = check(createTopicRequest, request);
+    const created = await this.forum.create(communityId, authorId, title, body, anonymous);
     return { outcome: outcomeOf(created, 'created') };
   }
 
@@ -491,8 +660,9 @@ export class CommunitiesController implements Calls<CommunitiesServer> {
 
   @GrpcMethod('Communities', 'reply')
   async reply(request: ReplyRequest): Promise<ReplyResponse> {
-    const { topicId, authorId, body } = check(replyRequest, request);
-    return { outcome: outcomeOf(await this.forum.reply(topicId, authorId, body), 'posted') };
+    const { topicId, authorId, body, anonymous } = check(replyRequest, request);
+    const posted = await this.forum.reply(topicId, authorId, body, anonymous);
+    return { outcome: outcomeOf(posted, 'posted') };
   }
 
   @GrpcMethod('Communities', 'deletePost')
@@ -518,8 +688,8 @@ export class CommunitiesController implements Calls<CommunitiesServer> {
 
   @GrpcMethod('Communities', 'createPoll')
   async createPoll(request: CreatePollRequest): Promise<CreatePollResponse> {
-    const { communityId, authorId, question, options, endsAt } = check(createPollRequest, request);
-    const created = await this.polls.create(communityId, authorId, question, options, endsAt);
+    const { communityId, authorId, ...asked } = check(createPollRequest, request);
+    const created = await this.polls.create(communityId, authorId, asked);
     return { outcome: outcomeOf(created, 'created') };
   }
 
@@ -531,8 +701,32 @@ export class CommunitiesController implements Calls<CommunitiesServer> {
 
   @GrpcMethod('Communities', 'vote')
   async vote(request: VoteRequest): Promise<VoteResponse> {
-    const { pollId, voterId, option } = check(voteRequest, request);
-    return { outcome: await this.polls.vote(pollId, voterId, option) };
+    const { pollId, voterId, options, visible } = check(voteRequest, request);
+    return { outcome: await this.polls.vote(pollId, voterId, options, visible) };
+  }
+
+  @GrpcMethod('Communities', 'listPollComments')
+  async listPollComments(request: ListPollCommentsRequest): Promise<ListPollCommentsResponse> {
+    const { pollId, viewerId, page: number } = check(pollCommentsRequest, request);
+    return this.pollComments.list(pollId, viewerId, number);
+  }
+
+  @GrpcMethod('Communities', 'commentPoll')
+  async commentPoll(request: CommentPollRequest): Promise<CommentPollResponse> {
+    const { pollId, authorId, body } = check(commentPollRequest, request);
+    const written = await this.pollComments.write(pollId, authorId, body);
+    return {
+      outcome:
+        typeof written === 'string'
+          ? { $case: 'commented', value: written }
+          : { $case: 'denial', value: written },
+    };
+  }
+
+  @GrpcMethod('Communities', 'deletePollComment')
+  async deletePollComment(request: DeletePollCommentRequest): Promise<DeletePollCommentResponse> {
+    const { pollId, commentId, viewerId } = check(deletePollCommentRequest, request);
+    return { deleted: await this.pollComments.delete(pollId, commentId, viewerId) };
   }
 
   @GrpcMethod('Communities', 'deletePoll')
@@ -547,6 +741,24 @@ export class CommunitiesController implements Calls<CommunitiesServer> {
     const { communityId, viewerId, page: number, limit: size } = check(listRequest, request);
     const events = await this.events.list(communityId, viewerId, number, size);
     return { outcome: outcomeOf(events, 'events') };
+  }
+
+  @GrpcMethod('Communities', 'getEvent')
+  async getEvent(request: GetEventRequest): Promise<GetEventResponse> {
+    const { eventId, viewerId } = check(eventRequest, request);
+    return { outcome: outcomeOf(await this.events.get(eventId, viewerId), 'event') };
+  }
+
+  @GrpcMethod('Communities', 'editEvent')
+  async editEvent(request: EditEventRequest): Promise<EditEventResponse> {
+    const { eventId, authorId, ...fields } = check(editEventRequest, request);
+    return { outcome: outcomeOf(await this.events.edit(eventId, authorId, fields), 'edited') };
+  }
+
+  @GrpcMethod('Communities', 'previewEvent')
+  async previewEvent(request: PreviewEventRequest): Promise<PreviewEventResponse> {
+    const { communityId, viewerId, description } = check(previewEventRequest, request);
+    return { html: await this.events.preview(communityId, viewerId, description) };
   }
 
   @GrpcMethod('Communities', 'createEvent')

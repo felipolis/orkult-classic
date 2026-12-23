@@ -10,7 +10,7 @@ export const MESSAGES_PER_PAGE = 20;
 export const MAX_MESSAGES_CHANGED = MESSAGES_PER_PAGE;
 /** Against robots: messages one person may send in an hour, whatever their size. Inferred. */
 export const MESSAGES_PER_HOUR = 30;
-/** A message in the trash goes by itself after this long. Inferred. */
+/** A message in the trash, or in the "spam" folder, goes by itself after this long. Inferred. */
 export const TRASH_DAYS = 30;
 /** The sent copy names whom it went to, up to this many. */
 export const MAX_NAMED_RECIPIENTS = 10;

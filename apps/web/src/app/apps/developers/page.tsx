@@ -55,7 +55,7 @@ export default async function DevelopersPage({ searchParams }: DevelopersPagePro
   );
 
   return (
-    <PageLayout signedInAs={person.account.email} side={<PersonColumn owner={person.profile} />}>
+    <PageLayout signedInAs={person.account} side={<PersonColumn owner={person.profile} />}>
       <Frame title={t('title')} heading="h1" large trail={trail}>
         {shown && (
           <p role="status" className={problem ? noteStyles.problem : noteStyles.note}>

@@ -24,7 +24,7 @@ message Content {
   string id = 2;
   // Who wrote it, made it or is it. Empty for a community whose owner left.
   string author_id = 3;
-  // Where it lives, for the service that removes it: the community of a topic, the scrapbook
+  // Where it lives, for the service that removes it: the community of a topic, poll or event, the scrapbook
   // owner of a scrap.
   string place_id = 4;
 }
@@ -38,6 +38,13 @@ enum ContentKind {
   CONTENT_KIND_TOPIC = 5;
   CONTENT_KIND_CONVERSATION = 6;
   CONTENT_KIND_APP = 7;
+  // Of a community, as a topic is.
+  CONTENT_KIND_POLL = 8;
+  CONTENT_KIND_COMMUNITY_EVENT = 9;
+  // A private message, once for all who got a copy of it.
+  CONTENT_KIND_MESSAGE = 10;
+  // Named by its two people, as a conversation is: the one who asked, then the one asked.
+  CONTENT_KIND_FRIEND_REQUEST = 11;
 }
 
 // The reasons of the 2008 forms. Which ones each kind offers is in moderation-rules.

@@ -36,6 +36,8 @@ import {
   type GetScrapPhotosResponse,
   type GetSummaryRequest,
   type GetSummaryResponse,
+  type LatestCommentsRequest,
+  type LatestCommentsResponse,
   type ListAlbumsRequest,
   type ListAlbumsResponse,
   type ListPhotosOfRequest,
@@ -78,6 +80,7 @@ import { check, databaseId } from '@orkult/service-kit';
 import { z } from 'zod';
 import { AlbumAccess } from './albums/album-access.js';
 import { AlbumsService } from './albums/albums.service.js';
+import { CommentsService } from './comments/comments.service.js';
 import { ReportPhoto } from './moderation/report-photo.js';
 import { PeopleClient } from './people/people.client.js';
 import { PhotoSettingsService } from './photos/photo-settings.service.js';
@@ -227,6 +230,7 @@ export class MediaController implements Calls<MediaServer> {
     private readonly albums: AlbumsService,
     private readonly uploads: UploadService,
     private readonly photos: PhotosService,
+    private readonly comments: CommentsService,
     private readonly reports: ReportPhoto,
     private readonly shares: SharesService,
     private readonly videos: VideosService,
@@ -375,6 +379,12 @@ export class MediaController implements Calls<MediaServer> {
     const { userId, photoId, commentId } = check(removeCommentRequest, request);
     await this.photos.removeComment(userId, photoId, commentId);
     return {};
+  }
+
+  @GrpcMethod('Media', 'latestComments')
+  async latestComments(request: LatestCommentsRequest): Promise<LatestCommentsResponse> {
+    const ownerId = check(databaseId, request.ownerId);
+    return { comments: await this.comments.latestFor(ownerId) };
   }
 
   @GrpcMethod('Media', 'tagPhoto')

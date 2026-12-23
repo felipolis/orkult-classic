@@ -1,10 +1,11 @@
-import type { Card } from '@orkult/contracts/profiles';
-import { Frame, LinkButton } from '@orkult/ui';
+import { MAX_BOOKMARKS } from '@orkult/contracts/people-rules';
+import { Frame, LinkButton, Tabs } from '@orkult/ui';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
 import { setOnList } from '../../crushes/actions.ts';
 import { PageLayout } from '../../page/page-layout.tsx';
-import { stopIgnoring } from '../../people/actions.ts';
+import { setBookmark, stopIgnoring } from '../../people/actions.ts';
+import { LISTS, type List, listsLink } from '../../people/links.ts';
 import { fullName, profileLink } from '../../people/names.ts';
 import { cardsOf, requirePerson } from '../../people/person.ts';
 import { PersonColumn } from '../../people/person-column.tsx';
@@ -18,26 +19,19 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t('title') };
 }
 
-type Section = 'crushes' | 'hot' | 'ignored';
+type ListsPageProps = { searchParams: Promise<{ list?: string; full?: string }> };
 
-/** "listas": paqueras, gatos e gatas, and the people ignored. Only their owner ever sees them. */
-export default async function ListsPage() {
+/**
+ * "listas", one on each tab: paqueras, gatos e gatas, favoritos, and the people ignored. Only
+ * their owner ever sees them.
+ */
+export default async function ListsPage({ searchParams }: ListsPageProps) {
   const { account, profile } = await requirePerson();
+  const { list: asked, full } = await searchParams;
+  const list = LISTS.find((each) => each === asked) ?? 'crushes';
   const t = await getTranslations('Lists');
-  const [{ crushIds, hotIds }, { userIds: ignoredIds }] = await Promise.all([
-    profiles().getLists({ ownerId: account.userId }),
-    friends().listIgnored({ userId: account.userId }),
-  ]);
-  const [crushes, hot, ignored] = await Promise.all([
-    cardsOf(crushIds),
-    cardsOf(hotIds),
-    cardsOf(ignoredIds),
-  ]);
-  const sections: [Section, Card[]][] = [
-    ['crushes', crushes],
-    ['hot', hot],
-    ['ignored', ignored],
-  ];
+  const cards = await cardsOf(await peopleOn(list, account.userId));
+  const tabs = LISTS.map((key) => ({ key, label: t(`${key}.title`), href: listsLink(key) }));
   const trail = (
     <>
       <a href="/home">{t('home')}</a> &gt; {t('title')}
@@ -45,45 +39,64 @@ export default async function ListsPage() {
   );
 
   return (
-    <PageLayout signedInAs={account.email} side={<PersonColumn owner={profile} />}>
+    <PageLayout signedInAs={account} side={<PersonColumn owner={profile} />}>
       <Frame title={t('title')} heading="h1" large trail={trail}>
-        {sections.map(([section, cards]) => (
-          <section key={section} className={styles.section}>
-            <h2 className={styles.heading}>
-              {t(`${section}.title`)} <span className={styles.count}>({cards.length})</span>
-            </h2>
-            <p className={styles.intro}>{t(`${section}.explanation`)}</p>
-            {cards.length === 0 ? (
-              <p className={styles.empty}>{t(`${section}.none`)}</p>
-            ) : (
-              <ul className={styles.list}>
-                {cards.map((card) => (
-                  <li key={card.userId}>
-                    <a href={profileLink(card.userId)}>
-                      <PersonPhoto card={card} size="small" />
-                    </a>
-                    <a href={profileLink(card.userId)}>{fullName(card)}</a>
-                    {section === 'ignored' ? (
-                      <form action={stopIgnoring}>
-                        <input type="hidden" name="uid" value={card.userId} />
-                        <LinkButton>{t('stopIgnoring')}</LinkButton>
-                      </form>
-                    ) : (
-                      <form action={setOnList}>
-                        <input type="hidden" name="uid" value={card.userId} />
-                        <input type="hidden" name="list" value={section} />
-                        <input type="hidden" name="on" value="no" />
-                        <input type="hidden" name="back" value="lists" />
-                        <LinkButton>{t('remove')}</LinkButton>
-                      </form>
-                    )}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </section>
-        ))}
+        <Tabs tabs={tabs} current={list} label={t('title')} />
+        {full !== undefined && (
+          <p role="alert" className={styles.full}>
+            {t('full', { most: MAX_BOOKMARKS })}
+          </p>
+        )}
+        <p className={styles.intro}>{t(`${list}.explanation`)}</p>
+        {cards.length === 0 ? (
+          <p className={styles.empty}>{t(`${list}.none`)}</p>
+        ) : (
+          <ul className={styles.list}>
+            {cards.map((card) => (
+              <li key={card.userId}>
+                <a href={profileLink(card.userId)}>
+                  <PersonPhoto card={card} size="small" />
+                </a>
+                <a href={profileLink(card.userId)}>{fullName(card)}</a>
+                <TakeOff list={list} uid={card.userId} />
+              </li>
+            ))}
+          </ul>
+        )}
       </Frame>
     </PageLayout>
+  );
+}
+
+async function peopleOn(list: List, userId: string): Promise<string[]> {
+  switch (list) {
+    case 'crushes':
+      return (await profiles().getLists({ ownerId: userId })).crushIds;
+    case 'hot':
+      return (await profiles().getLists({ ownerId: userId })).hotIds;
+    case 'bookmarks':
+      return (await friends().listBookmarks({ userId })).userIds;
+    case 'ignored':
+      return (await friends().listIgnored({ userId })).userIds;
+  }
+}
+
+const TAKE_OFF = {
+  crushes: setOnList,
+  hot: setOnList,
+  bookmarks: setBookmark,
+  ignored: stopIgnoring,
+} satisfies Record<List, (form: FormData) => Promise<void>>;
+
+async function TakeOff({ list, uid }: { list: List; uid: string }) {
+  const t = await getTranslations('Lists');
+  return (
+    <form action={TAKE_OFF[list]}>
+      <input type="hidden" name="uid" value={uid} />
+      <input type="hidden" name="list" value={list} />
+      <input type="hidden" name="on" value="no" />
+      <input type="hidden" name="back" value="lists" />
+      <LinkButton>{t(list === 'ignored' ? 'stopIgnoring' : 'remove')}</LinkButton>
+    </form>
   );
 }

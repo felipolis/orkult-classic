@@ -53,10 +53,12 @@ export async function startNotificacoes(people: Record<string, Person>) {
       'accounts.erasures',
       'apps',
       'communities.validations',
+      'communities.invitations',
       'events',
       'friends',
       'media',
       'media.shares',
+      'messages.notices',
       'moderation',
       'profiles',
       'profiles.crushes',
@@ -72,7 +74,9 @@ export async function startNotificacoes(people: Record<string, Person>) {
         if (contasDown) throw new Error('Contas is down');
         const person = people[userId];
         const account = person && { userId, email: person.email, language: person.language };
-        return { account: account && { ...account, safetyFilter: true } };
+        return {
+          account: account && { ...account, safetyFilter: true, contactEmail: account.email },
+        };
       },
     }),
     startFakeService<ProfilesServer>(ProfilesService, {

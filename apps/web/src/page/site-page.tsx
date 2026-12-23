@@ -7,7 +7,7 @@ type SitePageProps = { title: ReactNode; children: ReactNode };
 /** A castro page of text for anyone: its blue bar says who is signed in. */
 export async function SitePage({ title, children }: SitePageProps) {
   return (
-    <PageLayout signedInAs={(await getAccount())?.email}>
+    <PageLayout signedInAs={await getAccount()}>
       <TextFrame title={title}>{children}</TextFrame>
     </PageLayout>
   );

@@ -2,8 +2,8 @@ import { TESTIMONIALS_PER_PAGE } from '@orkult/contracts/scrap-rules';
 import { Frame } from '@orkult/ui';
 import type { Metadata } from 'next';
 import { getTranslations } from 'next-intl/server';
-import { PageNav, pageOf } from '../../../communities/page-nav.tsx';
 import { PageLayout } from '../../../page/page-layout.tsx';
+import { PageNav, pageOf } from '../../../page/page-nav.tsx';
 import { requirePerson } from '../../../people/person.ts';
 import { PersonColumn } from '../../../people/person-column.tsx';
 import { testimonials } from '../../../server/testimonials.ts';
@@ -31,7 +31,7 @@ export default async function WrittenPage({ searchParams }: WrittenPageProps) {
   const back = testimonialsLink('written', number);
 
   return (
-    <PageLayout signedInAs={account.email} side={<PersonColumn owner={profile} />}>
+    <PageLayout signedInAs={account} side={<PersonColumn owner={profile} />}>
       <Frame
         title={`${t('writtenTitle')} (${total})`}
         heading="h1"

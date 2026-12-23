@@ -40,7 +40,7 @@ export default async function ReorderPage({ searchParams }: ReorderPageProps) {
   );
 
   return (
-    <PageLayout signedInAs={account.email} side={<PersonColumn owner={profile} />}>
+    <PageLayout signedInAs={account} side={<PersonColumn owner={profile} />}>
       <Frame title={t('reorder')} heading="h1" large trail={trail}>
         <p className={styles.how}>{t('reorderHow')}</p>
         <ReorderPhotos

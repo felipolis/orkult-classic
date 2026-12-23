@@ -4,6 +4,7 @@ import { NextIntlClientProvider } from 'next-intl';
 import { getLocale, getTranslations } from 'next-intl/server';
 import type { ReactNode } from 'react';
 import { TimeZoneCookie } from '../i18n/time-zone-cookie.tsx';
+import { LinkWarning } from '../page/link-warning.tsx';
 
 export async function generateMetadata(): Promise<Metadata> {
   const t = await getTranslations('Site');
@@ -19,6 +20,7 @@ export default async function Layout({ children }: { children: ReactNode }) {
       <body>
         <NextIntlClientProvider>
           {children}
+          <LinkWarning />
           <TimeZoneCookie />
         </NextIntlClientProvider>
       </body>

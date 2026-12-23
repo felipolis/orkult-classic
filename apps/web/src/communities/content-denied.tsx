@@ -1,3 +1,4 @@
+import type { Account } from '@orkult/contracts/accounts';
 import { ContentDenial } from '@orkult/contracts/communities';
 import { Frame } from '@orkult/ui';
 import { getTranslations } from 'next-intl/server';
@@ -16,7 +17,7 @@ export async function ContentDenied({ denial }: { denial: ContentDenial | undefi
   return <p className={styles.denied}>{t(reason)}</p>;
 }
 
-type DeniedPageProps = { signedInAs: string; title: string; denial: ContentDenial };
+type DeniedPageProps = { signedInAs: Account; title: string; denial: ContentDenial };
 
 /** A page of a section the viewer may not read, such as a topic or a poll, with only the reason. */
 export function DeniedPage({ signedInAs, title, denial }: DeniedPageProps) {

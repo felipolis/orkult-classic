@@ -28,6 +28,7 @@
 .rows > input,
 .rows > select,
 .rows > textarea,
+.withHint > input:where(:not([type="file"])),
 .domain input {
   width: 100%;
   padding: 1px 3px;
@@ -38,6 +39,7 @@
 
 .rows > input,
 .rows > select,
+.withHint > input:where(:not([type="file"])),
 .domain input {
   height: 20px;
 }
@@ -74,7 +76,7 @@
   color: #666;
 }
 
-.photo {
+.withHint {
   display: grid;
   gap: 3px;
 }

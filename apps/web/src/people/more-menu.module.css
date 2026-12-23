@@ -38,3 +38,7 @@
 .items li:hover {
   background: #eff7ff;
 }
+
+.done {
+  color: #8c8c8c;
+}

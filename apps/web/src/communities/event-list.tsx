@@ -1,22 +1,26 @@
 import type { Event } from '@orkult/contracts/communities';
-import { SmallButton } from '@orkult/ui';
 import { getFormatter, getNow, getTranslations } from 'next-intl/server';
+import { FormattedHtml } from '../formatting/formatted-html.tsx';
 import { fullName, profileLink } from '../people/names.ts';
 import { cardsOf } from '../people/person.ts';
-import { deleteEvent } from './actions.ts';
+import type { CommunityView } from './community.ts';
 import styles from './event-list.module.css';
+import { eventLink } from './links.ts';
+import { ManageIcon } from './manage-icon.tsx';
+import { SpamBox } from './report-spam.tsx';
 
 type EventListProps = {
   events: Event[];
-  /** Who may take an event away: its author, the owner and moderators. Without it, nobody here. */
-  remover?: { viewerId: string; moderates: boolean };
+  view: CommunityView;
+  /** On the page of the events, a box beside each, to report them as spam. */
+  selectable?: boolean;
 };
 
 /**
  * Events of the community, those still to come first: when, where and what [the labels "data",
  * "onde" and "detalhes" are those of the events of nov/2008; the list itself is inferred].
  */
-export async function EventList({ events, remover }: EventListProps) {
+export async function EventList({ events, view, selectable }: EventListProps) {
   const t = await getTranslations('CommunityEvents');
   const format = await getFormatter();
   const now = (await getNow()).getTime();
@@ -31,7 +35,12 @@ export async function EventList({ events, remover }: EventListProps) {
         return (
           <li key={event.id} className={past ? styles.past : undefined}>
             <p className={styles.title}>
-              {event.title}
+              {selectable && (
+                <>
+                  <SpamBox id={event.id} label={event.title} />{' '}
+                </>
+              )}
+              <a href={eventLink(event.id)}>{event.title}</a>
               {past && <span className={styles.tag}> ({t('past')})</span>}
             </p>
             <dl className={styles.facts}>
@@ -46,7 +55,9 @@ export async function EventList({ events, remover }: EventListProps) {
               {event.description && (
                 <>
                   <dt>{t('details')}:</dt>
-                  <dd className={styles.description}>{event.description}</dd>
+                  <dd>
+                    <FormattedHtml html={event.descriptionHtml} />
+                  </dd>
                 </>
               )}
               {author && (
@@ -54,17 +65,11 @@ export async function EventList({ events, remover }: EventListProps) {
                   <dt>{t('by')}:</dt>
                   <dd>
                     <a href={profileLink(author.userId)}>{fullName(author)}</a>
+                    <ManageIcon view={view} userId={author.userId} name={author.firstName} />
                   </dd>
                 </>
               )}
             </dl>
-            {remover && (remover.moderates || remover.viewerId === event.authorId) && (
-              <form action={deleteEvent} className={styles.remove}>
-                <input type="hidden" name="cmm" value={event.communityId} />
-                <input type="hidden" name="event" value={event.id} />
-                <SmallButton>{t('delete')}</SmallButton>
-              </form>
-            )}
           </li>
         );
       })}

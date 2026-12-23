@@ -1,0 +1,74 @@
+.boxes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.box {
+  position: relative;
+}
+
+.box h2 {
+  cursor: move;
+}
+
+/* An app's frame would swallow the mouse on its way over it. */
+.dragging iframe {
+  pointer-events: none;
+}
+
+.dragged {
+  opacity: 0.4;
+}
+
+/* The line where the box would fall, in the space between two of them. */
+.before::before,
+.after::after {
+  position: absolute;
+  right: 3px;
+  left: 0;
+  height: 3px;
+  content: "";
+  background: #5888c6;
+  border-radius: 2px;
+}
+
+.before::before {
+  top: -7px;
+}
+
+.after::after {
+  bottom: 4px;
+}
+
+/* Seen only by whoever arrives with the keyboard: with the mouse, the title is dragged. */
+.arrows {
+  position: absolute;
+  top: 6px;
+  right: 60px;
+  z-index: 1;
+  display: flex;
+  gap: 4px;
+  padding: 2px 4px;
+  background: #fff;
+  border: 1px solid #c6c6c6;
+  border-radius: 3px;
+}
+
+.arrows:not(:focus-within) {
+  clip-path: inset(50%);
+}
+
+.arrows button {
+  padding: 0 3px;
+  color: var(--link);
+  font-size: 10px;
+  cursor: pointer;
+  background: none;
+  border: 0;
+}
+
+.arrows button[aria-disabled="true"] {
+  color: #ccc;
+  cursor: default;
+}

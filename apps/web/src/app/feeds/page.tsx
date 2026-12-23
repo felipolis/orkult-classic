@@ -32,7 +32,7 @@ export default async function FeedsPage({ searchParams }: FeedsPageProps) {
   );
 
   return (
-    <PageLayout signedInAs={account.email} side={<PersonColumn owner={profile} />}>
+    <PageLayout signedInAs={account} side={<PersonColumn owner={profile} />}>
       <Frame title={t('title')} heading="h1" large trail={trail}>
         <section className={styles.section}>
           <h2 className={styles.heading}>

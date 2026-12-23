@@ -7,7 +7,13 @@ import { writeMessageLink } from '../messages/links.ts';
 import { reportLink } from '../moderation/links.ts';
 import reportIcon from '../people/icons/report.png';
 import { claimOwnership, join, leave } from './actions.ts';
-import { type CommunityView, isMember, isModerator, messagesMembers } from './community.ts';
+import {
+  type CommunityView,
+  isMember,
+  isModerator,
+  isOwner,
+  messagesMembers,
+} from './community.ts';
 import styles from './community-column.module.css';
 import { CommunityPhoto } from './community-photo.tsx';
 import eventsIcon from './icons/events.png';
@@ -19,6 +25,7 @@ import {
   editCommunityLink,
   eventsLink,
   forumLink,
+  inviteLink,
   membersLink,
   pollsLink,
   requestsLink,
@@ -89,7 +96,7 @@ async function Column({ community, children }: ColumnProps) {
         </Row>
       </ul>
       <ul className={styles.links}>{children}</ul>
-      {community.news && <News name={community.name} />}
+      {community.news && <News community={community} />}
     </Frame>
   );
 }
@@ -100,7 +107,7 @@ async function Actions({ view }: { view: CommunityView }) {
   const id = community.id;
   const items: ReactNode[] = [];
 
-  if (standing === Standing.STANDING_OWNER) {
+  if (isOwner(standing)) {
     items.push(
       <Row key="edit" href={editCommunityLink(id)}>
         {t('edit')}
@@ -111,6 +118,13 @@ async function Actions({ view }: { view: CommunityView }) {
     items.push(
       <Row key="requests" href={requestsLink(id)}>
         <b>{t('requests', { count: waitingRequests })}</b>
+      </Row>,
+    );
+  }
+  if (isMember(standing)) {
+    items.push(
+      <Row key="invite" href={inviteLink(id)}>
+        {t('invite')}
       </Row>,
     );
   }
@@ -156,8 +170,16 @@ async function Actions({ view }: { view: CommunityView }) {
         </li>,
       );
       break;
+    case Standing.STANDING_BANNED:
+      items.push(
+        <li key="banned" className={styles.waiting}>
+          {t('banned')}
+        </li>,
+      );
+      break;
     case Standing.STANDING_MEMBER:
     case Standing.STANDING_MODERATOR:
+    case Standing.STANDING_CO_OWNER:
       items.push(
         <li key="leave">
           <form action={leave}>
@@ -181,13 +203,20 @@ async function Actions({ view }: { view: CommunityView }) {
   return items;
 }
 
-/** "ver notícias" (dez/2007): Google News about the community's name, in the reader's language. */
-async function News({ name }: { name: string }) {
+/**
+ * "ver notícias" (dez/2007): Google News in the reader's language, about any of the owner's
+ * keywords ("notícias personalizadas", Help 75668) or, without them, the community's name.
+ */
+async function News({ community }: { community: Community }) {
   const t = await getTranslations('CommunityColumn');
   const locale = await getLocale();
   const [language, region = language === 'pt' ? 'BR' : 'US'] = locale.split('-');
+  const keywords = community.newsKeywords
+    .split(',')
+    .map((word) => word.replaceAll('"', '').trim())
+    .filter(Boolean);
   const query = new URLSearchParams({
-    q: name,
+    q: keywords.length ? keywords.map((word) => `"${word}"`).join(' OR ') : community.name,
     hl: locale,
     gl: region,
     ceid: `${region}:${language}`,

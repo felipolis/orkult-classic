@@ -6,36 +6,27 @@ import {
 import { languages } from '@orkult/contracts/account-rules';
 import { AccountEmailRequested, AccountEvent } from '@orkult/contracts/accounts-events';
 import { AppsAnnouncement } from '@orkult/contracts/apps-events';
-import { ValidationAsked } from '@orkult/contracts/communities-events';
+import { CommunityInvitation, ValidationAsked } from '@orkult/contracts/communities-events';
 import { GuestAnswer, Privacy } from '@orkult/contracts/events';
 import {
   type EventSummary,
   EventsAnnouncement,
   type GuestAnswered,
 } from '@orkult/contracts/events-announcements';
-import {
-  FriendsEvent,
-  type FriendshipCreated,
-  type InvitationSent,
-  type RequestSent,
-} from '@orkult/contracts/friends-events';
-import { AlbumShared, MediaEvent, type PhotoTagged } from '@orkult/contracts/media-events';
+import { FriendsEvent, type InvitationSent } from '@orkult/contracts/friends-events';
+import { AlbumShared, MediaEvent } from '@orkult/contracts/media-events';
 import { type CaseClosed, ModerationEvent } from '@orkult/contracts/moderation';
 import type { ReportableKind } from '@orkult/contracts/moderation-rules';
-import {
-  CrushEvent,
-  type CrushMatched,
-  ProfileEvent,
-  type TeaserSent,
-} from '@orkult/contracts/profiles-events';
+import type { NoticeKind } from '@orkult/contracts/notice-kinds';
+import { CrushEvent, ProfileEvent } from '@orkult/contracts/profiles-events';
 import { type ScrapSent, ScrapsEvent } from '@orkult/contracts/scraps-events';
 import { StaffEmailRequested } from '@orkult/contracts/staff-events';
-import { TestimonialsEvent, type TestimonialWritten } from '@orkult/contracts/testimonials-events';
+import { TestimonialsEvent } from '@orkult/contracts/testimonials-events';
 import { erasureReceipts, LiveNotices, type Repetition, readEvents } from '@orkult/service-kit';
 import { EmailsRepository, type NewEmail } from '../emails/emails.repository.js';
 import { onceFor } from '../emails/once.js';
-import type { EmailKind } from '../emails/texts.js';
 import { REPORTED } from '../moderation/reported-kinds.js';
+import { type Happened, NoticesService } from '../notices/notices.service.js';
 import { SettingsService } from '../settings/settings.service.js';
 import { FanOut } from '../updates/fan-out.js';
 import { UpdateStore } from '../updates/update-store.js';
@@ -56,6 +47,7 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
 
   constructor(
     private readonly emails: EmailsRepository,
+    private readonly notices: NoticesService,
     private readonly people: PeopleClient,
     private readonly fanOut: FanOut,
     private readonly updates: UpdatesRepository,
@@ -94,17 +86,29 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
       {
         topic: 'friends',
         decode: FriendsEvent.decode,
-        handle: async ({ event }: FriendsEvent, id) => {
-          if (event?.$case === 'requestSent') await this.friendRequest(event.value, id);
+        handle: async ({ event }: FriendsEvent, id, at) => {
+          if (event?.$case === 'requestSent') {
+            const { fromUserId, toUserId } = event.value;
+            await this.tell('friendRequest', { id, at, userId: toUserId, senderId: fromUserId });
+          }
           if (event?.$case === 'invited') await this.invitation(event.value, id);
-          if (event?.$case === 'created') await this.friendAccepted(event.value, id);
+          // "amizade aprovada": the one who asked hears that the other said yes.
+          if (event?.$case === 'created') {
+            const { requesterId, accepterId } = event.value;
+            await this.tell('friendAccepted', {
+              id,
+              at,
+              userId: requesterId,
+              senderId: accepterId,
+            });
+          }
         },
       },
       {
         topic: 'scraps',
         decode: ScrapsEvent.decode,
-        handle: async ({ event }: ScrapsEvent, id) => {
-          if (event?.$case === 'sent') await this.scrap(event.value, id);
+        handle: async ({ event }: ScrapsEvent, id, at) => {
+          if (event?.$case === 'sent') await this.scrap(event.value, id, at);
         },
       },
       {
@@ -113,14 +117,33 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
         handle: async ({ event }: ProfileEvent, id, at) => {
           if (event?.$case === 'fieldsUpdated') await this.fanOut.profile(event.value, id, at);
           if (event?.$case === 'statusSet') await this.fanOut.status(event.value, id, at);
+          // Once for each fan: leaving and coming back tells nothing more.
+          if (event?.$case === 'fanAdded') {
+            const { fanId, idolId } = event.value;
+            const once = onceFor('fan', idolId, fanId);
+            await this.tell('fan', {
+              id: once,
+              onceForGood: true,
+              at,
+              userId: idolId,
+              senderId: fanId,
+            });
+          }
         },
       },
       {
         topic: 'profiles.crushes',
         decode: CrushEvent.decode,
-        handle: async ({ event }: CrushEvent, id) => {
-          if (event?.$case === 'matched') await this.crushMatch(event.value, id);
-          if (event?.$case === 'teaserSent') await this.teaser(event.value, id);
+        handle: async ({ event }: CrushEvent, id, at) => {
+          // Each of the two has an event of their own, so each is told once.
+          if (event?.$case === 'matched') {
+            const { userId, matchId } = event.value;
+            await this.tell('crushMatch', { id, at, userId, senderId: matchId });
+          }
+          if (event?.$case === 'teaserSent') {
+            const { fromId, toId, text } = event.value;
+            await this.tell('teaser', { id, at, userId: toId, senderId: fromId, detail: text });
+          }
         },
       },
       {
@@ -128,8 +151,19 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
         decode: MediaEvent.decode,
         handle: async ({ event }: MediaEvent, id, at) => {
           switch (event?.$case) {
-            case 'tagged':
-              return this.photoTag(event.value);
+            // Once per photo and person: tagging, untagging and tagging again sends nothing more.
+            case 'tagged': {
+              const { photoId, personId, taggerId } = event.value;
+              const once = onceFor('photoTag', photoId, personId);
+              return this.tell('photoTag', {
+                id: once,
+                onceForGood: true,
+                at,
+                userId: personId,
+                senderId: taggerId,
+                target: photoId,
+              });
+            }
             case 'photosAdded':
               return this.fanOut.photos(event.value, id, at);
             case 'videoAdded':
@@ -150,6 +184,27 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
         topic: 'communities.validations',
         decode: ValidationAsked.decode,
         handle: (asked: ValidationAsked, id) => this.validationAsked(asked, id),
+      },
+      {
+        topic: 'communities.invitations',
+        decode: CommunityInvitation.decode,
+        handle: async (invitation: CommunityInvitation, _, at) => {
+          const { communityId, communityName, inviterId, userIds } = invitation;
+          const inviter = await this.people.sender(inviterId);
+          // Once from each friend: inviting again tells nothing more.
+          for (const userId of userIds) {
+            const invited = {
+              id: onceFor('communityInvite', communityId, inviterId, userId),
+              onceForGood: true,
+              at,
+              userId,
+              senderId: inviterId,
+              target: communityId,
+              detail: communityName,
+            };
+            await this.tellFrom(inviter, 'communityInvite', invited);
+          }
+        },
       },
       {
         topic: 'events',
@@ -182,7 +237,10 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
         topic: 'testimonials',
         decode: TestimonialsEvent.decode,
         handle: async ({ event }: TestimonialsEvent, id, at) => {
-          if (event?.$case === 'written') await this.testimonial(event.value, id);
+          if (event?.$case === 'written') {
+            const { ownerId, authorId } = event.value;
+            await this.tell('testimonial', { id, at, userId: ownerId, senderId: authorId });
+          }
           if (event?.$case === 'accepted') await this.fanOut.testimonial(event.value, id, at);
           if (event?.$case === 'removed') {
             await this.updates.withdraw(`testimonial:${event.value.testimonialId}`);
@@ -212,7 +270,7 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
       case 'invited': {
         const { event, guestIds } = announcement.value;
         if (!event) return;
-        await this.eventEmails('eventInvite', event, guestIds, (userId) =>
+        await this.eventNotices('eventInvite', event, guestIds, at, (userId) =>
           onceFor('eventInvite', event.eventId, userId),
         );
         return this.live.tellAll(guestIds, { changed: 'events' });
@@ -225,7 +283,7 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
         if (event.privacy === Privacy.PRIVACY_PRIVATE) await this.notGoing(event, goingIds);
         else await this.stillGoing(event, goingIds, id, at);
         if (!told) return;
-        await this.eventEmails('eventChanged', event, guestIds, (userId) =>
+        await this.eventNotices('eventChanged', event, guestIds, at, (userId) =>
           onceFor('eventChanged', id, userId),
         );
         return this.live.tellAll(guestIds, { changed: 'events' });
@@ -234,7 +292,7 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
         const { event, guestIds, goingIds } = announcement.value;
         if (!event) return;
         await this.notGoing(event, goingIds);
-        await this.eventEmails('eventCancelled', event, guestIds, (userId) =>
+        await this.eventNotices('eventCancelled', event, guestIds, at, (userId) =>
           onceFor('eventCancelled', event.eventId, userId),
         );
         return this.live.tellAll(guestIds, { changed: 'events' });
@@ -264,122 +322,61 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
   }
 
   /** In each guest's language, from the owner; nothing if the owner left. */
-  private async eventEmails(
-    kind: EmailKind,
+  private async eventNotices(
+    kind: 'eventInvite' | 'eventChanged' | 'eventCancelled',
     { eventId, ownerId, title }: EventSummary,
     guestIds: string[],
+    at: Date,
     idOf: (userId: string) => string,
   ) {
-    const sender = await this.people.sender(ownerId);
-    if (!sender) return;
+    const owner = await this.people.sender(ownerId);
     for (const userId of guestIds) {
-      const mailbox = await this.people.mailbox(userId);
-      if (!mailbox) continue;
-      await this.emails.add(idOf(userId), {
-        ...mailbox,
-        kind,
-        token: eventId,
-        sender,
-        message: title,
-        expiresAt: new Date(Date.now() + DAY_MS),
-      });
+      const told = {
+        id: idOf(userId),
+        at,
+        userId,
+        senderId: ownerId,
+        target: eventId,
+        detail: title,
+      };
+      await this.tellFrom(owner, kind, told);
     }
   }
 
-  /** Whoever left in the meantime, on either side, gets nothing and is named in nothing. */
-  private async friendRequest({ fromUserId, toUserId }: RequestSent, id: string): Promise<void> {
-    const [mailbox, sender] = await Promise.all([
-      this.people.mailbox(toUserId),
-      this.people.sender(fromUserId),
-    ]);
-    if (!mailbox || !sender) return;
-    await this.emails.add(id, {
-      ...mailbox,
-      kind: 'friendRequest',
-      token: undefined,
-      sender,
-      expiresAt: new Date(Date.now() + DAY_MS),
-    });
-  }
-
-  /** "amizade aprovada": the one who asked hears that the other said yes. */
-  private async friendAccepted({ requesterId, accepterId }: FriendshipCreated, id: string) {
-    const [mailbox, sender] = await Promise.all([
-      this.people.mailbox(requesterId),
-      this.people.sender(accepterId),
-    ]);
-    if (!mailbox || !sender) return;
-    await this.emails.add(id, {
-      ...mailbox,
-      kind: 'friendAccepted',
-      token: undefined,
-      sender,
-      expiresAt: new Date(Date.now() + DAY_MS),
-    });
-  }
-
   /** Nobody is told about a scrap from someone they ignore, nor about one on their own page. */
-  private async scrap({ ownerId, authorId, hidden }: ScrapSent, id: string): Promise<void> {
+  private async scrap({ ownerId, authorId, hidden }: ScrapSent, id: string, at: Date) {
     if (hidden || authorId === ownerId) return;
-    const [mailbox, sender] = await Promise.all([
-      this.people.mailbox(ownerId),
-      this.people.sender(authorId),
-    ]);
-    if (!mailbox || !sender) return;
-    await this.emails.add(id, {
-      ...mailbox,
-      kind: 'scrap',
-      token: undefined,
-      sender,
-      expiresAt: new Date(Date.now() + DAY_MS),
-    });
+    await this.tell('scrap', { id, at, userId: ownerId, senderId: authorId });
   }
 
-  private async testimonial({ ownerId, authorId }: TestimonialWritten, id: string): Promise<void> {
-    const [mailbox, sender] = await Promise.all([
-      this.people.mailbox(ownerId),
-      this.people.sender(authorId),
-    ]);
-    if (!mailbox || !sender) return;
-    await this.emails.add(id, {
-      ...mailbox,
-      kind: 'testimonial',
-      token: undefined,
-      sender,
-      expiresAt: new Date(Date.now() + DAY_MS),
-    });
+  /**
+   * One thing that happened, told as the person chose: by e-mail, as a message on Orkult, both or
+   * neither. Whoever left in the meantime, on either side, gets nothing and is named in nothing.
+   */
+  private async tell(kind: NoticeKind, happened: Happened): Promise<void> {
+    await this.tellFrom(await this.people.sender(happened.senderId), kind, happened);
   }
 
-  /** Each of the two has an event of their own, so each gets one e-mail. */
-  private async crushMatch({ userId, matchId }: CrushMatched, id: string): Promise<void> {
-    const [mailbox, sender] = await Promise.all([
-      this.people.mailbox(userId),
-      this.people.sender(matchId),
-    ]);
-    if (!mailbox || !sender) return;
+  /** The same, when its sender was asked for already: one of an event tells all its guests. */
+  private async tellFrom(
+    sender: Awaited<ReturnType<PeopleClient['sender']>>,
+    kind: NoticeKind,
+    happened: Happened,
+  ): Promise<void> {
+    const { id, userId, detail, target, onceForGood } = happened;
+    if (!sender || (onceForGood && (await this.notices.toldForGood(id)))) return;
+    const mailbox = await this.people.mailbox(userId);
+    if (!mailbox) return;
     await this.emails.add(id, {
       ...mailbox,
-      kind: 'crushMatch',
-      token: undefined,
+      kind,
+      token: target,
       sender,
+      ...(detail === undefined ? {} : { message: detail }),
       expiresAt: new Date(Date.now() + DAY_MS),
     });
-  }
-
-  private async teaser({ fromId, toId, text }: TeaserSent, id: string): Promise<void> {
-    const [mailbox, sender] = await Promise.all([
-      this.people.mailbox(toId),
-      this.people.sender(fromId),
-    ]);
-    if (!mailbox || !sender) return;
-    await this.emails.add(id, {
-      ...mailbox,
-      kind: 'teaser',
-      token: undefined,
-      sender,
-      message: text,
-      expiresAt: new Date(Date.now() + DAY_MS),
-    });
+    await this.notices.add(kind, happened);
+    if (onceForGood) await this.notices.tellNoMore(happened);
   }
 
   /**
@@ -401,22 +398,6 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
         expiresAt: new Date(Date.now() + DAY_MS),
       });
     }
-  }
-
-  /** Once per photo and person: tagging, untagging and tagging again sends nothing more. */
-  private async photoTag({ photoId, personId, taggerId }: PhotoTagged) {
-    const [mailbox, sender] = await Promise.all([
-      this.people.mailbox(personId),
-      this.people.sender(taggerId),
-    ]);
-    if (!mailbox || !sender) return;
-    await this.emails.add(onceFor('photoTag', photoId, personId), {
-      ...mailbox,
-      kind: 'photoTag',
-      token: photoId,
-      sender,
-      expiresAt: new Date(Date.now() + DAY_MS),
-    });
   }
 
   /**
@@ -465,7 +446,7 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
     });
   }
 
-  private async invitation({ fromUserId, email, language }: InvitationSent, id: string) {
+  private async invitation({ fromUserId, email, language, message }: InvitationSent, id: string) {
     const known = languages.find((each) => each === language);
     const sender = await this.people.sender(fromUserId);
     if (!known || !sender) return;
@@ -476,6 +457,7 @@ export class EventsReader implements OnApplicationBootstrap, OnApplicationShutdo
       userId: undefined,
       token: undefined,
       sender,
+      message,
       expiresAt: new Date(Date.now() + DAY_MS),
     });
   }

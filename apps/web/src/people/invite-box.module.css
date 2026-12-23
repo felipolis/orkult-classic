@@ -12,6 +12,13 @@
   border: 1px solid #97adc4;
 }
 
+.buttons {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+}
+
 .error {
   color: #936;
   font-weight: 700;

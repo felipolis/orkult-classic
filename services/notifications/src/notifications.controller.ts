@@ -56,7 +56,10 @@ const saveUpdateSettingsRequest = z.object({
 const chooseUpdatesGroupRequest = z.object({ userId: databaseId, groupId: databaseId.optional() });
 const saveEmailSettingsRequest = z.object({
   userId: databaseId,
-  emails: z.array(z.object({ kind: z.enum(EmailKind), wanted: z.boolean() })).max(20),
+  emails: z
+    .array(z.object({ kind: z.enum(EmailKind), wanted: z.boolean(), byMessage: z.boolean() }))
+    .max(20),
+  scrapAlerts: z.boolean(),
 });
 const unsubscribeRequest = z.object({ token: z.string().max(200) });
 
@@ -124,8 +127,8 @@ export class NotificationsController implements Calls<NotificationsServer> {
 
   @GrpcMethod('Notifications', 'saveEmailSettings')
   async saveEmailSettings(request: SaveEmailSettingsRequest): Promise<SaveEmailSettingsResponse> {
-    const { userId, emails } = check(saveEmailSettingsRequest, request);
-    await this.settings.saveEmails(userId, emails);
+    const { userId, ...notices } = check(saveEmailSettingsRequest, request);
+    await this.settings.saveNotices(userId, notices);
     return {};
   }
 

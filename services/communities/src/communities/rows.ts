@@ -15,7 +15,7 @@ export const PHOTOS_BUCKET = 'community-photos';
 export type AccessName = 'open' | 'moderated' | 'validated';
 export type ContentName = 'everyone' | 'members';
 export type SectionName = 'shown' | 'left only' | 'off';
-export type RoleName = 'member' | 'moderator' | 'owner';
+export type RoleName = 'member' | 'moderator' | 'co-owner' | 'owner';
 
 export const ACCESS_NAMES: Record<
   Exclude<Access, Access.ACCESS_UNSPECIFIED | Access.UNRECOGNIZED>,
@@ -60,8 +60,12 @@ const SECTION_OF: Record<SectionName, SectionMode> = {
 export const ROLE_OF: Record<RoleName, Role> = {
   member: Role.ROLE_MEMBER,
   moderator: Role.ROLE_MODERATOR,
+  'co-owner': Role.ROLE_CO_OWNER,
   owner: Role.ROLE_OWNER,
 };
+
+/** Who looks after a community, the longest in it first. No owner once they left Orkult. */
+export type Keepers = { ownerId?: string; coOwnerIds: string[]; moderatorIds: string[] };
 
 /** A community as Postgres keeps it. */
 export type CommunityRow = {
@@ -78,7 +82,10 @@ export type CommunityRow = {
   polls: SectionName;
   events: SectionName;
   news: boolean;
+  newsKeywords: string;
   membersMessage: boolean;
+  anonymousPosts: boolean;
+  htmlFormatting: boolean;
   memberCount: number;
   photo: string | null;
   createdAt: Date;
@@ -88,7 +95,8 @@ export type CommunityRow = {
 export const COMMUNITY_COLUMNS = `
   id::text, name, description, category, language, country, access,
   email_domain AS "emailDomain", content, forum, polls, events, news,
-  members_message AS "membersMessage", member_count AS "memberCount", photo, created_at AS "createdAt",
+  news_keywords AS "newsKeywords", members_message AS "membersMessage",
+  anonymous_posts AS "anonymousPosts", html_formatting AS "htmlFormatting", member_count AS "memberCount", photo, created_at AS "createdAt",
   unsafe`;
 
 export type SectionKey = 'forum' | 'polls' | 'events';
@@ -107,11 +115,7 @@ export function photoOf(photo: string | null): Card['photo'] {
   return { large, small };
 }
 
-export function communityOf(
-  row: CommunityRow,
-  ownerId: string | undefined,
-  moderatorIds: string[],
-): Community {
+export function communityOf(row: CommunityRow, keepers: Keepers): Community {
   return {
     id: row.id,
     name: row.name,
@@ -124,9 +128,11 @@ export function communityOf(
     content: CONTENT_OF[row.content],
     sections: sectionsOf(row),
     news: row.news,
+    newsKeywords: row.newsKeywords,
     membersMessage: row.membersMessage,
-    ownerId,
-    moderatorIds,
+    anonymousPosts: row.anonymousPosts,
+    htmlFormatting: row.htmlFormatting,
+    ...keepers,
     memberCount: row.memberCount,
     photo: photoOf(row.photo),
     createdAt: row.createdAt.getTime(),

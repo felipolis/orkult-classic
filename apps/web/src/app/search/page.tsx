@@ -44,7 +44,7 @@ export default async function SearchPage({ searchParams }: SearchPageProps) {
 
   return (
     <PageLayout
-      signedInAs={person.account.email}
+      signedInAs={person.account}
       side={<PersonColumn owner={person.profile} />}
       end={
         found && (

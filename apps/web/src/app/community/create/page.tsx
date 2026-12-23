@@ -25,7 +25,7 @@ export default async function CreateCommunityPage() {
   );
 
   return (
-    <PageLayout signedInAs={account.email} side={<PersonColumn owner={profile} />}>
+    <PageLayout signedInAs={account} side={<PersonColumn owner={profile} />}>
       <Frame title={t('createTitle')} heading="h1" trail={trail}>
         <CommunityForm
           fields={{
@@ -42,6 +42,9 @@ export default async function CreateCommunityPage() {
             polls: 'shown',
             events: 'shown',
             news: false,
+            newsKeywords: '',
+            refuseAnonymous: false,
+            htmlFormatting: false,
             membersMessage: false,
           }}
           {...choices}

@@ -3,6 +3,3 @@ export function scrapsLink(ownerId?: string, page?: Record<string, string>): str
   const query = new URLSearchParams({ ...(ownerId ? { uid: ownerId } : {}), ...page }).toString();
   return query ? `/scraps?${query}` : '/scraps';
 }
-
-/** The folder "spam" of one's own scrapbook. */
-export const spamLink = '/scraps/spam';

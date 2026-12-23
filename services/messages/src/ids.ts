@@ -15,4 +15,11 @@ export const person = (id: string): types.Long => types.Long.fromString(id);
 export const uuid = (id: string): types.Uuid => types.Uuid.fromString(id);
 
 /** How folders are written in the tables. */
-export type FolderName = 'inbox' | 'sent' | 'trash';
+export type FolderName = 'inbox' | 'sent' | 'trash' | 'spam';
+/** Where a copy stays only TRASH_DAYS, and from where deleting it is for good. */
+export type LastFolder = 'trash' | 'spam';
+export const FOLDERS: readonly FolderName[] = ['inbox', 'sent', 'trash', 'spam'];
+
+export function isLast(folder: FolderName | null): folder is LastFolder {
+  return folder === 'trash' || folder === 'spam';
+}

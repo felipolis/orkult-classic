@@ -1,0 +1,60 @@
+/* Lined up with the rows of the form under it. */
+.box {
+  display: grid;
+  grid-template-columns: 197px 1fr;
+  gap: 16px;
+  padding: 8px 0;
+  background: #f3f9ff;
+}
+
+.label {
+  color: #666;
+  font-size: 12px;
+  font-weight: 400;
+  text-align: right;
+}
+
+.value {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  overflow-wrap: anywhere;
+}
+
+.form {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 8px;
+}
+
+.form > [role="alert"] {
+  flex-basis: 100%;
+}
+
+.form input {
+  width: 220px;
+}
+
+.waiting {
+  padding: 4px 6px;
+  background: #ffffe0;
+}
+
+.hint {
+  color: #8c8c8c;
+  font-size: 11px;
+}
+
+/* On the home page, among its other notes. */
+.notice {
+  display: grid;
+  gap: 2px;
+  padding: 4px 6px;
+  background: #ffffe0;
+}
+
+.actions {
+  display: flex;
+  gap: 10px;
+}

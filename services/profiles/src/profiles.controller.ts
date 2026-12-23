@@ -4,6 +4,7 @@ import type { Calls } from '@orkult/contracts/calls';
 import { Relation } from '@orkult/contracts/friends';
 import { MAX_REPORT_DETAILS_LENGTH, REASONS_OF } from '@orkult/contracts/moderation-rules';
 import { MAX_FRIENDS, MAX_KARMA } from '@orkult/contracts/people-rules';
+import { isBox, MAX_BOXES } from '@orkult/contracts/profile-boxes';
 import { FIELDS, MAX_ABOUT_LENGTH } from '@orkult/contracts/profile-fields';
 import {
   type AddFeedRequest,
@@ -12,6 +13,8 @@ import {
   type CreateProfileRequest,
   type CreateProfileResponse,
   CrushList,
+  type FriendsMapRequest,
+  type FriendsMapResponse,
   type GetCardsRequest,
   type GetCardsResponse,
   type GetCrushMenuRequest,
@@ -28,6 +31,8 @@ import {
   type GetVisitorsResponse,
   type InterestedInRequest,
   type InterestedInResponse,
+  type ListFansRequest,
+  type ListFansResponse,
   type ListSearchableRequest,
   type ListSearchableResponse,
   type ProfilesServer,
@@ -41,6 +46,8 @@ import {
   type RemovePhotoResponse,
   type ReportProfileRequest,
   type ReportProfileResponse,
+  type SeesPageRequest,
+  type SeesPageResponse,
   type SendTeaserRequest,
   type SendTeaserResponse,
   type SetFanRequest,
@@ -61,22 +68,26 @@ import {
   type UpdateFieldsResponse,
   type UpdateGeneralRequest,
   type UpdateGeneralResponse,
+  type UpdatePageRequest,
+  type UpdatePageResponse,
 } from '@orkult/contracts/profiles';
 import { ContentKind, Reason } from '@orkult/contracts/reports';
 import { check, databaseId, refuse } from '@orkult/service-kit';
 import { z } from 'zod';
 import { BirthdaysService } from './birthdays/birthdays.service.js';
 import { CrushesService } from './crushes/crushes.service.js';
-import { type FeedsAudience, FeedsService } from './feeds/feeds.service.js';
+import { FeedsService } from './feeds/feeds.service.js';
 import { FieldsService } from './fields/fields.service.js';
 import { InterestsService } from './fields/interests.service.js';
-import { general } from './general/fields.js';
+import { general, type OuterAudience } from './general/fields.js';
 import { ProfilesService } from './general/profiles.service.js';
 import { ReportProfile } from './moderation/report-profile.js';
+import { PageService, pageFor, reducedProfile } from './page/page.service.js';
 import { PhotosService } from './photos/photos.service.js';
+import { FriendsMapService } from './places/friends-map.service.js';
 import { RatingsService } from './ratings/ratings.service.js';
 import { StatusService } from './status/status.service.js';
-import { relationOfAudience } from './viewing/audiences.js';
+import { canSee, relationOfAudience } from './viewing/audiences.js';
 import { FriendsClient } from './viewing/friends.client.js';
 import { VisitsService } from './visits/visits.service.js';
 
@@ -153,24 +164,51 @@ const sendTeaserRequest = z.object({
 /** Generous: the address is checked by Perfil, which tells the site what is wrong with it. */
 const addFeedRequest = z.object({ userId: databaseId, url: z.string().max(2_000) });
 const removeFeedRequest = z.object({ userId: databaseId, feedId: databaseId });
-const setFeedsAudienceRequest = z.object({
+const outerAudience = z.literal([
+  Audience.AUDIENCE_FRIENDS,
+  Audience.AUDIENCE_FRIENDS_OF_FRIENDS,
+  Audience.AUDIENCE_EVERYONE,
+]);
+const setFeedsAudienceRequest = z.object({ userId: databaseId, audience: outerAudience });
+const updatePageRequest = z.object({
   userId: databaseId,
-  audience: z.literal([
-    Audience.AUDIENCE_FRIENDS,
-    Audience.AUDIENCE_FRIENDS_OF_FRIENDS,
-    Audience.AUDIENCE_EVERYONE,
-  ]),
+  audience: outerAudience.optional(),
+  showsPhotos: z.boolean().optional(),
+  showsVideos: z.boolean().optional(),
+  birthdayReminders: z.boolean().optional(),
+  order: z
+    .object({
+      boxes: z
+        .array(z.string().refine(isBox))
+        .max(MAX_BOXES)
+        .refine((boxes) => new Set(boxes).size === boxes.length),
+    })
+    .optional(),
+});
+const pixels = z.number().int().max(100_000);
+const setPhotoRequest = z.object({
+  userId: databaseId,
+  crop: z
+    .object({ left: pixels, top: pixels, width: pixels.min(1), height: pixels.min(1) })
+    .optional(),
+});
+/** Nobody has more fans than friends. */
+const seesPageRequest = z.object({ ownerId: databaseId, viewerId: databaseId });
+const listFansRequest = z.object({
+  idolId: databaseId,
+  viewerId: databaseId,
+  page: z.number().int().min(1).max(MAX_FRIENDS),
 });
 const getFeedItemsRequest = z.object({
   ownerId: databaseId,
   viewerId: databaseId.optional(),
   feedId: databaseId,
 });
-const feedsAudiences = {
+const outerAudiences = {
   [Audience.AUDIENCE_FRIENDS]: 'friends',
   [Audience.AUDIENCE_FRIENDS_OF_FRIENDS]: 'friends of friends',
   [Audience.AUDIENCE_EVERYONE]: 'everyone',
-} as const satisfies Record<number, FeedsAudience>;
+} as const satisfies Record<number, OuterAudience>;
 const setStatusRequest = z.object({ userId: databaseId, text: z.string().max(4_000) });
 /** Only the shape; Perfil checks each field against profile-fields.ts. */
 const updateFieldsRequest = z.object({
@@ -192,6 +230,8 @@ const updateFieldsRequest = z.object({
 export class ProfilesController implements Calls<ProfilesServer> {
   constructor(
     private readonly profiles: ProfilesService,
+    private readonly page: PageService,
+    private readonly map: FriendsMapService,
     private readonly photos: PhotosService,
     private readonly friends: FriendsClient,
     private readonly status: StatusService,
@@ -237,14 +277,56 @@ export class ProfilesController implements Calls<ProfilesServer> {
       seenAs === undefined
         ? await this.relationOf(ownerId, viewerId)
         : (relationOfAudience[seenAs] ?? refuse('no such audience'));
-    const [general, status, shown, fields, feeds] = await Promise.all([
+    const [general, page, status, shown, fields, feeds] = await Promise.all([
       this.profiles.view(ownerId, relation),
+      this.page.read(ownerId),
       this.status.read(ownerId),
       this.ratings.shown(ownerId),
       this.fields.view(ownerId, relation),
       this.feeds.view(ownerId, relation),
     ]);
-    return { profile: general && { ...general, status, ...shown, ...fields, ...feeds } };
+    if (!general || !page) return {};
+    if (!canSee(relation, page.audience)) return { profile: reducedProfile(general, fields) };
+    return {
+      profile: {
+        ...general,
+        status,
+        ...shown,
+        ...fields,
+        ...feeds,
+        page: pageFor(relation, page),
+        reduced: false,
+      },
+    };
+  }
+
+  @GrpcMethod('Profiles', 'updatePage')
+  async updatePage(request: UpdatePageRequest): Promise<UpdatePageResponse> {
+    const { userId, audience, order, ...shows } = check(updatePageRequest, request);
+    await this.page.update(userId, {
+      ...shows,
+      audience: audience && outerAudiences[audience],
+      boxes: order?.boxes,
+    });
+    return {};
+  }
+
+  @GrpcMethod('Profiles', 'friendsMap')
+  async friendsMap(request: FriendsMapRequest): Promise<FriendsMapResponse> {
+    return { friends: await this.map.of(check(databaseId, request.viewerId)) };
+  }
+
+  @GrpcMethod('Profiles', 'seesPage')
+  async seesPage(request: SeesPageRequest): Promise<SeesPageResponse> {
+    const { ownerId, viewerId } = check(seesPageRequest, request);
+    return { sees: (await this.seenBy(ownerId, viewerId)) !== undefined };
+  }
+
+  @GrpcMethod('Profiles', 'listFans')
+  async listFans(request: ListFansRequest): Promise<ListFansResponse> {
+    const { idolId, viewerId, page } = check(listFansRequest, request);
+    if ((await this.seenBy(idolId, viewerId)) === undefined) return { fanIds: [], total: 0 };
+    return this.ratings.fansOf(idolId, page);
   }
 
   @GrpcMethod('Profiles', 'updateFields')
@@ -325,8 +407,8 @@ export class ProfilesController implements Calls<ProfilesServer> {
 
   @GrpcMethod('Profiles', 'setPhoto')
   async setPhoto(request: SetPhotoRequest): Promise<SetPhotoResponse> {
-    const id = check(databaseId, request.userId);
-    const result = await this.photos.set(id, Buffer.from(request.image));
+    const { userId, crop } = check(setPhotoRequest, request);
+    const result = await this.photos.set(userId, Buffer.from(request.image), crop);
     return {
       outcome:
         typeof result === 'object'
@@ -402,14 +484,15 @@ export class ProfilesController implements Calls<ProfilesServer> {
   @GrpcMethod('Profiles', 'setFeedsAudience')
   async setFeedsAudience(request: SetFeedsAudienceRequest): Promise<SetFeedsAudienceResponse> {
     const { userId, audience } = check(setFeedsAudienceRequest, request);
-    await this.feeds.setAudience(userId, feedsAudiences[audience]);
+    await this.feeds.setAudience(userId, outerAudiences[audience]);
     return {};
   }
 
   @GrpcMethod('Profiles', 'getFeedItems')
   async getFeedItems(request: GetFeedItemsRequest): Promise<GetFeedItemsResponse> {
     const { ownerId, viewerId, feedId } = check(getFeedItemsRequest, request);
-    return this.feeds.items(ownerId, feedId, await this.relationOf(ownerId, viewerId));
+    const relation = await this.seenBy(ownerId, viewerId);
+    return relation === undefined ? { items: [] } : this.feeds.items(ownerId, feedId, relation);
   }
 
   @GrpcMethod('Profiles', 'sendTeaser')
@@ -419,6 +502,15 @@ export class ProfilesController implements Calls<ProfilesServer> {
     return {
       outcome: denial ? { $case: 'denial', value: denial } : { $case: 'queued', value: {} },
     };
+  }
+
+  /** What the viewer is to the owner, when they may see the whole page. */
+  private async seenBy(ownerId: string, viewerId?: string): Promise<Relation | undefined> {
+    const [relation, page] = await Promise.all([
+      this.relationOf(ownerId, viewerId),
+      this.page.read(ownerId),
+    ]);
+    return page && canSee(relation, page.audience) ? relation : undefined;
   }
 
   /** What the viewer is to the owner; someone not signed in is a stranger. */

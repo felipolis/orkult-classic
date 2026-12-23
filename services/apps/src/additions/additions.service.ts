@@ -108,11 +108,11 @@ export class AdditionsService {
 
   /**
    * The person's own apps, all of them; someone else's, only those on their profile, and none
-   * for whom they ignore.
+   * for whom they ignore or keep out of the whole profile.
    */
   async list(ownerId: string, viewerId: string): Promise<AddedApp[]> {
     const own = ownerId === viewerId;
-    if (!own && (await this.people.ownerIgnores(ownerId, viewerId))) return [];
+    if (!own && !(await this.people.showsProfile(ownerId, viewerId))) return [];
     const { rows } = await this.pool.query<AddedRow>(
       `SELECT ${APP_COLUMNS}, d.on_profile, d.posts_updates, d.position
        FROM additions d JOIN apps a ON a.id = d.app_id

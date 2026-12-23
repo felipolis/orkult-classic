@@ -1,9 +1,3 @@
-.about {
-  padding: 0 5px 8px;
-  color: #7b7b7b;
-  font-size: 11px;
-}
-
 .empty {
   padding: 8px 5px;
   color: #8c8c8c;
@@ -13,8 +7,8 @@
   border-top: 2px solid #fff;
 }
 
-/* A scrap of the folder: the box, the photo, the text and when it came. */
-.scrap {
+/* A line of the folder: the box, the photo, the text and when it came. */
+.item {
   display: grid;
   grid-template-columns: 22px 64px 1fr auto;
   align-items: start;
@@ -23,11 +17,11 @@
   border-bottom: 2px solid #fff;
 }
 
-.scrap input {
+.item input {
   margin: 1px 0 0;
 }
 
-.scrap img {
+.item img {
   width: 50px;
   height: 50px;
 }

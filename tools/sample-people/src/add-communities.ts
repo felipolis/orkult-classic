@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { JoinOutcome, SectionMode, VoteOutcome } from '@orkult/contracts/communities';
+import { JoinOutcome, Role, SectionMode, VoteOutcome } from '@orkult/contracts/communities';
 import { communities as sampleCommunities } from './communities.ts';
 import { communities } from './services.ts';
 
@@ -31,8 +31,11 @@ export async function addCommunities(id: (key: string) => string): Promise<void>
           polls: sample.sections?.polls ?? SectionMode.SECTION_MODE_SHOWN,
           events: sample.sections?.events ?? SectionMode.SECTION_MODE_SHOWN,
         },
-        news: sample.news ?? false,
+        news: sample.newsKeywords !== undefined,
+        newsKeywords: sample.newsKeywords ?? '',
         membersMessage: sample.membersMessage ?? false,
+        anonymousPosts: true,
+        htmlFormatting: false,
       },
     });
     if (outcome?.$case !== 'created')
@@ -45,11 +48,11 @@ export async function addCommunities(id: (key: string) => string): Promise<void>
 
     for (const member of sample.members) await join(id(member), communityId, owner);
     for (const moderator of sample.moderators ?? []) {
-      const set = await communities.setModerator({
-        ownerId: owner,
+      const set = await communities.setRole({
+        viewerId: owner,
         communityId,
         memberId: id(moderator),
-        moderator: true,
+        role: Role.ROLE_MODERATOR,
       });
       if (set.outcome?.$case !== 'done') throw new Error(`${moderator} is no moderator`);
     }
@@ -67,14 +70,16 @@ export async function addCommunities(id: (key: string) => string): Promise<void>
         authorId: id(topic.author),
         title: topic.title,
         body: first.body,
+        anonymous: first.anonymous ?? false,
       });
       if (created.outcome?.$case !== 'created')
         throw new Error(`${topic.author} could not open "${topic.title}"`);
-      for (const { author, body } of replies) {
+      for (const { author, body, anonymous = false } of replies) {
         const posted = await communities.reply({
           topicId: created.outcome.value.id,
           authorId: id(author),
           body,
+          anonymous,
         });
         if (posted.outcome?.$case !== 'posted')
           throw new Error(`${author} could not reply in "${topic.title}"`);
@@ -86,16 +91,20 @@ export async function addCommunities(id: (key: string) => string): Promise<void>
         communityId,
         authorId: id(poll.author),
         question: poll.question,
-        options: poll.options,
+        description: poll.description ?? '',
+        options: poll.options.map((text) => ({ text, image: Buffer.alloc(0) })),
+        multiple: poll.multiple ?? false,
+        openToAll: false,
         endsAt: poll.endsInDays === undefined ? undefined : atHour(poll.endsInDays, 23),
       });
       if (created.outcome?.$case !== 'created')
         throw new Error(`${poll.author} could not ask "${poll.question}"`);
-      for (const { voter, option } of poll.votes) {
+      for (const { voter, options } of poll.votes) {
         const { outcome: voted } = await communities.vote({
           pollId: created.outcome.value.id,
           voterId: id(voter),
-          option,
+          options,
+          visible: true,
         });
         if (voted !== VoteOutcome.VOTE_OUTCOME_COUNTED)
           throw new Error(`${voter} could not vote in "${poll.question}"`);
@@ -140,10 +149,10 @@ async function join(userId: string, communityId: string, ownerId: string): Promi
   const { outcome } = await communities.join({ userId, communityId });
   if (outcome === JoinOutcome.JOIN_OUTCOME_JOINED) return;
   if (outcome === JoinOutcome.JOIN_OUTCOME_REQUESTED) {
-    const { answered } = await communities.answerJoinRequest({
+    const { answered } = await communities.answerJoinRequests({
       communityId,
       viewerId: ownerId,
-      userId,
+      userIds: [userId],
       accept: true,
     });
     if (answered) return;

@@ -14,6 +14,7 @@ import { eraseCrushes } from '../crushes/crushes.service.js';
 import { eraseFeeds } from '../feeds/feeds.service.js';
 import { eraseFields } from '../fields/fields.service.js';
 import { PHOTOS_BUCKET } from '../photos/photo-store.js';
+import { rememberPlace } from '../places/remember-place.js';
 import { eraseRatings } from '../ratings/ratings.service.js';
 import { announceSearchable, listSearchable } from '../search/searchable.js';
 import { canSee } from '../viewing/audiences.js';
@@ -36,7 +37,15 @@ const PLACEHOLDERS = COLUMNS.map((_, index) => `$${index + 2}`).join(', ');
 /** What the general table gives a profile; the rest comes from the other tables. */
 export type GeneralView = Omit<
   Profile,
-  'status' | 'fans' | 'karma' | 'fields' | 'ownKeys' | 'feeds' | 'ownFeedsAudience'
+  | 'status'
+  | 'fans'
+  | 'karma'
+  | 'fields'
+  | 'ownKeys'
+  | 'feeds'
+  | 'ownFeedsAudience'
+  | 'page'
+  | 'reduced'
 >;
 
 @Injectable()
@@ -57,6 +66,7 @@ export class ProfilesService {
         [userId, ...valuesOf(general)],
       );
       if (!rowCount) return CreateProfileDenial.CREATE_PROFILE_DENIAL_ALREADY_EXISTS;
+      await rememberPlace(transaction, general);
       await announceName(transaction, userId, general, true);
       await announceSearchable(transaction, userId);
       return 'created';
@@ -68,8 +78,10 @@ export class ProfilesService {
 
     return inTransaction(this.pool, async (transaction) => {
       // The row stays locked until the end, so two changes at once announce the right name.
-      const { rows } = await transaction.query<{ firstName: string; lastName: string }>(
-        `SELECT first_name AS "firstName", last_name AS "lastName" FROM general
+      const { rows } = await transaction.query<
+        Pick<GeneralRow, 'firstName' | 'lastName' | 'country'>
+      >(
+        `SELECT first_name AS "firstName", last_name AS "lastName", country FROM general
          WHERE user_id = $1 FOR UPDATE`,
         [userId],
       );
@@ -81,7 +93,12 @@ export class ProfilesService {
         userId,
         ...valuesOf(general),
       ]);
-      if (before.firstName !== general.firstName || before.lastName !== general.lastName) {
+      await rememberPlace(transaction, general);
+      if (
+        before.firstName !== general.firstName ||
+        before.lastName !== general.lastName ||
+        before.country !== general.country
+      ) {
         await announceName(transaction, userId, general, false);
       }
       await announceSearchable(transaction, userId);
@@ -192,18 +209,18 @@ export function cardOf({
   };
 }
 
-/** Friends keeps the names in order, for its alphabetical lists. */
+/** Friends keeps the names in order, for its alphabetical lists, and the country, for its requests. */
 async function announceName(
   transaction: PoolClient,
   userId: string,
-  { firstName, lastName }: GeneralRow,
+  { firstName, lastName, country }: GeneralRow,
   created: boolean,
 ): Promise<void> {
   await announce(transaction, {
     topic: 'profiles',
     key: userId,
     payload: ProfileEvent.encode({
-      event: { $case: 'named', value: { userId, firstName, lastName, created } },
+      event: { $case: 'named', value: { userId, firstName, lastName, country, created } },
     }).finish(),
   });
 }

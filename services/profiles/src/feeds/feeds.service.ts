@@ -4,7 +4,7 @@ import { FEED_ITEMS_SHOWN, FEED_TRIES_PER_DAY, MAX_FEEDS } from '@orkult/contrac
 import { Audience, type Feed, FeedDenial, type FeedItem } from '@orkult/contracts/profiles';
 import { inTransaction, lockPeople, refuse } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
-import { type AudienceName, audiences } from '../general/fields.js';
+import { audiences, type OuterAudience } from '../general/fields.js';
 import { canSee } from '../viewing/audiences.js';
 import { FeedFetcher } from './feed-fetcher.js';
 import type { ReadFeed } from './feed-parser.js';
@@ -24,8 +24,7 @@ const DENIAL_OF: Record<FeedProblem['kind'], FeedDenial> = {
 type FeedRow = { id: string; title: string; site: string };
 
 /** Who sees the feeds may be friends, friends of friends or everyone; never "only me". */
-export type FeedsAudience = Exclude<AudienceName, 'only me'>;
-const DEFAULT_AUDIENCE: FeedsAudience = 'friends';
+const DEFAULT_AUDIENCE: OuterAudience = 'friends';
 
 /**
  * Up to five feeds a person, as in July 2007: read when added, so a wrong address is told right
@@ -80,7 +79,7 @@ export class FeedsService {
     await this.pool.query('DELETE FROM feeds WHERE id = $1 AND user_id = $2', [feedId, userId]);
   }
 
-  async setAudience(userId: string, audience: FeedsAudience): Promise<void> {
+  async setAudience(userId: string, audience: OuterAudience): Promise<void> {
     await inTransaction(this.pool, async (transaction) => {
       await lockProfile(transaction, userId, 'no profile to set the feeds audience of');
       await transaction.query(
@@ -204,8 +203,8 @@ export class FeedsService {
     return rowCount === 1;
   }
 
-  private async audienceOf(userId: string): Promise<FeedsAudience> {
-    const { rows } = await this.pool.query<{ audience: FeedsAudience }>(
+  private async audienceOf(userId: string): Promise<OuterAudience> {
+    const { rows } = await this.pool.query<{ audience: OuterAudience }>(
       'SELECT audience FROM feed_settings WHERE user_id = $1',
       [userId],
     );

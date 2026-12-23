@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { randomUUID, randomUUIDv7 } from 'node:crypto';
 import { status } from '@grpc/grpc-js';
 import { MESSAGES_PER_HOUR } from '@orkult/contracts/message-rules';
 import {
@@ -8,6 +8,7 @@ import {
   type SendMessageRequest,
 } from '@orkult/contracts/messages';
 import { MessagesEvent } from '@orkult/contracts/messages-events';
+import { ContentKind, Reason } from '@orkult/contracts/reports';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { type Mensagens, startMensagens } from './support/mensagens.js';
 
@@ -472,6 +473,110 @@ describe('the folders', () => {
   });
 });
 
+describe('denunciar spam', () => {
+  test('the message goes from the inbox to the "spam" folder, and to the staff with its text', async () => {
+    const [ana, caio] = people(2);
+    const id = await sent(ana, toPerson(caio), 'promoção', 'Compre já!');
+    mensagens.reports();
+    const report = () => mensagens.reportSpam({ ownerId: caio, messageIds: [id] });
+
+    const answers = await Promise.all([report(), report(), report()]);
+
+    expect(answers.reduce((sum, { reported }) => sum + reported, 0)).toBe(1);
+    expect(await inbox(caio)).toEqual([]);
+    expect(await unread(caio)).toBe(0);
+    expect(await folder(caio, Folder.FOLDER_SPAM)).toMatchObject([
+      { id, senderId: ana, subject: 'promoção', read: true },
+    ]);
+    // Nothing tells the sender.
+    expect(await folder(ana, Folder.FOLDER_SENT)).toHaveLength(1);
+    const kind = ContentKind.CONTENT_KIND_MESSAGE;
+    await vi.waitFor(() => {
+      const reports = mensagens.reports();
+      // Several at once may send several: the same id, so the staff count it once.
+      expect(new Set(reports.map(({ id }) => id)).size).toBe(1);
+      expect(reports[0]).toMatchObject({
+        key: `${kind}:${id}`,
+        report: {
+          content: { kind, id, authorId: ana },
+          reporterId: caio,
+          reason: Reason.REASON_SPAM,
+          evidence: { title: 'promoção', text: 'Compre já!' },
+        },
+      });
+    });
+  });
+
+  test('never a notice of Orkult, one’s own message, nor one that is not in the inbox', async () => {
+    const [ana, caio, duda] = people(3);
+    const id = await sent(ana, toPerson(caio), 'oi', 'oi');
+    const noticeId = randomUUIDv7();
+    await mensagens.notice({
+      messageId: noticeId,
+      senderId: ana,
+      recipientId: caio,
+      kind: 'fan',
+      detail: '',
+      target: '',
+    });
+    await vi.waitFor(async () => expect(await inbox(caio)).toHaveLength(2), READ_WITHIN_MS);
+
+    for (const [ownerId, messageId] of [
+      [caio, noticeId],
+      [ana, id],
+      [duda, id],
+    ] as const) {
+      expect(await mensagens.reportSpam({ ownerId, messageIds: [messageId] })).toEqual({
+        reported: 0,
+      });
+    }
+    expect(await inbox(caio)).toHaveLength(2);
+  });
+
+  test('while Kafka does not answer, nothing moves', async () => {
+    const [ana, caio] = people(2);
+    const id = await sent(ana, toPerson(caio), 'promoção', 'oi');
+    mensagens.kafka.pause();
+    try {
+      await expect(mensagens.reportSpam({ ownerId: caio, messageIds: [id] })).rejects.toThrow();
+    } finally {
+      mensagens.kafka.resume();
+    }
+    expect(await inbox(caio)).toHaveLength(1);
+    expect(await folder(caio, Folder.FOLDER_SPAM)).toEqual([]);
+  });
+
+  test('deleting from the folder is for good; the staff removing it takes every copy', async () => {
+    const [ana, bia, caio] = people(3);
+    const first = await sent(ana, toPerson(caio), 'um', 'oi');
+    const group = mensagens.newGroup(ana, [bia, caio]);
+    const second = await sent(ana, { $case: 'groupId', value: group }, 'dois', 'oi');
+    await vi.waitFor(async () => expect(await inbox(caio)).toHaveLength(2), READ_WITHIN_MS);
+    await vi.waitFor(async () => expect(await inbox(bia)).toHaveLength(1), READ_WITHIN_MS);
+    await mensagens.reportSpam({ ownerId: caio, messageIds: [first, second] });
+
+    await mensagens.deleteMessages({
+      ownerId: caio,
+      folder: Folder.FOLDER_SPAM,
+      messageIds: [first],
+    });
+    expect((await folder(caio, Folder.FOLDER_SPAM)).map(({ id }) => id)).toEqual([second]);
+    expect(await folder(caio, Folder.FOLDER_TRASH)).toEqual([]);
+
+    await mensagens.removedByStaff({
+      kind: ContentKind.CONTENT_KIND_MESSAGE,
+      id: second,
+      authorId: ana,
+      placeId: '',
+    });
+    await vi.waitFor(async () => {
+      expect(await folder(caio, Folder.FOLDER_SPAM)).toEqual([]);
+      expect(await inbox(bia)).toEqual([]);
+      expect((await folder(ana, Folder.FOLDER_SENT)).map(({ id }) => id)).toEqual([first]);
+    }, READ_WITHIN_MS);
+  });
+});
+
 describe('what a fall leaves halfway is put right', () => {
   test('an unread id left behind is not counted, and goes', async () => {
     const [ana, caio] = people(2);
@@ -621,6 +726,29 @@ async function sent(
   }
   return id;
 }
+
+test('a notice comes to the inbox once, keeps what it is about in the trash, and leaves with its sender', async () => {
+  const ana = mensagens.newPerson();
+  const bia = mensagens.newPerson();
+  const messageId = randomUUIDv7();
+  const about = { kind: 'photoTag', detail: '', target: 'a-photo' };
+  const notice = { messageId, senderId: bia, recipientId: ana, ...about };
+  await mensagens.notice(notice);
+  await mensagens.notice(notice);
+  await vi.waitFor(async () => expect(await inbox(ana)).toHaveLength(1), 20_000);
+  expect((await inbox(ana))[0]).toMatchObject({ senderId: bia, read: false, notice: about });
+  expect(await folder(bia, Folder.FOLDER_SENT)).toEqual([]);
+  expect(await unread(ana)).toBe(1);
+
+  await mensagens.deleteMessages({
+    ownerId: ana,
+    folder: Folder.FOLDER_INBOX,
+    messageIds: [messageId],
+  });
+  expect((await folder(ana, Folder.FOLDER_TRASH))[0]?.notice).toEqual(about);
+  await mensagens.deleteAccount(bia);
+  await vi.waitFor(async () => expect(await folder(ana, Folder.FOLDER_TRASH)).toEqual([]), 20_000);
+});
 
 async function denial(
   senderId: string,

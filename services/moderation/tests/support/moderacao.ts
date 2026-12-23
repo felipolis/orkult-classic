@@ -26,6 +26,7 @@ import {
   startPostgres,
   watchOutbox,
 } from '@orkult/test-kit';
+import { expect, vi } from 'vitest';
 import { Retention } from '../../src/lifecycle/retention.js';
 import { ModerationModule } from '../../src/moderation.module.js';
 
@@ -92,6 +93,7 @@ export async function startModeracao() {
   const service = await runService(ModerationModule, [ModerationService]);
   const moderation = connectTo<ModerationServer>(ModerationService, address, DEADLINE_MS);
   const receipts = await kafka.watch('accounts.erasures');
+  const erasedIds = new Set<string>();
   let lastId = 1000;
 
   return {
@@ -223,7 +225,13 @@ export async function startModeracao() {
       );
     },
 
-    receipts: () => receipts().map(({ value }) => PersonErased.decode(value)),
+    /** Waits until Moderação says it erased each of them. */
+    async erased(...userIds: string[]): Promise<void> {
+      await vi.waitFor(() => {
+        for (const { value } of receipts()) erasedIds.add(PersonErased.decode(value).userId);
+        for (const userId of userIds) expect(erasedIds).toContain(userId);
+      }, 20_000);
+    },
 
     async announced() {
       return (await outbox())

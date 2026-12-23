@@ -31,7 +31,7 @@ export default async function WritePage({ searchParams }: WritePageProps) {
 
   return (
     <PageLayout
-      signedInAs={person.account.email}
+      signedInAs={person.account}
       side={<PersonColumn owner={owner} relation={relation} />}
     >
       <Frame

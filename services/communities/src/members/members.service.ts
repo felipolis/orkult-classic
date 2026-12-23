@@ -10,12 +10,14 @@ import {
   MAX_MEMBERSHIPS,
   MEMBERS_MESSAGE_LIMIT,
   PER_PAGE,
+  REQUESTS_PER_PAGE,
 } from '@orkult/contracts/community-rules';
 import { inTransaction, lockPeople } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
-import { isErased, membershipsOf } from '../communities/communities.service.js';
+import { membershipsOf } from '../communities/communities.service.js';
 import { holdCommunity, moderates, placeOf } from '../communities/place.js';
 import { ROLE_OF, type RoleName } from '../communities/rows.js';
+import { isErased } from '../lifecycle/erased.js';
 import { ProfilesClient } from '../people/profiles.client.js';
 
 /**
@@ -43,6 +45,30 @@ export async function admit(
   return JoinOutcome.JOIN_OUTCOME_JOINED;
 }
 
+/**
+ * Takes a member out, uncounted at once, the owner aside. An offer of the community to them goes
+ * with them. The community is held. False when there was no such member.
+ */
+export async function takeOut(
+  transaction: PoolClient,
+  communityId: string,
+  userId: string,
+): Promise<boolean> {
+  const { rowCount } = await transaction.query(
+    `DELETE FROM members WHERE community_id = $1 AND user_id = $2 AND role <> 'owner'`,
+    [communityId, userId],
+  );
+  if (rowCount === 0) return false;
+  await transaction.query('UPDATE communities SET member_count = member_count - 1 WHERE id = $1', [
+    communityId,
+  ]);
+  await transaction.query('DELETE FROM ownership_offers WHERE community_id = $1 AND to_id = $2', [
+    communityId,
+    userId,
+  ]);
+  return true;
+}
+
 /** Joining, leaving, the list of members and the requests of moderated communities. */
 @Injectable()
 export class MembersService {
@@ -55,9 +81,12 @@ export class MembersService {
     if (!(await this.profiles.hasProfile(userId))) return JoinOutcome.JOIN_OUTCOME_NO_PROFILE;
     return inTransaction(this.pool, async (transaction) => {
       await lockPeople(transaction, userId);
+      // Held, so someone being banned right now does not slip in.
+      await holdCommunity(transaction, communityId);
       const place = await placeOf(transaction, communityId, userId);
       if (!place) return JoinOutcome.JOIN_OUTCOME_NO_COMMUNITY;
       if (place.role) return JoinOutcome.JOIN_OUTCOME_ALREADY_MEMBER;
+      if (place.banned) return JoinOutcome.JOIN_OUTCOME_BANNED;
       switch (place.community.access) {
         case 'open':
           return admit(transaction, communityId, userId);
@@ -87,7 +116,7 @@ export class MembersService {
 
   /**
    * A member, a moderator, or someone who only asked: all leave alike. The owner hands the
-   * community over first. An offer of the community to whoever leaves goes with them.
+   * community over first.
    */
   async leave(userId: string, communityId: string): Promise<boolean> {
     return inTransaction(this.pool, async (transaction) => {
@@ -96,26 +125,12 @@ export class MembersService {
         'DELETE FROM join_requests WHERE community_id = $1 AND user_id = $2',
         [communityId, userId],
       );
-      const { rowCount } = await transaction.query(
-        `DELETE FROM members WHERE community_id = $1 AND user_id = $2 AND role <> 'owner'`,
+      if (await takeOut(transaction, communityId, userId)) return true;
+      const { rowCount: owns } = await transaction.query(
+        `SELECT FROM members WHERE community_id = $1 AND user_id = $2`,
         [communityId, userId],
       );
-      if (rowCount === 0) {
-        const { rowCount: owns } = await transaction.query(
-          `SELECT FROM members WHERE community_id = $1 AND user_id = $2`,
-          [communityId, userId],
-        );
-        return owns === 0;
-      }
-      await transaction.query(
-        'UPDATE communities SET member_count = member_count - 1 WHERE id = $1',
-        [communityId],
-      );
-      await transaction.query(
-        'DELETE FROM ownership_offers WHERE community_id = $1 AND to_id = $2',
-        [communityId, userId],
-      );
-      return true;
+      return owns === 0;
     });
   }
 
@@ -177,19 +192,21 @@ export class MembersService {
     });
   }
 
-  /** The oldest first, so whoever asked first is answered first. Only the owner and moderators. */
+  /**
+   * The oldest first, so whoever asked first is answered first, as many as fit a page: those
+   * answered, the next come. Only for whoever may answer them.
+   */
   async requests(
     communityId: string,
     viewerId: string,
-    page: number,
   ): Promise<{ requests: JoinRequestEntry[]; total: number }> {
     const place = await placeOf(this.pool, communityId, viewerId);
     if (!place || !moderates(place)) return { requests: [], total: 0 };
     const [list, total] = await Promise.all([
       this.pool.query<{ userId: string; askedAt: Date }>(
         `SELECT user_id::text AS "userId", asked_at AS "askedAt" FROM join_requests
-         WHERE community_id = $1 ORDER BY asked_at, user_id LIMIT $2 OFFSET $3`,
-        [communityId, PER_PAGE, (page - 1) * PER_PAGE],
+         WHERE community_id = $1 ORDER BY asked_at, user_id LIMIT $2`,
+        [communityId, REQUESTS_PER_PAGE],
       ),
       this.pool.query<{ count: number }>(
         'SELECT count(*)::int AS count FROM join_requests WHERE community_id = $1',
@@ -202,12 +219,26 @@ export class MembersService {
     };
   }
 
+  /** One person after another, each on their own: one gone or full never holds back the others. */
+  async answerAll(
+    communityId: string,
+    viewerId: string,
+    userIds: string[],
+    accept: boolean,
+  ): Promise<{ answered: number; full: number }> {
+    const count = { answered: 0, full: 0, gone: 0 };
+    for (const userId of new Set(userIds)) {
+      count[await this.answer(communityId, viewerId, userId, accept)] += 1;
+    }
+    return { answered: count.answered, full: count.full };
+  }
+
   /**
    * The request goes either way. Accepted, the person comes in; if they reached the limit of
    * communities meanwhile, the request stays for later. Two moderators answering at once: only
    * one finds the request.
    */
-  async answer(
+  private async answer(
     communityId: string,
     viewerId: string,
     userId: string,

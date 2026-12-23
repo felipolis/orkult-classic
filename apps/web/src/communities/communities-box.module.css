@@ -45,3 +45,14 @@
   color: #8c8c8c;
   font-size: 11px;
 }
+
+/* A related community as its owner sees it, with "remover" under the name. */
+.managed {
+  composes: tile;
+  height: 134px;
+}
+
+.shortName {
+  max-height: 26px;
+  overflow: hidden;
+}

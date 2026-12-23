@@ -16,7 +16,7 @@ export type Lookup =
   | { failed: true };
 
 const { version } = JSON.parse(
-  readFileSync(new URL('../../package.json', import.meta.url), 'utf8'),
+  readFileSync(new URL('../package.json', import.meta.url), 'utf8'),
 ) as { version: string };
 
 /**
@@ -40,9 +40,15 @@ export class Geocoding {
     return this.on && address !== '' ? 'pending' : 'none';
   }
 
-  async lookUp(address: string): Promise<Lookup> {
+  /** With a country (ISO code), only places in it. */
+  async lookUp(address: string, country?: string): Promise<Lookup> {
     const url = new URL('search', withSlash(this.settings.NOMINATIM_URL));
-    url.search = new URLSearchParams({ q: address, format: 'jsonv2', limit: '1' }).toString();
+    url.search = new URLSearchParams({
+      q: address,
+      format: 'jsonv2',
+      limit: '1',
+      ...(country ? { countrycodes: country.toLowerCase() } : {}),
+    }).toString();
     try {
       const response = await fetch(url, {
         headers: { 'User-Agent': `Orkult/${version}`, Accept: 'application/json' },

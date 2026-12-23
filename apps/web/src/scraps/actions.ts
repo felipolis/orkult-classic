@@ -1,13 +1,15 @@
 'use server';
 
 import { status } from '@grpc/grpc-js';
+import { MAX_SCRAPS_DELETED } from '@orkult/contracts/scrap-rules';
 import { SendDenial } from '@orkult/contracts/scraps';
 import { redirect } from 'next/navigation';
 import { read, readAll } from '../forms/read.ts';
 import { requirePerson } from '../people/person.ts';
 import { unlessInvalid } from '../server/connect.ts';
 import { scraps } from '../server/scraps.ts';
-import { scrapsLink, spamLink } from './links.ts';
+import { spamLink } from '../spam/links.ts';
+import { scrapsLink } from './links.ts';
 import { type ScrapView, viewsOf } from './scrap-view.ts';
 
 // Who writes, reads or deletes is always whoever is signed in, never someone the request names.
@@ -120,14 +122,15 @@ export async function reportSpam(form: FormData): Promise<void> {
 export async function deleteSpam(form: FormData): Promise<void> {
   const { account } = await requirePerson();
   const scrapIds = readAll(form, 'scrap');
-  if (scrapIds.length > 0) {
-    await scraps()
-      .deleteSpam({ ownerId: account.userId, scrapIds })
-      .catch((error: unknown) => {
-        if ((error as { code?: unknown }).code !== status.INVALID_ARGUMENT) throw error;
-      });
+  // The folder shows them all on one page, more than Recados takes at a time.
+  for (let start = 0; start < scrapIds.length; start += MAX_SCRAPS_DELETED) {
+    const some = scrapIds.slice(start, start + MAX_SCRAPS_DELETED);
+    await unlessInvalid(
+      scraps().deleteSpam({ ownerId: account.userId, scrapIds: some }),
+      undefined,
+    );
   }
-  redirect(spamLink);
+  redirect(spamLink());
 }
 
 /** The scraps of one conversation, oldest first, for the box "Minha conversa com…". */

@@ -216,7 +216,7 @@ Detalhe: [`detalhes/03-comunidades-midia.md`](detalhes/03-comunidades-midia.md).
 - **Categorias:** 28 (mar/2008). Confirmadas em inglês [oficial]: Individuals, Other, Alumni & Schools, Music, Recreation & Sports, Romance & Relationships, Family & Home, Activities, Fashion & Beauty, Science & History. Em pt-BR só duas aparecem literalmente: "Esportes e Lazer" [oficial, captura nov/2008] e "Cidades e Bairros" [reportado]. Lista completa e os outros nomes em português: NÃO CONFIRMADO.
 - **Página da comunidade** (recorte de out/2008) [oficial]: esquerda com foto, nome, "(N membros)", menu **fórum · enquetes · eventos · membros** e "denunciar abuso"; centro com trilha "Início > Comunidades > Categoria > Nome" e tabela "descrição:" …; ação "**participar**". Blocos completos, coluna direita, página do fórum e do tópico: NÃO CONFIRMADO (sem captura).
 - **Seções:** fórum, enquetes (abr/2007) e eventos; o dono pode desligar ou ocultar cada uma (out/2007). "Notícias" do Google na comunidade (dez/2007). [oficial]
-- **Papéis:** dono e moderadores (até **10** [oficial, Ajuda pt-BR 03/2008]), "conceder/revogar privilégios de moderador", transferência de posse (a home mostra "Aceitar ou recusar esta transferência" [oficial, captura 2007]), comunidade sem dono quando o dono sai do orkut. Banir membros, apagar posts de um membro e comunidades relacionadas: só títulos da Ajuda de 2009, NÃO CONFIRMADO para 2007–2008.
+- **Papéis:** dono e moderadores (até **10** [oficial, Ajuda pt-BR 03/2008]), "conceder/revogar privilégios de moderador", transferência de posse (a home mostra "Aceitar ou recusar esta transferência" [oficial, captura 2007]), comunidade sem dono quando o dono sai do orkut. Remover e banir membros, apagar todos os posts de um membro, comunidades relacionadas (até 9) e mensagens anônimas: Ajuda de 2008 [oficial]. Co-donos: só o título, na Ajuda de out/2008. Ver [`detalhes/12-auditoria-2008.md`](detalhes/12-auditoria-2008.md).
 - **Moderada:** entrar exige aprovação do dono. **Privada** (08/02/2008): conteúdo só para membros. **Validada** (jun/2008): só e-mails de um domínio. [oficial]
 - **Limite de 1.000 comunidades por usuário:** NÃO CONFIRMADO (nenhuma fonte; a imprensa de 2008 diz "quantas quiser").
 - **Spam:** qualquer membro pode "denunciar spam" em tópicos (jan/2008). [oficial]
@@ -348,14 +348,14 @@ Medidas, cores e composição podem ser idênticas, mas os arquivos de imagem s�
 
 ## 16. Fora do escopo (depois de 2008)
 
-Novo orkut (out/2009, GWT/AJAX), recados privados, fim das mensagens, videochat, co-donos de comunidade, comentários inline e detecção de rostos em fotos (2009), galeria de temas geral (fev/2010), "curtir" (2011), worm "Bom Sabado" (2010), jogos 2009+ (Colheita Feliz etc.), fechamento (30/09/2014).
+Novo orkut (out/2009, GWT/AJAX), recados privados, fim das mensagens, videochat, comentários inline e detecção de rostos em fotos (2009), galeria de temas geral (fev/2010), "curtir" (2011), worm "Bom Sabado" (2010), jogos 2009+ (Colheita Feliz etc.), fechamento (30/09/2014).
 
 ## Lacunas
 
 1. **Rótulos pt-BR** de parte do menu, das abas de configurações e de editar perfil, dos níveis de amizade e das listas.
 2. **Campos do perfil:** nomes literais e opções de cada menu suspenso (relacionamento, humor, estilo, fumo, bebo…). As melhores listas são de 2006 e parafraseadas.
 3. **Formatação de recados:** lista exata de tags, cores e smileys.
-4. **Comunidade:** layout completo, fórum, tópico, enquetes, paginação, banir, comunidades relacionadas, lista das 28 categorias.
+4. **Comunidade:** layout completo, fórum, tópico, enquetes, paginação, lista das 28 categorias.
 5. **Mensagens:** pastas e limite de caracteres.
 6. **Login em pt-BR** (as três linhas "Connect / Discover / Share").
 7. **Home de 2008:** se manteve "Sorte de hoje" e os contadores. A caixa de atualizações de jan/2008 e a home de out/2007 têm captura (ver detalhes/02-social.md §5.1).
@@ -376,6 +376,7 @@ As URLs completas (blog oficial mês a mês, ~120 artigos da Central de Ajuda, t
 - [`05-rotulos-ptbr.md`](detalhes/05-rotulos-ptbr.md): textos da interface em português.
 - [`06-referencias-visuais.md`](detalhes/06-referencias-visuais.md): capturas de tela e imagens do layout.
 - [`07-limites-numeros.md`](detalhes/07-limites-numeros.md): números e limites de 2008 (recados, fórum, enquetes, fotos, home).
+- [`12-auditoria-2008.md`](detalhes/12-auditoria-2008.md): os 36 recursos que faltavam no Orkult, com a fonte de cada um.
 - [`08-servicos-externos.md`](detalhes/08-servicos-externos.md): regras atuais de Google Notícias, YouTube, Nominatim, tiles do OSM e SaferNet.
 
 Principais:

@@ -1,4 +1,4 @@
-import { Frame, SmallButton, SmallButtonLink } from '@orkult/ui';
+import { Frame, SmallButtonLink } from '@orkult/ui';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
@@ -6,7 +6,8 @@ import { communityLink } from '../../../communities/links.ts';
 import { FormattedHtml } from '../../../formatting/formatted-html.tsx';
 import { folderKeyOf } from '../../../messages/folders.ts';
 import { messagesLink, writeMessageLink } from '../../../messages/links.ts';
-import { MESSAGES_FORM, MessagesForm } from '../../../messages/selecting.tsx';
+import { noticeKindOf, noticeLink } from '../../../messages/notice.ts';
+import { MessagesForm, OpenedButtons } from '../../../messages/selecting.tsx';
 import { PageLayout } from '../../../page/page-layout.tsx';
 import { fullName, profileLink } from '../../../people/names.ts';
 import { cardsOf, requirePerson } from '../../../people/person.ts';
@@ -57,10 +58,15 @@ export default async function ReadMessagePage({ searchParams }: ReadPageProps) {
   const sender = personOf.get(heading.senderId);
   const named = heading.toIds.flatMap((each) => personOf.get(each) ?? []);
   const others = heading.toCount - named.length;
-  const subject = heading.subject || t('noSubject');
+  const kind = noticeKindOf(heading.notice);
+  const about = {
+    name: sender ? fullName(sender) : t('someone'),
+    title: heading.notice?.detail ?? '',
+  };
+  const subject = kind ? t(`notice.${kind}.subject`, about) : heading.subject || t('noSubject');
 
   return (
-    <PageLayout signedInAs={account.email} side={<PersonColumn owner={profile} />}>
+    <PageLayout signedInAs={account} side={<PersonColumn owner={profile} />}>
       <Frame
         title={subject}
         heading="h1"
@@ -116,17 +122,30 @@ export default async function ReadMessagePage({ searchParams }: ReadPageProps) {
           </dd>
         </dl>
         <div className={styles.body}>
-          <FormattedHtml html={message.html} />
+          {kind ? (
+            <>
+              <p>{t(`notice.${kind}.text`, about)}</p>
+              <p>
+                <a href={noticeLink(kind, heading.notice?.target ?? '', heading.senderId)}>
+                  {t(`notice.${kind}.link`)}
+                </a>
+              </p>
+            </>
+          ) : (
+            <FormattedHtml html={message.html} />
+          )}
         </div>
         <div className={styles.buttons}>
-          {!mine && sender && (
+          {!mine && sender && !kind && (
             <SmallButtonLink href={writeMessageLink({ re: heading.id })}>
               {t('reply')}
             </SmallButtonLink>
           )}
-          <SmallButton form={MESSAGES_FORM} name="only" value={heading.id}>
-            {t(folder === 'trash' ? 'deleteForGood' : 'delete')}
-          </SmallButton>
+          <OpenedButtons
+            messageId={heading.id}
+            folder={folder}
+            maySpam={folder === 'inbox' && !mine && !kind}
+          />
           <SmallButtonLink href={messagesLink(folder)}>{t('back')}</SmallButtonLink>
         </div>
       </Frame>

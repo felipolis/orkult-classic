@@ -40,6 +40,14 @@ const EMAILS_FROM_ONE_PLACE: Limit = {
   everySeconds: 60 * MINUTE_S,
 };
 
+/** Addresses typed to be let ask someone to be friends: too few to find one by trying [inferred]. */
+export const ADDRESSES_GUESSED: Limit = {
+  name: 'accounts:addresses-guessed',
+  times: 20,
+  everySeconds: 24 * 60 * MINUTE_S,
+  withoutRedis: 'refuse',
+};
+
 /** The e-mails that a form anyone can fill in makes Contas send. */
 @Injectable()
 export class EmailLimits {
@@ -47,7 +55,7 @@ export class EmailLimits {
 
   /** Counts one more e-mail, or refuses it. It may say so: the count is the same without an account. */
   async count(
-    form: 'sign-up' | 'reset-password',
+    form: 'sign-up' | 'reset-password' | 'contact',
     email: string,
     clientAddress: string,
   ): Promise<void> {

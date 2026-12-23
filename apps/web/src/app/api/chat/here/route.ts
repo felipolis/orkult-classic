@@ -1,10 +1,11 @@
-import { CHOICE_NAMES, chatRoute, PRESENCE_NAMES, readBody } from '../../../../chat/route.ts';
+import { CHOICE_NAMES, PRESENCE_NAMES } from '../../../../chat/route.ts';
 import type { HereAnswer } from '../../../../chat/shapes.ts';
 import { chat } from '../../../../server/chat.ts';
+import { readBody, siteRoute } from '../../../../server/site-route.ts';
 
 /** A page is open: once a minute, with the seconds since the person last touched it. */
 export async function POST(request: Request): Promise<Response> {
-  return chatRoute(request, async (userId): Promise<HereAnswer> => {
+  return siteRoute(request, async (userId): Promise<HereAnswer> => {
     const { idleSeconds } = await readBody(request);
     const { choice, presence } = await chat().keepOnline({
       userId,

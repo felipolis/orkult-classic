@@ -3,6 +3,8 @@ import { GrpcMethod } from '@nestjs/microservices';
 import { languages, MAX_EMAIL_LENGTH } from '@orkult/contracts/account-rules';
 import type { Calls } from '@orkult/contracts/calls';
 import type {
+  AddToGroupRequest,
+  AddToGroupResponse,
   AllFriendsRequest,
   AllFriendsResponse,
   AnswerRequestRequest,
@@ -15,6 +17,8 @@ import type {
   CreateGroupResponse,
   DeleteGroupRequest,
   DeleteGroupResponse,
+  DeleteReportedRequestsRequest,
+  DeleteReportedRequestsResponse,
   FriendsAmongRequest,
   FriendsAmongResponse,
   FriendsBoxRequest,
@@ -22,46 +26,66 @@ import type {
   FriendsServer,
   GetRelationRequest,
   GetRelationResponse,
+  GetRequestersRequest,
+  GetRequestersResponse,
   IgnoreRequest,
   IgnoreResponse,
   InviteRequest,
   InviteResponse,
+  ListBookmarksRequest,
+  ListBookmarksResponse,
   ListFriendsRequest,
   ListFriendsResponse,
   ListGroupsRequest,
   ListGroupsResponse,
   ListIgnoredRequest,
   ListIgnoredResponse,
+  ListReportedRequestsRequest,
+  ListReportedRequestsResponse,
   ListRequestsRequest,
   ListRequestsResponse,
+  MutualFriendsRequest,
+  MutualFriendsResponse,
   RelationsAmongRequest,
   RelationsAmongResponse,
   RemoveFriendRequest,
   RemoveFriendResponse,
   RenameGroupRequest,
   RenameGroupResponse,
+  ReportRequestRequest,
+  ReportRequestResponse,
   RequestFriendshipRequest,
   RequestFriendshipResponse,
+  SetBookmarkRequest,
+  SetBookmarkResponse,
   SetFriendGroupsRequest,
   SetFriendGroupsResponse,
+  SetRequestersRequest,
+  SetRequestersResponse,
   StopIgnoringRequest,
   StopIgnoringResponse,
   WhoIgnoresRequest,
   WhoIgnoresResponse,
 } from '@orkult/contracts/friends';
 import {
+  countries,
+  FRIENDS_PER_PAGE,
+  INVITATIONS_PER_DAY,
   MAX_FRIENDS,
   MAX_GROUP_NAME_LENGTH,
   MAX_GROUPS,
+  MAX_INVITATION_MESSAGE_LENGTH,
   MAX_REQUEST_MESSAGE_LENGTH,
 } from '@orkult/contracts/people-rules';
 import { check, databaseId, refuse } from '@orkult/service-kit';
 import { z } from 'zod';
+import { BookmarksService } from './bookmarks/bookmarks.service.js';
 import { FriendshipsService } from './friendships/friendships.service.js';
 import { GroupsService } from './groups/groups.service.js';
 import { IgnoresService } from './ignores/ignores.service.js';
 import { InvitationsService } from './invitations/invitations.service.js';
 import { RelationService } from './relation/relation.service.js';
+import { ReportedRequestsService } from './requests/reported-requests.service.js';
 import { RequestsService } from './requests/requests.service.js';
 
 const groupIds = z.array(databaseId).max(MAX_GROUPS);
@@ -72,6 +96,7 @@ const requestFriendshipRequest = z
     fromUserId: databaseId,
     toUserId: databaseId,
     message: z.string().trim().max(MAX_REQUEST_MESSAGE_LENGTH),
+    knowsEmail: z.boolean(),
   })
   .refine((request) => request.fromUserId !== request.toUserId, 'nobody is their own friend');
 const removeFriendRequest = z
@@ -80,11 +105,24 @@ const removeFriendRequest = z
 const ignoreRequest = z
   .object({ userId: databaseId, ignoredId: databaseId })
   .refine((request) => request.userId !== request.ignoredId, 'nobody ignores themselves');
+const setBookmarkRequest = z
+  .object({ userId: databaseId, bookmarkedId: databaseId, on: z.boolean() })
+  .refine((request) => request.userId !== request.bookmarkedId, 'nobody bookmarks themselves');
+const setRequestersRequest = z.object({
+  userId: databaseId,
+  countries: z.array(z.enum(countries)).max(countries.length),
+});
+const twoPeople = z.object({ viewerId: databaseId, ownerId: databaseId });
 const answerRequestRequest = z.object({
   userId: databaseId,
   fromUserId: databaseId,
   accept: z.boolean(),
   groupIds,
+});
+const reportRequestRequest = z.object({ userId: databaseId, fromUserId: databaseId });
+const deleteReportedRequestsRequest = z.object({
+  userId: databaseId,
+  fromUserIds: z.array(databaseId).max(1_000),
 });
 const friendsAmongRequest = z.object({
   ownerId: databaseId,
@@ -113,10 +151,16 @@ const createGroupRequest = z.object({
 const renameGroupRequest = z.object({ ownerId: databaseId, groupId: databaseId, name: groupName });
 const deleteGroupRequest = z.object({ ownerId: databaseId, groupId: databaseId });
 const setFriendGroupsRequest = z.object({ ownerId: databaseId, friendId: databaseId, groupIds });
+const addToGroupRequest = z.object({
+  ownerId: databaseId,
+  groupId: databaseId,
+  friendIds: z.array(databaseId).max(FRIENDS_PER_PAGE),
+});
 const inviteRequest = z.object({
   userId: databaseId,
-  email: z.string().max(MAX_EMAIL_LENGTH).pipe(z.email()),
+  emails: z.array(z.string().max(MAX_EMAIL_LENGTH).pipe(z.email())).min(1).max(INVITATIONS_PER_DAY),
   language: z.enum(languages),
+  message: z.string().trim().max(MAX_INVITATION_MESSAGE_LENGTH),
 });
 
 /** Receives the gRPC calls, refuses the malformed ones and hands the rest over. */
@@ -124,17 +168,20 @@ const inviteRequest = z.object({
 export class FriendsController implements Calls<FriendsServer> {
   constructor(
     private readonly requests: RequestsService,
+    private readonly reported: ReportedRequestsService,
     private readonly friendships: FriendshipsService,
     private readonly relations: RelationService,
     private readonly groups: GroupsService,
     private readonly ignores: IgnoresService,
+    private readonly bookmarks: BookmarksService,
     private readonly invitations: InvitationsService,
   ) {}
 
   @GrpcMethod('Friends', 'requestFriendship')
   async requestFriendship(request: RequestFriendshipRequest): Promise<RequestFriendshipResponse> {
-    const { fromUserId, toUserId, message } = check(requestFriendshipRequest, request);
-    return { outcome: await this.requests.request(fromUserId, toUserId, message) };
+    const asked = check(requestFriendshipRequest, request);
+    const { fromUserId, toUserId, message, knowsEmail } = asked;
+    return { outcome: await this.requests.request(fromUserId, toUserId, message, knowsEmail) };
   }
 
   @GrpcMethod('Friends', 'answerRequest')
@@ -149,6 +196,28 @@ export class FriendsController implements Calls<FriendsServer> {
     return { requests: await this.requests.received(check(databaseId, request.userId)) };
   }
 
+  @GrpcMethod('Friends', 'reportRequest')
+  async reportRequest(request: ReportRequestRequest): Promise<ReportRequestResponse> {
+    const { userId, fromUserId } = check(reportRequestRequest, request);
+    return { reported: await this.reported.report(userId, fromUserId) };
+  }
+
+  @GrpcMethod('Friends', 'listReportedRequests')
+  async listReportedRequests(
+    request: ListReportedRequestsRequest,
+  ): Promise<ListReportedRequestsResponse> {
+    return { requests: await this.reported.list(check(databaseId, request.userId)) };
+  }
+
+  @GrpcMethod('Friends', 'deleteReportedRequests')
+  async deleteReportedRequests(
+    request: DeleteReportedRequestsRequest,
+  ): Promise<DeleteReportedRequestsResponse> {
+    const { userId, fromUserIds } = check(deleteReportedRequestsRequest, request);
+    await this.reported.delete(userId, fromUserIds);
+    return {};
+  }
+
   @GrpcMethod('Friends', 'removeFriend')
   async removeFriend(request: RemoveFriendRequest): Promise<RemoveFriendResponse> {
     const { userId, friendId } = check(removeFriendRequest, request);
@@ -158,10 +227,7 @@ export class FriendsController implements Calls<FriendsServer> {
 
   @GrpcMethod('Friends', 'getRelation')
   async getRelation(request: GetRelationRequest): Promise<GetRelationResponse> {
-    const { viewerId, ownerId } = check(
-      z.object({ viewerId: databaseId, ownerId: databaseId }),
-      request,
-    );
+    const { viewerId, ownerId } = check(twoPeople, request);
     return this.relations.between(viewerId, ownerId);
   }
 
@@ -235,6 +301,44 @@ export class FriendsController implements Calls<FriendsServer> {
     return { set: await this.groups.setFor(ownerId, friendId, groupIds) };
   }
 
+  @GrpcMethod('Friends', 'addToGroup')
+  async addToGroup(request: AddToGroupRequest): Promise<AddToGroupResponse> {
+    const { ownerId, groupId, friendIds } = check(addToGroupRequest, request);
+    await this.groups.add(ownerId, groupId, friendIds);
+    return {};
+  }
+
+  @GrpcMethod('Friends', 'mutualFriends')
+  async mutualFriends(request: MutualFriendsRequest): Promise<MutualFriendsResponse> {
+    const { viewerId, ownerId } = check(twoPeople, request);
+    return this.friendships.mutual(viewerId, ownerId);
+  }
+
+  @GrpcMethod('Friends', 'setBookmark')
+  async setBookmark(request: SetBookmarkRequest): Promise<SetBookmarkResponse> {
+    const { userId, bookmarkedId, on } = check(setBookmarkRequest, request);
+    if (on) return { set: await this.bookmarks.add(userId, bookmarkedId) };
+    await this.bookmarks.remove(userId, bookmarkedId);
+    return { set: true };
+  }
+
+  @GrpcMethod('Friends', 'listBookmarks')
+  async listBookmarks(request: ListBookmarksRequest): Promise<ListBookmarksResponse> {
+    return { userIds: await this.bookmarks.list(check(databaseId, request.userId)) };
+  }
+
+  @GrpcMethod('Friends', 'getRequesters')
+  async getRequesters(request: GetRequestersRequest): Promise<GetRequestersResponse> {
+    return { countries: await this.requests.requesters(check(databaseId, request.userId)) };
+  }
+
+  @GrpcMethod('Friends', 'setRequesters')
+  async setRequesters(request: SetRequestersRequest): Promise<SetRequestersResponse> {
+    const { userId, countries } = check(setRequestersRequest, request);
+    await this.requests.setRequesters(userId, countries);
+    return {};
+  }
+
   @GrpcMethod('Friends', 'ignore')
   async ignore(request: IgnoreRequest): Promise<IgnoreResponse> {
     const { userId, ignoredId } = check(ignoreRequest, request);
@@ -273,7 +377,8 @@ export class FriendsController implements Calls<FriendsServer> {
 
   @GrpcMethod('Friends', 'invite')
   async invite(request: InviteRequest): Promise<InviteResponse> {
-    const { userId, email, language } = check(inviteRequest, request);
-    return { sent: await this.invitations.invite(userId, email.toLowerCase(), language) };
+    const { userId, emails, language, message } = check(inviteRequest, request);
+    const addresses = [...new Set(emails.map((email) => email.toLowerCase()))];
+    return { sent: await this.invitations.invite(userId, addresses, language, message) };
   }
 }

@@ -3,6 +3,7 @@ import { Logger } from '@nestjs/common';
 import {
   Consumer,
   type Message,
+  type MessagesStream,
   MessagesStreamFallbackModes,
   MessagesStreamModes,
 } from '@platformatic/kafka';
@@ -16,6 +17,10 @@ const RECONNECT_MS = 2_000;
 const UUID = /^[\da-f]{8}(-[\da-f]{4}){3}-[\da-f]{12}$/i;
 const FIRST_RETRY_MS = 500;
 const LONGEST_RETRY_MS = 30_000;
+
+type EventConsumer = Consumer<Buffer, Buffer, string, string>;
+type EventStream = MessagesStream<Buffer, Buffer, string, string>;
+type EventMessage = Message<Buffer, Buffer, string, string>;
 
 export type EventReader<Event> = {
   topic: string;
@@ -53,12 +58,7 @@ export function readEvents(group: string, readers: EventReader<unknown>[]): Repe
     const close = () => void consumer.close(true).catch(() => {});
     stopping.signal.addEventListener('abort', close, { once: true });
     try {
-      const messages = await consumer.consume({
-        topics: [...readerOf.keys()],
-        mode: MessagesStreamModes.COMMITTED,
-        fallbackMode: MessagesStreamFallbackModes.EARLIEST,
-        autocommit: false,
-      });
+      const messages = await consume(consumer);
       for await (const message of messages) {
         await handle(message);
         if (stopping.signal.aborted) return;
@@ -70,7 +70,29 @@ export function readEvents(group: string, readers: EventReader<unknown>[]): Repe
     }
   }
 
-  async function handle(message: Message<Buffer, Buffer, string, string>): Promise<void> {
+  /**
+   * When the reading stops right as the stream opens, the stream fails before the loop above
+   * listens to it, and an error nobody listens to ends the process. The loop still gets it.
+   */
+  function consume(consumer: EventConsumer): Promise<EventStream> {
+    const { promise, resolve, reject } = Promise.withResolvers<EventStream>();
+    consumer.consume(
+      {
+        topics: [...readerOf.keys()],
+        mode: MessagesStreamModes.COMMITTED,
+        fallbackMode: MessagesStreamFallbackModes.EARLIEST,
+        autocommit: false,
+      },
+      (error, messages) => {
+        if (!messages) return reject(error);
+        messages.on('error', () => {});
+        resolve(messages);
+      },
+    );
+    return promise;
+  }
+
+  async function handle(message: EventMessage): Promise<void> {
     const reader = readerOf.get(message.topic);
     const id = message.headers.get('id');
     const place = `${message.topic}/${message.partition}/${message.offset}`;

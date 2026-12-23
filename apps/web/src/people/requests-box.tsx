@@ -1,6 +1,7 @@
 import type { FriendRequest, Group } from '@orkult/contracts/friends';
 import { Frame, SmallButton, SmallButtonLink } from '@orkult/ui';
 import { getTranslations } from 'next-intl/server';
+import { ReportRequest } from '../spam/report-request.tsx';
 import { answerRequest } from './actions.ts';
 import { groupName } from './group-name.ts';
 import { fullName, profileLink } from './names.ts';
@@ -71,6 +72,7 @@ export async function RequestsBox({ requests, groups }: RequestsBoxProps) {
                 <SmallButton name="accept" value="no">
                   {t('no')}
                 </SmallButton>
+                <ReportRequest />
               </div>
             </div>
           </form>

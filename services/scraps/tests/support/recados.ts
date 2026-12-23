@@ -84,6 +84,8 @@ export async function startRecados() {
                 : Relation.RELATION_NONE,
         ownerIgnoresViewer: ignores.has(`${ownerId}:${viewerId}`),
         viewerIgnoresOwner: ignores.has(`${viewerId}:${ownerId}`),
+        bookmarked: false,
+        needsEmail: false,
         pending: PendingRequest.PENDING_REQUEST_NONE,
       }),
       allFriends: async ({ userId }) => ({

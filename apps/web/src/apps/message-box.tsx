@@ -4,7 +4,8 @@ import type { CallError, Calls } from '@orkult/app-sdk';
 import { MAX_MESSAGE_LENGTH } from '@orkult/contracts/message-rules';
 import { LinkButton, SmallButton } from '@orkult/ui';
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
+import { DialogBox } from '../page/dialog-box.tsx';
 import { messageRecipients, sendAppMessage } from './bridge-actions.ts';
 import styles from './message-box.module.css';
 
@@ -22,7 +23,6 @@ type MessageBoxProps = { asked: MessageAsked; appTitle: string };
  */
 export function MessageBox({ asked, appTitle }: MessageBoxProps) {
   const t = useTranslations('AppMessage');
-  const dialog = useRef<HTMLDialogElement>(null);
   const [recipients, setRecipients] = useState<{ userId: string; name: string }[]>();
   const [body, setBody] = useState(asked.body.slice(0, MAX_MESSAGE_LENGTH));
   const [problem, setProblem] = useState<CallError>();
@@ -31,7 +31,6 @@ export function MessageBox({ asked, appTitle }: MessageBoxProps) {
   const [sendKey] = useState(() => crypto.randomUUID());
 
   useEffect(() => {
-    dialog.current?.showModal();
     void messageRecipients(asked.token, asked.recipientIds).then(
       (answer) => ('error' in answer ? asked.answer(answer) : setRecipients(answer.result)),
       () => asked.answer({ error: 'unavailable' }),
@@ -64,15 +63,7 @@ export function MessageBox({ asked, appTitle }: MessageBoxProps) {
   }
 
   return (
-    <dialog
-      ref={dialog}
-      className={styles.dialog}
-      aria-labelledby="app-message-title"
-      onCancel={() => asked.answer({ result: 'cancelled' })}
-    >
-      <h2 id="app-message-title" className={styles.title}>
-        {t('title')}
-      </h2>
+    <DialogBox title={t('title')} onCancel={() => asked.answer({ result: 'cancelled' })}>
       <p className={styles.note}>{t('note', { app: appTitle })}</p>
       <dl className={styles.fields}>
         <dt>{t('to')}</dt>
@@ -104,6 +95,6 @@ export function MessageBox({ asked, appTitle }: MessageBoxProps) {
           {t('cancel')}
         </LinkButton>
       </div>
-    </dialog>
+    </DialogBox>
   );
 }

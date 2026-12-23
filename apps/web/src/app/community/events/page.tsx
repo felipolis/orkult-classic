@@ -3,15 +3,17 @@ import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
 import { getTranslations } from 'next-intl/server';
 import { communityView, isMember } from '../../../communities/community.ts';
+import { CommunityNote } from '../../../communities/community-note.tsx';
 import { ContentDenied } from '../../../communities/content-denied.tsx';
 import { EventList } from '../../../communities/event-list.tsx';
 import { eventsLink, newEventLink } from '../../../communities/links.ts';
-import { PageNav, pageOf } from '../../../communities/page-nav.tsx';
+import { ReportSelected } from '../../../communities/report-spam.tsx';
+import { PageNav, pageOf } from '../../../page/page-nav.tsx';
 import { communities } from '../../../server/communities.ts';
 import styles from '../community-lists.module.css';
 import { SectionPage } from '../section-page.tsx';
 
-type EventsPageProps = { searchParams: Promise<{ cmm?: string; page?: string }> };
+type EventsPageProps = { searchParams: Promise<{ cmm?: string; page?: string; note?: string }> };
 
 export async function generateMetadata({ searchParams }: EventsPageProps): Promise<Metadata> {
   const view = await communityView((await searchParams).cmm);
@@ -26,11 +28,10 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
   if (!view) notFound();
   const t = await getTranslations('CommunityEvents');
   const { community } = view;
-  const viewerId = view.person.account.userId;
   const number = pageOf(params.page);
   const { outcome } = await communities().listEvents({
     communityId: community.id,
-    viewerId,
+    viewerId: view.person.account.userId,
     page: number,
     limit: PER_PAGE,
   });
@@ -41,6 +42,7 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
 
   return (
     <SectionPage view={view} title={t('title')} create={create}>
+      <CommunityNote note={params.note} />
       {outcome?.$case !== 'events' ? (
         <ContentDenied denial={outcome?.value} />
       ) : (
@@ -53,10 +55,10 @@ export default async function EventsPage({ searchParams }: EventsPageProps) {
           {outcome.value.events.length === 0 ? (
             <p className={styles.empty}>{t('none')}</p>
           ) : (
-            <EventList
-              events={outcome.value.events}
-              remover={{ viewerId, moderates: outcome.value.moderates }}
-            />
+            <>
+              <EventList events={outcome.value.events} view={view} selectable />
+              <ReportSelected kind="event" communityId={community.id} />
+            </>
           )}
         </>
       )}

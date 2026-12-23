@@ -53,6 +53,8 @@ export async function startApps() {
   const withProfile = new Set<string>();
   const friendships = new Set<string>();
   const ignores = new Set<string>();
+  /** Whose whole profile nobody else sees. */
+  const closed = new Set<string>();
   const unsafe = new Set<string>();
   const pair = (a: string, b: string) => [a, b].sort().join(':');
   const friendsOf = (userId: string) =>
@@ -87,6 +89,9 @@ export async function startApps() {
     startPostgres(),
     startKafka('accounts', 'accounts.erasures', 'apps', 'moderation'),
     startFakeService<ProfilesServer>(ProfilesService, {
+      seesPage: async ({ ownerId, viewerId }) => ({
+        sees: ownerId === viewerId || !closed.has(ownerId),
+      }),
       getCards: async ({ userIds }) => ({
         cards: userIds
           .filter((id) => withProfile.has(id))
@@ -119,6 +124,8 @@ export async function startApps() {
               : Relation.RELATION_NONE,
         ownerIgnoresViewer: ignores.has(`${ownerId}:${viewerId}`),
         viewerIgnoresOwner: ignores.has(`${viewerId}:${ownerId}`),
+        bookmarked: false,
+        needsEmail: false,
         pending: PendingRequest.PENDING_REQUEST_NONE,
       }),
     }),
@@ -178,6 +185,9 @@ export async function startApps() {
     },
     ignore(userId: string, ignoredId: string) {
       ignores.add(`${userId}:${ignoredId}`);
+    },
+    closeProfile(userId: string) {
+      closed.add(userId);
     },
     markUnsafe(userId: string) {
       unsafe.add(userId);

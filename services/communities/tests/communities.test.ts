@@ -25,7 +25,14 @@ import {
 import { ContentKind, Reason } from '@orkult/contracts/reports';
 import sharp from 'sharp';
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
-import { type Comunidades, draft, photo, startComunidades } from './support/comunidades.js';
+import {
+  answers,
+  type Comunidades,
+  draft,
+  photo,
+  poll,
+  startComunidades,
+} from './support/comunidades.js';
 
 let comunidades: Comunidades;
 
@@ -254,28 +261,27 @@ describe('joining', () => {
     );
 
     // Someone outside sees no request, and answers none.
-    expect(
-      (await comunidades.listJoinRequests({ communityId, viewerId: duda, page: 1 })).total,
-    ).toBe(0);
-    const byDuda = await comunidades.answerJoinRequest({
+    expect((await comunidades.listJoinRequests({ communityId, viewerId: duda })).total).toBe(0);
+    const byDuda = await comunidades.answerJoinRequests({
       communityId,
       viewerId: duda,
-      userId: bia,
+      userIds: [bia],
       accept: true,
     });
-    expect(byDuda.answered).toBe(false);
+    expect(byDuda.answered).toBe(0);
 
-    const { requests } = await comunidades.listJoinRequests({
-      communityId,
-      viewerId: ana,
-      page: 1,
-    });
+    const { requests } = await comunidades.listJoinRequests({ communityId, viewerId: ana });
     expect(requests.map(({ userId }) => userId)).toEqual([bia, caio]);
-    await comunidades.answerJoinRequest({ communityId, viewerId: ana, userId: bia, accept: true });
-    await comunidades.answerJoinRequest({
+    await comunidades.answerJoinRequests({
       communityId,
       viewerId: ana,
-      userId: caio,
+      userIds: [bia],
+      accept: true,
+    });
+    await comunidades.answerJoinRequests({
+      communityId,
+      viewerId: ana,
+      userIds: [caio],
       accept: false,
     });
     expect(await standing(communityId, bia)).toBe(Standing.STANDING_MEMBER);
@@ -288,16 +294,26 @@ describe('joining', () => {
     const communityId = await comunidades.newCommunity(ana, { access: Access.ACCESS_MODERATED });
     const mod = comunidades.newPerson();
     await comunidades.join({ userId: mod, communityId });
-    await comunidades.answerJoinRequest({ communityId, viewerId: ana, userId: mod, accept: true });
-    await comunidades.setModerator({ ownerId: ana, communityId, memberId: mod, moderator: true });
+    await comunidades.answerJoinRequests({
+      communityId,
+      viewerId: ana,
+      userIds: [mod],
+      accept: true,
+    });
+    await comunidades.setRole({
+      viewerId: ana,
+      communityId,
+      memberId: mod,
+      role: Role.ROLE_MODERATOR,
+    });
     const bia = comunidades.newPerson();
     await comunidades.join({ userId: bia, communityId });
     const answers = await Promise.all(
       [ana, mod, ana, mod].map((viewerId) =>
-        comunidades.answerJoinRequest({ communityId, viewerId, userId: bia, accept: true }),
+        comunidades.answerJoinRequests({ communityId, viewerId, userIds: [bia], accept: true }),
       ),
     );
-    expect(answers.filter(({ answered }) => answered)).toHaveLength(1);
+    expect(answers.filter(({ answered }) => answered === 1)).toHaveLength(1);
     const { community } = await comunidades.getCommunity({ communityId, viewerId: ana });
     expect(community?.memberCount).toBe(3);
   });
@@ -320,8 +336,8 @@ describe('joining', () => {
       [bia, MAX_MEMBERSHIPS],
     );
     const accept = () =>
-      comunidades.answerJoinRequest({ communityId, viewerId: ana, userId: bia, accept: true });
-    expect(await accept()).toEqual({ answered: false, full: true });
+      comunidades.answerJoinRequests({ communityId, viewerId: ana, userIds: [bia], accept: true });
+    expect(await accept()).toEqual({ answered: 0, full: 1 });
     expect(await standing(communityId, bia)).toBe(Standing.STANDING_REQUESTED);
 
     await comunidades.database.query(
@@ -331,7 +347,7 @@ describe('joining', () => {
        )`,
       [bia],
     );
-    expect(await accept()).toEqual({ answered: true, full: false });
+    expect(await accept()).toEqual({ answered: 1, full: 0 });
     expect(await standing(communityId, bia)).toBe(Standing.STANDING_MEMBER);
   });
 
@@ -354,7 +370,7 @@ describe('joining', () => {
       await Promise.all([
         ...others.map((userId) => comunidades.leave({ userId, communityId })),
         ...others.map((memberId) =>
-          comunidades.setModerator({ ownerId: ana, communityId, memberId, moderator: true }),
+          comunidades.setRole({ viewerId: ana, communityId, memberId, role: Role.ROLE_MODERATOR }),
         ),
         ...others.map((userId) => comunidades.erase(userId)),
         comunidades.deleteCommunity({ ownerId: ana, communityId }),
@@ -439,6 +455,21 @@ describe('a validated community', () => {
     expect(await standing(communityId, bia)).toBe(Standing.STANDING_MEMBER);
   });
 
+  test('a link sent before a ban no longer lets the person in', async () => {
+    const [ana, bia] = [comunidades.newPerson(), comunidades.newPerson()];
+    const communityId = await comunidades.newCommunity(ana, {
+      access: Access.ACCESS_VALIDATED,
+      emailDomain: 'example.edu',
+    });
+    await comunidades.validations();
+    await comunidades.askValidation({ userId: bia, communityId, address: 'bia@example.edu' });
+    const [sent] = await comunidades.validations();
+    await comunidades.banMember({ communityId, viewerId: ana, memberId: bia });
+    const opened = await comunidades.validate({ userId: bia, token: sent?.token as string });
+    expect(opened.outcome).toBe(ValidateOutcome.VALIDATE_OUTCOME_INVALID);
+    expect(await standing(communityId, bia)).toBe(Standing.STANDING_BANNED);
+  });
+
   test('a change of type or domain takes away the links sent before it', async () => {
     const ana = comunidades.newPerson();
     const validated = { access: Access.ACCESS_VALIDATED, emailDomain: 'example.edu' };
@@ -521,7 +552,7 @@ describe('owner and moderators', () => {
     const people = await comunidades.members(communityId, MAX_MODERATORS + 3);
     const answers = await Promise.all(
       people.map((memberId) =>
-        comunidades.setModerator({ ownerId: ana, communityId, memberId, moderator: true }),
+        comunidades.setRole({ viewerId: ana, communityId, memberId, role: Role.ROLE_MODERATOR }),
       ),
     );
     expect(answers.filter(({ outcome }) => outcome?.$case === 'done')).toHaveLength(MAX_MODERATORS);
@@ -534,11 +565,11 @@ describe('owner and moderators', () => {
     expect(community?.moderatorIds).toHaveLength(MAX_MODERATORS);
 
     // A moderator names nobody.
-    const byModerator = await comunidades.setModerator({
-      ownerId: community?.moderatorIds[0] as string,
+    const byModerator = await comunidades.setRole({
+      viewerId: community?.moderatorIds[0] as string,
       communityId,
       memberId: people.at(-1) as string,
-      moderator: true,
+      role: Role.ROLE_MODERATOR,
     });
     expect(byModerator.outcome).toEqual({
       $case: 'denial',
@@ -554,7 +585,12 @@ describe('owner and moderators', () => {
       string,
       string,
     ];
-    await comunidades.setModerator({ ownerId: ana, communityId, memberId: bia, moderator: true });
+    await comunidades.setRole({
+      viewerId: ana,
+      communityId,
+      memberId: bia,
+      role: Role.ROLE_MODERATOR,
+    });
     const ask = (senderId: string, id = communityId) =>
       comunidades.listMessageRecipients({ communityId: id, senderId });
     const denial = (value: MembersMessageDenial) => ({ outcome: { $case: 'denial', value } });
@@ -666,7 +702,7 @@ describe('the forum', () => {
     const [bia] = (await comunidades.members(communityId, 1)) as [string];
     const older = await comunidades.newTopic(communityId, ana, 'Mais antigo');
     const newer = await comunidades.newTopic(communityId, ana, 'Mais novo');
-    await comunidades.reply({ topicId: older.id, authorId: bia, body: '[b]Eu[/b] :)' });
+    await comunidades.reply(older.id, bia, '[b]Eu[/b] :)');
 
     const listed = await comunidades.listTopics({ communityId, viewerId: bia, page: 1, limit: 0 });
     if (listed.outcome?.$case !== 'topics') throw new Error('no topics');
@@ -678,7 +714,7 @@ describe('the forum', () => {
 
     for (let index = 0; index < POSTS_PER_PAGE + 2; index += 1) {
       await comunidades.forgetFlood();
-      await comunidades.reply({ topicId: newer.id, authorId: bia, body: `resposta ${index}` });
+      await comunidades.reply(newer.id, bia, `resposta ${index}`);
     }
     const first = await comunidades.getTopic({
       topicId: newer.id,
@@ -726,11 +762,7 @@ describe('the forum', () => {
     const ana = comunidades.newPerson();
     const communityId = await comunidades.newCommunity(ana);
     const topic = await comunidades.newTopic(communityId, ana);
-    const { outcome } = await comunidades.reply({
-      topicId: topic.id,
-      authorId: ana,
-      body: '<script>x</script>[b]oi[/b]',
-    });
+    const { outcome } = await comunidades.reply(topic.id, ana, '<script>x</script>[b]oi[/b]');
     if (outcome?.$case !== 'posted') throw new Error('not posted');
     expect(outcome.value.html).not.toContain('<script>');
     expect(outcome.value.html).toContain('<b>oi</b>');
@@ -744,7 +776,7 @@ describe('the forum', () => {
     });
     const outsider = comunidades.newPerson();
     const topic = await comunidades.newTopic(open, ana);
-    const reply = await comunidades.reply({ topicId: topic.id, authorId: outsider, body: 'oi' });
+    const reply = await comunidades.reply(topic.id, outsider, 'oi');
     expect(reply.outcome).toEqual({
       $case: 'denial',
       value: ContentDenial.CONTENT_DENIAL_NOT_MEMBER,
@@ -785,18 +817,18 @@ describe('the forum', () => {
       authorId: ana,
       title: 'a',
       body: 'b',
+      anonymous: false,
     });
     expect(topic.outcome).toEqual({
       $case: 'denial',
       value: ContentDenial.CONTENT_DENIAL_SECTION_OFF,
     });
-    const poll = await comunidades.createPoll({
-      communityId,
-      authorId: ana,
+    const asked = await comunidades.createPoll({
+      ...poll(communityId, ana),
       question: 'q',
-      options: ['a', 'b'],
+      options: answers('a', 'b'),
     });
-    expect(poll.outcome).toEqual({
+    expect(asked.outcome).toEqual({
       $case: 'denial',
       value: ContentDenial.CONTENT_DENIAL_SECTION_OFF,
     });
@@ -808,7 +840,7 @@ describe('the forum', () => {
     const topic = await comunidades.newTopic(communityId, ana);
     const answers = await Promise.all(
       Array.from({ length: POSTS_PER_MINUTE + 2 }, (_, index) =>
-        comunidades.reply({ topicId: topic.id, authorId: ana, body: `${index}` }),
+        comunidades.reply(topic.id, ana, `${index}`),
       ),
     );
     const refused = answers.filter(({ outcome }) => outcome?.$case === 'denial');
@@ -825,7 +857,7 @@ describe('the forum', () => {
     const communityId = await comunidades.newCommunity(ana);
     const [bia, caio] = (await comunidades.members(communityId, 2)) as [string, string];
     const topic = await comunidades.newTopic(communityId, bia);
-    const posted = await comunidades.reply({ topicId: topic.id, authorId: bia, body: 'oi' });
+    const posted = await comunidades.reply(topic.id, bia, 'oi');
     const postId = posted.outcome?.$case === 'posted' ? posted.outcome.value.id : '';
     expect(
       (await comunidades.deletePost({ topicId: topic.id, postId, viewerId: caio })).deleted,
@@ -966,7 +998,7 @@ describe('what the search may know', () => {
     await Promise.all([
       ...writers.map((authorId, index) =>
         index % 2
-          ? comunidades.reply({ topicId: topic.id, authorId, body: 'Eu também' })
+          ? comunidades.reply(topic.id, authorId, 'Eu também')
           : comunidades.newTopic(communityId, authorId, `Tópico ${index}`),
       ),
       comunidades.editCommunity({
@@ -1012,6 +1044,7 @@ describe('what the search may know', () => {
       authorId: ana,
       title: 'Receita da vó',
       body: '[b]Polvilho[/b] azedo [:)]\ne queijo minas',
+      anonymous: false,
     });
     if (outcome?.$case !== 'created') throw new Error('no topic');
     const topicId = outcome.value.id;
@@ -1031,7 +1064,7 @@ describe('what the search may know', () => {
       },
     });
 
-    await comunidades.reply({ topicId, authorId: bia, body: 'Que delícia' });
+    await comunidades.reply(topicId, bia, 'Que delícia');
     const [replied] = await comunidades.searchable();
     expect(replied?.$case === 'topic' && replied.value).toMatchObject({ postCount: 2 });
 
@@ -1071,10 +1104,9 @@ describe('polls', () => {
     const [bia] = (await comunidades.members(communityId, 1)) as [string];
     const outsider = comunidades.newPerson();
     const { outcome } = await comunidades.createPoll({
-      communityId,
-      authorId: bia,
+      ...poll(communityId, bia),
       question: 'Com ou sem café?',
-      options: ['Com', ' ', 'Sem'],
+      options: answers('Com', ' ', 'Sem'),
     });
     if (outcome?.$case !== 'created') throw new Error('no poll');
     const pollId = outcome.value.id;
@@ -1082,23 +1114,23 @@ describe('polls', () => {
 
     const votes = await Promise.all(
       Array.from({ length: 6 }, (_, index) =>
-        comunidades.vote({ pollId, voterId: ana, option: index % 2 }),
+        comunidades.vote({ pollId, voterId: ana, options: [index % 2], visible: false }),
       ),
     );
     expect(
       votes.filter(({ outcome: counted }) => counted === VoteOutcome.VOTE_OUTCOME_COUNTED),
     ).toHaveLength(1);
-    expect((await comunidades.vote({ pollId, voterId: outsider, option: 0 })).outcome).toBe(
-      VoteOutcome.VOTE_OUTCOME_NOT_MEMBER,
-    );
-    expect((await comunidades.vote({ pollId, voterId: bia, option: 5 })).outcome).toBe(
-      VoteOutcome.VOTE_OUTCOME_NOT_FOUND,
-    );
-    await comunidades.vote({ pollId, voterId: bia, option: 1 });
+    expect(
+      (await comunidades.vote({ pollId, voterId: outsider, options: [0], visible: false })).outcome,
+    ).toBe(VoteOutcome.VOTE_OUTCOME_NOT_MEMBER);
+    expect(
+      (await comunidades.vote({ pollId, voterId: bia, options: [5], visible: false })).outcome,
+    ).toBe(VoteOutcome.VOTE_OUTCOME_NOT_FOUND);
+    await comunidades.vote({ pollId, voterId: bia, options: [1], visible: false });
     const seen = await comunidades.getPoll({ pollId, viewerId: bia });
     if (seen.outcome?.$case !== 'poll') throw new Error('no poll');
     expect(seen.outcome.value.poll?.totalVotes).toBe(2);
-    expect(seen.outcome.value.poll?.voted).toBe(1);
+    expect(seen.outcome.value.poll?.voted).toEqual([1]);
     expect(seen.outcome.value.mayVote).toBe(false);
   });
 
@@ -1106,25 +1138,22 @@ describe('polls', () => {
     const ana = comunidades.newPerson();
     const communityId = await comunidades.newCommunity(ana);
     const few = await comunidades.createPoll({
-      communityId,
-      authorId: ana,
+      ...poll(communityId, ana),
       question: 'Só uma?',
-      options: ['Sim'],
+      options: answers('Sim'),
     });
     expect(few.outcome).toEqual({ $case: 'denial', value: ContentDenial.CONTENT_DENIAL_EMPTY });
     const past = await comunidades.createPoll({
-      communityId,
-      authorId: ana,
+      ...poll(communityId, ana),
       question: 'Ontem?',
-      options: ['a', 'b'],
+      options: answers('a', 'b'),
       endsAt: Date.now() - HOUR_MS,
     });
     expect(past.outcome?.$case).toBe('denial');
     const { outcome } = await comunidades.createPoll({
-      communityId,
-      authorId: ana,
+      ...poll(communityId, ana),
       question: 'Até já',
-      options: ['a', 'b'],
+      options: answers('a', 'b'),
       endsAt: Date.now() + HOUR_MS,
     });
     if (outcome?.$case !== 'created') throw new Error('no poll');
@@ -1133,7 +1162,14 @@ describe('polls', () => {
       [outcome.value.id],
     );
     expect(
-      (await comunidades.vote({ pollId: outcome.value.id, voterId: ana, option: 0 })).outcome,
+      (
+        await comunidades.vote({
+          pollId: outcome.value.id,
+          voterId: ana,
+          options: [0],
+          visible: false,
+        })
+      ).outcome,
     ).toBe(VoteOutcome.VOTE_OUTCOME_CLOSED);
   });
 });
@@ -1213,7 +1249,7 @@ describe('denúncias', () => {
     ).rejects.toMatchObject({ code: status.INVALID_ARGUMENT });
   });
 
-  test('any member reports a topic as spam; it stays until the staff decide', async () => {
+  test('anyone who sees a topic reports it as spam; it stays until the staff decide', async () => {
     const ana = comunidades.newPerson();
     const communityId = await comunidades.newCommunity(ana);
     const [bia, caio] = (await comunidades.members(communityId, 2)) as [string, string];
@@ -1221,14 +1257,21 @@ describe('denúncias', () => {
     const topic = await comunidades.newTopic(communityId, caio, 'Ganhe dinheiro');
     await comunidades.reports();
 
-    const answers = await Promise.all(
-      [bia, outsider, caio].map(
-        async (reporterId) =>
-          (await comunidades.reportTopic({ reporterId, topicId: topic.id })).reported,
-      ),
-    );
+    const report = (reporterId: string) =>
+      comunidades.reportSpam({
+        reporterId,
+        kind: ContentKind.CONTENT_KIND_TOPIC,
+        ids: [topic.id, topic.id],
+      });
 
-    expect(answers).toEqual([true, false, false]);
+    expect(await report(bia)).toEqual({ reported: 1, removed: 0 });
+    expect(await report(caio)).toEqual({ reported: 0, removed: 0 });
+    expect(await report(outsider)).toEqual({ reported: 1, removed: 0 });
+    expect(await comunidades.reports()).toMatchObject([
+      { reporterId: bia },
+      { reporterId: outsider },
+    ]);
+    expect(await report(bia)).toEqual({ reported: 1, removed: 0 });
     expect(await comunidades.reports()).toMatchObject([
       {
         content: {
@@ -1341,22 +1384,20 @@ describe('someone who leaves Orkult', () => {
     const [bia] = (await comunidades.members(communityId, 1)) as [string];
     const anasTopic = await comunidades.newTopic(communityId, ana);
     const biasTopic = await comunidades.newTopic(communityId, bia, 'Da Bia');
-    await comunidades.reply({ topicId: anasTopic.id, authorId: bia, body: 'da bia' });
-    await comunidades.reply({ topicId: biasTopic.id, authorId: ana, body: 'da ana' });
-    const poll = await comunidades.createPoll({
-      communityId,
-      authorId: ana,
+    await comunidades.reply(anasTopic.id, bia, 'da bia');
+    await comunidades.reply(biasTopic.id, ana, 'da ana');
+    const asked = await comunidades.createPoll({
+      ...poll(communityId, ana),
       question: 'q',
-      options: ['a', 'b'],
+      options: answers('a', 'b'),
     });
     const biasPoll = await comunidades.createPoll({
-      communityId,
-      authorId: bia,
+      ...poll(communityId, bia),
       question: 'q',
-      options: ['a', 'b'],
+      options: answers('a', 'b'),
     });
     const biasPollId = biasPoll.outcome?.$case === 'created' ? biasPoll.outcome.value.id : '';
-    await comunidades.vote({ pollId: biasPollId, voterId: ana, option: 0 });
+    await comunidades.vote({ pollId: biasPollId, voterId: ana, options: [0], visible: false });
 
     await comunidades.deleteAccount(ana);
     await comunidades.erase(ana);
@@ -1374,12 +1415,12 @@ describe('someone who leaves Orkult', () => {
     });
     if (left.outcome?.$case !== 'topic') throw new Error('no topic');
     expect(left.outcome.value.posts.map(({ authorId }) => authorId)).toEqual([bia]);
-    expect(left.outcome.value.topic).toMatchObject({ postCount: 1, lastAuthorId: '' });
+    expect(left.outcome.value.topic).toMatchObject({ postCount: 1, lastAuthorId: bia });
     const polls = await comunidades.listPolls({ communityId, viewerId: bia, page: 1, limit: 0 });
     if (polls.outcome?.$case !== 'polls') throw new Error('no polls');
     expect(polls.outcome.value.polls.map(({ id }) => id)).toEqual([biasPollId]);
     expect(polls.outcome.value.polls[0]?.totalVotes).toBe(0);
-    expect(poll.outcome?.$case).toBe('created');
+    expect(asked.outcome?.$case).toBe('created');
 
     // Nothing comes back for them.
     expect((await comunidades.join({ userId: ana, communityId })).outcome).toBe(

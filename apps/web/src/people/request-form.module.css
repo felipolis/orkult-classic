@@ -1,11 +1,13 @@
 .message {
   display: grid;
   gap: 4px;
-  max-width: 360px;
+  width: 360px;
+  max-width: 100%;
   font-size: 11px;
 }
 
-.message textarea {
+.message textarea,
+.message input {
   width: 100%;
   padding: 3px;
   font: inherit;
@@ -22,4 +24,10 @@
   font-size: 10px;
   font-weight: 700;
   text-decoration: underline;
+}
+
+.sent {
+  margin: 0 5px 8px;
+  padding: 4px 6px;
+  background: #ffffe0;
 }

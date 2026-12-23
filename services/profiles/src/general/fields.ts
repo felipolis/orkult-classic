@@ -26,6 +26,8 @@ const relationships = {
 } as const;
 
 export type AudienceName = keyof typeof audiences;
+/** Who may see a whole part of the page, such as the feeds: it is never for its owner alone. */
+export type OuterAudience = Exclude<AudienceName, 'only me'>;
 
 /** The general tab as the database keeps it. */
 export type GeneralRow = {

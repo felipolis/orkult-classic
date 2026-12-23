@@ -5,7 +5,8 @@ import { Pool, type PoolClient } from 'pg';
 import { type ChosenKind, choiceByEnum, EMAIL_CHOICES } from './email-choices.js';
 
 type UpdateSettings = Omit<Settings, 'emails'>;
-type UpdateChoices = Omit<UpdateSettings, 'updatesGroupId'>;
+type Alerts = Pick<Settings, 'scrapAlerts'>;
+type UpdateChoices = Omit<UpdateSettings, 'updatesGroupId' | 'scrapAlerts'>;
 
 /** The choices of the page "configurações" this service keeps: updates and e-mails. */
 @Injectable()
@@ -20,7 +21,7 @@ export class SettingsService {
   async updatesOf(userId: string): Promise<UpdateSettings> {
     const { rows } = await this.pool.query<UpdateSettings & { updatesGroupId: string | null }>(
       `SELECT hide_my_updates AS "hideMyUpdates", hide_friends_updates AS "hideFriendsUpdates",
-              updates_group_id::text AS "updatesGroupId"
+              updates_group_id::text AS "updatesGroupId", scrap_alerts AS "scrapAlerts"
        FROM settings WHERE user_id = $1`,
       [userId],
     );
@@ -28,6 +29,7 @@ export class SettingsService {
     return {
       hideMyUpdates: row?.hideMyUpdates ?? false,
       hideFriendsUpdates: row?.hideFriendsUpdates ?? false,
+      scrapAlerts: row?.scrapAlerts ?? true,
       ...(row?.updatesGroupId ? { updatesGroupId: row.updatesGroupId } : {}),
     };
   }
@@ -57,27 +59,40 @@ export class SettingsService {
   }
 
   async emailsOf(userId: string): Promise<EmailChoice[]> {
-    const { rows } = await this.pool.query<{ kind: string; wanted: boolean }>(
-      'SELECT kind, wanted FROM email_choices WHERE user_id = $1',
-      [userId],
-    );
-    const chosen = new Map(rows.map(({ kind, wanted }) => [kind, wanted]));
-    return EMAIL_CHOICES.map(({ kind, choice, wanted }) => ({
+    const { rows } = await this.pool.query<{
+      kind: string;
+      wanted: boolean;
+      byMessage: boolean | null;
+    }>('SELECT kind, wanted, by_message AS "byMessage" FROM email_choices WHERE user_id = $1', [
+      userId,
+    ]);
+    const chosen = new Map(rows.map((row) => [row.kind, row]));
+    return EMAIL_CHOICES.map(({ kind, choice, wanted, byMessage }) => ({
       kind: choice,
-      wanted: chosen.get(kind) ?? wanted,
+      wanted: chosen.get(kind)?.wanted ?? wanted,
+      byMessage: chosen.get(kind)?.byMessage ?? byMessage,
     }));
   }
 
-  /** Kinds left out keep what they were. */
-  async saveEmails(userId: string, choices: EmailChoice[]): Promise<void> {
+  /** The page "notificações", whole. Kinds left out keep what they were. */
+  async saveNotices(
+    userId: string,
+    { emails, scrapAlerts }: Alerts & Pick<Settings, 'emails'>,
+  ): Promise<void> {
     await this.unlessGone(userId, async (transaction) => {
-      for (const { kind, wanted } of choices) {
+      for (const { kind, wanted, byMessage } of emails) {
         const known = choiceByEnum(kind);
-        if (known) await setChoice(transaction, userId, known.kind, wanted);
+        if (known) await setChoice(transaction, userId, known.kind, wanted, byMessage);
       }
+      await transaction.query(
+        `INSERT INTO settings (user_id, scrap_alerts) VALUES ($1, $2)
+         ON CONFLICT (user_id) DO UPDATE SET scrap_alerts = excluded.scrap_alerts`,
+        [userId, scrapAlerts],
+      );
     });
   }
 
+  /** From the link of an e-mail: the messages on Orkult stay as they were. */
   async turnOff(userId: string, kind: ChosenKind): Promise<void> {
     await this.unlessGone(userId, (transaction) => setChoice(transaction, userId, kind, false));
   }
@@ -125,10 +140,13 @@ async function setChoice(
   userId: string,
   kind: ChosenKind,
   wanted: boolean,
+  byMessage?: boolean,
 ): Promise<void> {
   await client.query(
-    `INSERT INTO email_choices (user_id, kind, wanted) VALUES ($1, $2, $3)
-     ON CONFLICT (user_id, kind) DO UPDATE SET wanted = excluded.wanted`,
-    [userId, kind, wanted],
+    `INSERT INTO email_choices (user_id, kind, wanted, by_message) VALUES ($1, $2, $3, $4)
+     ON CONFLICT (user_id, kind) DO UPDATE SET
+       wanted = excluded.wanted,
+       by_message = coalesce(excluded.by_message, email_choices.by_message)`,
+    [userId, kind, wanted, byMessage ?? null],
   );
 }

@@ -3,6 +3,7 @@ export { startContainer } from './container.js';
 export { startFakeService } from './fake-service.js';
 export { freePort } from './free-port.js';
 export { startKafka } from './kafka.js';
+export { type MapAnswer, startNominatim } from './nominatim.js';
 export { startOpenSearch } from './opensearch.js';
 export { watchOutbox } from './outbox.js';
 export { startPostgres } from './postgres.js';
