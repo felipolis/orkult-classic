@@ -247,6 +247,7 @@ packages/app-sdk/       o kit de quem faz um app, orkult.js: o que ele usa para 
 packages/geocoding/     acha no mapa um endereço ou uma cidade, com as regras do Nominatim
 packages/formatting/    transforma o texto digitado em HTML seguro: cores, estilos e carinhas
 packages/public-photos/ as fotos que todos veem, de perfis e comunidades, nos dois tamanhos
+packages/identity/      quem cada peça é para as outras: o certificado dela e as conexões criptografadas
 packages/service-kit/   o que todo serviço repete: início, banco, eventos e saúde
 packages/test-kit/      Postgres, Cassandra, Kafka e OpenSearch descartáveis para os testes
 packages/ui/            as peças do castro, o layout de 2007 a 2009, refeitas em CSS

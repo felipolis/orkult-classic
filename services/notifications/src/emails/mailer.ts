@@ -4,6 +4,7 @@ import {
   type OnApplicationBootstrap,
   type OnApplicationShutdown,
 } from '@nestjs/common';
+import { readIdentity } from '@orkult/identity';
 import { type Repetition, readSettings, repeat } from '@orkult/service-kit';
 import { createTransport } from 'nodemailer';
 import { z } from 'zod';
@@ -36,6 +37,8 @@ export class Mailer implements OnApplicationBootstrap, OnApplicationShutdown {
   });
   private readonly transport = createTransport({
     url: this.settings.SMTP_URL,
+    // Where the services speak encrypted, no e-mail goes in the open: many carry a secret link.
+    requireTLS: readIdentity() !== undefined,
     connectionTimeout: SMTP_TIMEOUT_MS,
     greetingTimeout: SMTP_TIMEOUT_MS,
     socketTimeout: SMTP_TIMEOUT_MS,

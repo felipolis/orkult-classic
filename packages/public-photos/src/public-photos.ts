@@ -5,7 +5,7 @@ import {
   PutObjectCommand,
   S3Client,
 } from '@aws-sdk/client-s3';
-import { readSettings } from '@orkult/service-kit';
+import { readSettings, storeUrl } from '@orkult/service-kit';
 import { z } from 'zod';
 import type { PhotoSizes } from './resize.js';
 
@@ -26,7 +26,7 @@ export class PublicPhotos {
 
   constructor(private readonly bucket: string) {
     const settings = readSettings({
-      S3_URL: z.url({ protocol: /^https?$/ }),
+      S3_URL: storeUrl(/^https?$/),
       S3_ACCESS_KEY: z.string().min(1),
       S3_SECRET_KEY: z.string().min(1),
     });

@@ -150,7 +150,7 @@ services:
   # Each bucket takes volumes of its own.
   seaweedfs:
     image: chrislusf/seaweedfs:4.58
-    command: server -dir=/data -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json -volume.max=48
+    command: server -dir=/data -master.telemetry=false -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json -volume.max=48
     ports:
       - 127.0.0.1:4733:8333
     volumes:

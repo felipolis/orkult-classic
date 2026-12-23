@@ -1,7 +1,7 @@
 import { Module, type OnApplicationShutdown } from '@nestjs/common';
 import { Client } from '@opensearch-project/opensearch';
-import { DatabaseProbe, readSettings } from '@orkult/service-kit';
-import { z } from 'zod';
+import { readIdentity } from '@orkult/identity';
+import { DatabaseProbe, readSettings, storeUrl } from '@orkult/service-kit';
 
 /** How the health check reaches OpenSearch. */
 export abstract class OpenSearchProbe extends DatabaseProbe {}
@@ -12,9 +12,11 @@ export abstract class OpenSearch {
 }
 
 export function connectToOpenSearch(): Client {
-  const { OPENSEARCH_URL } = readSettings({ OPENSEARCH_URL: z.url({ protocol: /^https?$/ }) });
+  const { OPENSEARCH_URL } = readSettings({ OPENSEARCH_URL: storeUrl(/^https?$/) });
   // A search waits at most this long: a slow OpenSearch is a search that is down.
-  return new Client({ node: OPENSEARCH_URL, requestTimeout: 5_000, maxRetries: 1 });
+  // The certificate is how OpenSearch knows who asks; there is no password.
+  const ssl = readIdentity();
+  return new Client({ node: OPENSEARCH_URL, ssl, requestTimeout: 5_000, maxRetries: 1 });
 }
 
 @Module({

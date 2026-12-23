@@ -20,7 +20,7 @@ type Props = { language: Language; app: StudioApp };
 const { language, app } = Astro.props;
 const texts = TEXTS[language];
 const about = app.texts[language];
-const orkult = import.meta.env.PUBLIC_ORKULT ?? 'http://localhost:4700';
+const orkult = import.meta.env.PUBLIC_ORKULT;
 // The site does not know the app's id in Orkult: the directory finds it by name.
 const addLink = `${orkult}/apps?${new URLSearchParams({ q: app.name })}`;
 ---

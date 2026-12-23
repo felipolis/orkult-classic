@@ -6,18 +6,15 @@ import type { Game } from '../rules.ts';
 import { Games, type MoveOutcome, type StoredGame } from './games.ts';
 import { Orkult, type Seat } from './orkult.ts';
 
-// Every setting has the value for one's own computer; where the site is published, README.md says
-// what each becomes. There, whatever takes the HTTPS calls passes them on to this port.
-const host = process.env.GAME_HOST ?? '127.0.0.1';
-const port = Number(process.env.GAME_PORT ?? 4705);
-const siteOrigin = process.env.SITE_ORIGIN ?? 'http://127.0.0.1:4703';
+// On one's own computer these come from .env.development; where the site is published, README.md
+// says what each becomes. There, whatever takes the HTTPS calls passes them on to this port.
+const host = setting('GAME_HOST');
+const port = Number(setting('GAME_PORT'));
+const siteOrigin = setting('SITE_ORIGIN');
 const games = new Games(
   process.env.GAME_DATABASE ?? resolve(import.meta.dirname, '../../../data/xis-ou-bola.sqlite'),
 );
-const orkult = new Orkult(
-  process.env.ORKULT_API ?? 'http://localhost:4700/opensocial',
-  `${siteOrigin}/xis-ou-bola/card.xml`,
-);
+const orkult = new Orkult(setting('ORKULT_API'), `${siteOrigin}/xis-ou-bola/card.xml`);
 
 /** A move or a challenge is a few bytes; anything bigger is not one. */
 const MOST_BODY = 1_024;
@@ -147,6 +144,13 @@ function send(response: ServerResponse, { status, body }: Answer): void {
     'Cache-Control': 'no-store',
   });
   response.end(JSON.stringify(body));
+}
+
+/** Without one of them the server does not start, instead of taking a wrong one for right. */
+function setting(name: string): string {
+  const value = process.env[name];
+  if (!value) throw new Error(`${name} is missing`);
+  return value;
 }
 
 server.listen(port, host, () => console.log(`Xis ou Bola on http://${host}:${port}`));

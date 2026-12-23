@@ -187,6 +187,9 @@ async function addToCrushes(page: Page, uid: string) {
   await page.goto(`/profile?uid=${uid}`);
   await page.getByRole('button', { name: 'mais »' }).hover();
   await page.getByRole('button', { name: 'adicionar a paqueras' }).click();
-  await page.getByRole('button', { name: 'mais »' }).hover();
-  await expect(page.getByText('está nas suas paqueras')).toBeVisible();
+  // The page comes again with the answer, and the menu closes with it.
+  await expect(async () => {
+    await page.getByRole('button', { name: 'mais »' }).hover();
+    await expect(page.getByText('está nas suas paqueras')).toBeVisible({ timeout: 1_000 });
+  }).toPass();
 }

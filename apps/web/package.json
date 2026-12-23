@@ -3,9 +3,10 @@
   "private": true,
   "description": "The Orkult site, with the look of December 2008, and the door to the services",
   "type": "module",
+  "main": "./server.ts",
   "scripts": {
     "build": "node scripts/copy-kit.ts && next build",
-    "start": "next start --hostname 127.0.0.1 --port 4701",
+    "start": "node .",
     "dev": "node scripts/copy-kit.ts && next dev --hostname 127.0.0.1 --port 4701",
     "typecheck": "next typegen && tsc",
     "test:e2e": "playwright test"
@@ -14,6 +15,7 @@
     "@grpc/grpc-js": "^1.14.7",
     "@orkult/app-sdk": "workspace:*",
     "@orkult/contracts": "workspace:*",
+    "@orkult/identity": "workspace:*",
     "@orkult/ui": "workspace:*",
     "leaflet": "^1.9.4",
     "next": "^16.5.2",

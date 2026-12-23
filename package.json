@@ -10,7 +10,7 @@
   },
   "scripts": {
     "dev": "pnpm infra:up && turbo run dev watch --filter=./apps/* --filter=./services/* --filter=./packages/*",
-    "build": "turbo run build",
+    "build": "turbo run build --filter=!@orkult/marble-jar",
     "check": "biome check . && turbo run typecheck test",
     "test:e2e": "pnpm infra:up && turbo run build --filter=./services/* && turbo run test:e2e",
     "format": "biome check --write .",

@@ -3,12 +3,14 @@
   "private": true,
   "description": "Mídia: albums, photos, tags, photo comments and favorite videos. Who may see each album, and the files behind each photo",
   "type": "module",
+  "main": "./dist/main.js",
   "scripts": {
     "build": "tsc",
     "typecheck": "tsc --noEmit && tsc -p tests",
-    "migrate": "node --env-file=.env.development node_modules/node-pg-migrate/bin/node-pg-migrate.js up --verbose false && node --env-file=.env.development dist/migrate-cassandra.js",
+    "migrate": "node --env-file=.env.development dist/migrate.js",
     "watch": "tsc --watch --preserveWatchOutput",
     "dev": "node --env-file=.env.development --watch dist/main.js",
+    "start": "node .",
     "test": "vitest run"
   },
   "dependencies": {
@@ -30,7 +32,6 @@
     "@orkult/tsconfig": "workspace:*",
     "@types/node": "catalog:",
     "@types/pg": "^8.23.1",
-    "node-pg-migrate": "^9.0.1",
     "redis": "^6.4.0",
     "typescript": "catalog:",
     "vitest": "catalog:"

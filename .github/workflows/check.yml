@@ -46,6 +46,7 @@ jobs:
           - profiles
           - scraps
           - search
+          - service-kit
           - staff
     steps:
       - uses: actions/checkout@v7.0.1

@@ -10,9 +10,9 @@
     "./staff": "./src/staff.ts"
   },
   "scripts": {
-    "start": "node src/main.ts",
-    "crowd": "node src/crowd.ts",
-    "staff-code": "node src/staff-code.ts",
+    "start": "node --env-file=.env.development src/main.ts",
+    "crowd": "node --env-file=.env.development src/crowd.ts",
+    "staff-code": "node --env-file=.env.development src/staff-code.ts",
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {

@@ -1,6 +1,7 @@
-import { createServer, type IncomingMessage, type ServerResponse } from 'node:http';
+import type { IncomingMessage, ServerResponse } from 'node:http';
 import { SESSION_COOKIE } from '@orkult/contracts/account-rules';
 import { LIVE_KEEP_COUNT, LIVE_KEEP_SECONDS, readLiveNotice } from '@orkult/contracts/live';
+import { createInsideServer } from '@orkult/identity';
 import type { Channels } from './channels.js';
 import { isAfter, readStreamId, recentId, type StreamId, writeStreamId } from './stream-ids.js';
 
@@ -121,7 +122,7 @@ export function createLiveServer(channels: Channels, whoIs: WhoIs) {
     onEnd(() => clearTimeout(longest));
   }
 
-  return createServer((request, response) => {
+  return createInsideServer((request, response) => {
     open(request, response).catch(() => {
       // Contas or Redis did not answer: the browser tries again by itself.
       if (!response.headersSent) response.writeHead(503).end();

@@ -49,45 +49,17 @@
       "cache": false,
       "persistent": true
     },
-    "migrate": {
+    "@orkult/marble-jar#dev": {
       "dependsOn": ["^build"],
+      "cache": false,
+      "persistent": true
+    },
+    "migrate": {
+      "dependsOn": ["build"],
       "cache": false
     },
-    "@orkult/scraps#migrate": {
-      "dependsOn": ["^build", "build"],
-      "cache": false
-    },
-    "@orkult/profiles#migrate": {
-      "dependsOn": ["^build", "build"],
-      "cache": false
-    },
-    "@orkult/media#migrate": {
-      "dependsOn": ["^build", "build"],
-      "cache": false
-    },
-    "@orkult/communities#migrate": {
-      "dependsOn": ["^build", "build"],
-      "cache": false
-    },
-    "@orkult/messages#migrate": {
-      "dependsOn": ["^build", "build"],
-      "cache": false
-    },
-    "@orkult/chat#migrate": {
-      "dependsOn": ["^build", "build"],
-      "cache": false
-    },
-    "@orkult/events#migrate": {
-      "dependsOn": ["^build", "build"],
-      "cache": false
-    },
-    "@orkult/apps#migrate": {
-      "dependsOn": ["^build", "build"],
-      "cache": false
-    },
-    "@orkult/notifications#migrate": {
-      "dependsOn": ["^build", "build"],
-      "cache": false
+    "@orkult/marble-jar#test": {
+      "dependsOn": ["^build"]
     }
   }
 }

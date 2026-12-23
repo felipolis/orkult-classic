@@ -80,7 +80,9 @@ test('whom Ana ignores cannot reach her, and an ex-friend leaves both lists', as
   await expect(page.getByText('novos pedidos de amizade')).toBeHidden();
 
   await page.goto('/lists?list=ignored');
-  await page.getByRole('button', { name: 'parar de ignorar' }).click();
+  const stopIgnoring = page.getByRole('button', { name: 'parar de ignorar' });
+  await stopIgnoring.click();
+  await expect(stopIgnoring).toBeHidden();
   await askFrom(page, bia.uid);
   await page.goto(`/profile?uid=${bia.uid}`);
   await expect(page.getByText('aguardando aprovação')).toBeHidden();

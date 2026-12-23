@@ -1,7 +1,7 @@
 import type { Orkult } from '@orkult/app-sdk';
 import type { Game, Score } from './rules.ts';
 
-const SERVER = import.meta.env.PUBLIC_GAME_SERVER ?? 'http://127.0.0.1:4705';
+const SERVER = import.meta.env.PUBLIC_GAME_SERVER;
 
 /** Why the server did not do it, as it says. */
 export class GameError extends Error {

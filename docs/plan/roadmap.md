@@ -366,4 +366,5 @@ Antes, a equipe entrava no painel com a conta do Orkult, marcada por um comando.
 
 - **Captcha:** adiado por decisão, sem etapa.
 - **Versão celular (m.orkut):** fora do escopo por decisão (21/12/2026); fica só a web. A pesquisa de como ela era em 2008 está em `docs/research/detalhes/11-celular.md`.
-- **Versão moderna, nuvem e produção:** não fazem parte deste projeto.
+- **Versão moderna:** será outro projeto.
+- **Publicar de verdade:** por enquanto o projeto só roda no computador de quem o clona. Quando houver hospedagem, o Terraform monta o ambiente dela (decidido em 23/12/2026). O código já está pronto para isso: cada serviço recebe os endereços pela configuração, e `INTERNAL_TLS` liga a conversa criptografada, com a lista de quem chama quem em `packages/contracts/src/callers.ts`.

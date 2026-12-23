@@ -7,9 +7,8 @@ import {
   MessagesStreamFallbackModes,
   MessagesStreamModes,
 } from '@platformatic/kafka';
-import { z } from 'zod';
 import { type Repetition, repeat } from '../background/repeat.js';
-import { readSettings } from '../settings.js';
+import { kafkaConnection } from './kafka-connection.js';
 
 /** A service that fell without saying goodbye holds its events this long, then others get them. */
 const PRESUMED_DEAD_MS = 10_000;
@@ -39,7 +38,7 @@ export type EventReader<Event> = {
  * is logged and skipped, or it would stop the reading for good.
  */
 export function readEvents(group: string, readers: EventReader<unknown>[]): Repetition {
-  const { KAFKA_BROKERS } = readSettings({ KAFKA_BROKERS: z.string().min(1) });
+  const connection = kafkaConnection();
   const logger = new Logger('Events');
   const stopping = new AbortController();
   const readerOf = new Map(readers.map((reader) => [reader.topic, reader]));
@@ -48,7 +47,7 @@ export function readEvents(group: string, readers: EventReader<unknown>[]): Repe
     const consumer = new Consumer({
       clientId: group,
       groupId: group,
-      bootstrapBrokers: KAFKA_BROKERS.split(','),
+      ...connection,
       sessionTimeout: PRESUMED_DEAD_MS,
       rebalanceTimeout: PRESUMED_DEAD_MS,
       deserializers: { headerKey: String, headerValue: String },

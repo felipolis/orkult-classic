@@ -153,7 +153,7 @@ export async function startApps() {
     CARD_HOSTS: `127.0.0.1:${sitePort}`,
     SITE_URL: SITE,
     APP_TOKEN_SECRET: 'a secret only for these tests, long enough',
-    HTTP_PORT: '0',
+    HTTP_ADDRESS: '127.0.0.1:0',
     GRPC_ADDRESS: address,
   });
   await migrateCassandra('cassandra');
@@ -170,7 +170,7 @@ export async function startApps() {
     database: postgres.pool,
     developerSite,
     /** Where the REST API answers. */
-    restApi: service.get(RestApi).address(),
+    restApi: `http://127.0.0.1:${service.get(RestApi).port()}`,
     sent,
 
     /** Someone with a profile. */

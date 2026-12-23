@@ -1,10 +1,5 @@
-import {
-  Client,
-  credentials,
-  type handleUnaryCall,
-  Metadata,
-  type ServiceDefinition,
-} from '@grpc/grpc-js';
+import { Client, type handleUnaryCall, Metadata, type ServiceDefinition } from '@grpc/grpc-js';
+import { grpcClientCredentials, readIdentity } from '@orkult/identity';
 
 /** The calls of a contract as plain functions: a request goes in, a promise of the response comes out. */
 export type Calls<Server> = {
@@ -23,8 +18,9 @@ export function connectTo<Server>(
   contract: ServiceDefinition,
   address: string,
   deadlineMs: number,
+  identity = readIdentity(),
 ): { calls: Calls<Server>; close(): void } {
-  const client = new Client(address, credentials.createInsecure(), {
+  const client = new Client(address, grpcClientCredentials(identity), {
     'grpc.max_reconnect_backoff_ms': MAX_RECONNECT_WAIT_MS,
   });
   const calls = Object.entries(contract).map(([name, method]) => [

@@ -8,6 +8,7 @@
     "./accounts": "./dist/generated/orkult/accounts/v1/accounts.js",
     "./accounts-events": "./dist/generated/orkult/accounts/v1/events.js",
     "./calls": "./dist/calls.js",
+    "./callers": "./dist/callers.js",
     "./account-rules": "./dist/account-rules.js",
     "./profiles": "./dist/generated/orkult/profiles/v1/profiles.js",
     "./profiles-events": "./dist/generated/orkult/profiles/v1/events.js",
@@ -63,7 +64,8 @@
   },
   "dependencies": {
     "@bufbuild/protobuf": "^2.17.0",
-    "@grpc/grpc-js": "^1.14.7"
+    "@grpc/grpc-js": "^1.14.7",
+    "@orkult/identity": "workspace:*"
   },
   "devDependencies": {
     "@bufbuild/buf": "^1.76.0",

@@ -1,7 +1,6 @@
 import { Logger, Module, type OnApplicationShutdown, type OnModuleInit } from '@nestjs/common';
 import { createClient } from 'redis';
-import { z } from 'zod';
-import { readSettings } from '../settings.js';
+import { readSettings, storeUrl } from '../settings.js';
 
 const COMMAND_TIMEOUT_MS = 500;
 const LONGEST_RECONNECT_MS = 2_000;
@@ -29,7 +28,7 @@ export class RedisModule implements OnModuleInit, OnApplicationShutdown {
 }
 
 function connect() {
-  const { REDIS_URL } = readSettings({ REDIS_URL: z.url({ protocol: /^rediss?$/ }) });
+  const { REDIS_URL } = readSettings({ REDIS_URL: storeUrl(/^rediss?$/) });
   const client = createClient({
     url: REDIS_URL,
     // Away from Redis, a command fails at once instead of waiting in line.

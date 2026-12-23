@@ -1,5 +1,9 @@
 import { defineConfig } from '@playwright/test';
 
+// What the tests themselves reach, when nobody says otherwise.
+process.env.INTERNAL_TLS ??= 'off';
+process.env.REDIS_URL ??= 'redis://127.0.0.1:4779';
+
 /** The services, each started as "pnpm dev" starts it. */
 const SERVICE_PORTS = {
   accounts: 4711,
@@ -36,6 +40,7 @@ const ADDRESSES = {
 /** What every copy of the site is started with. No test event has a point, so no map is drawn. */
 const SITE = {
   ...ADDRESSES,
+  INTERNAL_TLS: 'off',
   SITE_URL: 'http://localhost:4700',
   MAP_TILES_URL: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
 };
@@ -71,26 +76,26 @@ export default defineConfig({
     })),
     {
       command: 'pnpm start',
-      env: SITE,
+      env: { ...SITE, HTTP_ADDRESS: '127.0.0.1:4701' },
       port: 4701,
       reuseExistingServer: true,
     },
     // The panel of the staff, at admin.localhost:4700, with its own addresses.
     {
-      command:
-        'node --env-file=.env.development node_modules/next/dist/bin/next start --hostname 127.0.0.1 --port 4702',
+      command: 'node --env-file=.env.development .',
       cwd: '../admin',
+      env: { HTTP_ADDRESS: '127.0.0.1:4702' },
       port: 4702,
       reuseExistingServer: true,
     },
     {
-      command: 'pnpm exec next start --hostname 127.0.0.1 --port 4704',
-      env: { ...SITE, ACCOUNTS_ADDRESS: UNREACHABLE_ADDRESS },
+      command: 'pnpm start',
+      env: { ...SITE, HTTP_ADDRESS: '127.0.0.1:4704', ACCOUNTS_ADDRESS: UNREACHABLE_ADDRESS },
       port: 4704,
     },
     {
-      command: 'pnpm exec next start --hostname 127.0.0.1 --port 4706',
-      env: { ...SITE, SEARCH_ADDRESS: UNREACHABLE_ADDRESS },
+      command: 'pnpm start',
+      env: { ...SITE, HTTP_ADDRESS: '127.0.0.1:4706', SEARCH_ADDRESS: UNREACHABLE_ADDRESS },
       port: 4706,
     },
     // The site of Marble Jar, with its apps, and the server of Xis ou Bola, as pnpm dev runs them.

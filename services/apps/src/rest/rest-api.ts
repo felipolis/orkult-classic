@@ -1,4 +1,4 @@
-import { createServer, type IncomingMessage, type Server, type ServerResponse } from 'node:http';
+import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import { status } from '@grpc/grpc-js';
 import {
   Injectable,
@@ -9,7 +9,7 @@ import {
 import { RpcException } from '@nestjs/microservices';
 import { APP_DATA_KEY, MAX_ACTIVITY_TITLE, MAX_APP_DATA_BYTES } from '@orkult/contracts/app-rules';
 import { ActivityDenial, DataDenial, Group } from '@orkult/contracts/apps';
-import { readSettings } from '@orkult/service-kit';
+import { createInsideServer, readListenAddress } from '@orkult/identity';
 import { z } from 'zod';
 import { BridgeService } from '../bridge/bridge.service.js';
 import { FramesService } from '../frames/frames.service.js';
@@ -63,9 +63,7 @@ class Answer {
 @Injectable()
 export class RestApi implements OnApplicationBootstrap, OnApplicationShutdown {
   private readonly logger = new Logger(RestApi.name);
-  private readonly port = readSettings({
-    HTTP_PORT: z.coerce.number().int().min(0).max(65_535),
-  }).HTTP_PORT;
+  private readonly listenAt = readListenAddress('HTTP_ADDRESS');
   private server?: Server;
 
   constructor(
@@ -74,15 +72,15 @@ export class RestApi implements OnApplicationBootstrap, OnApplicationShutdown {
   ) {}
 
   async onApplicationBootstrap(): Promise<void> {
-    const server = createServer((request, response) => void this.serve(request, response));
+    const server = createInsideServer((request, response) => void this.serve(request, response));
     this.server = server;
-    await new Promise<void>((resolve) => server.listen(this.port, '127.0.0.1', resolve));
+    await new Promise<void>((resolve) => server.listen(this.listenAt, resolve));
   }
 
-  /** Where it listens: the port asked for, or the one given when 0 was asked. */
-  address(): string {
+  /** The port it listens on: the one asked for, or the one given when 0 was asked. */
+  port(): number | undefined {
     const address = this.server?.address();
-    return typeof address === 'object' && address ? `http://127.0.0.1:${address.port}` : '';
+    return typeof address === 'object' ? address?.port : undefined;
   }
 
   private async serve(request: IncomingMessage, response: ServerResponse): Promise<void> {

@@ -1,9 +1,6 @@
 import { cityAddress, KEPT_SECONDS, keptPoint, placeKey } from '@orkult/contracts/kept-places';
 import { createClient } from 'redis';
 
-/** The Redis of pnpm dev, where the services keep the points they found. */
-const REDIS_URL = 'redis://127.0.0.1:4779';
-
 export type SamplePlace = {
   address: string;
   country?: string;
@@ -29,9 +26,9 @@ export const cities: SamplePlace[] = [
   city('Mumbai', '', 'IN', 19.076, 72.8777),
 ];
 
-/** Puts each point where the services look before asking Nominatim. */
+/** Puts each point in Redis, where the services look before asking Nominatim. */
 export async function keepPoints(places: SamplePlace[]): Promise<void> {
-  const redis = createClient({ url: REDIS_URL });
+  const redis = createClient({ url: process.env.REDIS_URL });
   await redis.connect();
   try {
     for (const { address, country, latitude, longitude } of places) {

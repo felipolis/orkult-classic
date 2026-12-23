@@ -3,15 +3,17 @@
   "private": true,
   "description": "The staff's panel: the reported cases, what is decided about them, and the record",
   "type": "module",
+  "main": "./server.ts",
   "scripts": {
     "build": "next build",
-    "start": "next start --hostname 127.0.0.1 --port 4702",
+    "start": "node .",
     "dev": "next dev --hostname 127.0.0.1 --port 4702",
     "typecheck": "next typegen && tsc"
   },
   "dependencies": {
     "@grpc/grpc-js": "^1.14.7",
     "@orkult/contracts": "workspace:*",
+    "@orkult/identity": "workspace:*",
     "@orkult/ui": "workspace:*",
     "next": "^16.5.2",
     "react": "catalog:",

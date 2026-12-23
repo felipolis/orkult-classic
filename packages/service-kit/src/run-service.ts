@@ -4,7 +4,9 @@ import { type INestMicroservice, Module, type Type } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { type MicroserviceOptions, Transport } from '@nestjs/microservices';
 import { HealthService } from '@orkult/contracts/health';
+import { grpcServerCredentials } from '@orkult/identity';
 import { z } from 'zod';
+import { CallersGuard } from './grpc/callers.guard.js';
 import { packageDefinitionOf, packagesOf } from './grpc/contracts.js';
 import type { DatabaseModule } from './health/database-probe.js';
 import { healthWatching } from './health/health.module.js';
@@ -16,8 +18,8 @@ import { readSettings } from './settings.js';
 class ServiceRoot {}
 
 /**
- * Starts a service: its own contracts over gRPC, plus the health check every service answers,
- * which looks at every database the service keeps its data in.
+ * Starts a service: its own contracts over gRPC, for the callers it has, plus the health check
+ * every service answers, which looks at every database the service keeps its data in.
  */
 export async function runService(
   module: Type,
@@ -33,12 +35,14 @@ export async function runService(
       transport: Transport.GRPC,
       options: {
         url: GRPC_ADDRESS,
+        credentials: grpcServerCredentials(),
         package: packagesOf(served),
         packageDefinition: packageDefinitionOf(served),
         gracefulShutdown: true,
       },
     },
   );
+  service.useGlobalGuards(new CallersGuard());
   service.enableShutdownHooks();
   await service.listen();
   return service;

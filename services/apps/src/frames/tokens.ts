@@ -1,5 +1,5 @@
-import { createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
-import { Injectable, Logger } from '@nestjs/common';
+import { createHmac, timingSafeEqual } from 'node:crypto';
+import { Injectable } from '@nestjs/common';
 import { TOKEN_HOURS } from '@orkult/contracts/app-rules';
 import { View } from '@orkult/contracts/apps';
 import { readSettings } from '@orkult/service-kit';
@@ -33,15 +33,9 @@ export class Tokens {
 
   constructor() {
     const { APP_TOKEN_SECRET } = readSettings({
-      APP_TOKEN_SECRET: z.string().min(32).optional(),
+      APP_TOKEN_SECRET: z.string().min(32),
     });
-    if (APP_TOKEN_SECRET) {
-      this.key = Buffer.from(APP_TOKEN_SECRET);
-    } else {
-      // Enough on one computer; with more than one Apps, each needs the same secret.
-      new Logger(Tokens.name).warn('APP_TOKEN_SECRET is not set: tokens last until a restart');
-      this.key = randomBytes(32);
-    }
+    this.key = Buffer.from(APP_TOKEN_SECRET);
   }
 
   make(session: Omit<Session, 'expiresAt'>, now = Date.now()): string {

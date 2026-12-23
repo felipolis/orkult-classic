@@ -23,7 +23,7 @@ São duas partes: o **site**, só com arquivos prontos, e o **servidor do Xis ou
    pnpm turbo run build --filter=@orkult/marble-jar
    ```
 
-   Se faltar algum, a geração avisa: aqueles arquivos só servem no seu computador.
+   Se faltar algum, a geração para e diz qual.
 3. Ponha a pasta `dist/` em qualquer hospedagem de arquivos.
 4. Em "desenvolvedores", envie o endereço de cada cartão, como `https://marble.example/mimos/card.xml`, e espere a equipe aprovar.
 

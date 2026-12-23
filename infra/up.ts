@@ -44,5 +44,5 @@ for (const bucket of ['photos', 'community-photos', 'media']) {
 for (const bucket of ['photos', 'community-photos']) {
   weedShell(`s3.anonymous.set -bucket ${bucket} -access Read`);
 }
-execSync('pnpm exec turbo run migrate', { stdio: 'inherit' });
+execSync('pnpm exec turbo run migrate --filter=./services/*', { stdio: 'inherit' });
 compose('exec', 'debezium', 'sh', '/usr/local/bin/create-connectors');

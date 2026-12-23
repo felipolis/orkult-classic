@@ -1,8 +1,7 @@
 import { Logger, Module, type OnApplicationShutdown } from '@nestjs/common';
 import { Pool } from 'pg';
-import { z } from 'zod';
 import { DatabaseProbe } from '../health/database-probe.js';
-import { readSettings } from '../settings.js';
+import { readSettings, storeUrl } from '../settings.js';
 
 /** How the health check reaches the Postgres database. */
 export abstract class PostgresProbe extends DatabaseProbe {}
@@ -35,7 +34,7 @@ export class PostgresModule implements OnApplicationShutdown {
 }
 
 function createPool(): Pool {
-  const { DATABASE_URL } = readSettings({ DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }) });
+  const { DATABASE_URL } = readSettings({ DATABASE_URL: storeUrl(/^postgres(ql)?$/) });
   const pool = new Pool({
     connectionString: DATABASE_URL,
     connectionTimeoutMillis: 2_000,

@@ -7,7 +7,7 @@ import type { AstroIntegration } from 'astro';
 const CARD = /^\/([a-z-]+)\/card\.xml$/;
 /** An id of an Orkult account. */
 const DEVELOPER = /^\d{1,20}$/;
-/** What a published site needs; without them it is one for this computer alone. */
+/** What a published site needs: one built without them would point nowhere. */
 const PUBLISHED = ['ORKULT_DEVELOPER_ID', 'PUBLIC_ORKULT', 'PUBLIC_GAME_SERVER'] as const;
 
 /**
@@ -37,13 +37,12 @@ export function cardOwner(publicDir: string): AstroIntegration {
       'astro:server:setup': ({ server }) => {
         server.middlewares.use(serve);
       },
-      'astro:build:done': async ({ dir, logger }) => {
+      'astro:build:start': () => {
         const missing = PUBLISHED.filter((name) => !process.env[name]);
-        if (missing.length > 0) {
-          logger.warn(`Not for the internet yet: set ${missing.join(', ')} (see README.md).`);
-        }
-        const developer = process.env.ORKULT_DEVELOPER_ID;
-        if (developer) await nameOwner(fileURLToPath(dir), developer);
+        if (missing.length > 0) throw new Error(`Set ${missing.join(', ')} first (see README.md)`);
+      },
+      'astro:build:done': async ({ dir }) => {
+        await nameOwner(fileURLToPath(dir), process.env.ORKULT_DEVELOPER_ID ?? '');
       },
     },
   };

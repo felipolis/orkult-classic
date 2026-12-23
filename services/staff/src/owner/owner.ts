@@ -1,5 +1,5 @@
 import { RecordStep, Role } from '@orkult/contracts/staff';
-import { inTransaction, readSettings } from '@orkult/service-kit';
+import { inTransaction, readSettings, storeUrl } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
 import { z } from 'zod';
 import { giveNewAccess } from '../access/access-link.js';
@@ -16,7 +16,7 @@ export async function printAccess(
   owner: (transaction: PoolClient) => Promise<{ id: string; email: string }>,
 ): Promise<void> {
   const { DATABASE_URL, PANEL_URL } = readSettings({
-    DATABASE_URL: z.string().min(1),
+    DATABASE_URL: storeUrl(/^postgres(ql)?$/),
     PANEL_URL: z.url({ protocol: /^https?$/ }),
   });
   const sealed = new Sealed();

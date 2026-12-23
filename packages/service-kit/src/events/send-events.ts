@@ -1,8 +1,7 @@
 import { setTimeout as wait } from 'node:timers/promises';
 import { Logger } from '@nestjs/common';
 import { ProduceAcks, Producer } from '@platformatic/kafka';
-import { z } from 'zod';
-import { readSettings } from '../settings.js';
+import { kafkaConnection } from './kafka-connection.js';
 
 /** Past this, the caller is told the event is not safe yet, and tries again later. */
 const SAFE_WITHIN_MS = 1_000;
@@ -25,11 +24,11 @@ export class EventNotSafe extends Error {}
  * may still arrive later: that is why the same fact always goes with the same id.
  */
 export function sendEvents(service: string) {
-  const { KAFKA_BROKERS } = readSettings({ KAFKA_BROKERS: z.string().min(1) });
+  const connection = kafkaConnection();
   const logger = new Logger('Events');
   const producer = new Producer<string, Buffer, string, string>({
     clientId: service,
-    bootstrapBrokers: KAFKA_BROKERS.split(','),
+    ...connection,
     acks: ProduceAcks.ALL,
     idempotent: true,
     timeout: SAFE_WITHIN_MS,
