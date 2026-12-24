@@ -9,7 +9,7 @@ import type {
   Review,
 } from '@orkult/contracts/apps';
 import { Pool, type PoolClient } from 'pg';
-import { People } from '../people/people.clients.js';
+import { People } from '../clients/people.client.js';
 import { APP_COLUMNS, type AppRow, cardOf, visibleTo } from './app-row.js';
 import { listedOf } from './listing.js';
 

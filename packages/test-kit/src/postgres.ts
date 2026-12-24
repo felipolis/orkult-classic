@@ -10,7 +10,7 @@ export async function startPostgres() {
   const url = container.getConnectionUri();
   await runner({
     databaseUrl: url,
-    dir: 'migrations',
+    dir: 'migrations/postgres',
     migrationsTable: 'pgmigrations',
     direction: 'up',
     log: () => {},

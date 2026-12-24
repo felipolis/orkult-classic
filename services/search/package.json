@@ -14,14 +14,14 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@grpc/grpc-js": "^1.14.7",
-    "@nestjs/common": "^12.7.0",
-    "@nestjs/microservices": "^12.7.0",
+    "@grpc/grpc-js": "catalog:",
+    "@nestjs/common": "catalog:",
+    "@nestjs/microservices": "catalog:",
     "@opensearch-project/opensearch": "^3.10.0",
     "@orkult/contracts": "workspace:*",
     "@orkult/identity": "workspace:*",
     "@orkult/service-kit": "workspace:*",
-    "zod": "^4.6.7"
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@orkult/test-kit": "workspace:*",

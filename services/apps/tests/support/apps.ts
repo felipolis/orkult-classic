@@ -84,7 +84,7 @@ export async function startApps() {
   await new Promise<void>((resolve) => server.listen(sitePort, '127.0.0.1', resolve));
   const developerSite = `http://127.0.0.1:${sitePort}`;
 
-  const [cassandra, postgres, kafka, perfil, amigos, mensagens] = await Promise.all([
+  const [cassandra, postgres, kafka, fakeProfiles, fakeFriends, fakeMessages] = await Promise.all([
     startCassandra(),
     startPostgres(),
     startKafka('accounts', 'accounts.erasures', 'apps', 'moderation'),
@@ -147,16 +147,16 @@ export async function startApps() {
     CASSANDRA_COPIES: '1',
     DATABASE_URL: postgres.url,
     KAFKA_BROKERS: kafka.address,
-    FRIENDS_ADDRESS: amigos.address,
-    PROFILES_ADDRESS: perfil.address,
-    MESSAGES_ADDRESS: mensagens.address,
+    FRIENDS_ADDRESS: fakeFriends.address,
+    PROFILES_ADDRESS: fakeProfiles.address,
+    MESSAGES_ADDRESS: fakeMessages.address,
     CARD_HOSTS: `127.0.0.1:${sitePort}`,
     SITE_URL: SITE,
     APP_TOKEN_SECRET: 'a secret only for these tests, long enough',
     HTTP_ADDRESS: '127.0.0.1:0',
     GRPC_ADDRESS: address,
   });
-  await migrateCassandra('cassandra');
+  await migrateCassandra('migrations/cassandra');
   const outbox = await watchOutbox(postgres.pool);
   const erasures = await kafka.watch('accounts.erasures');
 
@@ -319,9 +319,9 @@ export async function startApps() {
         cassandra.stop(),
         postgres.stop(),
         kafka.stop(),
-        perfil.stop(),
-        amigos.stop(),
-        mensagens.stop(),
+        fakeProfiles.stop(),
+        fakeFriends.stop(),
+        fakeMessages.stop(),
       ]);
     },
   };

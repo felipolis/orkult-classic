@@ -1,0 +1,71 @@
+# Domínio 8 · Atualizações e notificações: as decisões detalhadas.
+# Cada domínio tem o seu arquivo porque o D2 limita o trabalho de estilo por
+# arquivo. O card do domínio em orkult-decisions.d2 abre este arquivo pelo link "diagram:".
+# Base: docs/research/orkut.md §2 e §13 e docs/research/details/02-social.md §5 e §6.
+
+vars: {
+  d2-config: {
+    layout-engine: elk
+    theme-overrides: {B1: "#64748B"}
+    pad: 48
+  }
+}
+
+...@../_style
+
+grid-columns: 1
+grid-gap: 40
+
+back: "← voltar para as decisões" {class: drill; link: "diagram:architecture/orkult-decisions"}
+
+title: |md
+  # 8 · Atualizações e notificações
+  A caixa "atualizações dos amigos" da home, os avisos do site e os e-mails.
+
+  Recebe os eventos que os domínios 2 a 7 publicam no Kafka.
+|
+
+service: "serviço e tempo real" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  store: "✔ Serviço Notificações\nescuta o Kafka; caixa na\nCassandra, um bloco por pessoa" {class: [decided; flow]}
+  fanout: "✔ Montar na escrita\naté 1.000 cópias; privacidade na\nentrega, amigos atuais na leitura" {class: [decided; flow]}
+  realtime: "✔ Tempo real · SSE\nserviço em TypeScript; Redis guarda 200\navisos por 10 min; Last-Event-ID retoma" {class: [decided; flow]}
+}
+
+updates: "atualizações dos amigos" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  types: "✔ Tipos de atualização\nlista fechada, resumo pronto;\nremoção some de todas as caixas" {class: [decided; flow]}
+  groups: "✔ Filtrar por grupo\naplicado na leitura;\no Amigos responde na hora" {class: [decided; flow]}
+  hide: "✔ Esconder atualizações\nminhas: tira de todas as caixas;\ndos amigos: some a caixa da home" {class: [decided; flow]}
+}
+
+home: "home e avisos do site" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  page: "✔ Caixa e página de atualizações\ncursor na Cassandra, 30 dias;\nnovos itens chegam pelo SSE" {class: [decided; flow]}
+  notices: "✔ Avisos dentro do site\npendências no Postgres, abertas\ne fechadas por eventos" {class: [decided; flow]}
+  birthdays: "✔ Próximos aniversários\nPerfil pergunta ao Amigos;\nfuso de quem vê, até 30 dias" {class: [decided; flow]}
+}
+
+email: "e-mails" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  kinds: "✔ Notificações por e-mail\n7 tipos com opção; obrigatórios\nsempre saem" {class: [decided; flow]}
+  send: "✔ Enviar os e-mails\nworker, modelos pt-BR, SMTP;\nsaída no Postgres evita repetir;\nos da conta têm leitura própria" {class: [decided; flow]}
+  abuse: "✔ Excesso e descadastro\num e-mail por hora e tipo;\nlink assinado; lista de bloqueio" {class: [decided; flow]}
+}
+
+extras: "extras" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  counters: "✔ Contadores ao vivo\nSSE manda só o sinal; o número\nvem do serviço dono" {class: [decided; flow]}
+  bday_mail: "✔ Lembrete por e-mail fica fora\nsem fonte para 2008" {class: [decided; flow]}
+  gadget: "✔ Gadget do iGoogle fica fora\no iGoogle acabou em 2013" {class: [decided; flow]}
+}

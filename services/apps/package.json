@@ -1,7 +1,6 @@
 {
   "name": "@orkult/apps",
   "private": true,
-  "version": "0.1.0",
   "description": "Apps: the directory of applications, who added which, and what each app may read and keep of a person",
   "type": "module",
   "main": "./dist/main.js",
@@ -15,22 +14,22 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@grpc/grpc-js": "^1.14.7",
-    "@nestjs/common": "^12.7.0",
-    "@nestjs/microservices": "^12.7.0",
+    "@grpc/grpc-js": "catalog:",
+    "@nestjs/common": "catalog:",
+    "@nestjs/microservices": "catalog:",
     "@orkult/contracts": "workspace:*",
     "@orkult/identity": "workspace:*",
     "@orkult/service-kit": "workspace:*",
-    "cassandra-driver": "^4.10.0",
-    "fast-xml-parser": "^5.12.1",
-    "pg": "^8.23.1",
-    "zod": "^4.6.7"
+    "cassandra-driver": "catalog:",
+    "fast-xml-parser": "catalog:",
+    "pg": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@orkult/test-kit": "workspace:*",
     "@orkult/tsconfig": "workspace:*",
     "@types/node": "catalog:",
-    "@types/pg": "^8.23.1",
+    "@types/pg": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

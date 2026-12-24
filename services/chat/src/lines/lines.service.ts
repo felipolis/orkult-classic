@@ -11,8 +11,8 @@ import {
 import { CHAT_LINES_SHOWN, MAX_CHAT_LINE } from '@orkult/contracts/chat-rules';
 import { renderChat } from '@orkult/formatting/chat';
 import { LiveNotices, refuse } from '@orkult/service-kit';
+import { FriendsClient } from '../clients/friends.client.js';
 import { conversationOf } from '../ids.js';
-import { FriendsClient } from '../people/friends.client.js';
 import { LineStore, type StoredLine } from './line-store.js';
 import { MinuteLimit } from './minute-limit.js';
 

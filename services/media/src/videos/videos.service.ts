@@ -10,9 +10,9 @@ import {
 } from '@orkult/contracts/media-rules';
 import { inTransaction, lockPeople } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
+import { Relation } from '../clients/people.client.js';
 import { tell } from '../events/media-events.js';
 import { anyErased } from '../lifecycle/erased.js';
-import { Relation } from '../people/people.client.js';
 import { YouTube, YouTubeAway, youtubeIdOf } from './youtube.js';
 
 export type VideosAudienceName = 'friends' | 'friends of friends' | 'everyone';

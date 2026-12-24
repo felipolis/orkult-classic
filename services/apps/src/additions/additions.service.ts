@@ -4,10 +4,10 @@ import { AddDenial, type AddedApp, RateDenial } from '@orkult/contracts/apps';
 import { AppsAnnouncement } from '@orkult/contracts/apps-events';
 import { announce, inTransaction, lockPeople } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
-import { AppDataStore } from '../bridge/app-data.store.js';
+import { AppDataStore } from '../bridge/app-data-store.js';
 import { APP_COLUMNS, type AppRow, cardOf, visibleTo } from '../catalog/app-row.js';
 import { CatalogService } from '../catalog/catalog.service.js';
-import { People } from '../people/people.clients.js';
+import { People } from '../clients/people.client.js';
 
 export type Choices = { onProfile: boolean; postsUpdates: boolean };
 

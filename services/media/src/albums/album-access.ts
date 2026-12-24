@@ -2,8 +2,8 @@ import { createHash } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { AlbumAudience, AlbumKind } from '@orkult/contracts/media';
 import { Pool, type PoolClient } from 'pg';
-import { EventsClient } from '../people/events.client.js';
-import { PeopleClient, Relation } from '../people/people.client.js';
+import { EventsClient } from '../clients/events.client.js';
+import { PeopleClient, Relation } from '../clients/people.client.js';
 
 export type AudienceName = 'everyone' | 'friends' | 'chosen';
 

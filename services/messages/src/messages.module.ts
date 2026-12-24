@@ -1,9 +1,9 @@
 import { Module } from '@nestjs/common';
 import { CassandraModule, LiveNotices, RedisModule } from '@orkult/service-kit';
+import { PeopleClient } from './clients/people.client.js';
 import { EventsReader } from './events/events.reader.js';
 import { ErasePerson } from './lifecycle/erase-person.js';
 import { MessagesController } from './messages.controller.js';
-import { PeopleClient } from './people/people.client.js';
 import { FoldersService } from './reading/folders.service.js';
 import { SpamService } from './spam/spam.service.js';
 import { HourlyLimit } from './writing/hourly-limit.js';

@@ -6,11 +6,11 @@ import {
   PostgresModule,
   RedisModule,
 } from '@orkult/service-kit';
+import { MediaClient } from './clients/media.client.js';
+import { PeopleClient } from './clients/people.client.js';
 import { EventsReader } from './events/events.reader.js';
 import { CounterCheck } from './lifecycle/counter-check.js';
 import { ErasePerson } from './lifecycle/erase-person.js';
-import { MediaClient } from './media/media.client.js';
-import { PeopleClient } from './people/people.client.js';
 import { PrivacyService } from './privacy/privacy.service.js';
 import { QuestionsController } from './questions/questions.controller.js';
 import { QuestionsService } from './questions/questions.service.js';

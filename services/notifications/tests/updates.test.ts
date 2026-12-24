@@ -9,16 +9,16 @@ import type { Update } from '@orkult/contracts/notifications';
 import { ProfileEvent } from '@orkult/contracts/profiles-events';
 import { TestimonialsEvent } from '@orkult/contracts/testimonials-events';
 import { afterAll, beforeAll, beforeEach, expect, test, vi } from 'vitest';
-import { startNotificacoes } from './support/notificacoes.js';
+import { startNotifications } from './support/notifications.js';
 
-let notificacoes: Awaited<ReturnType<typeof startNotificacoes>>;
+let testNotifications: Awaited<ReturnType<typeof startNotifications>>;
 
 beforeAll(async () => {
-  notificacoes = await startNotificacoes({});
+  testNotifications = await startNotifications({});
 }, 180_000);
 
 afterAll(async () => {
-  await notificacoes.stop();
+  await testNotifications.stop();
 });
 
 /** Fresh people for each test, so no test sees another's updates. */
@@ -35,16 +35,16 @@ let bia: string;
 let caio: string;
 beforeEach(() => {
   [ana, bia, caio] = newPeople(3) as [string, string, string];
-  notificacoes.befriend(bia, ana);
-  notificacoes.befriend(bia, caio);
+  testNotifications.befriend(bia, ana);
+  testNotifications.befriend(bia, caio);
 });
 
 async function media(ownerId: string, event: NonNullable<MediaEvent['event']>, id = randomUUID()) {
-  await notificacoes.kafka.send('media', MediaEvent.encode({ event }).finish(), id, ownerId);
+  await testNotifications.kafka.send('media', MediaEvent.encode({ event }).finish(), id, ownerId);
 }
 
 async function profile(userId: string, event: NonNullable<ProfileEvent['event']>) {
-  await notificacoes.kafka.send(
+  await testNotifications.kafka.send(
     'profiles',
     ProfileEvent.encode({ event }).finish(),
     randomUUID(),
@@ -53,7 +53,7 @@ async function profile(userId: string, event: NonNullable<ProfileEvent['event']>
 }
 
 async function testimonials(ownerId: string, event: NonNullable<TestimonialsEvent['event']>) {
-  await notificacoes.kafka.send(
+  await testNotifications.kafka.send(
     'testimonials',
     TestimonialsEvent.encode({ event }).finish(),
     randomUUID(),
@@ -75,7 +75,7 @@ async function status(userId: string, text: string) {
 }
 
 async function box(viewerId: string, after?: string) {
-  return notificacoes.listUpdates({ viewerId, ...(after ? { after } : {}) });
+  return testNotifications.listUpdates({ viewerId, ...(after ? { after } : {}) });
 }
 
 /** Waits until the box holds this many updates, and gives them. */
@@ -92,7 +92,7 @@ async function settle(userId: string) {
   const marker = `settled ${randomUUID()}`;
   await status(userId, marker);
   await vi.waitFor(async () => {
-    const { updates } = await notificacoes.listMyUpdates({ ownerId: userId });
+    const { updates } = await testNotifications.listMyUpdates({ ownerId: userId });
     expect(updates.map(({ what }) => what?.$case === 'status' && what.value.html)).toContain(
       marker,
     );
@@ -101,7 +101,7 @@ async function settle(userId: string) {
 
 test('photos added to an album within an hour are one update, for every friend who sees it', async () => {
   const albumId = randomUUID();
-  notificacoes.album(albumId, 'Praia');
+  testNotifications.album(albumId, 'Praia');
   await photos(bia, albumId, 3);
 
   for (const friend of [ana, caio]) {
@@ -115,8 +115,8 @@ test('photos added to an album within an hour are one update, for every friend w
       ]);
     }, 20_000);
   }
-  expect(await notificacoes.liveNotices(ana)).toBeGreaterThan(0);
-  const { updates: own } = await notificacoes.listMyUpdates({ ownerId: bia });
+  expect(await testNotifications.liveNotices(ana)).toBeGreaterThan(0);
+  const { updates: own } = await testNotifications.listMyUpdates({ ownerId: bia });
   expect(own).toHaveLength(1);
   // Bia is no friend of her own: her box is empty.
   expect((await box(bia)).updates).toEqual([]);
@@ -124,7 +124,7 @@ test('photos added to an album within an hour are one update, for every friend w
 
 test('the same event read twice is one update, counted once', async () => {
   const albumId = randomUUID();
-  notificacoes.album(albumId, 'Festa');
+  testNotifications.album(albumId, 'Festa');
   const event = {
     $case: 'photosAdded' as const,
     value: { ownerId: bia, albumId, photoIds: [randomUUID()] },
@@ -142,7 +142,7 @@ test('the same event read twice is one update, counted once', async () => {
 
 test('an album of chosen friends goes only to them, and an album that is gone to nobody', async () => {
   const chosen = randomUUID();
-  notificacoes.album(chosen, 'Só para a Ana', [ana]);
+  testNotifications.album(chosen, 'Só para a Ana', [ana]);
   await photos(bia, chosen, 1);
   // Unknown to Mídia: deleted meanwhile, or the album of scraps.
   await photos(bia, randomUUID(), 1);
@@ -190,12 +190,12 @@ test('only the fields a save changed are news, and a save that changed nothing i
 
 test('an album its owner narrows leaves the boxes of those who no longer see it', async () => {
   const albumId = randomUUID();
-  notificacoes.album(albumId, 'Casamento');
+  testNotifications.album(albumId, 'Casamento');
   await photos(bia, albumId, 2);
   await boxWith(ana, 1);
   await boxWith(caio, 1);
 
-  notificacoes.album(albumId, 'Casamento', [caio]);
+  testNotifications.album(albumId, 'Casamento', [caio]);
   await boxWith(ana, 0);
   await boxWith(caio, 1);
 });
@@ -227,15 +227,15 @@ test('a profile update whose value changed or stopped being shared is taken back
     value: { userId: bia, tab: 'general', fields: [], changed: [] },
   });
   await boxWith(ana, 0);
-  expect((await notificacoes.listMyUpdates({ ownerId: bia })).updates).toEqual([]);
+  expect((await testNotifications.listMyUpdates({ ownerId: bia })).updates).toEqual([]);
 });
 
 test('photos added after their batch was hidden make a new update', async () => {
   const albumId = randomUUID();
-  notificacoes.album(albumId, 'Férias');
+  testNotifications.album(albumId, 'Férias');
   await photos(bia, albumId, 2);
   const [hidden] = await boxWith(ana, 1);
-  await notificacoes.hideUpdate({ ownerId: bia, updateId: hidden?.id ?? '' });
+  await testNotifications.hideUpdate({ ownerId: bia, updateId: hidden?.id ?? '' });
   await boxWith(ana, 0);
 
   await photos(bia, albumId, 1);
@@ -245,56 +245,58 @@ test('photos added after their batch was hidden make a new update', async () => 
 });
 
 test("a group deleted after it was chosen filters nothing, and only a group of one's own is chosen", async () => {
-  notificacoes.group('92', caio, [bia]);
-  await expect(notificacoes.chooseUpdatesGroup({ userId: ana, groupId: '92' })).rejects.toThrow();
+  testNotifications.group('92', caio, [bia]);
+  await expect(
+    testNotifications.chooseUpdatesGroup({ userId: ana, groupId: '92' }),
+  ).rejects.toThrow();
 
   const [duda] = newPeople(1) as [string];
-  notificacoes.befriend(ana, duda);
+  testNotifications.befriend(ana, duda);
   await status(bia, 'oi');
   await status(duda, 'olá');
   await boxWith(ana, 2);
-  notificacoes.group('93', ana, [duda]);
-  await notificacoes.chooseUpdatesGroup({ userId: ana, groupId: '93' });
+  testNotifications.group('93', ana, [duda]);
+  await testNotifications.chooseUpdatesGroup({ userId: ana, groupId: '93' });
   await boxWith(ana, 1);
 
-  notificacoes.deleteGroup('93');
+  testNotifications.deleteGroup('93');
   await boxWith(ana, 2);
 });
 
 test('whoever stops being a friend, or is left out of the group chosen, leaves the box', async () => {
   const [duda] = newPeople(1) as [string];
-  notificacoes.befriend(ana, duda);
+  testNotifications.befriend(ana, duda);
   await status(bia, 'na praia');
   await status(duda, 'no trabalho');
   await boxWith(ana, 2);
 
-  notificacoes.group('91', ana, [duda]);
-  await notificacoes.chooseUpdatesGroup({ userId: ana, groupId: '91' });
+  testNotifications.group('91', ana, [duda]);
+  await testNotifications.chooseUpdatesGroup({ userId: ana, groupId: '91' });
   expect((await box(ana)).updates.map(({ actorId }) => actorId)).toEqual([duda]);
   // Saving "configurações" keeps the group of the home, and choosing a group keeps the rest.
-  await notificacoes.saveUpdateSettings({
+  await testNotifications.saveUpdateSettings({
     userId: ana,
     hideMyUpdates: false,
     hideFriendsUpdates: true,
   });
-  expect((await notificacoes.getSettings({ userId: ana })).settings).toMatchObject({
+  expect((await testNotifications.getSettings({ userId: ana })).settings).toMatchObject({
     hideFriendsUpdates: true,
     updatesGroupId: '91',
   });
-  await notificacoes.chooseUpdatesGroup({ userId: ana });
-  const settings = (await notificacoes.getSettings({ userId: ana })).settings;
+  await testNotifications.chooseUpdatesGroup({ userId: ana });
+  const settings = (await testNotifications.getSettings({ userId: ana })).settings;
   expect(settings?.hideFriendsUpdates).toBe(true);
   expect(settings?.updatesGroupId).toBeUndefined();
-  notificacoes.unfriend(ana, duda);
+  testNotifications.unfriend(ana, duda);
   expect((await box(ana)).updates.map(({ actorId }) => actorId)).toEqual([bia]);
 });
 
 test("a friend's own page has their updates, by the same rules as the box", async () => {
   const [stranger] = newPeople(1) as [string];
   const ofBia = async (viewerId: string) =>
-    (await notificacoes.listFriendUpdates({ viewerId, friendId: bia })).updates;
+    (await testNotifications.listFriendUpdates({ viewerId, friendId: bia })).updates;
   const chosen = randomUUID();
-  notificacoes.album(chosen, 'Só para a Ana', [ana]);
+  testNotifications.album(chosen, 'Só para a Ana', [ana]);
   await status(bia, 'na página dela');
   await photos(bia, chosen, 1);
 
@@ -302,7 +304,7 @@ test("a friend's own page has their updates, by the same rules as the box", asyn
   expect((await ofBia(caio)).map(({ what }) => what?.$case)).toEqual(['status']);
   expect(await ofBia(stranger)).toEqual([]);
 
-  await notificacoes.saveUpdateSettings({
+  await testNotifications.saveUpdateSettings({
     userId: bia,
     hideMyUpdates: true,
     hideFriendsUpdates: false,
@@ -314,7 +316,7 @@ test('what was removed leaves every box: album, video, testimonial', async () =>
   const albumId = randomUUID();
   const videoId = randomUUID();
   const testimonialId = randomUUID();
-  notificacoes.album(albumId, 'Viagem');
+  testNotifications.album(albumId, 'Viagem');
   await photos(bia, albumId, 1);
   await media(bia, { $case: 'videoAdded', value: { videoId, ownerId: bia, title: 'Show' } });
   await testimonials(bia, {
@@ -328,7 +330,7 @@ test('what was removed leaves every box: album, video, testimonial', async () =>
   await testimonials(bia, { $case: 'removed', value: { testimonialId, ownerId: bia } });
 
   await boxWith(ana, 0);
-  expect((await notificacoes.listMyUpdates({ ownerId: bia })).updates).toEqual([]);
+  expect((await testNotifications.listMyUpdates({ ownerId: bia })).updates).toEqual([]);
 });
 
 test('one hides an update of their own, never one of someone else', async () => {
@@ -337,20 +339,20 @@ test('one hides an update of their own, never one of someone else', async () => 
   const [update] = await boxWith(ana, 1);
   await boxWith(bia, 1);
 
-  await notificacoes.hideUpdate({ ownerId: caio, updateId: update?.id ?? '' });
+  await testNotifications.hideUpdate({ ownerId: caio, updateId: update?.id ?? '' });
   expect(await boxWith(ana, 1)).toHaveLength(1);
 
-  await notificacoes.hideUpdate({ ownerId: bia, updateId: update?.id ?? '' });
-  await notificacoes.hideUpdate({ ownerId: bia, updateId: update?.id ?? '' });
+  await testNotifications.hideUpdate({ ownerId: bia, updateId: update?.id ?? '' });
+  await testNotifications.hideUpdate({ ownerId: bia, updateId: update?.id ?? '' });
   await boxWith(ana, 0);
-  expect((await notificacoes.listMyUpdates({ ownerId: bia })).updates).toEqual([]);
+  expect((await testNotifications.listMyUpdates({ ownerId: bia })).updates).toEqual([]);
 });
 
 test('"ocultar atualizações" stops new ones and takes the old ones out', async () => {
   await status(bia, 'antes');
   await boxWith(ana, 1);
 
-  await notificacoes.saveUpdateSettings({
+  await testNotifications.saveUpdateSettings({
     userId: bia,
     hideMyUpdates: true,
     hideFriendsUpdates: false,
@@ -358,7 +360,7 @@ test('"ocultar atualizações" stops new ones and takes the old ones out', async
   await boxWith(ana, 0);
   await status(bia, 'depois');
   await wait(2_000);
-  expect((await notificacoes.listMyUpdates({ ownerId: bia })).updates).toHaveLength(1);
+  expect((await testNotifications.listMyUpdates({ ownerId: bia })).updates).toHaveLength(1);
 });
 
 test('ten at a time, newest first, and the next page starts after the last', async () => {
@@ -378,7 +380,7 @@ test('ten at a time, newest first, and the next page starts after the last', asy
   expect(texts(second.updates)).toEqual(['status 2', 'status 1']);
   expect(second.next).toBeUndefined();
   expect(
-    (await notificacoes.listUpdates({ viewerId: ana, since: Date.now() + 60_000 })).updates,
+    (await testNotifications.listUpdates({ viewerId: ana, since: Date.now() + 60_000 })).updates,
   ).toEqual([]);
 });
 
@@ -388,7 +390,7 @@ test('someone who left: their box goes, and their updates leave the boxes of fri
   await boxWith(ana, 1);
   await boxWith(bia, 1);
 
-  await notificacoes.kafka.send(
+  await testNotifications.kafka.send(
     'accounts',
     AccountEvent.encode({ event: { $case: 'deleted', value: { userId: bia } } }).finish(),
   );
@@ -400,7 +402,7 @@ test('someone who left: their box goes, and their updates leave the boxes of fri
 test('someone who left gets no copy, even while friends still list them', async () => {
   await status(bia, 'antes');
   await boxWith(ana, 1);
-  await notificacoes.kafka.send(
+  await testNotifications.kafka.send(
     'accounts',
     AccountEvent.encode({ event: { $case: 'deleted', value: { userId: ana } } }).finish(),
   );
@@ -415,7 +417,7 @@ test('someone who left gets no copy, even while friends still list them', async 
 
 test('a thousand friends get their copy', async () => {
   const friends = newPeople(1_000);
-  for (const friend of friends) notificacoes.befriend(ana, friend);
+  for (const friend of friends) testNotifications.befriend(ana, friend);
   await status(ana, 'para todos');
 
   await vi.waitFor(async () => {
@@ -440,7 +442,7 @@ test('"vai a" reaches friends for an event they may see, and leaves once the per
     summary: EventSummary,
     announcement: NonNullable<EventsAnnouncement['announcement']>,
   ) =>
-    notificacoes.kafka.send(
+    testNotifications.kafka.send(
       'events',
       EventsAnnouncement.encode({ announcement }).finish(),
       randomUUID(),
@@ -459,7 +461,7 @@ test('"vai a" reaches friends for an event they may see, and leaves once the per
     value: { eventId: open.eventId, title: 'Churrasco' },
   });
   // The owner's open pages are told of each answer.
-  await vi.waitFor(async () => expect(await notificacoes.liveNotices(owner)).toBe(2), 20_000);
+  await vi.waitFor(async () => expect(await testNotifications.liveNotices(owner)).toBe(2), 20_000);
 
   await answer(open, GuestAnswer.GUEST_ANSWER_MAYBE);
   await boxWith(ana, 0);
@@ -494,7 +496,7 @@ test('"vai a" reaches friends for an event they may see, and leaves once the per
 
 test("an app's updates reach friends in its words, and go when the app is removed or taken down", async () => {
   const apps = (key: string, announcement: NonNullable<AppsAnnouncement['announcement']>) =>
-    notificacoes.kafka.send(
+    testNotifications.kafka.send(
       'apps',
       AppsAnnouncement.encode({ announcement }).finish(),
       randomUUID(),

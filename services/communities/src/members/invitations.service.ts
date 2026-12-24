@@ -3,8 +3,8 @@ import { InviteDenial } from '@orkult/contracts/communities';
 import { CommunityInvitation } from '@orkult/contracts/communities-events';
 import { announce, Flood, type FloodLimit, inTransaction } from '@orkult/service-kit';
 import { Pool } from 'pg';
+import { FriendsClient } from '../clients/friends.client.js';
 import { placeOf } from '../communities/place.js';
-import { FriendsClient } from '../people/friends.client.js';
 
 /** Invitations one person sends in an hour, whatever the communities [inferred]. */
 const INVITATIONS: FloodLimit = {

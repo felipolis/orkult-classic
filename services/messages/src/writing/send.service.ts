@@ -10,8 +10,8 @@ import {
 } from '@orkult/contracts/messages';
 import { MessagesEvent } from '@orkult/contracts/messages-events';
 import { Cassandra, EventNotSafe } from '@orkult/service-kit';
+import { PeopleClient } from '../clients/people.client.js';
 import { newMessageId, person, sentAt, uuid } from '../ids.js';
-import { PeopleClient } from '../people/people.client.js';
 import { HourlyLimit } from './hourly-limit.js';
 import { MessageEvents } from './message-events.js';
 import { type Letter, MessageStore } from './message-store.js';
@@ -63,13 +63,6 @@ export class SendService {
     const ignoring = await this.people.whoIgnores(request.senderId, addressedIds);
 
     const { messageId, fresh } = await this.reserve(request);
-    if (!fresh && (await this.store.wasSent(request.senderId, messageId))) {
-      return { outcome: { $case: 'sent', value: messageId } };
-    }
-    // A double click, or a try again, is still the same message: it waits or goes like the first.
-    const wait = await this.limit.countOrWait(request.senderId, messageId);
-    if (wait > 0) return { outcome: { $case: 'waitSeconds', value: wait } };
-
     const letter: Letter = {
       messageId,
       senderId: request.senderId,
@@ -79,6 +72,15 @@ export class SendService {
       subject,
       body,
     };
+    if (!fresh && (await this.store.wasSent(request.senderId, messageId))) {
+      // The first try may still be writing: the answer waits for the copy all the same.
+      await this.store.deliverToSender(letter);
+      return { outcome: { $case: 'sent', value: messageId } };
+    }
+    // A double click, or a try again, is still the same message: it waits or goes like the first.
+    const wait = await this.limit.countOrWait(request.senderId, messageId);
+    if (wait > 0) return { outcome: { $case: 'waitSeconds', value: wait } };
+
     await this.announce(letter);
     // The same work whoever it goes to, so the time of the answer never tells who ignores.
     await this.store.deliverToSender(letter);

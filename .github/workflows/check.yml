@@ -23,31 +23,26 @@ jobs:
       - run: pnpm exec biome check .
       - run: pnpm exec turbo run typecheck
 
+  # Whoever has a "test" script gets tested: a new service needs no change here.
+  suites:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      names: ${{ steps.find.outputs.names }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - id: find
+        run: echo "names=$(jq -nc '[inputs | select(.scripts.test) | .name | ltrimstr("@orkult/")]' {apps,packages,services}/*/package.json)" >> "$GITHUB_OUTPUT"
+
   # Each suite brings its own databases, so each gets a machine of its own.
   test:
+    needs: suites
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        suite:
-          - accounts
-          - apps
-          - chat
-          - communities
-          - events
-          - friends
-          - live
-          - marble-jar
-          - media
-          - messages
-          - moderation
-          - notifications
-          - profiles
-          - scraps
-          - search
-          - service-kit
-          - staff
+        suite: ${{ fromJSON(needs.suites.outputs.names) }}
     steps:
       - uses: actions/checkout@v7.0.1
       - uses: pnpm/action-setup@v6.1.1
@@ -57,6 +52,6 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       # Before the tests, so that no database spends its time to start being downloaded.
-      - run: docker compose -f infra/compose.yaml pull --quiet postgres cassandra redis kafka opensearch seaweedfs
+      - run: docker compose -f infra/local/compose.yaml pull --quiet postgres cassandra redis kafka opensearch seaweedfs
       # These machines are slower than a desk's: one file at a time, and longer to answer.
       - run: pnpm exec turbo run test --filter=@orkult/${{ matrix.suite }} -- --no-file-parallelism --test-timeout=60000

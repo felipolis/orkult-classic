@@ -2,10 +2,10 @@ import { Injectable } from '@nestjs/common';
 import { MAX_EVENT_GUESTS } from '@orkult/contracts/event-rules';
 import { inTransaction, lockPeople } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
+import { FriendsClient } from '../clients/friends.client.js';
 import { announceEvent, summaryOf } from '../events/announce.js';
 import { ANSWER_OF, type AnswerName, type EventRow, isOn } from '../events/event-row.js';
 import { erasedAmong, lockEvent } from '../events/event-store.js';
-import { FriendsClient } from '../people/friends.client.js';
 
 /** Who comes: invited by the owner, or come in by themselves to an open event, and their answers. */
 @Injectable()

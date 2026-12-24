@@ -11,7 +11,7 @@ import type { Content } from '@orkult/contracts/reports';
 import { announce, inTransaction } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
 import { Audit } from '../audit/audit.js';
-import { AccountsClient } from '../people/accounts.client.js';
+import { AccountsClient } from '../clients/accounts.client.js';
 
 /** How the record names each action. */
 const NAMES: Record<Exclude<Action, Action.ACTION_UNSPECIFIED | Action.UNRECOGNIZED>, string> = {

@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { inTransaction, lockPeople } from '@orkult/service-kit';
 import { Pool } from 'pg';
-import { AppDataStore } from '../bridge/app-data.store.js';
+import { AppDataStore } from '../bridge/app-data-store.js';
 import { announceUnlisted } from '../catalog/listing.js';
 import { StaffService } from '../staff/staff.service.js';
 

@@ -23,6 +23,7 @@ import { type ScrapSent, ScrapsEvent } from '@orkult/contracts/scraps-events';
 import { StaffEmailRequested } from '@orkult/contracts/staff-events';
 import { TestimonialsEvent } from '@orkult/contracts/testimonials-events';
 import { erasureReceipts, LiveNotices, type Repetition, readEvents } from '@orkult/service-kit';
+import { PeopleClient } from '../clients/people.client.js';
 import { EmailsRepository, type NewEmail } from '../emails/emails.repository.js';
 import { onceFor } from '../emails/once.js';
 import { REPORTED } from '../moderation/reported-kinds.js';
@@ -31,7 +32,6 @@ import { SettingsService } from '../settings/settings.service.js';
 import { FanOut } from '../updates/fan-out.js';
 import { UpdateStore } from '../updates/update-store.js';
 import { UpdatesRepository } from '../updates/updates.repository.js';
-import { PeopleClient } from './people.client.js';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 

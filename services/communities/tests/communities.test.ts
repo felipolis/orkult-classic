@@ -27,37 +27,37 @@ import sharp from 'sharp';
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import {
   answers,
-  type Comunidades,
   draft,
   photo,
   poll,
-  startComunidades,
-} from './support/comunidades.js';
+  startCommunities,
+  type TestCommunities,
+} from './support/communities.js';
 
-let comunidades: Comunidades;
+let testCommunities: TestCommunities;
 
 beforeAll(async () => {
-  comunidades = await startComunidades();
+  testCommunities = await startCommunities();
 }, 240_000);
 
 afterAll(async () => {
-  await comunidades?.stop();
+  await testCommunities?.stop();
 });
 
 beforeEach(async () => {
-  await comunidades.forgetFlood();
+  await testCommunities.forgetFlood();
 });
 
 const HOUR_MS = 60 * 60 * 1_000;
 
 async function standing(communityId: string, viewerId: string) {
-  return (await comunidades.getCommunity({ communityId, viewerId })).standing;
+  return (await testCommunities.getCommunity({ communityId, viewerId })).standing;
 }
 
 describe('creating a community', () => {
   test('makes its creator the owner and first member', async () => {
-    const ana = comunidades.newPerson();
-    const { outcome } = await comunidades.createCommunity({
+    const ana = testCommunities.newPerson();
+    const { outcome } = await testCommunities.createCommunity({
       ownerId: ana,
       draft: draft({ name: '  Eu adoro pão de queijo  ' }),
     });
@@ -70,15 +70,18 @@ describe('creating a community', () => {
       category: 'food_drink_wine',
     });
     expect(outcome.value.id).toMatch(/^\d{19}$/);
-    const page = await comunidades.getCommunity({ communityId: outcome.value.id, viewerId: ana });
+    const page = await testCommunities.getCommunity({
+      communityId: outcome.value.id,
+      viewerId: ana,
+    });
     expect(page.standing).toBe(Standing.STANDING_OWNER);
     expect(page.seesContent).toBe(true);
   });
 
   test('refuses what the form must have, and those without a profile', async () => {
-    const ana = comunidades.newPerson();
+    const ana = testCommunities.newPerson();
     const denial = async (changes: Parameters<typeof draft>[0], ownerId = ana) => {
-      const { outcome } = await comunidades.createCommunity({ ownerId, draft: draft(changes) });
+      const { outcome } = await testCommunities.createCommunity({ ownerId, draft: draft(changes) });
       return outcome?.$case === 'denial' ? outcome.value : outcome?.$case;
     };
     expect(await denial({ name: '   ' })).toBe(DraftDenial.DRAFT_DENIAL_NO_NAME);
@@ -91,17 +94,17 @@ describe('creating a community', () => {
   });
 
   test('refuses a category, language or country off the lists as malformed', async () => {
-    const ana = comunidades.newPerson();
+    const ana = testCommunities.newPerson();
     for (const changes of [{ category: 'cats' }, { language: 'klingon' }, { country: 'XX' }]) {
       await expect(
-        comunidades.createCommunity({ ownerId: ana, draft: draft(changes) }),
+        testCommunities.createCommunity({ ownerId: ana, draft: draft(changes) }),
       ).rejects.toMatchObject({ code: status.INVALID_ARGUMENT });
     }
   });
 
   test('keeps a validated community to its domain, written in lower case', async () => {
-    const ana = comunidades.newPerson();
-    const { outcome } = await comunidades.createCommunity({
+    const ana = testCommunities.newPerson();
+    const { outcome } = await testCommunities.createCommunity({
       ownerId: ana,
       draft: draft({ access: Access.ACCESS_VALIDATED, emailDomain: '@Example.EDU' }),
     });
@@ -109,9 +112,9 @@ describe('creating a community', () => {
   });
 
   test('only the owner edits it, and the sections follow the form', async () => {
-    const ana = comunidades.newPerson();
-    const communityId = await comunidades.newCommunity(ana);
-    const [bia] = await comunidades.members(communityId, 1);
+    const ana = testCommunities.newPerson();
+    const communityId = await testCommunities.newCommunity(ana);
+    const [bia] = await testCommunities.members(communityId, 1);
     const changed = draft({
       name: 'Pão de queijo',
       sections: {
@@ -121,13 +124,17 @@ describe('creating a community', () => {
       },
       news: true,
     });
-    const byBia = await comunidades.editCommunity({
+    const byBia = await testCommunities.editCommunity({
       ownerId: bia as string,
       communityId,
       draft: changed,
     });
     expect(byBia.outcome).toEqual({ $case: 'denial', value: DraftDenial.DRAFT_DENIAL_NOT_OWNER });
-    const byAna = await comunidades.editCommunity({ ownerId: ana, communityId, draft: changed });
+    const byAna = await testCommunities.editCommunity({
+      ownerId: ana,
+      communityId,
+      draft: changed,
+    });
     expect(byAna.outcome?.$case === 'edited' && byAna.outcome.value).toMatchObject({
       name: 'Pão de queijo',
       news: true,
@@ -136,13 +143,13 @@ describe('creating a community', () => {
   });
 
   test('a photo is the owner’s to set and take away; the old one goes with the cleanup', async () => {
-    const ana = comunidades.newPerson();
-    const communityId = await comunidades.newCommunity(ana);
-    const [bia] = await comunidades.members(communityId, 1);
+    const ana = testCommunities.newPerson();
+    const communityId = await testCommunities.newCommunity(ana);
+    const [bia] = await testCommunities.members(communityId, 1);
     const image = await photo();
-    const byBia = await comunidades.setPhoto({ ownerId: bia as string, communityId, image });
+    const byBia = await testCommunities.setPhoto({ ownerId: bia as string, communityId, image });
     expect(byBia.outcome).toEqual({ $case: 'denial', value: PhotoDenial.PHOTO_DENIAL_NOT_OWNER });
-    const notAPhoto = await comunidades.setPhoto({
+    const notAPhoto = await testCommunities.setPhoto({
       ownerId: ana,
       communityId,
       image: Buffer.from('hello'),
@@ -152,73 +159,75 @@ describe('creating a community', () => {
       value: PhotoDenial.PHOTO_DENIAL_NOT_A_PHOTO,
     });
 
-    const first = await comunidades.setPhoto({ ownerId: ana, communityId, image });
-    const second = await comunidades.setPhoto({ ownerId: ana, communityId, image });
+    const first = await testCommunities.setPhoto({ ownerId: ana, communityId, image });
+    const second = await testCommunities.setPhoto({ ownerId: ana, communityId, image });
     if (first.outcome?.$case !== 'photo' || second.outcome?.$case !== 'photo') {
       throw new Error('no photo');
     }
-    const at = (path: string) => fetch(`${comunidades.files.url}${path}`);
+    const at = (path: string) => fetch(`${testCommunities.files.url}${path}`);
     expect((await at(second.outcome.value.small)).status).toBe(200);
-    await comunidades.cleanUp();
+    await testCommunities.cleanUp();
     expect((await at(first.outcome.value.large)).status).toBe(404);
     expect((await at(second.outcome.value.large)).status).toBe(200);
 
-    const removed = await comunidades.setPhoto({
+    const removed = await testCommunities.setPhoto({
       ownerId: ana,
       communityId,
       image: Buffer.alloc(0),
     });
     expect(removed.outcome).toEqual({ $case: 'removed', value: true });
-    const { community } = await comunidades.getCommunity({ communityId, viewerId: ana });
+    const { community } = await testCommunities.getCommunity({ communityId, viewerId: ana });
     expect(community?.photo).toBeUndefined();
   });
 
   test('the owner deletes it, and with it what its members wrote', async () => {
-    const ana = comunidades.newPerson();
-    const communityId = await comunidades.newCommunity(ana);
-    const [bia] = await comunidades.members(communityId, 1);
-    const topic = await comunidades.newTopic(communityId, bia as string);
+    const ana = testCommunities.newPerson();
+    const communityId = await testCommunities.newCommunity(ana);
+    const [bia] = await testCommunities.members(communityId, 1);
+    const topic = await testCommunities.newTopic(communityId, bia as string);
     expect(
-      (await comunidades.deleteCommunity({ ownerId: bia as string, communityId })).deleted,
+      (await testCommunities.deleteCommunity({ ownerId: bia as string, communityId })).deleted,
     ).toBe(false);
-    expect((await comunidades.deleteCommunity({ ownerId: ana, communityId })).deleted).toBe(true);
-    expect((await comunidades.getCommunity({ communityId, viewerId: ana })).community).toBe(
+    expect((await testCommunities.deleteCommunity({ ownerId: ana, communityId })).deleted).toBe(
+      true,
+    );
+    expect((await testCommunities.getCommunity({ communityId, viewerId: ana })).community).toBe(
       undefined,
     );
-    const { outcome } = await comunidades.getTopic({
+    const { outcome } = await testCommunities.getTopic({
       topicId: topic.id,
       viewerId: ana,
       cursor: undefined,
     });
     expect(outcome).toEqual({ $case: 'denial', value: ContentDenial.CONTENT_DENIAL_NOT_FOUND });
-    await comunidades.cleanUp();
-    const { rowCount } = await comunidades.database.query('SELECT FROM cleanups');
+    await testCommunities.cleanUp();
+    const { rowCount } = await testCommunities.database.query('SELECT FROM cleanups');
     expect(rowCount).toBe(0);
   });
 });
 
 test('someone not signed in reads what a community says of itself', async () => {
-  const ana = comunidades.newPerson();
-  const communityId = await comunidades.newCommunity(ana);
-  const seen = await comunidades.getCommunity({ communityId });
+  const ana = testCommunities.newPerson();
+  const communityId = await testCommunities.newCommunity(ana);
+  const seen = await testCommunities.getCommunity({ communityId });
   expect(seen.community).toMatchObject({ id: communityId, memberCount: 1 });
   expect(seen.standing).toBe(Standing.STANDING_OUTSIDE);
 });
 
 describe('joining', () => {
   test('an open community takes anyone in at once, and counts them', async () => {
-    const ana = comunidades.newPerson();
-    const communityId = await comunidades.newCommunity(ana);
-    const bia = comunidades.newPerson();
-    expect((await comunidades.join({ userId: bia, communityId })).outcome).toBe(
+    const ana = testCommunities.newPerson();
+    const communityId = await testCommunities.newCommunity(ana);
+    const bia = testCommunities.newPerson();
+    expect((await testCommunities.join({ userId: bia, communityId })).outcome).toBe(
       JoinOutcome.JOIN_OUTCOME_JOINED,
     );
-    expect((await comunidades.join({ userId: bia, communityId })).outcome).toBe(
+    expect((await testCommunities.join({ userId: bia, communityId })).outcome).toBe(
       JoinOutcome.JOIN_OUTCOME_ALREADY_MEMBER,
     );
-    const { community } = await comunidades.getCommunity({ communityId, viewerId: bia });
+    const { community } = await testCommunities.getCommunity({ communityId, viewerId: bia });
     expect(community?.memberCount).toBe(2);
-    const { members, total } = await comunidades.listMembers({ communityId, page: 1 });
+    const { members, total } = await testCommunities.listMembers({ communityId, page: 1 });
     expect(total).toBe(2);
     expect(members.map(({ userId, role }) => [userId, role])).toEqual([
       [bia, Role.ROLE_MEMBER],
@@ -227,42 +236,44 @@ describe('joining', () => {
   });
 
   test('the same person joining many times at once is one member', async () => {
-    const ana = comunidades.newPerson();
-    const communityId = await comunidades.newCommunity(ana);
-    const bia = comunidades.newPerson();
+    const ana = testCommunities.newPerson();
+    const communityId = await testCommunities.newCommunity(ana);
+    const bia = testCommunities.newPerson();
     await Promise.all(
-      Array.from({ length: 8 }, () => comunidades.join({ userId: bia, communityId })),
+      Array.from({ length: 8 }, () => testCommunities.join({ userId: bia, communityId })),
     );
-    const { community } = await comunidades.getCommunity({ communityId, viewerId: bia });
+    const { community } = await testCommunities.getCommunity({ communityId, viewerId: bia });
     expect(community?.memberCount).toBe(2);
   });
 
   test('a moderated community keeps a request for the owner and moderators', async () => {
-    const ana = comunidades.newPerson();
-    const communityId = await comunidades.newCommunity(ana, { access: Access.ACCESS_MODERATED });
+    const ana = testCommunities.newPerson();
+    const communityId = await testCommunities.newCommunity(ana, {
+      access: Access.ACCESS_MODERATED,
+    });
     const [bia, caio, duda] = [
-      comunidades.newPerson(),
-      comunidades.newPerson(),
-      comunidades.newPerson(),
+      testCommunities.newPerson(),
+      testCommunities.newPerson(),
+      testCommunities.newPerson(),
     ] as [string, string, string];
     for (const userId of [bia, caio]) {
-      expect((await comunidades.join({ userId, communityId })).outcome).toBe(
+      expect((await testCommunities.join({ userId, communityId })).outcome).toBe(
         JoinOutcome.JOIN_OUTCOME_REQUESTED,
       );
     }
     expect(await standing(communityId, bia)).toBe(Standing.STANDING_REQUESTED);
-    expect((await comunidades.getPending({ userId: ana })).joinRequests).toBe(2);
-    const listed = await comunidades.listCommunitiesOf({ userId: ana, page: 1 });
+    expect((await testCommunities.getPending({ userId: ana })).joinRequests).toBe(2);
+    const listed = await testCommunities.listCommunitiesOf({ userId: ana, page: 1 });
     expect(
       listed.communities.find(({ community }) => community?.id === communityId)?.waitingRequests,
     ).toBe(2);
-    expect((await comunidades.getCommunity({ communityId, viewerId: ana })).waitingRequests).toBe(
-      2,
-    );
+    expect(
+      (await testCommunities.getCommunity({ communityId, viewerId: ana })).waitingRequests,
+    ).toBe(2);
 
     // Someone outside sees no request, and answers none.
-    expect((await comunidades.listJoinRequests({ communityId, viewerId: duda })).total).toBe(0);
-    const byDuda = await comunidades.answerJoinRequests({
+    expect((await testCommunities.listJoinRequests({ communityId, viewerId: duda })).total).toBe(0);
+    const byDuda = await testCommunities.answerJoinRequests({
       communityId,
       viewerId: duda,
       userIds: [bia],
@@ -270,15 +281,15 @@ describe('joining', () => {
     });
     expect(byDuda.answered).toBe(0);
 
-    const { requests } = await comunidades.listJoinRequests({ communityId, viewerId: ana });
+    const { requests } = await testCommunities.listJoinRequests({ communityId, viewerId: ana });
     expect(requests.map(({ userId }) => userId)).toEqual([bia, caio]);
-    await comunidades.answerJoinRequests({
+    await testCommunities.answerJoinRequests({
       communityId,
       viewerId: ana,
       userIds: [bia],
       accept: true,
     });
-    await comunidades.answerJoinRequests({
+    await testCommunities.answerJoinRequests({
       communityId,
       viewerId: ana,
       userIds: [caio],
@@ -286,45 +297,49 @@ describe('joining', () => {
     });
     expect(await standing(communityId, bia)).toBe(Standing.STANDING_MEMBER);
     expect(await standing(communityId, caio)).toBe(Standing.STANDING_OUTSIDE);
-    expect((await comunidades.getPending({ userId: ana })).joinRequests).toBe(0);
+    expect((await testCommunities.getPending({ userId: ana })).joinRequests).toBe(0);
   });
 
   test('two moderators accepting the same request at once count it once', async () => {
-    const ana = comunidades.newPerson();
-    const communityId = await comunidades.newCommunity(ana, { access: Access.ACCESS_MODERATED });
-    const mod = comunidades.newPerson();
-    await comunidades.join({ userId: mod, communityId });
-    await comunidades.answerJoinRequests({
+    const ana = testCommunities.newPerson();
+    const communityId = await testCommunities.newCommunity(ana, {
+      access: Access.ACCESS_MODERATED,
+    });
+    const mod = testCommunities.newPerson();
+    await testCommunities.join({ userId: mod, communityId });
+    await testCommunities.answerJoinRequests({
       communityId,
       viewerId: ana,
       userIds: [mod],
       accept: true,
     });
-    await comunidades.setRole({
+    await testCommunities.setRole({
       viewerId: ana,
       communityId,
       memberId: mod,
       role: Role.ROLE_MODERATOR,
     });
-    const bia = comunidades.newPerson();
-    await comunidades.join({ userId: bia, communityId });
+    const bia = testCommunities.newPerson();
+    await testCommunities.join({ userId: bia, communityId });
     const answers = await Promise.all(
       [ana, mod, ana, mod].map((viewerId) =>
-        comunidades.answerJoinRequests({ communityId, viewerId, userIds: [bia], accept: true }),
+        testCommunities.answerJoinRequests({ communityId, viewerId, userIds: [bia], accept: true }),
       ),
     );
     expect(answers.filter(({ answered }) => answered === 1)).toHaveLength(1);
-    const { community } = await comunidades.getCommunity({ communityId, viewerId: ana });
+    const { community } = await testCommunities.getCommunity({ communityId, viewerId: ana });
     expect(community?.memberCount).toBe(3);
   });
 
   test('a request accepted for someone already in the most communities stays, in its place', async () => {
-    const ana = comunidades.newPerson();
-    const communityId = await comunidades.newCommunity(ana, { access: Access.ACCESS_MODERATED });
-    const bia = comunidades.newPerson();
-    await comunidades.join({ userId: bia, communityId });
+    const ana = testCommunities.newPerson();
+    const communityId = await testCommunities.newCommunity(ana, {
+      access: Access.ACCESS_MODERATED,
+    });
+    const bia = testCommunities.newPerson();
+    await testCommunities.join({ userId: bia, communityId });
     // Bia is in so many others that this one would pass the limit.
-    await comunidades.database.query(
+    await testCommunities.database.query(
       `WITH made AS (
          INSERT INTO communities (name, description, category, language, country, access,
            content, forum, polls, events, member_count)
@@ -336,11 +351,16 @@ describe('joining', () => {
       [bia, MAX_MEMBERSHIPS],
     );
     const accept = () =>
-      comunidades.answerJoinRequests({ communityId, viewerId: ana, userIds: [bia], accept: true });
+      testCommunities.answerJoinRequests({
+        communityId,
+        viewerId: ana,
+        userIds: [bia],
+        accept: true,
+      });
     expect(await accept()).toEqual({ answered: 0, full: 1 });
     expect(await standing(communityId, bia)).toBe(Standing.STANDING_REQUESTED);
 
-    await comunidades.database.query(
+    await testCommunities.database.query(
       `DELETE FROM communities WHERE id = (
          SELECT community_id FROM members m JOIN communities c ON c.id = m.community_id
          WHERE m.user_id = $1 AND c.name = 'Filler' LIMIT 1
@@ -352,56 +372,70 @@ describe('joining', () => {
   });
 
   test('a community no longer moderated lets its requests go', async () => {
-    const ana = comunidades.newPerson();
-    const communityId = await comunidades.newCommunity(ana, { access: Access.ACCESS_MODERATED });
-    const bia = comunidades.newPerson();
-    await comunidades.join({ userId: bia, communityId });
-    await comunidades.editCommunity({ ownerId: ana, communityId, draft: draft() });
+    const ana = testCommunities.newPerson();
+    const communityId = await testCommunities.newCommunity(ana, {
+      access: Access.ACCESS_MODERATED,
+    });
+    const bia = testCommunities.newPerson();
+    await testCommunities.join({ userId: bia, communityId });
+    await testCommunities.editCommunity({ ownerId: ana, communityId, draft: draft() });
     expect(await standing(communityId, bia)).toBe(Standing.STANDING_OUTSIDE);
-    expect((await comunidades.getPending({ userId: ana })).joinRequests).toBe(0);
+    expect((await testCommunities.getPending({ userId: ana })).joinRequests).toBe(0);
   });
 
   test('members leaving while the owner changes roles and deletes: every call is answered', async () => {
     for (let round = 0; round < 3; round += 1) {
-      const ana = comunidades.newPerson();
-      const communityId = await comunidades.newCommunity(ana);
-      const others = Array.from({ length: 8 }, () => comunidades.newPerson());
-      for (const userId of others) await comunidades.join({ userId, communityId });
+      const ana = testCommunities.newPerson();
+      const communityId = await testCommunities.newCommunity(ana);
+      const others = Array.from({ length: 8 }, () => testCommunities.newPerson());
+      for (const userId of others) await testCommunities.join({ userId, communityId });
       await Promise.all([
-        ...others.map((userId) => comunidades.leave({ userId, communityId })),
+        ...others.map((userId) => testCommunities.leave({ userId, communityId })),
         ...others.map((memberId) =>
-          comunidades.setRole({ viewerId: ana, communityId, memberId, role: Role.ROLE_MODERATOR }),
+          testCommunities.setRole({
+            viewerId: ana,
+            communityId,
+            memberId,
+            role: Role.ROLE_MODERATOR,
+          }),
         ),
-        ...others.map((userId) => comunidades.erase(userId)),
-        comunidades.deleteCommunity({ ownerId: ana, communityId }),
+        ...others.map((userId) => testCommunities.erase(userId)),
+        testCommunities.deleteCommunity({ ownerId: ana, communityId }),
       ]);
     }
   });
 
   test('leaving takes a member out, but never the owner', async () => {
-    const ana = comunidades.newPerson();
-    const communityId = await comunidades.newCommunity(ana);
-    const [bia] = (await comunidades.members(communityId, 1)) as [string];
-    expect((await comunidades.leave({ userId: ana, communityId })).left).toBe(false);
-    expect((await comunidades.leave({ userId: bia, communityId })).left).toBe(true);
-    const { community } = await comunidades.getCommunity({ communityId, viewerId: bia });
+    const ana = testCommunities.newPerson();
+    const communityId = await testCommunities.newCommunity(ana);
+    const [bia] = (await testCommunities.members(communityId, 1)) as [string];
+    expect((await testCommunities.leave({ userId: ana, communityId })).left).toBe(false);
+    expect((await testCommunities.leave({ userId: bia, communityId })).left).toBe(true);
+    const { community } = await testCommunities.getCommunity({ communityId, viewerId: bia });
     expect(community?.memberCount).toBe(1);
     expect(await standing(communityId, bia)).toBe(Standing.STANDING_OUTSIDE);
   });
 
   test('lists a person’s communities by name, and those two people share', async () => {
-    const ana = comunidades.newPerson();
-    const bia = comunidades.newPerson();
-    const zebra = await comunidades.newCommunity(ana, { name: 'Zebras' });
-    const abelha = await comunidades.newCommunity(ana, { name: 'abelhas' });
-    await comunidades.newCommunity(bia, { name: 'Só da Bia' });
-    await comunidades.join({ userId: bia, communityId: zebra });
-    await comunidades.join({ userId: bia, communityId: abelha });
-    const { communities, total } = await comunidades.listCommunitiesOf({ userId: ana, page: 1 });
+    const ana = testCommunities.newPerson();
+    const bia = testCommunities.newPerson();
+    const zebra = await testCommunities.newCommunity(ana, { name: 'Zebras' });
+    const abelha = await testCommunities.newCommunity(ana, { name: 'abelhas' });
+    await testCommunities.newCommunity(bia, { name: 'Só da Bia' });
+    await testCommunities.join({ userId: bia, communityId: zebra });
+    await testCommunities.join({ userId: bia, communityId: abelha });
+    const { communities, total } = await testCommunities.listCommunitiesOf({
+      userId: ana,
+      page: 1,
+    });
     expect(total).toBe(2);
     expect(communities.map(({ community }) => community?.name)).toEqual(['abelhas', 'Zebras']);
     expect(communities.every(({ role }) => role === Role.ROLE_OWNER)).toBe(true);
-    const common = await comunidades.listCommonCommunities({ userId: ana, otherId: bia, page: 1 });
+    const common = await testCommunities.listCommonCommunities({
+      userId: ana,
+      otherId: bia,
+      page: 1,
+    });
     expect(common.total).toBe(2);
     expect(common.communities.map(({ id }) => id)).toEqual([abelha, zebra]);
   });
@@ -409,18 +443,18 @@ describe('joining', () => {
 
 describe('a validated community', () => {
   test('takes in only who opens the link sent to its domain', async () => {
-    const ana = comunidades.newPerson();
-    const communityId = await comunidades.newCommunity(ana, {
+    const ana = testCommunities.newPerson();
+    const communityId = await testCommunities.newCommunity(ana, {
       access: Access.ACCESS_VALIDATED,
       emailDomain: 'example.edu',
     });
-    await comunidades.validations();
-    const bia = comunidades.newPerson();
-    const caio = comunidades.newPerson();
-    expect((await comunidades.join({ userId: bia, communityId })).outcome).toBe(
+    await testCommunities.validations();
+    const bia = testCommunities.newPerson();
+    const caio = testCommunities.newPerson();
+    expect((await testCommunities.join({ userId: bia, communityId })).outcome).toBe(
       JoinOutcome.JOIN_OUTCOME_NEEDS_ADDRESS,
     );
-    const wrong = await comunidades.askValidation({
+    const wrong = await testCommunities.askValidation({
       userId: bia,
       communityId,
       address: 'bia@example.com',
@@ -429,13 +463,13 @@ describe('a validated community', () => {
       $case: 'denial',
       value: ValidationDenial.VALIDATION_DENIAL_WRONG_DOMAIN,
     });
-    const asked = await comunidades.askValidation({
+    const asked = await testCommunities.askValidation({
       userId: bia,
       communityId,
       address: 'bia@cs.Example.edu',
     });
     expect(asked.outcome).toEqual({ $case: 'sent', value: true });
-    const [sent] = await comunidades.validations();
+    const [sent] = await testCommunities.validations();
     expect(sent).toMatchObject({
       userId: bia,
       communityId,
@@ -444,76 +478,80 @@ describe('a validated community', () => {
     });
     const token = sent?.token as string;
 
-    expect((await comunidades.validate({ userId: caio, token })).outcome).toBe(
+    expect((await testCommunities.validate({ userId: caio, token })).outcome).toBe(
       ValidateOutcome.VALIDATE_OUTCOME_INVALID,
     );
-    const joined = await comunidades.validate({ userId: bia, token });
+    const joined = await testCommunities.validate({ userId: bia, token });
     expect(joined).toEqual({ outcome: ValidateOutcome.VALIDATE_OUTCOME_JOINED, communityId });
-    expect((await comunidades.validate({ userId: bia, token })).outcome).toBe(
+    expect((await testCommunities.validate({ userId: bia, token })).outcome).toBe(
       ValidateOutcome.VALIDATE_OUTCOME_INVALID,
     );
     expect(await standing(communityId, bia)).toBe(Standing.STANDING_MEMBER);
   });
 
   test('a link sent before a ban no longer lets the person in', async () => {
-    const [ana, bia] = [comunidades.newPerson(), comunidades.newPerson()];
-    const communityId = await comunidades.newCommunity(ana, {
+    const [ana, bia] = [testCommunities.newPerson(), testCommunities.newPerson()];
+    const communityId = await testCommunities.newCommunity(ana, {
       access: Access.ACCESS_VALIDATED,
       emailDomain: 'example.edu',
     });
-    await comunidades.validations();
-    await comunidades.askValidation({ userId: bia, communityId, address: 'bia@example.edu' });
-    const [sent] = await comunidades.validations();
-    await comunidades.banMember({ communityId, viewerId: ana, memberId: bia });
-    const opened = await comunidades.validate({ userId: bia, token: sent?.token as string });
+    await testCommunities.validations();
+    await testCommunities.askValidation({ userId: bia, communityId, address: 'bia@example.edu' });
+    const [sent] = await testCommunities.validations();
+    await testCommunities.banMember({ communityId, viewerId: ana, memberId: bia });
+    const opened = await testCommunities.validate({ userId: bia, token: sent?.token as string });
     expect(opened.outcome).toBe(ValidateOutcome.VALIDATE_OUTCOME_INVALID);
     expect(await standing(communityId, bia)).toBe(Standing.STANDING_BANNED);
   });
 
   test('a change of type or domain takes away the links sent before it', async () => {
-    const ana = comunidades.newPerson();
+    const ana = testCommunities.newPerson();
     const validated = { access: Access.ACCESS_VALIDATED, emailDomain: 'example.edu' };
-    const communityId = await comunidades.newCommunity(ana, validated);
-    const [bia, caio] = [comunidades.newPerson(), comunidades.newPerson()];
-    await comunidades.validations();
-    await comunidades.askValidation({ userId: bia, communityId, address: 'bia@example.edu' });
-    await comunidades.askValidation({ userId: caio, communityId, address: 'caio@example.edu' });
-    const tokens = (await comunidades.validations()).map(({ token }) => token);
+    const communityId = await testCommunities.newCommunity(ana, validated);
+    const [bia, caio] = [testCommunities.newPerson(), testCommunities.newPerson()];
+    await testCommunities.validations();
+    await testCommunities.askValidation({ userId: bia, communityId, address: 'bia@example.edu' });
+    await testCommunities.askValidation({ userId: caio, communityId, address: 'caio@example.edu' });
+    const tokens = (await testCommunities.validations()).map(({ token }) => token);
 
     // The same domain kept: the links still work.
-    await comunidades.editCommunity({
+    await testCommunities.editCommunity({
       ownerId: ana,
       communityId,
       draft: draft({ ...validated, name: 'Pão de queijo' }),
     });
-    expect((await comunidades.validate({ userId: bia, token: tokens[0] as string })).outcome).toBe(
-      ValidateOutcome.VALIDATE_OUTCOME_JOINED,
-    );
-    await comunidades.editCommunity({
+    expect(
+      (await testCommunities.validate({ userId: bia, token: tokens[0] as string })).outcome,
+    ).toBe(ValidateOutcome.VALIDATE_OUTCOME_JOINED);
+    await testCommunities.editCommunity({
       ownerId: ana,
       communityId,
       draft: draft({ ...validated, emailDomain: 'example.org' }),
     });
-    expect((await comunidades.validate({ userId: caio, token: tokens[1] as string })).outcome).toBe(
-      ValidateOutcome.VALIDATE_OUTCOME_INVALID,
-    );
+    expect(
+      (await testCommunities.validate({ userId: caio, token: tokens[1] as string })).outcome,
+    ).toBe(ValidateOutcome.VALIDATE_OUTCOME_INVALID);
     expect(await standing(communityId, caio)).toBe(Standing.STANDING_OUTSIDE);
   });
 
   test('refuses what is not shaped like one address', async () => {
-    const ana = comunidades.newPerson();
-    const communityId = await comunidades.newCommunity(ana, {
+    const ana = testCommunities.newPerson();
+    const communityId = await testCommunities.newCommunity(ana, {
       access: Access.ACCESS_VALIDATED,
       emailDomain: 'example.edu',
     });
-    const bia = comunidades.newPerson();
+    const bia = testCommunities.newPerson();
     for (const address of [
       `${'b'.repeat(250)}@example.edu`,
       'bia caio@example.edu',
       'bia@@example.edu',
       '@example.edu',
     ]) {
-      const { outcome } = await comunidades.askValidation({ userId: bia, communityId, address });
+      const { outcome } = await testCommunities.askValidation({
+        userId: bia,
+        communityId,
+        address,
+      });
       expect(outcome).toEqual({
         $case: 'denial',
         value: ValidationDenial.VALIDATION_DENIAL_WRONG_DOMAIN,
@@ -522,23 +560,23 @@ describe('a validated community', () => {
   });
 
   test('a link expires, and the links of a day are limited', async () => {
-    const ana = comunidades.newPerson();
-    const communityId = await comunidades.newCommunity(ana, {
+    const ana = testCommunities.newPerson();
+    const communityId = await testCommunities.newCommunity(ana, {
       access: Access.ACCESS_VALIDATED,
       emailDomain: 'example.edu',
     });
-    const bia = comunidades.newPerson();
+    const bia = testCommunities.newPerson();
     const ask = () =>
-      comunidades.askValidation({ userId: bia, communityId, address: 'bia@example.edu' });
-    await comunidades.validations();
+      testCommunities.askValidation({ userId: bia, communityId, address: 'bia@example.edu' });
+    await testCommunities.validations();
     await ask();
-    const [sent] = await comunidades.validations();
-    await comunidades.database.query(
+    const [sent] = await testCommunities.validations();
+    await testCommunities.database.query(
       `UPDATE validations SET expires_at = now() WHERE user_id = $1`,
       [bia],
     );
     expect(
-      (await comunidades.validate({ userId: bia, token: sent?.token as string })).outcome,
+      (await testCommunities.validate({ userId: bia, token: sent?.token as string })).outcome,
     ).toBe(ValidateOutcome.VALIDATE_OUTCOME_INVALID);
     const answers = await Promise.all(Array.from({ length: 12 }, ask));
     expect(answers.filter(({ outcome }) => outcome?.$case === 'sent')).toHaveLength(9);
@@ -547,12 +585,17 @@ describe('a validated community', () => {
 
 describe('owner and moderators', () => {
   test('at most ten moderators, however many are named at once', async () => {
-    const ana = comunidades.newPerson();
-    const communityId = await comunidades.newCommunity(ana);
-    const people = await comunidades.members(communityId, MAX_MODERATORS + 3);
+    const ana = testCommunities.newPerson();
+    const communityId = await testCommunities.newCommunity(ana);
+    const people = await testCommunities.members(communityId, MAX_MODERATORS + 3);
     const answers = await Promise.all(
       people.map((memberId) =>
-        comunidades.setRole({ viewerId: ana, communityId, memberId, role: Role.ROLE_MODERATOR }),
+        testCommunities.setRole({
+          viewerId: ana,
+          communityId,
+          memberId,
+          role: Role.ROLE_MODERATOR,
+        }),
       ),
     );
     expect(answers.filter(({ outcome }) => outcome?.$case === 'done')).toHaveLength(MAX_MODERATORS);
@@ -561,11 +604,11 @@ describe('owner and moderators', () => {
         outcome: { $case: 'denial', value: RoleDenial.ROLE_DENIAL_TOO_MANY_MODERATORS },
       })),
     );
-    const { community } = await comunidades.getCommunity({ communityId, viewerId: ana });
+    const { community } = await testCommunities.getCommunity({ communityId, viewerId: ana });
     expect(community?.moderatorIds).toHaveLength(MAX_MODERATORS);
 
     // A moderator names nobody.
-    const byModerator = await comunidades.setRole({
+    const byModerator = await testCommunities.setRole({
       viewerId: community?.moderatorIds[0] as string,
       communityId,
       memberId: people.at(-1) as string,
@@ -578,24 +621,24 @@ describe('owner and moderators', () => {
   });
 
   test('a message to the members: by the owner or a moderator, as the rule of 2008 allows', async () => {
-    const ana = comunidades.newPerson();
-    const communityId = await comunidades.newCommunity(ana);
-    const [bia, caio, duda] = (await comunidades.members(communityId, 3)) as [
+    const ana = testCommunities.newPerson();
+    const communityId = await testCommunities.newCommunity(ana);
+    const [bia, caio, duda] = (await testCommunities.members(communityId, 3)) as [
       string,
       string,
       string,
     ];
-    await comunidades.setRole({
+    await testCommunities.setRole({
       viewerId: ana,
       communityId,
       memberId: bia,
       role: Role.ROLE_MODERATOR,
     });
     const ask = (senderId: string, id = communityId) =>
-      comunidades.listMessageRecipients({ communityId: id, senderId });
+      testCommunities.listMessageRecipients({ communityId: id, senderId });
     const denial = (value: MembersMessageDenial) => ({ outcome: { $case: 'denial', value } });
     const edit = (changes: Parameters<typeof draft>[0]) =>
-      comunidades.editCommunity({ ownerId: ana, communityId, draft: draft(changes) });
+      testCommunities.editCommunity({ ownerId: ana, communityId, draft: draft(changes) });
 
     // An open community, or a moderated one whose owner did not allow it: nobody writes.
     expect(await ask(ana)).toEqual(denial(MembersMessageDenial.MEMBERS_MESSAGE_DENIAL_TURNED_OFF));
@@ -615,7 +658,7 @@ describe('owner and moderators', () => {
     expect(await ask(caio)).toEqual(
       denial(MembersMessageDenial.MEMBERS_MESSAGE_DENIAL_NOT_MODERATOR),
     );
-    expect(await ask(comunidades.newPerson())).toEqual(
+    expect(await ask(testCommunities.newPerson())).toEqual(
       denial(MembersMessageDenial.MEMBERS_MESSAGE_DENIAL_NOT_MODERATOR),
     );
     expect(await ask(ana, '987654321')).toEqual(
@@ -623,7 +666,7 @@ describe('owner and moderators', () => {
     );
 
     // At a thousand members it stops.
-    await comunidades.database.query('UPDATE communities SET member_count = $2 WHERE id = $1', [
+    await testCommunities.database.query('UPDATE communities SET member_count = $2 WHERE id = $1', [
       communityId,
       MEMBERS_MESSAGE_LIMIT,
     ]);
@@ -633,63 +676,66 @@ describe('owner and moderators', () => {
   });
 
   test('the owner hands the community over, and the other accepts it on the home', async () => {
-    const ana = comunidades.newPerson();
-    const communityId = await comunidades.newCommunity(ana);
-    const [bia, caio] = (await comunidades.members(communityId, 2)) as [string, string];
-    const outsider = comunidades.newPerson();
+    const ana = testCommunities.newPerson();
+    const communityId = await testCommunities.newCommunity(ana);
+    const [bia, caio] = (await testCommunities.members(communityId, 2)) as [string, string];
+    const outsider = testCommunities.newPerson();
     expect(
-      (await comunidades.offerOwnership({ ownerId: ana, communityId, toId: outsider })).outcome,
+      (await testCommunities.offerOwnership({ ownerId: ana, communityId, toId: outsider })).outcome,
     ).toEqual({ $case: 'denial', value: RoleDenial.ROLE_DENIAL_NOT_MEMBER });
-    await comunidades.offerOwnership({ ownerId: ana, communityId, toId: caio });
+    await testCommunities.offerOwnership({ ownerId: ana, communityId, toId: caio });
     // A second offer replaces the first.
-    await comunidades.offerOwnership({ ownerId: ana, communityId, toId: bia });
-    expect((await comunidades.getPending({ userId: caio })).ownershipOffers).toBe(0);
-    expect((await comunidades.getPending({ userId: bia })).ownershipOffers).toBe(1);
-    const { offers } = await comunidades.listOwnershipOffers({ userId: bia });
+    await testCommunities.offerOwnership({ ownerId: ana, communityId, toId: bia });
+    expect((await testCommunities.getPending({ userId: caio })).ownershipOffers).toBe(0);
+    expect((await testCommunities.getPending({ userId: bia })).ownershipOffers).toBe(1);
+    const { offers } = await testCommunities.listOwnershipOffers({ userId: bia });
     expect(offers.map(({ community, fromId }) => [community?.id, fromId])).toEqual([
       [communityId, ana],
     ]);
-    expect((await comunidades.getCommunity({ communityId, viewerId: bia })).offered).toBe(true);
+    expect((await testCommunities.getCommunity({ communityId, viewerId: bia })).offered).toBe(true);
 
     const answers = await Promise.all([
-      comunidades.answerOwnershipOffer({ userId: bia, communityId, accept: true }),
-      comunidades.answerOwnershipOffer({ userId: bia, communityId, accept: true }),
+      testCommunities.answerOwnershipOffer({ userId: bia, communityId, accept: true }),
+      testCommunities.answerOwnershipOffer({ userId: bia, communityId, accept: true }),
     ]);
     expect(answers.filter(({ answered }) => answered)).toHaveLength(1);
     expect(await standing(communityId, bia)).toBe(Standing.STANDING_OWNER);
     expect(await standing(communityId, ana)).toBe(Standing.STANDING_MEMBER);
-    expect((await comunidades.leave({ userId: ana, communityId })).left).toBe(true);
+    expect((await testCommunities.leave({ userId: ana, communityId })).left).toBe(true);
   });
 
   test('an offer refused, or to someone who left, changes nothing', async () => {
-    const ana = comunidades.newPerson();
-    const communityId = await comunidades.newCommunity(ana);
-    const [bia] = (await comunidades.members(communityId, 1)) as [string];
-    await comunidades.offerOwnership({ ownerId: ana, communityId, toId: bia });
+    const ana = testCommunities.newPerson();
+    const communityId = await testCommunities.newCommunity(ana);
+    const [bia] = (await testCommunities.members(communityId, 1)) as [string];
+    await testCommunities.offerOwnership({ ownerId: ana, communityId, toId: bia });
     expect(
-      (await comunidades.answerOwnershipOffer({ userId: bia, communityId, accept: false }))
+      (await testCommunities.answerOwnershipOffer({ userId: bia, communityId, accept: false }))
         .answered,
     ).toBe(true);
     expect(await standing(communityId, ana)).toBe(Standing.STANDING_OWNER);
-    await comunidades.offerOwnership({ ownerId: ana, communityId, toId: bia });
-    await comunidades.leave({ userId: bia, communityId });
+    await testCommunities.offerOwnership({ ownerId: ana, communityId, toId: bia });
+    await testCommunities.leave({ userId: bia, communityId });
     expect(
-      (await comunidades.answerOwnershipOffer({ userId: bia, communityId, accept: true })).answered,
+      (await testCommunities.answerOwnershipOffer({ userId: bia, communityId, accept: true }))
+        .answered,
     ).toBe(false);
   });
 
   test('a community whose owner left goes to the first member who claims it', async () => {
-    const ana = comunidades.newPerson();
-    const communityId = await comunidades.newCommunity(ana);
-    const [bia, caio] = (await comunidades.members(communityId, 2)) as [string, string];
-    expect((await comunidades.claimOwnership({ userId: bia, communityId })).claimed).toBe(false);
-    await comunidades.erase(ana);
-    const { community } = await comunidades.getCommunity({ communityId, viewerId: bia });
+    const ana = testCommunities.newPerson();
+    const communityId = await testCommunities.newCommunity(ana);
+    const [bia, caio] = (await testCommunities.members(communityId, 2)) as [string, string];
+    expect((await testCommunities.claimOwnership({ userId: bia, communityId })).claimed).toBe(
+      false,
+    );
+    await testCommunities.erase(ana);
+    const { community } = await testCommunities.getCommunity({ communityId, viewerId: bia });
     expect(community?.ownerId).toBeUndefined();
     expect(community?.memberCount).toBe(2);
     const claims = await Promise.all([
-      comunidades.claimOwnership({ userId: bia, communityId }),
-      comunidades.claimOwnership({ userId: caio, communityId }),
+      testCommunities.claimOwnership({ userId: bia, communityId }),
+      testCommunities.claimOwnership({ userId: caio, communityId }),
     ]);
     expect(claims.filter(({ claimed }) => claimed)).toHaveLength(1);
   });
@@ -697,14 +743,19 @@ describe('owner and moderators', () => {
 
 describe('the forum', () => {
   test('topics come with the latest post first; posts in pages, the oldest first', async () => {
-    const ana = comunidades.newPerson();
-    const communityId = await comunidades.newCommunity(ana);
-    const [bia] = (await comunidades.members(communityId, 1)) as [string];
-    const older = await comunidades.newTopic(communityId, ana, 'Mais antigo');
-    const newer = await comunidades.newTopic(communityId, ana, 'Mais novo');
-    await comunidades.reply(older.id, bia, '[b]Eu[/b] :)');
+    const ana = testCommunities.newPerson();
+    const communityId = await testCommunities.newCommunity(ana);
+    const [bia] = (await testCommunities.members(communityId, 1)) as [string];
+    const older = await testCommunities.newTopic(communityId, ana, 'Mais antigo');
+    const newer = await testCommunities.newTopic(communityId, ana, 'Mais novo');
+    await testCommunities.reply(older.id, bia, '[b]Eu[/b] :)');
 
-    const listed = await comunidades.listTopics({ communityId, viewerId: bia, page: 1, limit: 0 });
+    const listed = await testCommunities.listTopics({
+      communityId,
+      viewerId: bia,
+      page: 1,
+      limit: 0,
+    });
     if (listed.outcome?.$case !== 'topics') throw new Error('no topics');
     expect(listed.outcome.value.topics.map(({ title }) => title)).toEqual([
       'Mais antigo',
@@ -713,10 +764,10 @@ describe('the forum', () => {
     expect(listed.outcome.value.topics[0]).toMatchObject({ postCount: 2, lastAuthorId: bia });
 
     for (let index = 0; index < POSTS_PER_PAGE + 2; index += 1) {
-      await comunidades.forgetFlood();
-      await comunidades.reply(newer.id, bia, `resposta ${index}`);
+      await testCommunities.forgetFlood();
+      await testCommunities.reply(newer.id, bia, `resposta ${index}`);
     }
-    const first = await comunidades.getTopic({
+    const first = await testCommunities.getTopic({
       topicId: newer.id,
       viewerId: bia,
       cursor: undefined,
@@ -727,7 +778,7 @@ describe('the forum', () => {
     expect(page.posts[0]).toMatchObject({ authorId: ana, first: true });
     expect(page).toMatchObject({ moreBefore: false, moreAfter: true, mayReply: true });
 
-    const next = await comunidades.getTopic({
+    const next = await testCommunities.getTopic({
       topicId: newer.id,
       viewerId: bia,
       cursor: { at: { $case: 'after', value: page.posts.at(-1)?.id as string } },
@@ -740,7 +791,7 @@ describe('the forum', () => {
     ]);
     expect(next.outcome.value).toMatchObject({ moreBefore: true, moreAfter: false });
 
-    const last = await comunidades.getTopic({
+    const last = await testCommunities.getTopic({
       topicId: newer.id,
       viewerId: bia,
       cursor: { at: { $case: 'last', value: true } },
@@ -749,7 +800,7 @@ describe('the forum', () => {
     expect(last.outcome.value.posts.at(-1)?.html).toBe('resposta 11');
     expect(last.outcome.value.moreBefore).toBe(true);
 
-    const back = await comunidades.getTopic({
+    const back = await testCommunities.getTopic({
       topicId: newer.id,
       viewerId: bia,
       cursor: { at: { $case: 'before', value: last.outcome.value.posts[0]?.id as string } },
@@ -759,36 +810,36 @@ describe('the forum', () => {
   });
 
   test('renders styles and smileys, never HTML', async () => {
-    const ana = comunidades.newPerson();
-    const communityId = await comunidades.newCommunity(ana);
-    const topic = await comunidades.newTopic(communityId, ana);
-    const { outcome } = await comunidades.reply(topic.id, ana, '<script>x</script>[b]oi[/b]');
+    const ana = testCommunities.newPerson();
+    const communityId = await testCommunities.newCommunity(ana);
+    const topic = await testCommunities.newTopic(communityId, ana);
+    const { outcome } = await testCommunities.reply(topic.id, ana, '<script>x</script>[b]oi[/b]');
     if (outcome?.$case !== 'posted') throw new Error('not posted');
     expect(outcome.value.html).not.toContain('<script>');
     expect(outcome.value.html).toContain('<b>oi</b>');
   });
 
   test('only members write; content for members only is hidden from the others', async () => {
-    const ana = comunidades.newPerson();
-    const open = await comunidades.newCommunity(ana);
-    const closed = await comunidades.newCommunity(ana, {
+    const ana = testCommunities.newPerson();
+    const open = await testCommunities.newCommunity(ana);
+    const closed = await testCommunities.newCommunity(ana, {
       content: ContentPrivacy.CONTENT_PRIVACY_MEMBERS,
     });
-    const outsider = comunidades.newPerson();
-    const topic = await comunidades.newTopic(open, ana);
-    const reply = await comunidades.reply(topic.id, outsider, 'oi');
+    const outsider = testCommunities.newPerson();
+    const topic = await testCommunities.newTopic(open, ana);
+    const reply = await testCommunities.reply(topic.id, outsider, 'oi');
     expect(reply.outcome).toEqual({
       $case: 'denial',
       value: ContentDenial.CONTENT_DENIAL_NOT_MEMBER,
     });
-    const seen = await comunidades.getTopic({
+    const seen = await testCommunities.getTopic({
       topicId: topic.id,
       viewerId: outsider,
       cursor: undefined,
     });
     expect(seen.outcome?.$case === 'topic' && seen.outcome.value.mayReply).toBe(false);
 
-    const hidden = await comunidades.listTopics({
+    const hidden = await testCommunities.listTopics({
       communityId: closed,
       viewerId: outsider,
       page: 1,
@@ -799,20 +850,20 @@ describe('the forum', () => {
       value: ContentDenial.CONTENT_DENIAL_NOT_MEMBER,
     });
     expect(
-      (await comunidades.getCommunity({ communityId: closed, viewerId: outsider })).seesContent,
+      (await testCommunities.getCommunity({ communityId: closed, viewerId: outsider })).seesContent,
     ).toBe(false);
   });
 
   test('a section turned off is refused', async () => {
-    const ana = comunidades.newPerson();
-    const communityId = await comunidades.newCommunity(ana, {
+    const ana = testCommunities.newPerson();
+    const communityId = await testCommunities.newCommunity(ana, {
       sections: {
         forum: SectionMode.SECTION_MODE_OFF,
         polls: SectionMode.SECTION_MODE_OFF,
         events: SectionMode.SECTION_MODE_OFF,
       },
     });
-    const topic = await comunidades.createTopic({
+    const topic = await testCommunities.createTopic({
       communityId,
       authorId: ana,
       title: 'a',
@@ -823,7 +874,7 @@ describe('the forum', () => {
       $case: 'denial',
       value: ContentDenial.CONTENT_DENIAL_SECTION_OFF,
     });
-    const asked = await comunidades.createPoll({
+    const asked = await testCommunities.createPoll({
       ...poll(communityId, ana),
       question: 'q',
       options: answers('a', 'b'),
@@ -835,12 +886,12 @@ describe('the forum', () => {
   });
 
   test('too many posts in a minute wait', async () => {
-    const ana = comunidades.newPerson();
-    const communityId = await comunidades.newCommunity(ana);
-    const topic = await comunidades.newTopic(communityId, ana);
+    const ana = testCommunities.newPerson();
+    const communityId = await testCommunities.newCommunity(ana);
+    const topic = await testCommunities.newTopic(communityId, ana);
     const answers = await Promise.all(
       Array.from({ length: POSTS_PER_MINUTE + 2 }, (_, index) =>
-        comunidades.reply(topic.id, ana, `${index}`),
+        testCommunities.reply(topic.id, ana, `${index}`),
       ),
     );
     const refused = answers.filter(({ outcome }) => outcome?.$case === 'denial');
@@ -853,22 +904,22 @@ describe('the forum', () => {
   });
 
   test('a post goes by its author, the owner or a moderator; the first only with the topic', async () => {
-    const ana = comunidades.newPerson();
-    const communityId = await comunidades.newCommunity(ana);
-    const [bia, caio] = (await comunidades.members(communityId, 2)) as [string, string];
-    const topic = await comunidades.newTopic(communityId, bia);
-    const posted = await comunidades.reply(topic.id, bia, 'oi');
+    const ana = testCommunities.newPerson();
+    const communityId = await testCommunities.newCommunity(ana);
+    const [bia, caio] = (await testCommunities.members(communityId, 2)) as [string, string];
+    const topic = await testCommunities.newTopic(communityId, bia);
+    const posted = await testCommunities.reply(topic.id, bia, 'oi');
     const postId = posted.outcome?.$case === 'posted' ? posted.outcome.value.id : '';
     expect(
-      (await comunidades.deletePost({ topicId: topic.id, postId, viewerId: caio })).deleted,
+      (await testCommunities.deletePost({ topicId: topic.id, postId, viewerId: caio })).deleted,
     ).toBe(false);
     const both = await Promise.all([
-      comunidades.deletePost({ topicId: topic.id, postId, viewerId: ana }),
-      comunidades.deletePost({ topicId: topic.id, postId, viewerId: bia }),
-      comunidades.deletePost({ topicId: topic.id, postId, viewerId: ana }),
+      testCommunities.deletePost({ topicId: topic.id, postId, viewerId: ana }),
+      testCommunities.deletePost({ topicId: topic.id, postId, viewerId: bia }),
+      testCommunities.deletePost({ topicId: topic.id, postId, viewerId: ana }),
     ]);
     expect(both.filter(({ deleted }) => deleted)).toHaveLength(1);
-    const after = await comunidades.getTopic({
+    const after = await testCommunities.getTopic({
       topicId: topic.id,
       viewerId: ana,
       cursor: undefined,
@@ -877,54 +928,55 @@ describe('the forum', () => {
     expect(after.outcome.value.topic?.postCount).toBe(1);
     const firstId = after.outcome.value.posts[0]?.id as string;
     expect(
-      (await comunidades.deletePost({ topicId: topic.id, postId: firstId, viewerId: ana })).deleted,
+      (await testCommunities.deletePost({ topicId: topic.id, postId: firstId, viewerId: ana }))
+        .deleted,
     ).toBe(false);
 
-    expect((await comunidades.deleteTopic({ topicId: topic.id, viewerId: caio })).deleted).toBe(
+    expect((await testCommunities.deleteTopic({ topicId: topic.id, viewerId: caio })).deleted).toBe(
       false,
     );
-    expect(await comunidades.deleteTopic({ topicId: topic.id, viewerId: ana })).toEqual({
+    expect(await testCommunities.deleteTopic({ topicId: topic.id, viewerId: ana })).toEqual({
       deleted: true,
       communityId,
     });
   });
 
   test('a post counted that never reached Cassandra is uncounted; a topic without its first goes', async () => {
-    const ana = comunidades.newPerson();
-    const communityId = await comunidades.newCommunity(ana);
-    const topic = await comunidades.newTopic(communityId, ana);
+    const ana = testCommunities.newPerson();
+    const communityId = await testCommunities.newCommunity(ana);
+    const topic = await testCommunities.newTopic(communityId, ana);
     const lost = '018f0000-0000-7000-8000-000000000001';
-    await comunidades.database.query(
+    await testCommunities.database.query(
       `INSERT INTO writing_posts (post_id, topic_id, author_id) VALUES ($1, $2, $3)`,
       [lost, topic.id, ana],
     );
-    await comunidades.database.query(
+    await testCommunities.database.query(
       'UPDATE topics SET post_count = post_count + 1 WHERE id = $1',
       [topic.id],
     );
-    await comunidades.cleanUp();
-    const after = await comunidades.getTopic({
+    await testCommunities.cleanUp();
+    const after = await testCommunities.getTopic({
       topicId: topic.id,
       viewerId: ana,
       cursor: undefined,
     });
     expect(after.outcome?.$case === 'topic' && after.outcome.value.topic?.postCount).toBe(1);
 
-    const { rows } = await comunidades.database.query<{ first: string }>(
+    const { rows } = await testCommunities.database.query<{ first: string }>(
       'SELECT first_post_id::text AS first FROM topics WHERE id = $1',
       [topic.id],
     );
-    await comunidades.database.query(
+    await testCommunities.database.query(
       `INSERT INTO writing_posts (post_id, topic_id, author_id) VALUES ($1, $2, $3)`,
       ['018f0000-0000-7000-8000-000000000002', topic.id, ana],
     );
-    await comunidades.database.query('UPDATE topics SET first_post_id = $2 WHERE id = $1', [
+    await testCommunities.database.query('UPDATE topics SET first_post_id = $2 WHERE id = $1', [
       topic.id,
       '018f0000-0000-7000-8000-000000000002',
     ]);
     expect(rows[0]?.first).toBeTruthy();
-    await comunidades.cleanUp();
-    const gone = await comunidades.getTopic({
+    await testCommunities.cleanUp();
+    const gone = await testCommunities.getTopic({
       topicId: topic.id,
       viewerId: ana,
       cursor: undefined,
@@ -938,10 +990,10 @@ describe('the forum', () => {
 
 describe('what the search may know', () => {
   test('a community goes out whole at each change, with a larger version, and when it goes', async () => {
-    const ana = comunidades.newPerson();
-    await comunidades.searchable();
-    const communityId = await comunidades.newCommunity(ana);
-    const [created] = await comunidades.searchable();
+    const ana = testCommunities.newPerson();
+    await testCommunities.searchable();
+    const communityId = await testCommunities.newCommunity(ana);
+    const [created] = await testCommunities.searchable();
     expect(created).toEqual({
       $case: 'community',
       value: {
@@ -956,16 +1008,16 @@ describe('what the search may know', () => {
         unsafe: false,
       },
     });
-    const topic = await comunidades.newTopic(communityId, ana);
-    const [first] = await comunidades.searchable();
+    const topic = await testCommunities.newTopic(communityId, ana);
+    const [first] = await testCommunities.searchable();
 
     // Content for members only: the community, and each topic told again, hidden.
-    await comunidades.editCommunity({
+    await testCommunities.editCommunity({
       ownerId: ana,
       communityId,
       draft: draft({ content: ContentPrivacy.CONTENT_PRIVACY_MEMBERS }),
     });
-    const [edited, hidden] = await comunidades.searchable();
+    const [edited, hidden] = await testCommunities.searchable();
     if (created?.$case !== 'community' || edited?.$case !== 'community') throw new Error('untold');
     expect(edited.value.version).toBeGreaterThan(created.value.version);
     if (first?.$case !== 'topic' || hidden?.$case !== 'topic') throw new Error('untold');
@@ -973,35 +1025,37 @@ describe('what the search may know', () => {
     expect(hidden.value.version).toBeGreaterThan(first.value.version);
 
     // Changed again, its topics still hidden: the community alone.
-    await comunidades.editCommunity({
+    await testCommunities.editCommunity({
       ownerId: ana,
       communityId,
       draft: draft({ name: 'Pão de queijo', content: ContentPrivacy.CONTENT_PRIVACY_MEMBERS }),
     });
-    expect((await comunidades.searchable()).map((event) => event?.$case)).toEqual(['community']);
+    expect((await testCommunities.searchable()).map((event) => event?.$case)).toEqual([
+      'community',
+    ]);
 
-    await comunidades.deleteCommunity({ ownerId: ana, communityId });
-    expect(await comunidades.searchable()).toEqual([
+    await testCommunities.deleteCommunity({ ownerId: ana, communityId });
+    expect(await testCommunities.searchable()).toEqual([
       { $case: 'topicGone', value: { topicId: topic.id, communityId } },
       { $case: 'communityGone', value: { communityId } },
     ]);
   });
 
   test('closed while its topics are written: the newest word on each topic hides it', async () => {
-    const ana = comunidades.newPerson();
-    const communityId = await comunidades.newCommunity(ana);
-    const writers = (await comunidades.members(communityId, 4)) as string[];
-    const topic = await comunidades.newTopic(communityId, ana);
-    await comunidades.forgetFlood();
-    await comunidades.searchable();
+    const ana = testCommunities.newPerson();
+    const communityId = await testCommunities.newCommunity(ana);
+    const writers = (await testCommunities.members(communityId, 4)) as string[];
+    const topic = await testCommunities.newTopic(communityId, ana);
+    await testCommunities.forgetFlood();
+    await testCommunities.searchable();
 
     await Promise.all([
       ...writers.map((authorId, index) =>
         index % 2
-          ? comunidades.reply(topic.id, authorId, 'Eu também')
-          : comunidades.newTopic(communityId, authorId, `Tópico ${index}`),
+          ? testCommunities.reply(topic.id, authorId, 'Eu também')
+          : testCommunities.newTopic(communityId, authorId, `Tópico ${index}`),
       ),
-      comunidades.editCommunity({
+      testCommunities.editCommunity({
         ownerId: ana,
         communityId,
         draft: draft({ content: ContentPrivacy.CONTENT_PRIVACY_MEMBERS }),
@@ -1010,7 +1064,7 @@ describe('what the search may know', () => {
 
     // What the search keeps of each topic is its copy of the largest version.
     const newest = new Map<string, { version: number; shown: boolean }>();
-    for (const event of await comunidades.searchable()) {
+    for (const event of await testCommunities.searchable()) {
       if (event?.$case !== 'topic') continue;
       const { topicId, version, shown } = event.value;
       if ((newest.get(topicId)?.version ?? -1) < version) newest.set(topicId, { version, shown });
@@ -1020,26 +1074,26 @@ describe('what the search may know', () => {
   });
 
   test('the members are told now and then, only when their count changed', async () => {
-    const ana = comunidades.newPerson();
-    const communityId = await comunidades.newCommunity(ana);
-    await comunidades.members(communityId, 2);
-    await comunidades.announceCounts();
-    const told = (await comunidades.searchable()).filter(
+    const ana = testCommunities.newPerson();
+    const communityId = await testCommunities.newCommunity(ana);
+    await testCommunities.members(communityId, 2);
+    await testCommunities.announceCounts();
+    const told = (await testCommunities.searchable()).filter(
       (event) => event?.$case === 'community' && event.value.communityId === communityId,
     );
     expect(told.at(-1)?.$case === 'community' && told.at(-1)?.value).toMatchObject({
       memberCount: 3,
     });
-    await comunidades.announceCounts();
-    expect(await comunidades.searchable()).toEqual([]);
+    await testCommunities.announceCounts();
+    expect(await testCommunities.searchable()).toEqual([]);
   });
 
   test('a topic goes out with its first post as plain text, at each post, and when it goes', async () => {
-    const ana = comunidades.newPerson();
-    const communityId = await comunidades.newCommunity(ana);
-    const [bia] = (await comunidades.members(communityId, 1)) as [string];
-    await comunidades.searchable();
-    const { outcome } = await comunidades.createTopic({
+    const ana = testCommunities.newPerson();
+    const communityId = await testCommunities.newCommunity(ana);
+    const [bia] = (await testCommunities.members(communityId, 1)) as [string];
+    await testCommunities.searchable();
+    const { outcome } = await testCommunities.createTopic({
       communityId,
       authorId: ana,
       title: 'Receita da vó',
@@ -1048,7 +1102,7 @@ describe('what the search may know', () => {
     });
     if (outcome?.$case !== 'created') throw new Error('no topic');
     const topicId = outcome.value.id;
-    const [created] = await comunidades.searchable();
+    const [created] = await testCommunities.searchable();
     expect(created).toEqual({
       $case: 'topic',
       value: {
@@ -1064,46 +1118,46 @@ describe('what the search may know', () => {
       },
     });
 
-    await comunidades.reply(topicId, bia, 'Que delícia');
-    const [replied] = await comunidades.searchable();
+    await testCommunities.reply(topicId, bia, 'Que delícia');
+    const [replied] = await testCommunities.searchable();
     expect(replied?.$case === 'topic' && replied.value).toMatchObject({ postCount: 2 });
 
-    await comunidades.deleteTopic({ topicId, viewerId: ana });
-    expect(await comunidades.searchable()).toEqual([
+    await testCommunities.deleteTopic({ topicId, viewerId: ana });
+    expect(await testCommunities.searchable()).toEqual([
       { $case: 'topicGone', value: { topicId, communityId } },
     ]);
   });
 
   test('every community and topic, in pages in order of id, for building the index again', async () => {
-    const ana = comunidades.newPerson();
+    const ana = testCommunities.newPerson();
     // Ids are random: the smaller comes first.
     const [first, second] = [
-      await comunidades.newCommunity(ana),
-      await comunidades.newCommunity(ana),
+      await testCommunities.newCommunity(ana),
+      await testCommunities.newCommunity(ana),
     ].toSorted((one, other) => (BigInt(one) < BigInt(other) ? -1 : 1));
-    const { communities } = await comunidades.listSearchableCommunities({
+    const { communities } = await testCommunities.listSearchableCommunities({
       afterId: first as string,
       limit: 1_000,
     });
     expect(communities.map(({ communityId }) => communityId)).toContain(second);
     expect(communities.map(({ communityId }) => communityId)).not.toContain(first);
 
-    const topic = await comunidades.newTopic(second as string, ana);
-    const topics = await comunidades.listSearchableTopics({ afterId: '', limit: 1_000 });
+    const topic = await testCommunities.newTopic(second as string, ana);
+    const topics = await testCommunities.listSearchableTopics({ afterId: '', limit: 1_000 });
     expect(topics.topics.map(({ topicId }) => topicId)).toContain(topic.id);
     expect(
-      await comunidades.listSearchableTopics({ afterId: 'not a uuid', limit: 1 }).catch(String),
+      await testCommunities.listSearchableTopics({ afterId: 'not a uuid', limit: 1 }).catch(String),
     ).toMatch(/INVALID_ARGUMENT/);
   });
 });
 
 describe('polls', () => {
   test('one vote per member, however many arrive at once', async () => {
-    const ana = comunidades.newPerson();
-    const communityId = await comunidades.newCommunity(ana);
-    const [bia] = (await comunidades.members(communityId, 1)) as [string];
-    const outsider = comunidades.newPerson();
-    const { outcome } = await comunidades.createPoll({
+    const ana = testCommunities.newPerson();
+    const communityId = await testCommunities.newCommunity(ana);
+    const [bia] = (await testCommunities.members(communityId, 1)) as [string];
+    const outsider = testCommunities.newPerson();
+    const { outcome } = await testCommunities.createPoll({
       ...poll(communityId, bia),
       question: 'Com ou sem café?',
       options: answers('Com', ' ', 'Sem'),
@@ -1114,20 +1168,21 @@ describe('polls', () => {
 
     const votes = await Promise.all(
       Array.from({ length: 6 }, (_, index) =>
-        comunidades.vote({ pollId, voterId: ana, options: [index % 2], visible: false }),
+        testCommunities.vote({ pollId, voterId: ana, options: [index % 2], visible: false }),
       ),
     );
     expect(
       votes.filter(({ outcome: counted }) => counted === VoteOutcome.VOTE_OUTCOME_COUNTED),
     ).toHaveLength(1);
     expect(
-      (await comunidades.vote({ pollId, voterId: outsider, options: [0], visible: false })).outcome,
+      (await testCommunities.vote({ pollId, voterId: outsider, options: [0], visible: false }))
+        .outcome,
     ).toBe(VoteOutcome.VOTE_OUTCOME_NOT_MEMBER);
     expect(
-      (await comunidades.vote({ pollId, voterId: bia, options: [5], visible: false })).outcome,
+      (await testCommunities.vote({ pollId, voterId: bia, options: [5], visible: false })).outcome,
     ).toBe(VoteOutcome.VOTE_OUTCOME_NOT_FOUND);
-    await comunidades.vote({ pollId, voterId: bia, options: [1], visible: false });
-    const seen = await comunidades.getPoll({ pollId, viewerId: bia });
+    await testCommunities.vote({ pollId, voterId: bia, options: [1], visible: false });
+    const seen = await testCommunities.getPoll({ pollId, viewerId: bia });
     if (seen.outcome?.$case !== 'poll') throw new Error('no poll');
     expect(seen.outcome.value.poll?.totalVotes).toBe(2);
     expect(seen.outcome.value.poll?.voted).toEqual([1]);
@@ -1135,35 +1190,35 @@ describe('polls', () => {
   });
 
   test('a poll that ended takes no vote; at least two options and an end ahead', async () => {
-    const ana = comunidades.newPerson();
-    const communityId = await comunidades.newCommunity(ana);
-    const few = await comunidades.createPoll({
+    const ana = testCommunities.newPerson();
+    const communityId = await testCommunities.newCommunity(ana);
+    const few = await testCommunities.createPoll({
       ...poll(communityId, ana),
       question: 'Só uma?',
       options: answers('Sim'),
     });
     expect(few.outcome).toEqual({ $case: 'denial', value: ContentDenial.CONTENT_DENIAL_EMPTY });
-    const past = await comunidades.createPoll({
+    const past = await testCommunities.createPoll({
       ...poll(communityId, ana),
       question: 'Ontem?',
       options: answers('a', 'b'),
       endsAt: Date.now() - HOUR_MS,
     });
     expect(past.outcome?.$case).toBe('denial');
-    const { outcome } = await comunidades.createPoll({
+    const { outcome } = await testCommunities.createPoll({
       ...poll(communityId, ana),
       question: 'Até já',
       options: answers('a', 'b'),
       endsAt: Date.now() + HOUR_MS,
     });
     if (outcome?.$case !== 'created') throw new Error('no poll');
-    await comunidades.database.query(
+    await testCommunities.database.query(
       `UPDATE polls SET ends_at = now() - interval '1 minute' WHERE id = $1`,
       [outcome.value.id],
     );
     expect(
       (
-        await comunidades.vote({
+        await testCommunities.vote({
           pollId: outcome.value.id,
           voterId: ana,
           options: [0],
@@ -1176,10 +1231,10 @@ describe('polls', () => {
 
 describe('events', () => {
   test('what has not started first, the nearest first; then the past', async () => {
-    const ana = comunidades.newPerson();
-    const communityId = await comunidades.newCommunity(ana);
+    const ana = testCommunities.newPerson();
+    const communityId = await testCommunities.newCommunity(ana);
     const at = (hours: number, title: string) =>
-      comunidades.createEvent({
+      testCommunities.createEvent({
         communityId,
         authorId: ana,
         title,
@@ -1191,7 +1246,7 @@ describe('events', () => {
     await at(72, 'depois');
     await at(-2, 'hoje cedo');
     await at(24, 'amanhã');
-    const { outcome } = await comunidades.listEvents({
+    const { outcome } = await testCommunities.listEvents({
       communityId,
       viewerId: ana,
       page: 1,
@@ -1204,21 +1259,21 @@ describe('events', () => {
       'hoje cedo',
       'anteontem',
     ]);
-    const [bia] = (await comunidades.members(communityId, 1)) as [string];
+    const [bia] = (await testCommunities.members(communityId, 1)) as [string];
     const eventId = outcome.value.events[0]?.id as string;
-    expect((await comunidades.deleteEvent({ eventId, viewerId: bia })).deleted).toBe(false);
-    expect((await comunidades.deleteEvent({ eventId, viewerId: ana })).deleted).toBe(true);
+    expect((await testCommunities.deleteEvent({ eventId, viewerId: bia })).deleted).toBe(false);
+    expect((await testCommunities.deleteEvent({ eventId, viewerId: ana })).deleted).toBe(true);
   });
 });
 
 describe('denúncias', () => {
   test('a community goes to the staff with its name, description and photo as they are now', async () => {
-    const [ana, bia] = [comunidades.newPerson(), comunidades.newPerson()];
-    const communityId = await comunidades.newCommunity(ana);
-    await comunidades.setPhoto({ ownerId: ana, communityId, image: await photo() });
-    await comunidades.reports();
+    const [ana, bia] = [testCommunities.newPerson(), testCommunities.newPerson()];
+    const communityId = await testCommunities.newCommunity(ana);
+    await testCommunities.setPhoto({ ownerId: ana, communityId, image: await photo() });
+    await testCommunities.reports();
 
-    const { reported } = await comunidades.reportCommunity({
+    const { reported } = await testCommunities.reportCommunity({
       reporterId: bia,
       communityId,
       reason: Reason.REASON_HATE,
@@ -1226,7 +1281,7 @@ describe('denúncias', () => {
     });
 
     expect(reported).toBe(true);
-    const [report, ...more] = await comunidades.reports();
+    const [report, ...more] = await testCommunities.reports();
     expect(more).toEqual([]);
     expect(report).toMatchObject({
       content: { kind: ContentKind.CONTENT_KIND_COMMUNITY, id: communityId, authorId: ana },
@@ -1239,26 +1294,26 @@ describe('denúncias', () => {
   });
 
   test('a community: only the reasons of a community, and only one that exists', async () => {
-    const ana = comunidades.newPerson();
+    const ana = testCommunities.newPerson();
     const report = (communityId: string, reason: Reason) =>
-      comunidades.reportCommunity({ reporterId: ana, communityId, reason, details: '' });
+      testCommunities.reportCommunity({ reporterId: ana, communityId, reason, details: '' });
 
     expect((await report('999999', Reason.REASON_OTHER)).reported).toBe(false);
     await expect(
-      report(await comunidades.newCommunity(ana), Reason.REASON_SPAM),
+      report(await testCommunities.newCommunity(ana), Reason.REASON_SPAM),
     ).rejects.toMatchObject({ code: status.INVALID_ARGUMENT });
   });
 
   test('anyone who sees a topic reports it as spam; it stays until the staff decide', async () => {
-    const ana = comunidades.newPerson();
-    const communityId = await comunidades.newCommunity(ana);
-    const [bia, caio] = (await comunidades.members(communityId, 2)) as [string, string];
-    const outsider = comunidades.newPerson();
-    const topic = await comunidades.newTopic(communityId, caio, 'Ganhe dinheiro');
-    await comunidades.reports();
+    const ana = testCommunities.newPerson();
+    const communityId = await testCommunities.newCommunity(ana);
+    const [bia, caio] = (await testCommunities.members(communityId, 2)) as [string, string];
+    const outsider = testCommunities.newPerson();
+    const topic = await testCommunities.newTopic(communityId, caio, 'Ganhe dinheiro');
+    await testCommunities.reports();
 
     const report = (reporterId: string) =>
-      comunidades.reportSpam({
+      testCommunities.reportSpam({
         reporterId,
         kind: ContentKind.CONTENT_KIND_TOPIC,
         ids: [topic.id, topic.id],
@@ -1267,12 +1322,12 @@ describe('denúncias', () => {
     expect(await report(bia)).toEqual({ reported: 1, removed: 0 });
     expect(await report(caio)).toEqual({ reported: 0, removed: 0 });
     expect(await report(outsider)).toEqual({ reported: 1, removed: 0 });
-    expect(await comunidades.reports()).toMatchObject([
+    expect(await testCommunities.reports()).toMatchObject([
       { reporterId: bia },
       { reporterId: outsider },
     ]);
     expect(await report(bia)).toEqual({ reported: 1, removed: 0 });
-    expect(await comunidades.reports()).toMatchObject([
+    expect(await testCommunities.reports()).toMatchObject([
       {
         content: {
           kind: ContentKind.CONTENT_KIND_TOPIC,
@@ -1285,7 +1340,7 @@ describe('denúncias', () => {
         evidence: { title: 'Ganhe dinheiro' },
       },
     ]);
-    const kept = await comunidades.getTopic({
+    const kept = await testCommunities.getTopic({
       topicId: topic.id,
       viewerId: bia,
       cursor: undefined,
@@ -1294,13 +1349,13 @@ describe('denúncias', () => {
   });
 
   test('the staff remove a topic or a community, as their owners would', async () => {
-    const ana = comunidades.newPerson();
-    const communityId = await comunidades.newCommunity(ana);
-    const other = await comunidades.newCommunity(ana);
-    const topic = await comunidades.newTopic(communityId, ana, 'Spam');
-    await comunidades.searchable();
+    const ana = testCommunities.newPerson();
+    const communityId = await testCommunities.newCommunity(ana);
+    const other = await testCommunities.newCommunity(ana);
+    const topic = await testCommunities.newTopic(communityId, ana, 'Spam');
+    await testCommunities.searchable();
 
-    await comunidades.staffSay({
+    await testCommunities.staffSay({
       $case: 'removed',
       value: {
         content: {
@@ -1311,7 +1366,7 @@ describe('denúncias', () => {
         },
       },
     });
-    await comunidades.staffSay({
+    await testCommunities.staffSay({
       $case: 'removed',
       value: {
         content: {
@@ -1325,7 +1380,7 @@ describe('denúncias', () => {
 
     await vi.waitFor(
       async () => {
-        const gone = await comunidades.getTopic({
+        const gone = await testCommunities.getTopic({
           topicId: topic.id,
           viewerId: ana,
           cursor: undefined,
@@ -1334,20 +1389,20 @@ describe('denúncias', () => {
           $case: 'denial',
           value: ContentDenial.CONTENT_DENIAL_NOT_FOUND,
         });
-        expect((await comunidades.getCards({ communityIds: [other] })).cards).toEqual([]);
+        expect((await testCommunities.getCards({ communityIds: [other] })).cards).toEqual([]);
       },
       { timeout: 20_000, interval: 200 },
     );
-    expect((await comunidades.searchable()).map((event) => event?.$case)).toEqual(
+    expect((await testCommunities.searchable()).map((event) => event?.$case)).toEqual(
       expect.arrayContaining(['topicGone', 'communityGone']),
     );
   });
 
   test('a community marked unsafe says so, and the search learns it of the community and its topics', async () => {
-    const ana = comunidades.newPerson();
-    const communityId = await comunidades.newCommunity(ana);
-    await comunidades.newTopic(communityId, ana, 'Um tópico');
-    await comunidades.searchable();
+    const ana = testCommunities.newPerson();
+    const communityId = await testCommunities.newCommunity(ana);
+    await testCommunities.newTopic(communityId, ana, 'Um tópico');
+    await testCommunities.searchable();
     const content = {
       kind: ContentKind.CONTENT_KIND_COMMUNITY,
       id: communityId,
@@ -1355,60 +1410,60 @@ describe('denúncias', () => {
       placeId: '',
     };
 
-    await comunidades.staffSay({ $case: 'marked', value: { content, unsafe: true } });
+    await testCommunities.staffSay({ $case: 'marked', value: { content, unsafe: true } });
 
     await vi.waitFor(
       async () => {
-        expect((await comunidades.getCards({ communityIds: [communityId] })).cards[0]?.unsafe).toBe(
-          true,
-        );
+        expect(
+          (await testCommunities.getCards({ communityIds: [communityId] })).cards[0]?.unsafe,
+        ).toBe(true);
       },
       { timeout: 20_000, interval: 200 },
     );
-    const told = await comunidades.searchable();
+    const told = await testCommunities.searchable();
     expect(
       told.map((event) =>
         event?.$case === 'community' || event?.$case === 'topic' ? event.value.unsafe : undefined,
       ),
     ).toEqual([true, true]);
-    expect((await comunidades.getCommunity({ communityId, viewerId: ana })).community?.unsafe).toBe(
-      true,
-    );
+    expect(
+      (await testCommunities.getCommunity({ communityId, viewerId: ana })).community?.unsafe,
+    ).toBe(true);
   });
 });
 
 describe('someone who leaves Orkult', () => {
   test('leaves every community, and everything they wrote goes', async () => {
-    const ana = comunidades.newPerson();
-    const communityId = await comunidades.newCommunity(ana);
-    const [bia] = (await comunidades.members(communityId, 1)) as [string];
-    const anasTopic = await comunidades.newTopic(communityId, ana);
-    const biasTopic = await comunidades.newTopic(communityId, bia, 'Da Bia');
-    await comunidades.reply(anasTopic.id, bia, 'da bia');
-    await comunidades.reply(biasTopic.id, ana, 'da ana');
-    const asked = await comunidades.createPoll({
+    const ana = testCommunities.newPerson();
+    const communityId = await testCommunities.newCommunity(ana);
+    const [bia] = (await testCommunities.members(communityId, 1)) as [string];
+    const anasTopic = await testCommunities.newTopic(communityId, ana);
+    const biasTopic = await testCommunities.newTopic(communityId, bia, 'Da Bia');
+    await testCommunities.reply(anasTopic.id, bia, 'da bia');
+    await testCommunities.reply(biasTopic.id, ana, 'da ana');
+    const asked = await testCommunities.createPoll({
       ...poll(communityId, ana),
       question: 'q',
       options: answers('a', 'b'),
     });
-    const biasPoll = await comunidades.createPoll({
+    const biasPoll = await testCommunities.createPoll({
       ...poll(communityId, bia),
       question: 'q',
       options: answers('a', 'b'),
     });
     const biasPollId = biasPoll.outcome?.$case === 'created' ? biasPoll.outcome.value.id : '';
-    await comunidades.vote({ pollId: biasPollId, voterId: ana, options: [0], visible: false });
+    await testCommunities.vote({ pollId: biasPollId, voterId: ana, options: [0], visible: false });
 
-    await comunidades.deleteAccount(ana);
-    await comunidades.erase(ana);
+    await testCommunities.deleteAccount(ana);
+    await testCommunities.erase(ana);
     expect(await standing(communityId, ana)).toBe(Standing.STANDING_OUTSIDE);
-    const { community } = await comunidades.getCommunity({ communityId, viewerId: bia });
+    const { community } = await testCommunities.getCommunity({ communityId, viewerId: bia });
     expect(community).toMatchObject({ memberCount: 1, ownerId: undefined });
     expect(
-      (await comunidades.getTopic({ topicId: anasTopic.id, viewerId: bia, cursor: undefined }))
+      (await testCommunities.getTopic({ topicId: anasTopic.id, viewerId: bia, cursor: undefined }))
         .outcome?.$case,
     ).toBe('denial');
-    const left = await comunidades.getTopic({
+    const left = await testCommunities.getTopic({
       topicId: biasTopic.id,
       viewerId: bia,
       cursor: undefined,
@@ -1416,14 +1471,19 @@ describe('someone who leaves Orkult', () => {
     if (left.outcome?.$case !== 'topic') throw new Error('no topic');
     expect(left.outcome.value.posts.map(({ authorId }) => authorId)).toEqual([bia]);
     expect(left.outcome.value.topic).toMatchObject({ postCount: 1, lastAuthorId: bia });
-    const polls = await comunidades.listPolls({ communityId, viewerId: bia, page: 1, limit: 0 });
+    const polls = await testCommunities.listPolls({
+      communityId,
+      viewerId: bia,
+      page: 1,
+      limit: 0,
+    });
     if (polls.outcome?.$case !== 'polls') throw new Error('no polls');
     expect(polls.outcome.value.polls.map(({ id }) => id)).toEqual([biasPollId]);
     expect(polls.outcome.value.polls[0]?.totalVotes).toBe(0);
     expect(asked.outcome?.$case).toBe('created');
 
     // Nothing comes back for them.
-    expect((await comunidades.join({ userId: ana, communityId })).outcome).toBe(
+    expect((await testCommunities.join({ userId: ana, communityId })).outcome).toBe(
       JoinOutcome.JOIN_OUTCOME_NO_PROFILE,
     );
   });

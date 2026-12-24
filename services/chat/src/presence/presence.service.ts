@@ -6,9 +6,9 @@ import {
 import { Choice, type Friend, Presence } from '@orkult/contracts/chat';
 import { AWAY_AFTER_SECONDS } from '@orkult/contracts/chat-rules';
 import { LiveNotices, type Repetition, repeat } from '@orkult/service-kit';
+import { FriendsClient } from '../clients/friends.client.js';
 import { ChatListService } from '../list/chat-list.service.js';
 import { ChatSettings, type ChoiceName } from '../list/chat-settings.js';
-import { FriendsClient } from '../people/friends.client.js';
 import { PresenceStore, type Shown } from './presence-store.js';
 
 /** How often the pages closed without a word are looked for. */

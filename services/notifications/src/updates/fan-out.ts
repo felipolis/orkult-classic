@@ -5,9 +5,9 @@ import type { FieldsUpdated, StatusSet } from '@orkult/contracts/profiles-events
 import type { TestimonialAccepted } from '@orkult/contracts/testimonials-events';
 import { render } from '@orkult/formatting';
 import { LiveNotices } from '@orkult/service-kit';
+import { FriendsClient } from '../clients/friends.client.js';
+import { MediaClient } from '../clients/media.client.js';
 import { SettingsService } from '../settings/settings.service.js';
-import { FriendsClient } from './friends.client.js';
-import { MediaClient } from './media.client.js';
 import { updateIdOf, type What } from './update.js';
 import { type NewUpdate, UpdateStore } from './update-store.js';
 import { UpdatesRepository } from './updates.repository.js';

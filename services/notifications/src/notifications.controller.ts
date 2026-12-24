@@ -25,12 +25,12 @@ import {
 } from '@orkult/contracts/notifications';
 import { check, databaseId, refuse } from '@orkult/service-kit';
 import { z } from 'zod';
+import { FriendsClient } from './clients/friends.client.js';
+import { PeopleClient } from './clients/people.client.js';
 import { EmailsRepository } from './emails/emails.repository.js';
 import { UnsubscribeLinks } from './emails/unsubscribe.js';
-import { PeopleClient } from './events/people.client.js';
 import { choiceOf } from './settings/email-choices.js';
 import { SettingsService } from './settings/settings.service.js';
-import { FriendsClient } from './updates/friends.client.js';
 import { UpdatesService } from './updates/updates.service.js';
 
 /** Version 7 uuids only: the ids of updates. */

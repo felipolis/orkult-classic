@@ -4,7 +4,7 @@ import { type Given, type Karma, RatingDenial } from '@orkult/contracts/profiles
 import { ProfileEvent } from '@orkult/contracts/profiles-events';
 import { announce, inTransaction, lockPeople } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
-import { FriendsClient } from '../viewing/friends.client.js';
+import { FriendsClient } from '../clients/friends.client.js';
 
 type Scores = { trusty: number; cool: number; sexy: number };
 type Totals = Scores & { fans: number; raters: number };

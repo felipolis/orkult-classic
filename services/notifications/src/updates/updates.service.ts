@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import type { Update } from '@orkult/contracts/notifications';
+import { FriendsClient } from '../clients/friends.client.js';
+import { MediaClient } from '../clients/media.client.js';
 import { SettingsService } from '../settings/settings.service.js';
-import { FriendsClient } from './friends.client.js';
-import { MediaClient } from './media.client.js';
 import { pageOf, READ_AT_ONCE } from './page-of.js';
 import { type StoredUpdate, UpdateStore, uuidOfMoment } from './update-store.js';
 import { UpdatesRepository } from './updates.repository.js';

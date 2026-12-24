@@ -28,27 +28,30 @@ import { ImageScreening } from '../src/moderation/image-screening.js';
 import { youtubeIdOf } from '../src/videos/youtube.js';
 import {
   KNOWN_VIDEOS,
-  type Midia,
   makePhotos,
+  NEVER_ANSWERED,
   NOT_EMBEDDABLE,
   photo,
   SCRAPS_ALBUM,
-  startMidia,
+  startMedia,
+  type TestMedia,
   uploadInto,
-} from './support/midia.js';
+} from './support/media.js';
 
-let midia: Midia;
+let testMedia: TestMedia;
 
 beforeAll(async () => {
   await makePhotos([3000, 2000]);
-  midia = await startMidia();
+  testMedia = await startMedia();
 }, 180_000);
 
-afterAll(() => midia?.stop());
+afterAll(() => testMedia?.stop());
 
 const EVERYONE = AlbumAudience.ALBUM_AUDIENCE_EVERYONE;
 const FRIENDS = AlbumAudience.ALBUM_AUDIENCE_FRIENDS;
 const CHOSEN = AlbumAudience.ALBUM_AUDIENCE_CHOSEN;
+/** How long the site waits for Mídia. */
+const SITE_WAITS_MS = 5_000;
 const AREA = { x: 0.1, y: 0.1, width: 0.2, height: 0.2 };
 
 type People<Count extends number, Made extends string[] = []> = Made['length'] extends Count
@@ -56,20 +59,20 @@ type People<Count extends number, Made extends string[] = []> = Made['length'] e
   : People<Count, [...Made, string]>;
 
 function people<Count extends number>(count: Count): People<Count> {
-  return Array.from({ length: count }, () => midia.newPerson()) as People<Count>;
+  return Array.from({ length: count }, () => testMedia.newPerson()) as People<Count>;
 }
 
 describe('albums', () => {
   test('each sees the albums kept for them: everyone, friends, or the chosen', async () => {
     const [ana, bia, caio, davi] = people(4);
-    midia.befriend(ana, bia);
-    midia.befriend(ana, caio);
-    const open = await midia.newAlbum(ana, EVERYONE);
-    const friends = await midia.newAlbum(ana, FRIENDS);
-    const chosen = await midia.newAlbum(ana, CHOSEN, [bia]);
+    testMedia.befriend(ana, bia);
+    testMedia.befriend(ana, caio);
+    const open = await testMedia.newAlbum(ana, EVERYONE);
+    const friends = await testMedia.newAlbum(ana, FRIENDS);
+    const chosen = await testMedia.newAlbum(ana, CHOSEN, [bia]);
 
     const seen = async (viewerId?: string) =>
-      (await midia.listAlbums({ ownerId: ana, ...(viewerId ? { viewerId } : {}) })).albums
+      (await testMedia.listAlbums({ ownerId: ana, ...(viewerId ? { viewerId } : {}) })).albums
         .map(({ id }) => id)
         .toSorted();
     expect(await seen(ana)).toEqual([open, friends, chosen].toSorted());
@@ -79,30 +82,31 @@ describe('albums', () => {
     // Signed out, nobody lists albums: a shared link opens one album, by its key.
     expect(await seen()).toEqual([]);
 
-    expect((await midia.getAlbum({ albumId: chosen, viewerId: caio })).album).toBeUndefined();
+    expect((await testMedia.getAlbum({ albumId: chosen, viewerId: caio })).album).toBeUndefined();
     // Only the owner learns who else sees it.
-    const asBia = (await midia.getAlbum({ albumId: chosen, viewerId: bia })).album;
+    const asBia = (await testMedia.getAlbum({ albumId: chosen, viewerId: bia })).album;
     expect(asBia).toMatchObject({ chosenIds: [] });
     expect(asBia?.audience).toBeUndefined();
-    const asAna = (await midia.getAlbum({ albumId: chosen, viewerId: ana })).album;
+    const asAna = (await testMedia.getAlbum({ albumId: chosen, viewerId: ana })).album;
     expect(asAna).toMatchObject({ chosenIds: [bia], audience: CHOSEN });
   });
 
   test('a friend who stops being one stops seeing, and the chosen must be friends', async () => {
     const [ana, bia, caio] = people(3);
-    midia.befriend(ana, bia);
-    midia.group(ana, '77', [bia]);
-    const album = await midia.newAlbum(ana, FRIENDS);
-    expect((await midia.getAlbum({ albumId: album, viewerId: bia })).album).toBeDefined();
-    midia.unfriend(ana, bia);
-    expect((await midia.getAlbum({ albumId: album, viewerId: bia })).album).toBeUndefined();
+    testMedia.befriend(ana, bia);
+    testMedia.group(ana, '77', [bia]);
+    const album = await testMedia.newAlbum(ana, FRIENDS);
+    expect((await testMedia.getAlbum({ albumId: album, viewerId: bia })).album).toBeDefined();
+    testMedia.unfriend(ana, bia);
+    expect((await testMedia.getAlbum({ albumId: album, viewerId: bia })).album).toBeUndefined();
 
     const draft = { title: 'Festa', description: '', audience: CHOSEN, chosenGroupIds: [] };
     expect(
-      (await midia.createAlbum({ ownerId: ana, draft: { ...draft, chosenIds: [caio] } })).outcome,
+      (await testMedia.createAlbum({ ownerId: ana, draft: { ...draft, chosenIds: [caio] } }))
+        .outcome,
     ).toEqual({ $case: 'denial', value: AlbumDenial.ALBUM_DENIAL_NOBODY_CHOSEN });
-    midia.befriend(ana, bia);
-    const byGroup = await midia.createAlbum({
+    testMedia.befriend(ana, bia);
+    const byGroup = await testMedia.createAlbum({
       ownerId: ana,
       draft: { ...draft, chosenIds: [caio], chosenGroupIds: ['77'] },
     });
@@ -111,22 +115,22 @@ describe('albums', () => {
 
   test('of the friends Notificações names, only those who see the album hear of its photos', async () => {
     const [ana, bia, caio] = people(3);
-    midia.befriend(ana, bia);
-    midia.befriend(ana, caio);
-    const friends = await midia.newAlbum(ana, FRIENDS);
-    const chosen = await midia.newAlbum(ana, CHOSEN, [bia]);
-    await midia.scrapPhoto(ana);
-    const { albums } = await midia.listAlbums({ ownerId: ana, viewerId: ana });
+    testMedia.befriend(ana, bia);
+    testMedia.befriend(ana, caio);
+    const friends = await testMedia.newAlbum(ana, FRIENDS);
+    const chosen = await testMedia.newAlbum(ana, CHOSEN, [bia]);
+    await testMedia.scrapPhoto(ana);
+    const { albums } = await testMedia.listAlbums({ ownerId: ana, viewerId: ana });
     const scrapsAlbum = albums.find(({ kind }) => kind === AlbumKind.ALBUM_KIND_SCRAPS)?.id ?? '';
 
-    const seenBy = (albumId: string) => midia.albumSeenBy({ albumId, userIds: [bia, caio] });
+    const seenBy = (albumId: string) => testMedia.albumSeenBy({ albumId, userIds: [bia, caio] });
     expect(await seenBy(friends)).toEqual({ userIds: [bia, caio], title: 'Praia' });
     expect(await seenBy(chosen)).toEqual({ userIds: [bia], title: 'Praia' });
     expect(await seenBy(scrapsAlbum)).toEqual({ userIds: [], title: '' });
 
-    await midia.deleteAlbum({ ownerId: ana, albumId: friends });
+    await testMedia.deleteAlbum({ ownerId: ana, albumId: friends });
     expect(await seenBy(friends)).toEqual({ userIds: [], title: '' });
-    const { media } = await midia.announced();
+    const { media } = await testMedia.announced();
     expect(media.map(({ event }) => event)).toContainEqual({
       $case: 'albumDeleted',
       value: { albumId: friends, ownerId: ana },
@@ -135,12 +139,12 @@ describe('albums', () => {
 
   test(`at most ${MAX_ALBUMS}, even two at once, and all listed with their covers`, async () => {
     const [ana, bia] = people(2);
-    midia.befriend(ana, bia);
-    const album = await midia.newAlbum(ana, CHOSEN, [bia]);
-    const first = await midia.upload(ana, album);
-    const second = await midia.upload(ana, album);
-    await midia.editPhoto({ ownerId: ana, photoId: second, caption: '', cover: true });
-    await midia.database.query(
+    testMedia.befriend(ana, bia);
+    const album = await testMedia.newAlbum(ana, CHOSEN, [bia]);
+    const first = await testMedia.upload(ana, album);
+    const second = await testMedia.upload(ana, album);
+    await testMedia.editPhoto({ ownerId: ana, photoId: second, caption: '', cover: true });
+    await testMedia.database.query(
       `INSERT INTO albums (id, owner_id, title, description, audience)
        SELECT gen_random_uuid(), $1, 'Praia', '', 'everyone' FROM generate_series(1, $2)`,
       [ana, MAX_ALBUMS - 2],
@@ -153,7 +157,9 @@ describe('albums', () => {
       chosenIds: [],
       chosenGroupIds: [],
     };
-    const made = await Promise.all([1, 2, 3].map(() => midia.createAlbum({ ownerId: ana, draft })));
+    const made = await Promise.all(
+      [1, 2, 3].map(() => testMedia.createAlbum({ ownerId: ana, draft })),
+    );
     expect(made.map(({ outcome }) => outcome?.$case).sort()).toEqual([
       'created',
       'denial',
@@ -161,29 +167,31 @@ describe('albums', () => {
     ]);
     expect(made.map(({ outcome }) => outcome?.value)).toContain(AlbumDenial.ALBUM_DENIAL_TOO_MANY);
 
-    const { albums } = await midia.listAlbums({ ownerId: ana, viewerId: ana });
+    const { albums } = await testMedia.listAlbums({ ownerId: ana, viewerId: ana });
     expect(albums).toHaveLength(MAX_ALBUMS);
     const shown = albums.find(({ id }) => id === album);
     expect(shown).toMatchObject({ photoCount: 2, audience: CHOSEN, chosenIds: [bia] });
     expect(shown?.cover?.thumb).toContain(second);
-    await midia.deletePhoto({ ownerId: ana, photoId: second });
-    const after = (await midia.listAlbums({ ownerId: ana, viewerId: bia })).albums;
+    await testMedia.deletePhoto({ ownerId: ana, photoId: second });
+    const after = (await testMedia.listAlbums({ ownerId: ana, viewerId: bia })).albums;
     expect(after.find(({ id }) => id === album)).toMatchObject({ photoCount: 1, chosenIds: [] });
     expect(after.find(({ id }) => id === album)?.cover?.thumb).toContain(first);
   });
 
   test('covers picked, photos moved and deleted at once: every call is answered', async () => {
     const [ana] = people(1);
-    const album = await midia.newAlbum(ana);
-    const photoIds = await Promise.all([1, 2, 3, 4, 5, 6].map(() => midia.upload(ana, album)));
+    const album = await testMedia.newAlbum(ana);
+    const photoIds = await Promise.all([1, 2, 3, 4, 5, 6].map(() => testMedia.upload(ana, album)));
     await Promise.all(
       photoIds.flatMap((photoId, n) => [
-        midia.editPhoto({ ownerId: ana, photoId, caption: 'oi', cover: true }),
-        midia.movePhoto({ ownerId: ana, photoId, position: 6 - n }).catch((error) => {
+        testMedia.editPhoto({ ownerId: ana, photoId, caption: 'oi', cover: true }),
+        testMedia.movePhoto({ ownerId: ana, photoId, position: 6 - n }).catch((error) => {
           // Deleted meanwhile: that, and not a deadlock.
           expect(error.code).toBe(status.INVALID_ARGUMENT);
         }),
-        ...(n === 0 ? [midia.deletePhoto({ ownerId: ana, photoId: photoIds[5] as string })] : []),
+        ...(n === 0
+          ? [testMedia.deletePhoto({ ownerId: ana, photoId: photoIds[5] as string })]
+          : []),
       ]),
     ).catch((error) => expect(error.code).toBe(status.INVALID_ARGUMENT));
   });
@@ -192,23 +200,24 @@ describe('albums', () => {
     const [ana] = people(1);
     const draft = { description: '', audience: EVERYONE, chosenIds: [], chosenGroupIds: [] };
     expect(
-      (await midia.createAlbum({ ownerId: ana, draft: { ...draft, title: '  ' } })).outcome,
+      (await testMedia.createAlbum({ ownerId: ana, draft: { ...draft, title: '  ' } })).outcome,
     ).toEqual({
       $case: 'denial',
       value: AlbumDenial.ALBUM_DENIAL_NO_TITLE,
     });
     expect(
-      (await midia.createAlbum({ ownerId: ana, draft: { ...draft, title: 'x'.repeat(101) } }))
+      (await testMedia.createAlbum({ ownerId: ana, draft: { ...draft, title: 'x'.repeat(101) } }))
         .outcome,
     ).toEqual({ $case: 'denial', value: AlbumDenial.ALBUM_DENIAL_TOO_LONG });
     expect(
-      (await midia.createAlbum({ ownerId: '424242', draft: { ...draft, title: 'Oi' } })).outcome,
+      (await testMedia.createAlbum({ ownerId: '424242', draft: { ...draft, title: 'Oi' } }))
+        .outcome,
     ).toEqual({
       $case: 'denial',
       value: AlbumDenial.ALBUM_DENIAL_NO_PROFILE,
     });
     await expect(
-      midia.updateAlbum({
+      testMedia.updateAlbum({
         ownerId: '424242',
         albumId: crypto.randomUUID(),
         draft: { ...draft, title: 'Oi' },
@@ -220,16 +229,16 @@ describe('albums', () => {
 describe('sending photos', () => {
   test('the worker turns the photo upright, leaves out where it was taken and makes both sizes', async () => {
     const [ana] = people(1);
-    const album = await midia.newAlbum(ana);
+    const album = await testMedia.newAlbum(ana);
     const sent = await sharp(photo(3000, 2000)).metadata();
     expect([sent.orientation, sent.exif?.toString('latin1')]).toEqual([
       6,
       expect.stringContaining('Orkult test camera'),
     ]);
-    await midia.announced();
-    const photoId = await midia.upload(ana, album, photo(3000, 2000));
+    await testMedia.announced();
+    const photoId = await testMedia.upload(ana, album, photo(3000, 2000));
 
-    const { photo: shown, album: inAlbum } = await midia.getPhoto({ photoId, viewerId: ana });
+    const { photo: shown, album: inAlbum } = await testMedia.getPhoto({ photoId, viewerId: ana });
     // On its side in the file: upright, it is taller than wide.
     expect(shown).toMatchObject({ processing: false, width: 683, height: 1024 });
     expect(inAlbum).toMatchObject({ photoCount: 1 });
@@ -247,13 +256,13 @@ describe('sending photos', () => {
     expect(largeData.orientation).toBeUndefined();
     expect(thumbData).toMatchObject({ width: 100, height: 150 });
     // The original is gone, and no file opens without the signature.
-    const { rows } = await midia.database.query(`SELECT state FROM photos WHERE id = $1`, [
+    const { rows } = await testMedia.database.query(`SELECT state FROM photos WHERE id = $1`, [
       photoId,
     ]);
     expect(rows).toEqual([{ state: 'ready' }]);
     expect((await fetch((shown?.files?.large ?? '').split('?')[0] ?? '')).status).toBe(403);
 
-    const [added] = (await midia.announced()).media.filter(
+    const [added] = (await testMedia.announced()).media.filter(
       ({ event: each }) => each?.$case === 'photosAdded',
     );
     expect(added?.event).toEqual({
@@ -264,9 +273,9 @@ describe('sending photos', () => {
 
   test('a file that is no photo is rejected, shown nowhere, and goes with whatever comes after', async () => {
     const [ana] = people(1);
-    const album = await midia.newAlbum(ana);
+    const album = await testMedia.newAlbum(ana);
     const junk = new Uint8Array(Buffer.from('<?php echo 1;'));
-    const { outcome } = await midia.startUpload({
+    const { outcome } = await testMedia.startUpload({
       ownerId: ana,
       into: { $case: 'albumId', value: album },
       contentType: 'image/jpeg',
@@ -275,30 +284,30 @@ describe('sending photos', () => {
     if (outcome?.$case !== 'upload') throw new Error('no upload');
     const { photoId, address } = outcome.value;
     await fetch(address, { method: 'PUT', body: junk });
-    await midia.finishUpload({ ownerId: ana, photoId });
-    await midia.deliver();
-    await midia.processed(photoId);
+    await testMedia.finishUpload({ ownerId: ana, photoId });
+    await testMedia.deliver();
+    await testMedia.processed(photoId);
 
     // The row stays a while: it counts in the hour, as any other try.
     const state = async () =>
-      (await midia.database.query('SELECT state FROM photos WHERE id = $1', [photoId])).rows[0]
+      (await testMedia.database.query('SELECT state FROM photos WHERE id = $1', [photoId])).rows[0]
         ?.state;
     expect(await state()).toBe('rejected');
-    expect((await midia.getAlbum({ albumId: album, viewerId: ana })).photos).toEqual([]);
+    expect((await testMedia.getAlbum({ albumId: album, viewerId: ana })).photos).toEqual([]);
 
     // The signed address still works for a few minutes: what it brings again goes too.
     expect((await fetch(address, { method: 'PUT', body: junk })).ok).toBe(true);
-    await midia.age(photoId);
-    await midia.cleanUp();
+    await testMedia.age(photoId);
+    await testMedia.cleanUp();
     expect(await state()).toBeUndefined();
-    expect(await midia.service.get(FileStore).originalSize(photoId)).toBeUndefined();
+    expect(await testMedia.service.get(FileStore).originalSize(photoId)).toBeUndefined();
   });
 
   test("only a photo, of at most 10 MB, into one's own album", async () => {
     const [ana, bia] = people(2);
-    const album = await midia.newAlbum(ana);
+    const album = await testMedia.newAlbum(ana);
     const start = (ownerId: string, contentType: string, size: number) =>
-      midia.startUpload({ ownerId, into: uploadInto(album), contentType, size });
+      testMedia.startUpload({ ownerId, into: uploadInto(album), contentType, size });
     expect((await start(ana, 'image/svg+xml', 10)).outcome).toEqual({
       $case: 'denial',
       value: UploadDenial.UPLOAD_DENIAL_NOT_A_PHOTO,
@@ -315,12 +324,12 @@ describe('sending photos', () => {
 
   test('saying twice that the file arrived processes it once', async () => {
     const [ana] = people(1);
-    const album = await midia.newAlbum(ana);
-    const photoId = await midia.send(ana, album, photo());
-    await midia.finishUpload({ ownerId: ana, photoId });
-    await midia.deliver();
-    await midia.processed(photoId);
-    const added = (await midia.announced()).media.filter(
+    const album = await testMedia.newAlbum(ana);
+    const photoId = await testMedia.send(ana, album, photo());
+    await testMedia.finishUpload({ ownerId: ana, photoId });
+    await testMedia.deliver();
+    await testMedia.processed(photoId);
+    const added = (await testMedia.announced()).media.filter(
       ({ event }) => event?.$case === 'photosAdded',
     );
     expect(added).toHaveLength(1);
@@ -328,23 +337,23 @@ describe('sending photos', () => {
 
   test('the newest go first, and the owner puts any photo anywhere', async () => {
     const [ana] = people(1);
-    const album = await midia.newAlbum(ana);
-    const first = await midia.upload(ana, album);
-    const second = await midia.upload(ana, album);
-    const third = await midia.upload(ana, album);
+    const album = await testMedia.newAlbum(ana);
+    const first = await testMedia.upload(ana, album);
+    const second = await testMedia.upload(ana, album);
+    const third = await testMedia.upload(ana, album);
     const order = async () =>
-      (await midia.getAlbum({ albumId: album, viewerId: ana })).photos.map(({ id }) => id);
+      (await testMedia.getAlbum({ albumId: album, viewerId: ana })).photos.map(({ id }) => id);
     expect(await order()).toEqual([third, second, first]);
 
-    await midia.movePhoto({ ownerId: ana, photoId: first, position: 1 });
+    await testMedia.movePhoto({ ownerId: ana, photoId: first, position: 1 });
     expect(await order()).toEqual([first, third, second]);
     await Promise.all([
-      midia.movePhoto({ ownerId: ana, photoId: second, position: 1 }),
-      midia.movePhoto({ ownerId: ana, photoId: third, position: 3 }),
+      testMedia.movePhoto({ ownerId: ana, photoId: second, position: 1 }),
+      testMedia.movePhoto({ ownerId: ana, photoId: third, position: 3 }),
     ]);
     expect((await order()).toSorted()).toEqual([first, second, third].toSorted());
 
-    const { previousId, nextId, position } = await midia.getPhoto({
+    const { previousId, nextId, position } = await testMedia.getPhoto({
       photoId: (await order())[1] ?? '',
       viewerId: ana,
     });
@@ -354,32 +363,34 @@ describe('sending photos', () => {
 
   test('a place is counted among the photos shown, while others are still being sent', async () => {
     const [ana] = people(1);
-    const album = await midia.newAlbum(ana);
-    const first = await midia.upload(ana, album);
-    const second = await midia.upload(ana, album);
+    const album = await testMedia.newAlbum(ana);
+    const first = await testMedia.upload(ana, album);
+    const second = await testMedia.upload(ana, album);
     // Started, never finished: first in the album, and shown to nobody.
-    await midia.startUpload({
+    await testMedia.startUpload({
       ownerId: ana,
       into: { $case: 'albumId', value: album },
       contentType: 'image/jpeg',
       size: 1_000,
     });
     // Shown: second, first. Second goes to the 2nd place of what the page shows.
-    await midia.movePhoto({ ownerId: ana, photoId: second, position: 2 });
-    const { photos } = await midia.getAlbum({ albumId: album, viewerId: ana });
+    await testMedia.movePhoto({ ownerId: ana, photoId: second, position: 2 });
+    const { photos } = await testMedia.getAlbum({ albumId: album, viewerId: ana });
     expect(photos.filter(({ processing }) => !processing).map(({ id }) => id)).toEqual([
       first,
       second,
     ]);
-    const { position } = await midia.getPhoto({ photoId: second, viewerId: ana });
+    const { position } = await testMedia.getPhoto({ photoId: second, viewerId: ana });
     expect(position).toBe(2);
   });
 
   test('an album opens 12 photos at a time, or all of them for whoever asks no page', async () => {
-    const ana = midia.newPerson();
-    const album = await midia.newAlbum(ana);
-    await Promise.all(Array.from({ length: PHOTOS_PER_PAGE + 1 }, () => midia.upload(ana, album)));
-    const at = (page?: number) => midia.getAlbum({ albumId: album, viewerId: ana, page });
+    const ana = testMedia.newPerson();
+    const album = await testMedia.newAlbum(ana);
+    await Promise.all(
+      Array.from({ length: PHOTOS_PER_PAGE + 1 }, () => testMedia.upload(ana, album)),
+    );
+    const at = (page?: number) => testMedia.getAlbum({ albumId: album, viewerId: ana, page });
     const all = (await at()).photos.map(({ id }) => id);
     expect(all).toHaveLength(PHOTOS_PER_PAGE + 1);
     const [first, second, beyond] = await Promise.all([at(1), at(2), at(3)]);
@@ -390,20 +401,20 @@ describe('sending photos', () => {
 
   test('a deleted photo leaves nothing behind once cleaned up', async () => {
     const [ana, bia] = people(2);
-    midia.befriend(ana, bia);
-    const album = await midia.newAlbum(ana);
-    const photoId = await midia.upload(ana, album);
-    await midia.commentPhoto({ authorId: bia, photoId, text: 'linda!' });
-    const { photo: shown } = await midia.getPhoto({ photoId, viewerId: ana });
+    testMedia.befriend(ana, bia);
+    const album = await testMedia.newAlbum(ana);
+    const photoId = await testMedia.upload(ana, album);
+    await testMedia.commentPhoto({ authorId: bia, photoId, text: 'linda!' });
+    const { photo: shown } = await testMedia.getPhoto({ photoId, viewerId: ana });
 
-    await midia.deletePhoto({ ownerId: bia, photoId });
-    expect((await midia.getPhoto({ photoId, viewerId: ana })).photo).toBeDefined();
-    await midia.deletePhoto({ ownerId: ana, photoId });
-    expect((await midia.getPhoto({ photoId, viewerId: ana })).photo).toBeUndefined();
-    await midia.cleanUp();
+    await testMedia.deletePhoto({ ownerId: bia, photoId });
+    expect((await testMedia.getPhoto({ photoId, viewerId: ana })).photo).toBeDefined();
+    await testMedia.deletePhoto({ ownerId: ana, photoId });
+    expect((await testMedia.getPhoto({ photoId, viewerId: ana })).photo).toBeUndefined();
+    await testMedia.cleanUp();
 
     expect((await fetch(shown?.files?.large ?? '')).status).toBe(404);
-    const { rowCount } = await midia.database.query('SELECT FROM cleanups');
+    const { rowCount } = await testMedia.database.query('SELECT FROM cleanups');
     expect(rowCount).toBe(0);
   });
 });
@@ -411,16 +422,16 @@ describe('sending photos', () => {
 describe('photos added to scraps', () => {
   test('a photo of a scrap is no update for friends', async () => {
     const [ana] = people(1);
-    await midia.announced();
-    await midia.scrapPhoto(ana);
-    const { media } = await midia.announced();
+    await testMedia.announced();
+    await testMedia.scrapPhoto(ana);
+    const { media } = await testMedia.announced();
     expect(media.map(({ event }) => event?.$case)).not.toContain('photosAdded');
   });
 
   test('one album of scraps, made the first time, even by many sends at once', async () => {
     const [ana] = people(1);
-    const photoIds = await Promise.all(Array.from({ length: 5 }, () => midia.scrapPhoto(ana)));
-    const { albums } = await midia.listAlbums({ ownerId: ana, viewerId: ana });
+    const photoIds = await Promise.all(Array.from({ length: 5 }, () => testMedia.scrapPhoto(ana)));
+    const { albums } = await testMedia.listAlbums({ ownerId: ana, viewerId: ana });
     expect(albums).toHaveLength(1);
     expect(albums[0]).toMatchObject({
       kind: AlbumKind.ALBUM_KIND_SCRAPS,
@@ -437,20 +448,20 @@ describe('photos added to scraps', () => {
       chosenIds: [],
       chosenGroupIds: [],
     };
-    await expect(midia.updateAlbum({ ownerId: ana, albumId, draft })).rejects.toMatchObject({
+    await expect(testMedia.updateAlbum({ ownerId: ana, albumId, draft })).rejects.toMatchObject({
       code: status.INVALID_ARGUMENT,
     });
   });
 
   test("a scrap shows only a photo of its author's album of scraps", async () => {
     const [ana, bia, caio] = people(3);
-    const ownAlbum = await midia.newAlbum(ana, FRIENDS);
+    const ownAlbum = await testMedia.newAlbum(ana, FRIENDS);
     const [forScrap, inOwnAlbum] = await Promise.all([
-      midia.scrapPhoto(ana),
-      midia.upload(ana, ownAlbum),
+      testMedia.scrapPhoto(ana),
+      testMedia.upload(ana, ownAlbum),
     ]);
     const shown = async (authorId: string, photoId: string) =>
-      (await midia.getScrapPhotos({ viewerId: caio, photos: [{ photoId, authorId }] })).photos;
+      (await testMedia.getScrapPhotos({ viewerId: caio, photos: [{ photoId, authorId }] })).photos;
 
     expect(await shown(ana, forScrap)).toEqual([
       expect.objectContaining({ id: forScrap, processing: false, files: expect.anything() }),
@@ -462,29 +473,29 @@ describe('photos added to scraps', () => {
 
   test('a photo picked for a scrap shows nowhere until a scrap claims it, and goes if none does', async () => {
     const [ana, bia] = people(2);
-    const picked = await midia.upload(ana, SCRAPS_ALBUM);
-    const claimed = await midia.scrapPhoto(ana);
-    const { albums } = await midia.listAlbums({ ownerId: ana, viewerId: bia });
+    const picked = await testMedia.upload(ana, SCRAPS_ALBUM);
+    const claimed = await testMedia.scrapPhoto(ana);
+    const { albums } = await testMedia.listAlbums({ ownerId: ana, viewerId: bia });
     expect(albums[0]?.photoCount).toBe(1);
     const albumId = albums[0]?.id ?? '';
     const inAlbum = async () =>
-      (await midia.getAlbum({ albumId, viewerId: ana })).photos.map(({ id }) => id);
+      (await testMedia.getAlbum({ albumId, viewerId: ana })).photos.map(({ id }) => id);
     expect(await inAlbum()).toEqual([claimed]);
-    expect((await midia.getPhoto({ photoId: picked, viewerId: ana })).photo).toBeUndefined();
-    expect((await midia.getSummary({ ownerId: ana, viewerId: bia })).photoCount).toBe(1);
+    expect((await testMedia.getPhoto({ photoId: picked, viewerId: ana })).photo).toBeUndefined();
+    expect((await testMedia.getSummary({ ownerId: ana, viewerId: bia })).photoCount).toBe(1);
 
     // Only its author claims it, only for scraps, and a second try of the same scrap still can.
     const claim = async (authorId: string, photoId: string) =>
-      (await midia.claimScrapPhoto({ authorId, photoId })).claimed;
-    const own = await midia.upload(ana, await midia.newAlbum(ana));
+      (await testMedia.claimScrapPhoto({ authorId, photoId })).claimed;
+    const own = await testMedia.upload(ana, await testMedia.newAlbum(ana));
     expect(await claim(bia, picked)).toBe(false);
     expect(await claim(ana, own)).toBe(false);
     expect(await claim(ana, claimed)).toBe(true);
     // Nor can anyone send a photo straight into the album of scraps, unclaimed or not.
-    await expect(midia.send(ana, albumId, photo())).rejects.toThrow(/no upload/);
+    await expect(testMedia.send(ana, albumId, photo())).rejects.toThrow(/no upload/);
 
-    await midia.age(picked);
-    await midia.cleanUp();
+    await testMedia.age(picked);
+    await testMedia.cleanUp();
     expect(await claim(ana, picked)).toBe(false);
     expect(await inAlbum()).toEqual([claimed]);
   });
@@ -493,70 +504,82 @@ describe('photos added to scraps', () => {
 describe('comments and tags', () => {
   test('"só se comenta foto de amigo": the owner and friends who see it', async () => {
     const [ana, bia, caio] = people(3);
-    midia.befriend(ana, bia);
-    const album = await midia.newAlbum(ana);
-    const photoId = await midia.upload(ana, album);
+    testMedia.befriend(ana, bia);
+    const album = await testMedia.newAlbum(ana);
+    const photoId = await testMedia.upload(ana, album);
 
-    const written = await midia.commentPhoto({ authorId: bia, photoId, text: '[b]que dia[/b]' });
+    const written = await testMedia.commentPhoto({
+      authorId: bia,
+      photoId,
+      text: '[b]que dia[/b]',
+    });
     expect(written.outcome).toMatchObject({
       $case: 'written',
       value: { authorId: bia, html: '<b>que dia</b>' },
     });
-    expect((await midia.commentPhoto({ authorId: caio, photoId, text: 'oi' })).outcome).toEqual({
-      $case: 'denial',
-      value: CommentDenial.COMMENT_DENIAL_NOT_ALLOWED,
-    });
-    expect((await midia.commentPhoto({ authorId: ana, photoId, text: '   ' })).outcome).toEqual({
-      $case: 'denial',
-      value: CommentDenial.COMMENT_DENIAL_EMPTY,
-    });
-    await midia.commentPhoto({ authorId: ana, photoId, text: 'valeu' });
+    expect((await testMedia.commentPhoto({ authorId: caio, photoId, text: 'oi' })).outcome).toEqual(
+      {
+        $case: 'denial',
+        value: CommentDenial.COMMENT_DENIAL_NOT_ALLOWED,
+      },
+    );
+    expect((await testMedia.commentPhoto({ authorId: ana, photoId, text: '   ' })).outcome).toEqual(
+      {
+        $case: 'denial',
+        value: CommentDenial.COMMENT_DENIAL_EMPTY,
+      },
+    );
+    await testMedia.commentPhoto({ authorId: ana, photoId, text: 'valeu' });
 
     const comments = async () =>
-      (await midia.getPhoto({ photoId, viewerId: ana })).comments.map(({ authorId }) => authorId);
+      (await testMedia.getPhoto({ photoId, viewerId: ana })).comments.map(
+        ({ authorId }) => authorId,
+      );
     expect(await comments()).toEqual([ana, bia]);
     const commentId = written.outcome?.$case === 'written' ? written.outcome.value.id : '';
-    await midia.removeComment({ userId: caio, photoId, commentId });
+    await testMedia.removeComment({ userId: caio, photoId, commentId });
     expect(await comments()).toEqual([ana, bia]);
-    await midia.removeComment({ userId: ana, photoId, commentId });
+    await testMedia.removeComment({ userId: ana, photoId, commentId });
     expect(await comments()).toEqual([ana]);
   });
 
   test('the home lists the five latest comments of others, without the ones taken away', async () => {
     const [ana, bia] = people(2);
-    midia.befriend(ana, bia);
-    const photoId = await midia.upload(ana, await midia.newAlbum(ana));
+    testMedia.befriend(ana, bia);
+    const photoId = await testMedia.upload(ana, await testMedia.newAlbum(ana));
     const latest = async () =>
-      (await midia.latestComments({ ownerId: ana })).comments.map(({ comment }) => comment?.html);
-    await midia.commentPhoto({ authorId: ana, photoId, text: 'minha' });
+      (await testMedia.latestComments({ ownerId: ana })).comments.map(
+        ({ comment }) => comment?.html,
+      );
+    await testMedia.commentPhoto({ authorId: ana, photoId, text: 'minha' });
     expect(await latest()).toEqual([]);
     const ids: string[] = [];
     for (const text of ['1', '2', '3', '4', '5', '6']) {
-      const { outcome } = await midia.commentPhoto({ authorId: bia, photoId, text });
+      const { outcome } = await testMedia.commentPhoto({ authorId: bia, photoId, text });
       ids.push(outcome?.$case === 'written' ? outcome.value.id : '');
     }
     expect(await latest()).toEqual(['6', '5', '4', '3', '2']);
-    await midia.removeComment({ userId: bia, photoId, commentId: ids[4] ?? '' });
+    await testMedia.removeComment({ userId: bia, photoId, commentId: ids[4] ?? '' });
     expect(await latest()).toEqual(['6', '4', '3', '2', '1']);
-    expect((await midia.latestComments({ ownerId: bia })).comments).toEqual([]);
-    await midia.deletePhoto({ ownerId: ana, photoId });
+    expect((await testMedia.latestComments({ ownerId: bia })).comments).toEqual([]);
+    await testMedia.deletePhoto({ ownerId: ana, photoId });
     expect(await latest()).toEqual([]);
   });
 
   test('many comments come in pages, the newest first, and none is left out', async () => {
     const [ana] = people(1);
-    const photoId = await midia.upload(ana, await midia.newAlbum(ana));
+    const photoId = await testMedia.upload(ana, await testMedia.newAlbum(ana));
     const typed = Array.from({ length: 45 }, (_, n) => String(n));
     for (const text of typed) {
-      await midia.forgetFlood(ana);
-      await midia.commentPhoto({ authorId: ana, photoId, text });
+      await testMedia.forgetFlood(ana);
+      await testMedia.commentPhoto({ authorId: ana, photoId, text });
     }
 
     const read: string[] = [];
     const sizes: number[] = [];
     let commentsBefore: string | undefined;
     do {
-      const page = await midia.getPhoto({ photoId, viewerId: ana, commentsBefore });
+      const page = await testMedia.getPhoto({ photoId, viewerId: ana, commentsBefore });
       expect(page.commentTotal).toBe(typed.length);
       read.push(...page.comments.map(({ html }) => html));
       sizes.push(page.comments.length);
@@ -568,46 +591,56 @@ describe('comments and tags', () => {
 
   test(`at most ${COMMENTS_PER_MINUTE} comments a minute, even all at once`, async () => {
     const [ana] = people(1);
-    const photoId = await midia.upload(ana, await midia.newAlbum(ana));
+    const photoId = await testMedia.upload(ana, await testMedia.newAlbum(ana));
     const answers = await Promise.all(
       Array.from({ length: COMMENTS_PER_MINUTE + 5 }, () =>
-        midia.commentPhoto({ authorId: ana, photoId, text: 'oi' }),
+        testMedia.commentPhoto({ authorId: ana, photoId, text: 'oi' }),
       ),
     );
 
     const denied = answers.filter(({ outcome }) => outcome?.$case === 'denial');
     expect(denied).toHaveLength(5);
     expect(denied[0]?.outcome?.value).toBe(CommentDenial.COMMENT_DENIAL_TOO_FAST);
-    expect((await midia.getPhoto({ photoId, viewerId: ana })).commentTotal).toBe(
+    expect((await testMedia.getPhoto({ photoId, viewerId: ana })).commentTotal).toBe(
       COMMENTS_PER_MINUTE,
     );
   });
 
   test('friends tag their friends; whoever may see the photo hears of it and finds it', async () => {
     const [ana, bia, caio, davi] = people(4);
-    midia.befriend(ana, bia);
-    midia.befriend(bia, caio);
-    const album = await midia.newAlbum(ana, FRIENDS);
-    const photoId = await midia.upload(ana, album);
-    await midia.announced();
+    testMedia.befriend(ana, bia);
+    testMedia.befriend(bia, caio);
+    const album = await testMedia.newAlbum(ana, FRIENDS);
+    const photoId = await testMedia.upload(ana, album);
+    await testMedia.announced();
 
-    expect(await midia.tagPhoto({ taggerId: bia, photoId, personId: caio, area: AREA })).toEqual(
-      {},
-    );
-    expect(await midia.tagPhoto({ taggerId: bia, photoId, personId: caio, area: AREA })).toEqual({
+    expect(
+      await testMedia.tagPhoto({ taggerId: bia, photoId, personId: caio, area: AREA }),
+    ).toEqual({});
+    expect(
+      await testMedia.tagPhoto({ taggerId: bia, photoId, personId: caio, area: AREA }),
+    ).toEqual({
       denial: TagDenial.TAG_DENIAL_ALREADY_TAGGED,
     });
-    expect(await midia.tagPhoto({ taggerId: bia, photoId, personId: davi, area: AREA })).toEqual({
+    expect(
+      await testMedia.tagPhoto({ taggerId: bia, photoId, personId: davi, area: AREA }),
+    ).toEqual({
       denial: TagDenial.TAG_DENIAL_NOT_FRIENDS,
     });
-    expect(await midia.tagPhoto({ taggerId: caio, photoId, personId: bia, area: AREA })).toEqual({
+    expect(
+      await testMedia.tagPhoto({ taggerId: caio, photoId, personId: bia, area: AREA }),
+    ).toEqual({
       denial: TagDenial.TAG_DENIAL_NOT_ALLOWED,
     });
     // Tagging oneself tells nobody; Caio cannot open the photo, so he is not sent to it.
-    expect(await midia.tagPhoto({ taggerId: ana, photoId, personId: ana, area: AREA })).toEqual({});
-    expect(await midia.tagPhoto({ taggerId: ana, photoId, personId: bia, area: AREA })).toEqual({});
+    expect(await testMedia.tagPhoto({ taggerId: ana, photoId, personId: ana, area: AREA })).toEqual(
+      {},
+    );
+    expect(await testMedia.tagPhoto({ taggerId: ana, photoId, personId: bia, area: AREA })).toEqual(
+      {},
+    );
 
-    const { media } = await midia.announced();
+    const { media } = await testMedia.announced();
     expect(media).toEqual([
       {
         key: bia,
@@ -617,71 +650,75 @@ describe('comments and tags', () => {
 
     // Caio is no friend of Ana: "fotos comigo" shows him the photo only where he may see it.
     expect(
-      (await midia.listPhotosOf({ personId: caio, viewerId: bia })).photos.map(({ id }) => id),
+      (await testMedia.listPhotosOf({ personId: caio, viewerId: bia })).photos.map(({ id }) => id),
     ).toEqual([photoId]);
-    expect((await midia.listPhotosOf({ personId: caio, viewerId: caio })).photos).toEqual([]);
+    expect((await testMedia.listPhotosOf({ personId: caio, viewerId: caio })).photos).toEqual([]);
 
-    await midia.removeTag({ userId: caio, photoId, personId: caio });
+    await testMedia.removeTag({ userId: caio, photoId, personId: caio });
     expect(
-      (await midia.getPhoto({ photoId, viewerId: ana })).tags.map(({ personId }) => personId),
+      (await testMedia.getPhoto({ photoId, viewerId: ana })).tags.map(({ personId }) => personId),
     ).toEqual([ana, bia]);
   });
 
   test('the owner widens who comments: friends of friends, then everyone who sees the photo', async () => {
     const [ana, bia, caio, davi] = people(4);
-    midia.befriend(ana, bia);
-    midia.befriend(bia, caio);
-    const photoId = await midia.upload(ana, await midia.newAlbum(ana));
+    testMedia.befriend(ana, bia);
+    testMedia.befriend(bia, caio);
+    const photoId = await testMedia.upload(ana, await testMedia.newAlbum(ana));
     const comment = async (authorId: string) =>
-      (await midia.commentPhoto({ authorId, photoId, text: 'oi' })).outcome?.$case;
+      (await testMedia.commentPhoto({ authorId, photoId, text: 'oi' })).outcome?.$case;
 
-    expect((await midia.getPhotoSettings({ userId: ana })).settings).toEqual({
+    expect((await testMedia.getPhotoSettings({ userId: ana })).settings).toEqual({
       commenters: Reach.REACH_FRIENDS,
       taggable: true,
     });
     expect(await comment(caio)).toBe('denial');
-    expect((await midia.getPhoto({ photoId, viewerId: caio })).mayComment).toBe(false);
+    expect((await testMedia.getPhoto({ photoId, viewerId: caio })).mayComment).toBe(false);
 
-    await midia.setPhotoSettings({
+    await testMedia.setPhotoSettings({
       userId: ana,
       settings: { commenters: Reach.REACH_FRIENDS_OF_FRIENDS, taggable: true },
     });
     expect(await comment(caio)).toBe('written');
-    expect((await midia.getPhoto({ photoId, viewerId: caio })).mayComment).toBe(true);
+    expect((await testMedia.getPhoto({ photoId, viewerId: caio })).mayComment).toBe(true);
     expect(await comment(davi)).toBe('denial');
 
-    await midia.setPhotoSettings({
+    await testMedia.setPhotoSettings({
       userId: ana,
       settings: { commenters: Reach.REACH_EVERYONE, taggable: true },
     });
     expect(await comment(davi)).toBe('written');
 
     // Everyone means everyone who may see the photo, never more.
-    const closed = await midia.upload(ana, await midia.newAlbum(ana, FRIENDS));
+    const closed = await testMedia.upload(ana, await testMedia.newAlbum(ana, FRIENDS));
     expect(
-      (await midia.commentPhoto({ authorId: davi, photoId: closed, text: 'oi' })).outcome,
+      (await testMedia.commentPhoto({ authorId: davi, photoId: closed, text: 'oi' })).outcome,
     ).toEqual({ $case: 'denial', value: CommentDenial.COMMENT_DENIAL_NOT_ALLOWED });
   });
 
   test('someone who turned tagging off is not tagged by others, but still tags themself', async () => {
     const [ana, bia] = people(2);
-    midia.befriend(ana, bia);
-    const photoId = await midia.upload(ana, await midia.newAlbum(ana));
-    await midia.setPhotoSettings({
+    testMedia.befriend(ana, bia);
+    const photoId = await testMedia.upload(ana, await testMedia.newAlbum(ana));
+    await testMedia.setPhotoSettings({
       userId: bia,
       settings: { commenters: Reach.REACH_FRIENDS, taggable: false },
     });
 
-    expect(await midia.tagPhoto({ taggerId: ana, photoId, personId: bia, area: AREA })).toEqual({
-      denial: TagDenial.TAG_DENIAL_TURNED_OFF,
-    });
-    expect(await midia.tagPhoto({ taggerId: bia, photoId, personId: bia, area: AREA })).toEqual({});
+    expect(await testMedia.tagPhoto({ taggerId: ana, photoId, personId: bia, area: AREA })).toEqual(
+      {
+        denial: TagDenial.TAG_DENIAL_TURNED_OFF,
+      },
+    );
+    expect(await testMedia.tagPhoto({ taggerId: bia, photoId, personId: bia, area: AREA })).toEqual(
+      {},
+    );
   });
 
   test('a choice outside the three is refused', async () => {
     const [ana] = people(1);
     await expect(
-      midia.setPhotoSettings({
+      testMedia.setPhotoSettings({
         userId: ana,
         settings: { commenters: Reach.REACH_UNSPECIFIED, taggable: true },
       }),
@@ -690,9 +727,9 @@ describe('comments and tags', () => {
 
   test('an area must stay on the photo', async () => {
     const [ana] = people(1);
-    const photoId = await midia.upload(ana, await midia.newAlbum(ana));
+    const photoId = await testMedia.upload(ana, await testMedia.newAlbum(ana));
     await expect(
-      midia.tagPhoto({ taggerId: ana, photoId, personId: ana, area: { ...AREA, x: 0.9 } }),
+      testMedia.tagPhoto({ taggerId: ana, photoId, personId: ana, area: { ...AREA, x: 0.9 } }),
     ).rejects.toMatchObject({ code: status.INVALID_ARGUMENT });
   });
 });
@@ -700,20 +737,20 @@ describe('comments and tags', () => {
 describe('sharing an album', () => {
   test('each address gets its own link, which opens that album alone until revoked', async () => {
     const [ana] = people(1);
-    const album = await midia.newAlbum(ana, FRIENDS);
-    const other = await midia.newAlbum(ana, FRIENDS);
-    await midia.upload(ana, album);
-    await midia.announced();
+    const album = await testMedia.newAlbum(ana, FRIENDS);
+    const other = await testMedia.newAlbum(ana, FRIENDS);
+    await testMedia.upload(ana, album);
+    await testMedia.announced();
 
     expect(
-      await midia.shareAlbum({
+      await testMedia.shareAlbum({
         ownerId: ana,
         albumId: album,
         addresses: ['Tia@Example.com', 'tia@example.com', 'primo@example.com'],
         message: 'olha só',
       }),
     ).toEqual({});
-    const [shared] = (await midia.announced()).shares;
+    const [shared] = (await testMedia.announced()).shares;
     expect(shared?.key).toBe(ana);
     expect(shared?.event).toMatchObject({
       albumId: album,
@@ -722,60 +759,62 @@ describe('sharing an album', () => {
     const [tia, primo] = shared?.event.sharedWith ?? [];
     expect([tia?.address, primo?.address]).toEqual(['tia@example.com', 'primo@example.com']);
 
-    const asTia = await midia.getAlbum({ albumId: album, shareKey: tia?.linkKey ?? '' });
+    const asTia = await testMedia.getAlbum({ albumId: album, shareKey: tia?.linkKey ?? '' });
     expect(asTia.photos).toHaveLength(1);
     // The link of the e-mail names the album by its key alone.
-    expect((await midia.getAlbum({ albumId: '', shareKey: tia?.linkKey ?? '' })).album?.id).toBe(
-      album,
-    );
     expect(
-      (await midia.getAlbum({ albumId: other, shareKey: tia?.linkKey ?? '' })).album,
+      (await testMedia.getAlbum({ albumId: '', shareKey: tia?.linkKey ?? '' })).album?.id,
+    ).toBe(album);
+    expect(
+      (await testMedia.getAlbum({ albumId: other, shareKey: tia?.linkKey ?? '' })).album,
     ).toBeUndefined();
     const photoId = asTia.photos[0]?.id ?? '';
-    expect((await midia.getPhoto({ photoId, shareKey: tia?.linkKey ?? '' })).photo).toBeDefined();
+    expect(
+      (await testMedia.getPhoto({ photoId, shareKey: tia?.linkKey ?? '' })).photo,
+    ).toBeDefined();
 
-    const { shares } = await midia.listShares({ ownerId: ana, albumId: album });
+    const { shares } = await testMedia.listShares({ ownerId: ana, albumId: album });
     expect(shares.map(({ address }) => address).toSorted()).toEqual([
       'primo@example.com',
       'tia@example.com',
     ]);
-    await midia.revokeShare({ ownerId: ana, shareId: tia?.shareId ?? '' });
+    await testMedia.revokeShare({ ownerId: ana, shareId: tia?.shareId ?? '' });
     expect(
-      (await midia.getAlbum({ albumId: album, shareKey: tia?.linkKey ?? '' })).album,
+      (await testMedia.getAlbum({ albumId: album, shareKey: tia?.linkKey ?? '' })).album,
     ).toBeUndefined();
     expect(
-      (await midia.getAlbum({ albumId: album, shareKey: primo?.linkKey ?? '' })).album,
+      (await testMedia.getAlbum({ albumId: album, shareKey: primo?.linkKey ?? '' })).album,
     ).toBeDefined();
   });
 
   test('signed out, a made-up or revoked key opens nothing, not even an album for everyone', async () => {
     const [ana] = people(1);
-    const open = await midia.newAlbum(ana, EVERYONE);
-    const shared = await midia.newAlbum(ana, FRIENDS);
-    await midia.shareAlbum({
+    const open = await testMedia.newAlbum(ana, EVERYONE);
+    const shared = await testMedia.newAlbum(ana, FRIENDS);
+    await testMedia.shareAlbum({
       ownerId: ana,
       albumId: shared,
       addresses: ['tia@example.com'],
       message: '',
     });
-    const [tia] = (await midia.announced()).shares[0]?.event.sharedWith ?? [];
+    const [tia] = (await testMedia.announced()).shares[0]?.event.sharedWith ?? [];
     const madeUp = 'A'.repeat(43);
-    expect((await midia.getAlbum({ albumId: open, shareKey: madeUp })).album).toBeUndefined();
+    expect((await testMedia.getAlbum({ albumId: open, shareKey: madeUp })).album).toBeUndefined();
     // A real key opens its own album, and no other.
     expect(
-      (await midia.getAlbum({ albumId: open, shareKey: tia?.linkKey ?? '' })).album,
+      (await testMedia.getAlbum({ albumId: open, shareKey: tia?.linkKey ?? '' })).album,
     ).toBeUndefined();
-    await midia.revokeShare({ ownerId: ana, shareId: tia?.shareId ?? '' });
+    await testMedia.revokeShare({ ownerId: ana, shareId: tia?.shareId ?? '' });
     expect(
-      (await midia.getAlbum({ albumId: '', shareKey: tia?.linkKey ?? '' })).album,
+      (await testMedia.getAlbum({ albumId: '', shareKey: tia?.linkKey ?? '' })).album,
     ).toBeUndefined();
   });
 
   test('addresses are checked, and a day allows only so many, even all at once', async () => {
     const [ana] = people(1);
-    const album = await midia.newAlbum(ana);
+    const album = await testMedia.newAlbum(ana);
     const share = (addresses: string[]) =>
-      midia.shareAlbum({ ownerId: ana, albumId: album, addresses, message: '' });
+      testMedia.shareAlbum({ ownerId: ana, albumId: album, addresses, message: '' });
     expect(await share([])).toEqual({ denial: ShareDenial.SHARE_DENIAL_NO_ADDRESS });
     expect(await share(['não é e-mail'])).toEqual({
       denial: ShareDenial.SHARE_DENIAL_INVALID_ADDRESS,
@@ -818,9 +857,18 @@ describe('favorite videos', () => {
     }
   });
 
+  test('a YouTube that never answers is told of before the site gives up on Mídia', async () => {
+    const [ana] = people(1);
+    const asked = Date.now();
+    await expect(
+      testMedia.addVideo({ ownerId: ana, url: `https://youtu.be/${NEVER_ANSWERED}` }),
+    ).rejects.toMatchObject({ code: status.UNAVAILABLE });
+    expect(Date.now() - asked).toBeLessThan(SITE_WAITS_MS);
+  });
+
   test('the title comes from YouTube; a video unknown or not embeddable is refused', async () => {
     const [ana] = people(1);
-    const add = (url: string) => midia.addVideo({ ownerId: ana, url });
+    const add = (url: string) => testMedia.addVideo({ ownerId: ana, url });
     expect((await add('https://youtu.be/dQw4w9WgXcQ')).outcome).toMatchObject({
       $case: 'added',
       value: { youtubeId: 'dQw4w9WgXcQ', title: KNOWN_VIDEOS.dQw4w9WgXcQ },
@@ -845,14 +893,17 @@ describe('favorite videos', () => {
 
   test('adding and removing a video are told, with its title, for the updates of friends', async () => {
     const [ana] = people(1);
-    await midia.announced();
-    const { outcome } = await midia.addVideo({ ownerId: ana, url: 'https://youtu.be/dQw4w9WgXcQ' });
+    await testMedia.announced();
+    const { outcome } = await testMedia.addVideo({
+      ownerId: ana,
+      url: 'https://youtu.be/dQw4w9WgXcQ',
+    });
     if (outcome?.$case !== 'added') throw new Error('not added');
     const videoId = outcome.value.id;
-    await midia.removeVideo({ ownerId: ana, videoId });
-    await midia.removeVideo({ ownerId: ana, videoId });
+    await testMedia.removeVideo({ ownerId: ana, videoId });
+    await testMedia.removeVideo({ ownerId: ana, videoId });
 
-    const { media } = await midia.announced();
+    const { media } = await testMedia.announced();
     expect(media.map(({ event }) => event)).toEqual([
       { $case: 'videoAdded', value: { videoId, ownerId: ana, title: KNOWN_VIDEOS.dQw4w9WgXcQ } },
       { $case: 'videoRemoved', value: { videoId, ownerId: ana } },
@@ -861,25 +912,25 @@ describe('favorite videos', () => {
 
   test('one key says who sees them; friends by default', async () => {
     const [ana, bia, caio, davi] = people(4);
-    midia.befriend(ana, bia);
-    midia.befriend(bia, caio);
-    await midia.addVideo({ ownerId: ana, url: 'https://youtu.be/9bZkp7q19f0' });
+    testMedia.befriend(ana, bia);
+    testMedia.befriend(bia, caio);
+    await testMedia.addVideo({ ownerId: ana, url: 'https://youtu.be/9bZkp7q19f0' });
     const seen = async (viewerId: string) =>
-      (await midia.listVideos({ ownerId: ana, viewerId })).videos.length;
+      (await testMedia.listVideos({ ownerId: ana, viewerId })).videos.length;
 
     expect([await seen(ana), await seen(bia), await seen(caio), await seen(davi)]).toEqual([
       1, 1, 0, 0,
     ]);
-    expect((await midia.listVideos({ ownerId: ana, viewerId: ana })).audience).toBe(
+    expect((await testMedia.listVideos({ ownerId: ana, viewerId: ana })).audience).toBe(
       VideosAudience.VIDEOS_AUDIENCE_FRIENDS,
     );
-    expect((await midia.listVideos({ ownerId: ana, viewerId: bia })).audience).toBeUndefined();
-    await midia.setVideosAudience({
+    expect((await testMedia.listVideos({ ownerId: ana, viewerId: bia })).audience).toBeUndefined();
+    await testMedia.setVideosAudience({
       ownerId: ana,
       audience: VideosAudience.VIDEOS_AUDIENCE_FRIENDS_OF_FRIENDS,
     });
     expect([await seen(caio), await seen(davi)]).toEqual([1, 0]);
-    await midia.setVideosAudience({
+    await testMedia.setVideosAudience({
       ownerId: ana,
       audience: VideosAudience.VIDEOS_AUDIENCE_EVERYONE,
     });
@@ -888,14 +939,14 @@ describe('favorite videos', () => {
 
   test(`at most ${MAX_VIDEOS}, even when added at once`, async () => {
     const [ana] = people(1);
-    await midia.database.query(
+    await testMedia.database.query(
       `INSERT INTO videos (id, owner_id, youtube_id, title)
        SELECT gen_random_uuid(), $1, lpad(n::text, 11, 'x'), 'v' FROM generate_series(1, $2) AS n`,
       [ana, MAX_VIDEOS - 1],
     );
     const outcomes = await Promise.all(
       Object.keys(KNOWN_VIDEOS).map((id) =>
-        midia.addVideo({ ownerId: ana, url: `https://youtu.be/${id}` }),
+        testMedia.addVideo({ ownerId: ana, url: `https://youtu.be/${id}` }),
       ),
     );
     expect(outcomes.map(({ outcome }) => outcome?.$case).toSorted()).toEqual(['added', 'denial']);
@@ -905,24 +956,24 @@ describe('favorite videos', () => {
 describe('the profile', () => {
   test('counts and the newest photos and videos, as the viewer may see them', async () => {
     const [ana, bia] = people(2);
-    midia.befriend(ana, bia);
-    const open = await midia.newAlbum(ana, EVERYONE);
-    const friends = await midia.newAlbum(ana, FRIENDS);
+    testMedia.befriend(ana, bia);
+    const open = await testMedia.newAlbum(ana, EVERYONE);
+    const friends = await testMedia.newAlbum(ana, FRIENDS);
     const photoIds: string[] = [];
     for (let index = 0; index < RECENT_PHOTOS; index++)
-      photoIds.push(await midia.upload(ana, open));
-    const hidden = await midia.upload(ana, friends);
-    await midia.tagPhoto({ taggerId: ana, photoId: hidden, personId: ana, area: AREA });
-    await midia.addVideo({ ownerId: ana, url: 'https://youtu.be/dQw4w9WgXcQ' });
+      photoIds.push(await testMedia.upload(ana, open));
+    const hidden = await testMedia.upload(ana, friends);
+    await testMedia.tagPhoto({ taggerId: ana, photoId: hidden, personId: ana, area: AREA });
+    await testMedia.addVideo({ ownerId: ana, url: 'https://youtu.be/dQw4w9WgXcQ' });
 
-    const asBia = await midia.getSummary({ ownerId: ana, viewerId: bia });
+    const asBia = await testMedia.getSummary({ ownerId: ana, viewerId: bia });
     expect(asBia).toMatchObject({ photoCount: RECENT_PHOTOS + 1, videoCount: 1, photosOfCount: 1 });
     expect(asBia.recentPhotos.map(({ id }) => id)).toEqual(
       [hidden, ...photoIds.toReversed()].slice(0, RECENT_PHOTOS),
     );
     expect(asBia.recentVideos).toHaveLength(1);
 
-    const signedOut = await midia.getSummary({ ownerId: ana });
+    const signedOut = await testMedia.getSummary({ ownerId: ana });
     expect(signedOut).toMatchObject({ photoCount: 0, videoCount: 0, photosOfCount: 0 });
   });
 });
@@ -931,45 +982,53 @@ describe('the photos of an event', () => {
   test('the owner and whoever is going add to one album, seen as the event is', async () => {
     const [ana, bia, caio, duda] = people(4);
     const eventId = crypto.randomUUID();
-    midia.event(eventId, ana, [bia, caio], [bia]);
+    testMedia.event(eventId, ana, [bia, caio], [bia]);
     const into = { eventId };
 
-    expect((await midia.getEventAlbum({ viewerId: bia, eventId, photoCount: 4 })).album).toBe(
+    expect((await testMedia.getEventAlbum({ viewerId: bia, eventId, photoCount: 4 })).album).toBe(
       undefined,
     );
     // Two first photos at once make one album.
-    const [first, second] = await Promise.all([midia.upload(ana, into), midia.upload(bia, into)]);
-    const { rows } = await midia.database.query(
+    const [first, second] = await Promise.all([
+      testMedia.upload(ana, into),
+      testMedia.upload(bia, into),
+    ]);
+    const { rows } = await testMedia.database.query(
       `SELECT owner_id::text AS owner FROM albums WHERE event_id = $1`,
       [eventId],
     );
     expect(rows).toEqual([{ owner: ana }]);
 
-    const shown = await midia.getEventAlbum({ viewerId: caio, eventId, photoCount: 4 });
+    const shown = await testMedia.getEventAlbum({ viewerId: caio, eventId, photoCount: 4 });
     expect(shown.album).toMatchObject({ kind: AlbumKind.ALBUM_KIND_EVENT, eventId, photoCount: 2 });
     expect(shown.photos.map(({ id }) => id).sort()).toEqual([first, second].sort());
     // Someone who does not see the event sees nothing of it, nor through the album's address.
     const albumId = shown.album?.id ?? '';
-    expect(await midia.getEventAlbum({ viewerId: duda, eventId, photoCount: 4 })).toEqual({
+    expect(await testMedia.getEventAlbum({ viewerId: duda, eventId, photoCount: 4 })).toEqual({
       photos: [],
     });
-    expect((await midia.getAlbum({ albumId, viewerId: duda })).album).toBeUndefined();
-    expect((await midia.getPhoto({ photoId: first, viewerId: duda })).photo).toBeUndefined();
+    expect((await testMedia.getAlbum({ albumId, viewerId: duda })).album).toBeUndefined();
+    expect((await testMedia.getPhoto({ photoId: first, viewerId: duda })).photo).toBeUndefined();
     // Not among the owner's albums, and never shared by a link.
-    expect((await midia.listAlbums({ ownerId: ana, viewerId: ana })).albums).toEqual([]);
+    expect((await testMedia.listAlbums({ ownerId: ana, viewerId: ana })).albums).toEqual([]);
     expect(
-      await midia.shareAlbum({ ownerId: ana, albumId, addresses: ['x@example.com'], message: '' }),
+      await testMedia.shareAlbum({
+        ownerId: ana,
+        albumId,
+        addresses: ['x@example.com'],
+        message: '',
+      }),
     ).toEqual({ denial: ShareDenial.SHARE_DENIAL_NO_ALBUM });
-    await midia.deleteAlbum({ ownerId: ana, albumId });
-    expect((await midia.getAlbum({ albumId, viewerId: ana })).photos).toHaveLength(2);
+    await testMedia.deleteAlbum({ ownerId: ana, albumId });
+    expect((await testMedia.getAlbum({ albumId, viewerId: ana })).photos).toHaveLength(2);
   });
 
   test('only those Eventos lets in send photos, and the owner takes any away', async () => {
     const [ana, bia, caio] = people(3);
     const eventId = crypto.randomUUID();
-    midia.event(eventId, ana, 'all', [bia]);
+    testMedia.event(eventId, ana, 'all', [bia]);
     const start = (ownerId: string) =>
-      midia.startUpload({
+      testMedia.startUpload({
         ownerId,
         into: uploadInto({ eventId }),
         contentType: 'image/jpeg',
@@ -979,31 +1038,34 @@ describe('the photos of an event', () => {
       $case: 'denial',
       value: UploadDenial.UPLOAD_DENIAL_NO_ALBUM,
     });
-    const anasPhoto = await midia.upload(ana, { eventId });
-    const biasPhoto = await midia.upload(bia, { eventId });
+    const anasPhoto = await testMedia.upload(ana, { eventId });
+    const biasPhoto = await testMedia.upload(bia, { eventId });
     // Whoever sent a photo does not pick the album's cover.
-    await midia.editPhoto({ ownerId: bia, photoId: biasPhoto, caption: 'nós', cover: true });
-    const { rows } = await midia.database.query('SELECT cover_id FROM albums WHERE event_id = $1', [
-      eventId,
-    ]);
+    await testMedia.editPhoto({ ownerId: bia, photoId: biasPhoto, caption: 'nós', cover: true });
+    const { rows } = await testMedia.database.query(
+      'SELECT cover_id FROM albums WHERE event_id = $1',
+      [eventId],
+    );
     expect(rows[0].cover_id).toBe(anasPhoto);
 
-    await midia.deletePhoto({ ownerId: caio, photoId: biasPhoto });
-    expect((await midia.getPhoto({ photoId: biasPhoto, viewerId: caio })).photo).toBeDefined();
-    await midia.deletePhoto({ ownerId: ana, photoId: biasPhoto });
-    expect((await midia.getPhoto({ photoId: biasPhoto, viewerId: caio })).photo).toBeUndefined();
+    await testMedia.deletePhoto({ ownerId: caio, photoId: biasPhoto });
+    expect((await testMedia.getPhoto({ photoId: biasPhoto, viewerId: caio })).photo).toBeDefined();
+    await testMedia.deletePhoto({ ownerId: ana, photoId: biasPhoto });
+    expect(
+      (await testMedia.getPhoto({ photoId: biasPhoto, viewerId: caio })).photo,
+    ).toBeUndefined();
   });
 });
 
 describe('denunciar abuso', () => {
   test('whoever sees the photo reports it; the staff get a copy of 400 px, its album and caption', async () => {
     const [ana, bia] = people(2);
-    const album = await midia.newAlbum(ana);
-    const photoId = await midia.upload(ana, album);
-    await midia.editPhoto({ ownerId: ana, photoId, caption: 'na praia', cover: false });
-    await midia.announced();
+    const album = await testMedia.newAlbum(ana);
+    const photoId = await testMedia.upload(ana, album);
+    await testMedia.editPhoto({ ownerId: ana, photoId, caption: 'na praia', cover: false });
+    await testMedia.announced();
 
-    const { reported } = await midia.reportPhoto({
+    const { reported } = await testMedia.reportPhoto({
       reporterId: bia,
       photoId,
       reason: Reason.REASON_NUDITY,
@@ -1011,7 +1073,7 @@ describe('denunciar abuso', () => {
     });
 
     expect(reported).toBe(true);
-    const [sent, ...more] = (await midia.announced()).reports;
+    const [sent, ...more] = (await testMedia.announced()).reports;
     expect(more).toEqual([]);
     const kind = ContentKind.CONTENT_KIND_PHOTO;
     expect(sent).toMatchObject({
@@ -1032,20 +1094,20 @@ describe('denunciar abuso', () => {
 
   test('a known illegal image is refused, and goes to the staff with a copy and no reporter', async () => {
     const [ana] = people(1);
-    const album = await midia.newAlbum(ana);
-    const screening = midia.service.get(ImageScreening);
+    const album = await testMedia.newAlbum(ana);
+    const screening = testMedia.service.get(ImageScreening);
     vi.spyOn(screening, 'isKnownIllegal').mockResolvedValueOnce(true);
-    await midia.announced();
+    await testMedia.announced();
 
-    const photoId = await midia.upload(ana, album);
+    const photoId = await testMedia.upload(ana, album);
 
-    const { rows } = await midia.database.query('SELECT state FROM photos WHERE id = $1', [
+    const { rows } = await testMedia.database.query('SELECT state FROM photos WHERE id = $1', [
       photoId,
     ]);
     expect(rows).toEqual([{ state: 'rejected' }]);
-    expect((await midia.getAlbum({ albumId: album, viewerId: ana })).photos).toEqual([]);
+    expect((await testMedia.getAlbum({ albumId: album, viewerId: ana })).photos).toEqual([]);
     const kind = ContentKind.CONTENT_KIND_PHOTO;
-    const { reports, media } = await midia.announced();
+    const { reports, media } = await testMedia.announced();
     // Nothing tells friends of it: only the upload that started the worker went out.
     expect(media.map(({ event }) => event?.$case)).toEqual(['uploaded']);
     expect(reports).toMatchObject([
@@ -1063,9 +1125,9 @@ describe('denunciar abuso', () => {
 
   test('not a photo you cannot see, nor your own, and only the reasons of a photo', async () => {
     const [ana, bia] = people(2);
-    const hidden = await midia.upload(ana, await midia.newAlbum(ana, FRIENDS));
+    const hidden = await testMedia.upload(ana, await testMedia.newAlbum(ana, FRIENDS));
     const report = (reporterId: string, photoId: string, reason = Reason.REASON_OTHER) =>
-      midia.reportPhoto({ reporterId, photoId, reason, details: '' });
+      testMedia.reportPhoto({ reporterId, photoId, reason, details: '' });
 
     expect((await report(bia, hidden)).reported).toBe(false);
     expect((await report(ana, hidden)).reported).toBe(false);
@@ -1075,9 +1137,12 @@ describe('denunciar abuso', () => {
   });
 
   test('the staff mark a photo unsafe, its album cover too, or remove it with its files', async () => {
-    const ana = midia.newPerson();
-    const album = await midia.newAlbum(ana);
-    const [marked, removed] = [await midia.upload(ana, album), await midia.upload(ana, album)];
+    const ana = testMedia.newPerson();
+    const album = await testMedia.newAlbum(ana);
+    const [marked, removed] = [
+      await testMedia.upload(ana, album),
+      await testMedia.upload(ana, album),
+    ];
     const content = (id: string) => ({
       kind: ContentKind.CONTENT_KIND_PHOTO,
       id,
@@ -1085,20 +1150,29 @@ describe('denunciar abuso', () => {
       placeId: album,
     });
 
-    await midia.staffSay({ $case: 'marked', value: { content: content(marked), unsafe: true } });
-    await midia.staffSay({ $case: 'removed', value: { content: content(removed) } });
+    await testMedia.staffSay({
+      $case: 'marked',
+      value: { content: content(marked), unsafe: true },
+    });
+    await testMedia.staffSay({ $case: 'removed', value: { content: content(removed) } });
 
     await vi.waitFor(
       async () => {
-        expect((await midia.getPhoto({ photoId: marked, viewerId: ana })).photo?.unsafe).toBe(true);
-        expect((await midia.getPhoto({ photoId: removed, viewerId: ana })).photo).toBeUndefined();
+        expect((await testMedia.getPhoto({ photoId: marked, viewerId: ana })).photo?.unsafe).toBe(
+          true,
+        );
+        expect(
+          (await testMedia.getPhoto({ photoId: removed, viewerId: ana })).photo,
+        ).toBeUndefined();
       },
       { timeout: 20_000, interval: 200 },
     );
     // The first photo is the cover, and the album says it is unsafe.
-    expect((await midia.getAlbum({ albumId: album, viewerId: ana })).album?.coverUnsafe).toBe(true);
-    await midia.cleanUp();
-    await expect(midia.service.get(FileStore).read(removed, 'large')).rejects.toThrow();
+    expect((await testMedia.getAlbum({ albumId: album, viewerId: ana })).album?.coverUnsafe).toBe(
+      true,
+    );
+    await testMedia.cleanUp();
+    await expect(testMedia.service.get(FileStore).read(removed, 'large')).rejects.toThrow();
   });
 });
 
@@ -1106,33 +1180,37 @@ describe('leaving Orkult', () => {
   test("a guest's photos leave an event's album; its owner takes the whole album", async () => {
     const [ana, bia, caio] = people(3);
     const eventId = crypto.randomUUID();
-    midia.event(eventId, ana, 'all', [bia, caio]);
-    const anasPhoto = await midia.upload(ana, { eventId });
-    const biasPhoto = await midia.upload(bia, { eventId });
-    const caiosPhoto = await midia.upload(caio, { eventId });
+    testMedia.event(eventId, ana, 'all', [bia, caio]);
+    const anasPhoto = await testMedia.upload(ana, { eventId });
+    const biasPhoto = await testMedia.upload(bia, { eventId });
+    const caiosPhoto = await testMedia.upload(caio, { eventId });
     const erased = (userId: string) =>
       vi.waitFor(async () => {
-        const { rowCount } = await midia.database.query(
+        const { rowCount } = await testMedia.database.query(
           'SELECT FROM erased_users WHERE user_id = $1',
           [userId],
         );
         expect(rowCount).toBe(1);
       }, 15_000);
 
-    await midia.deleteAccount(bia);
+    await testMedia.deleteAccount(bia);
     await erased(bia);
-    const { photos } = await midia.getEventAlbum({ viewerId: caio, eventId, photoCount: 4 });
+    const { photos } = await testMedia.getEventAlbum({ viewerId: caio, eventId, photoCount: 4 });
     expect(photos.map(({ id }) => id).sort()).toEqual([anasPhoto, caiosPhoto].sort());
-    expect((await midia.getPhoto({ photoId: biasPhoto, viewerId: caio })).photo).toBeUndefined();
+    expect(
+      (await testMedia.getPhoto({ photoId: biasPhoto, viewerId: caio })).photo,
+    ).toBeUndefined();
 
-    await midia.deleteAccount(ana);
+    await testMedia.deleteAccount(ana);
     await erased(ana);
-    expect(await midia.getEventAlbum({ viewerId: caio, eventId, photoCount: 4 })).toEqual({
+    expect(await testMedia.getEventAlbum({ viewerId: caio, eventId, photoCount: 4 })).toEqual({
       photos: [],
     });
-    expect((await midia.getPhoto({ photoId: caiosPhoto, viewerId: caio })).photo).toBeUndefined();
+    expect(
+      (await testMedia.getPhoto({ photoId: caiosPhoto, viewerId: caio })).photo,
+    ).toBeUndefined();
     // Eventos may still name the owner for a moment: the album is not made again.
-    const late = await midia.startUpload({
+    const late = await testMedia.startUpload({
       ownerId: caio,
       into: uploadInto({ eventId }),
       contentType: 'image/jpeg',
@@ -1146,48 +1224,49 @@ describe('leaving Orkult', () => {
 
   test('everything of theirs goes, and nothing of theirs can be written after', async () => {
     const [ana, bia] = people(2);
-    midia.befriend(ana, bia);
-    const album = await midia.newAlbum(ana);
-    const photoId = await midia.upload(ana, album);
-    const biasAlbum = await midia.newAlbum(bia);
-    const biasPhoto = await midia.upload(bia, biasAlbum);
-    await midia.commentPhoto({ authorId: ana, photoId: biasPhoto, text: 'oi' });
-    await midia.tagPhoto({ taggerId: ana, photoId: biasPhoto, personId: bia, area: AREA });
-    await midia.addVideo({ ownerId: ana, url: 'https://youtu.be/dQw4w9WgXcQ' });
+    testMedia.befriend(ana, bia);
+    const album = await testMedia.newAlbum(ana);
+    const photoId = await testMedia.upload(ana, album);
+    const biasAlbum = await testMedia.newAlbum(bia);
+    const biasPhoto = await testMedia.upload(bia, biasAlbum);
+    await testMedia.commentPhoto({ authorId: ana, photoId: biasPhoto, text: 'oi' });
+    await testMedia.tagPhoto({ taggerId: ana, photoId: biasPhoto, personId: bia, area: AREA });
+    await testMedia.addVideo({ ownerId: ana, url: 'https://youtu.be/dQw4w9WgXcQ' });
     const closedToTags = { commenters: Reach.REACH_FRIENDS, taggable: false };
-    await midia.setPhotoSettings({ userId: ana, settings: closedToTags });
+    await testMedia.setPhotoSettings({ userId: ana, settings: closedToTags });
 
-    await midia.deleteAccount(ana);
+    await testMedia.deleteAccount(ana);
     const deadline = Date.now() + 15_000;
     while (
-      (await midia.database.query('SELECT FROM erased_users WHERE user_id = $1', [ana]))
+      (await testMedia.database.query('SELECT FROM erased_users WHERE user_id = $1', [ana]))
         .rowCount === 0
     ) {
       if (Date.now() > deadline) throw new Error('never erased');
       await new Promise((done) => setTimeout(done, 100));
     }
-    await midia.cleanUp();
+    await testMedia.cleanUp();
 
-    expect((await midia.getPhoto({ photoId, viewerId: bia })).photo).toBeUndefined();
-    const onBias = await midia.getPhoto({ photoId: biasPhoto, viewerId: bia });
+    expect((await testMedia.getPhoto({ photoId, viewerId: bia })).photo).toBeUndefined();
+    const onBias = await testMedia.getPhoto({ photoId: biasPhoto, viewerId: bia });
     expect(onBias.comments).toEqual([]);
     expect(onBias.tags).toEqual([]);
     for (const table of ['albums', 'videos']) {
-      const { rowCount } = await midia.database.query(`SELECT FROM ${table} WHERE owner_id = $1`, [
-        ana,
-      ]);
+      const { rowCount } = await testMedia.database.query(
+        `SELECT FROM ${table} WHERE owner_id = $1`,
+        [ana],
+      );
       expect(rowCount).toBe(0);
     }
     // A page left open does not bring the settings back.
-    await midia.setPhotoSettings({ userId: ana, settings: closedToTags });
-    const { rowCount } = await midia.database.query(
+    await testMedia.setPhotoSettings({ userId: ana, settings: closedToTags });
+    const { rowCount } = await testMedia.database.query(
       'SELECT FROM photo_settings WHERE user_id = $1',
       [ana],
     );
     expect(rowCount).toBe(0);
     expect(
       (
-        await midia.createAlbum({
+        await testMedia.createAlbum({
           ownerId: ana,
           draft: {
             title: 'x',
@@ -1200,7 +1279,7 @@ describe('leaving Orkult', () => {
       ).outcome,
     ).toEqual({ $case: 'denial', value: AlbumDenial.ALBUM_DENIAL_NO_PROFILE });
     expect(
-      await midia.tagPhoto({ taggerId: bia, photoId: biasPhoto, personId: ana, area: AREA }),
+      await testMedia.tagPhoto({ taggerId: bia, photoId: biasPhoto, personId: ana, area: AREA }),
     ).toEqual({
       denial: TagDenial.TAG_DENIAL_NOT_ALLOWED,
     });

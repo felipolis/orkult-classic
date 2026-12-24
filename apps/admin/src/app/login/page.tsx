@@ -1,9 +1,9 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
-import { queueLink } from '../../panel/links.ts';
-import { DoorPage } from '../../session/door-page.tsx';
-import { LoginForm } from '../../session/login-form.tsx';
-import { getStaff } from '../../session/session.ts';
+import { DoorPage } from '@/features/session/door-page.tsx';
+import { LoginForm } from '@/features/session/login-form.tsx';
+import { getStaff } from '@/features/session/session.ts';
+import { queueLink } from '@/lib/links.ts';
 
 export const metadata: Metadata = { title: 'entrar' };
 

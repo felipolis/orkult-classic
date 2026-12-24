@@ -122,7 +122,7 @@ Prefere criar a sua conta? Nenhum e-mail sai do seu computador: o link para conf
 - **O site não responde:** veja <http://localhost:4700/api/health>. `{"status":"ok"}` quer dizer que o caminho até o banco funciona.
 - **O painel da equipe não abre:** Chrome, Edge e Firefox acham `admin.localhost` sozinhos. Em outro navegador, ponha `127.0.0.1 admin.localhost` no arquivo `hosts`.
 - **No Linux:** também precisa ser o Docker Desktop. No Docker comum, o Envoy não alcança o site.
-- **Limite de formulários:** o Envoy aceita 120 formulários por minuto de cada endereço. No seu computador ele só conta e não bloqueia, porque todos os testes saem do mesmo endereço: quem desliga o bloqueio é `infra/envoy/local-runtime/`. Fora dele, o limite vale.
+- **Limite de formulários:** o Envoy aceita 120 formulários por minuto de cada endereço. No seu computador ele só conta e não bloqueia, porque todos os testes saem do mesmo endereço: quem desliga o bloqueio é `infra/local/envoy/local-runtime/`. Fora dele, o limite vale.
 
 </details>
 
@@ -218,7 +218,7 @@ Quando algo acontece, o serviço avisa os outros pelo **Kafka**, sem esperar por
 pnpm --filter @orkult/system-viewer dev
 ```
 
-Ele fica em <http://localhost:4810>. As decisões, com o motivo de cada uma, estão no [plano de construção](docs/plan/roadmap.md) e nos diagramas de [`docs/architecture`](docs/architecture).
+Ele fica em <http://localhost:4810>. As decisões, com o motivo de cada uma, estão no [plano de construção](docs/roadmap.md) e nos diagramas de [`docs/architecture`](docs/architecture).
 
 <details>
 <summary><b>Onde está cada coisa</b></summary>
@@ -252,12 +252,28 @@ packages/service-kit/   o que todo serviço repete: início, banco, eventos e sa
 packages/test-kit/      Postgres, Cassandra, Kafka e OpenSearch descartáveis para os testes
 packages/ui/            as peças do castro, o layout de 2007 a 2009, refeitas em CSS
 packages/tsconfig/      regras de TypeScript
-infra/                  Docker: Envoy, Postgres, Cassandra, Redis, Kafka, Debezium, OpenSearch, SeaweedFS e Mailpit
+infra/local/            o que roda no seu computador, em Docker: Envoy, Postgres, Cassandra, Redis, Kafka, Debezium, OpenSearch, SeaweedFS e Mailpit
+e2e/                    os testes do Orkult inteiro, usado pelo navegador como uma pessoa usaria
 docs/                   plano, arquitetura, pesquisa e marca
 tools/                  visualizadores da arquitetura e as pessoas de exemplo
 ```
 
-**Dentro do site.** O `apps/web/src` segue uma das organizações do [guia do Next.js](https://nextjs.org/docs/app/getting-started/project-structure#store-project-files-outside-of-app): a pasta `app` só tem as páginas, e o resto fica fora dela.
+**Dentro de um serviço.** Todos seguem o mesmo molde, cada um só com as pastas de que precisa (o Tempo real, que é bem pequeno, não usa nenhuma):
+
+```text
+src/main.ts             liga o serviço
+src/*.controller.ts     as perguntas que ele responde por gRPC
+src/<assunto>/          uma pasta por assunto: em Comunidades, fórum, membros, enquetes...
+src/clients/            os outros serviços a quem ele pergunta
+src/events/             os avisos do Kafka que ele lê ou manda
+src/lifecycle/          o que ele limpa sozinho e o que apaga quando alguém sai
+migrations/postgres/    os passos que montam as tabelas do Postgres
+migrations/cassandra/   os passos que montam as tabelas do Cassandra
+tests/                  os testes, com bancos de verdade
+.env.development        os endereços no seu computador; fora dele, vêm do ambiente
+```
+
+**Dentro do site e do painel.** O `apps/web/src` segue uma das organizações do [guia do Next.js](https://nextjs.org/docs/app/getting-started/project-structure#store-project-files-outside-of-app): a pasta `app` só tem as páginas, e o resto fica fora dela.
 
 ```text
 app/          os endereços do site: cada pasta é uma página, com o estilo só dela
@@ -265,7 +281,7 @@ features/     as peças de cada assunto: recados, comunidades, fotos...
 components/   as peças que todo assunto usa: a moldura da página, a caixa de diálogo...
 lib/          funções que todo assunto usa: ler um formulário, abrir um mapa, ouvir o Tempo real
 server/       a conversa com os serviços, que nunca chega ao navegador
-i18n/         os idiomas e o fuso horário
+i18n/         os idiomas e o fuso horário (só no site: o painel é só em português)
 ```
 
 As pastas entre parênteses, como `app/(communities)`, só juntam páginas parecidas: elas não aparecem no endereço. Dentro de um assunto o import é relativo; de um lugar para outro, começa com `@/`.

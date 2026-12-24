@@ -36,7 +36,7 @@ import {
 import { hasHtml, render } from '@orkult/formatting';
 import { check, databaseId } from '@orkult/service-kit';
 import { z } from 'zod';
-import { PeopleClient } from './people/people.client.js';
+import { PeopleClient } from './clients/people.client.js';
 import { PrivacyService } from './privacy/privacy.service.js';
 import { ScrapbookService } from './reading/scrapbook.service.js';
 import { SpamService } from './spam/spam.service.js';

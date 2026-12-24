@@ -7,7 +7,7 @@
 > **[inferência]** = conclusão nossa, mínima e sinalizada;
 > **NÃO CONFIRMADO** = procuramos e não achamos fonte. Não implementar como fato.
 >
-> A data entre parênteses é a data da fonte ou do lançamento. O detalhe completo de cada tema, com todas as URLs, está em [`detalhes/`](detalhes/). As capturas de tela e imagens originais estão em [`referencias/`](referencias/) (uso local de estudo; não vão para o repositório público).
+> A data entre parênteses é a data da fonte ou do lançamento. O detalhe completo de cada tema, com todas as URLs, está em [`details/`](details/). As capturas de tela e imagens originais estão em [`references/`](references/) (uso local de estudo; não vão para o repositório público).
 
 ## Resumo
 
@@ -95,7 +95,7 @@ O menu, a home e o perfil mudam várias vezes dentro de 2007–2008. O clone pre
 
 ## 1. Conta, cadastro e login
 
-Detalhe: [`detalhes/01-conta-perfil.md`](detalhes/01-conta-perfil.md).
+Detalhe: [`details/01-account-profile.md`](details/01-account-profile.md).
 
 - **Login só com Conta do Google** (e-mail qualquer, não precisava ser Gmail). [oficial] Termos pt-BR 2007/2008: "É necessário ter uma conta do Google para usar o orkut."
 - **Cadastro aberto:** link **"ENTRE JÁ"** ("JOIN NOW") na página de login [oficial, Ajuda pt-BR 12/2007]. Fluxo: entrar com a Conta do Google, ou criar uma (senha de no mínimo 8 caracteres, captcha "word verification", e-mail de verificação), e então "criar seu perfil do orkut". [oficial]
@@ -114,7 +114,7 @@ Detalhe: [`detalhes/01-conta-perfil.md`](detalhes/01-conta-perfil.md).
 
 ## 2. Página inicial (home)
 
-Referência visual: captura oficial pt-BR de ago/2007, [`referencias/telas/002_new-homepage-pt.png`](referencias/telas/002_new-homepage-pt.png) (prévia do castro, vista e conferida).
+Referência visual: captura oficial pt-BR de ago/2007, [`references/screens/002_new-homepage-pt.png`](references/screens/002_new-homepage-pt.png) (prévia do castro, vista e conferida).
 
 - **Cabeçalho:** logo "orkut BETA" | **Início | Página de recados | Amigos | Comunidades** … **Sair** e a busca "pesquisa do orkut". Em 2008 entram **Perfil** (depois de Início) e o e-mail do usuário ao lado de Sair. [oficial, capturas ago/2007 e ago/2008]
 - **Coluna esquerda:** foto, nome, "masculino, casado(a)", cidade; "editar perfil"; menu (ver §15.4).
@@ -133,7 +133,7 @@ Referência visual: captura oficial pt-BR de ago/2007, [`referencias/telas/002_n
 
 ## 3. Perfil
 
-Referência visual: perfil próprio com tema "Time Brasil", ago/2008, [`referencias/telas/038_Picture_1.png`](referencias/telas/038_Picture_1.png) (estrutura conferida; as cores são do tema).
+Referência visual: perfil próprio com tema "Time Brasil", ago/2008, [`references/screens/038_Picture_1.png`](references/screens/038_Picture_1.png) (estrutura conferida; as cores são do tema).
 
 - **Módulo do perfil (2008)** [oficial]:
   - nome grande e trilha "Início > Meu perfil";
@@ -166,7 +166,7 @@ Referência visual: perfil próprio com tema "Time Brasil", ago/2008, [`referenc
 
 ## 5. Amigos
 
-Detalhe: [`detalhes/02-social.md`](detalhes/02-social.md).
+Detalhe: [`details/02-social.md`](details/02-social.md).
 
 - **Pedido de amizade** com confirmação; expira em 30 dias. E-mail "<Nome> has requested to be your friend on orkut", com confirmar/recusar. [oficial + reportado]
 - **Níveis de amizade** (até 18/02/2008): não conheço pessoalmente, conhecido, amigo (padrão), bom amigo, melhor amigo. Privados. Rótulos pt-BR literais: NÃO CONFIRMADO. [oficial]
@@ -182,7 +182,7 @@ Detalhe: [`detalhes/02-social.md`](detalhes/02-social.md).
 
 ## 6. Recados (página de recados)
 
-Referência visual: out/2008, [`referencias/telas/047_Picture_2.png`](referencias/telas/047_Picture_2.png) (conferida).
+Referência visual: out/2008, [`references/screens/047_Picture_2.png`](references/screens/047_Picture_2.png) (conferida).
 
 - **Layout** [oficial, out/2008]: duas colunas (sem a direita). Caixa "digite o texto ou cole HTML (HTML apenas para amigos)" com **enviar recado · visualizar · adicionar foto** e "dicas de recados". Abaixo: "**Minha página de recados (N)**", "todos podem enviar recados - alterar configurações", "excluir recados selecionados", "denunciar spam", select "**Ver 10 recados**", "Selecionar: Todos, Nenhum" e a paginação "primeira | < anterior | próxima > | última".
 - **Cada recado:** caixa de seleção, foto, "**Nome:**", texto, hora "16:29 (2 minutos atrás)", "apagar", "**Responder**" e "**Exibir essa conversa**" (16/10/2008, abre um diálogo "Minha conversa com Nome"). [oficial]
@@ -209,21 +209,21 @@ Referência visual: out/2008, [`referencias/telas/047_Picture_2.png`](referencia
 
 ## 8. Comunidades
 
-Detalhe: [`detalhes/03-comunidades-midia.md`](detalhes/03-comunidades-midia.md).
+Detalhe: [`details/03-communities-media.md`](details/03-communities-media.md).
 
 - **Escala:** mais de 45 milhões em mar/2008, 40,46 milhões em português. A maior: "Eu amo a minha MÃE!" (3,9 milhões). [oficial]
 - **Criar:** "Comunidades" → "Criar": nome, descrição, **categoria**, **idioma**, **país**, foto, tipo (pública ou moderada), captcha. Campos exatos e ordem: NÃO CONFIRMADO. [oficial + reportado]
 - **Categorias:** 28 (mar/2008). Confirmadas em inglês [oficial]: Individuals, Other, Alumni & Schools, Music, Recreation & Sports, Romance & Relationships, Family & Home, Activities, Fashion & Beauty, Science & History. Em pt-BR só duas aparecem literalmente: "Esportes e Lazer" [oficial, captura nov/2008] e "Cidades e Bairros" [reportado]. Lista completa e os outros nomes em português: NÃO CONFIRMADO.
 - **Página da comunidade** (recorte de out/2008) [oficial]: esquerda com foto, nome, "(N membros)", menu **fórum · enquetes · eventos · membros** e "denunciar abuso"; centro com trilha "Início > Comunidades > Categoria > Nome" e tabela "descrição:" …; ação "**participar**". Blocos completos, coluna direita, página do fórum e do tópico: NÃO CONFIRMADO (sem captura).
 - **Seções:** fórum, enquetes (abr/2007) e eventos; o dono pode desligar ou ocultar cada uma (out/2007). "Notícias" do Google na comunidade (dez/2007). [oficial]
-- **Papéis:** dono e moderadores (até **10** [oficial, Ajuda pt-BR 03/2008]), "conceder/revogar privilégios de moderador", transferência de posse (a home mostra "Aceitar ou recusar esta transferência" [oficial, captura 2007]), comunidade sem dono quando o dono sai do orkut. Remover e banir membros, apagar todos os posts de um membro, comunidades relacionadas (até 9) e mensagens anônimas: Ajuda de 2008 [oficial]. Co-donos: só o título, na Ajuda de out/2008. Ver [`detalhes/12-auditoria-2008.md`](detalhes/12-auditoria-2008.md).
+- **Papéis:** dono e moderadores (até **10** [oficial, Ajuda pt-BR 03/2008]), "conceder/revogar privilégios de moderador", transferência de posse (a home mostra "Aceitar ou recusar esta transferência" [oficial, captura 2007]), comunidade sem dono quando o dono sai do orkut. Remover e banir membros, apagar todos os posts de um membro, comunidades relacionadas (até 9) e mensagens anônimas: Ajuda de 2008 [oficial]. Co-donos: só o título, na Ajuda de out/2008. Ver [`details/12-audit-2008.md`](details/12-audit-2008.md).
 - **Moderada:** entrar exige aprovação do dono. **Privada** (08/02/2008): conteúdo só para membros. **Validada** (jun/2008): só e-mails de um domínio. [oficial]
 - **Limite de 1.000 comunidades por usuário:** NÃO CONFIRMADO (nenhuma fonte; a imprensa de 2008 diz "quantas quiser").
 - **Spam:** qualquer membro pode "denunciar spam" em tópicos (jan/2008). [oficial]
 
 ## 9. Fotos e vídeos
 
-Referência visual: out/2008, [`referencias/telas/042_Picture_5.png`](referencias/telas/042_Picture_5.png).
+Referência visual: out/2008, [`references/screens/042_Picture_5.png`](references/screens/042_Picture_5.png).
 
 - **Limite de fotos:** 12 (até set/2007) → 25 → 100 (out/2007) → 1.000 (fev/2008) → 10.000 (abr/2008) → sem limite (jun/2008). [oficial]
 - **Álbuns** (04/01/2008): título, descrição, capa, reordenar fotos arrastando (abr/2008). Página "Fotos" (out/2008): abas "**minhas fotos**" e "**fotos comigo**", botão "**Criar novo álbum**", lista "Álbuns (N)" com "Ver álbum | Adicionar mais fotos | Editar álbum | Excluir álbum". Envio múltiplo (fev/2008). [oficial]
@@ -239,7 +239,7 @@ Referência visual: out/2008, [`referencias/telas/042_Picture_5.png`](referencia
 
 ## 11. Aplicativos e jogos (OpenSocial)
 
-Detalhe: [`detalhes/04-apps-visual-timeline.md`](detalhes/04-apps-visual-timeline.md).
+Detalhe: [`details/04-apps-visual-timeline.md`](details/04-apps-visual-timeline.md).
 
 - **Datas:** sandbox para desenvolvedores em 01/11/2007; Índia em 16/04/2008; **Brasil em 10–14/07/2008** (~20 apps em português). [oficial + reportado]
 - **Funcionamento:** "adicionar apps" → diretório → página do app → "Add to my profile" + "Add Application"; o usuário dá permissão de acesso ao perfil; até **25 apps**; aparecem no menu esquerdo (seção "Apps" com "editar", "mais »") e, se quiser, como módulo no perfil (até 3 antes de 23/06/2008, depois livre e arrastável); visão "perfil" (pequena) e "canvas" (página cheia, 2 colunas); ícones de configurar e remover; "denunciar abuso"; amigos interagem com o app no seu perfil. Texto exato da tela de permissão: NÃO CONFIRMADO. [oficial]
@@ -278,7 +278,7 @@ Detalhe: [`detalhes/04-apps-visual-timeline.md`](detalhes/04-apps-visual-timelin
 
 ## 15. Visual: layout "castro"
 
-Detalhe: [`detalhes/04-apps-visual-timeline.md`](detalhes/04-apps-visual-timeline.md) §4 e [`detalhes/06-referencias-visuais.md`](detalhes/06-referencias-visuais.md).
+Detalhe: [`details/04-apps-visual-timeline.md`](details/04-apps-visual-timeline.md) §4 e [`details/06-visual-references.md`](details/06-visual-references.md).
 
 ### 15.1 Fontes e cores (CSS `base037.css` e `castroskin018.css`, out/2008) [oficial]
 
@@ -321,22 +321,22 @@ Detalhe: [`detalhes/04-apps-visual-timeline.md`](detalhes/04-apps-visual-timelin
 | out–dez/2008                          | igual a ago/2008 + **eventos** (depois de depoimentos) e o seletor de presença do chat ("disponível ▾") sob o nome                                                    |
 | perfil de outra pessoa (2008, inglês) | chat · escrever depoimento · denunciar abuso · mais » · perfil · recados · fotos · vídeos · depoimentos · atualizações · eventos                                      |
 
-Ícones (todos arquivados, ver [`referencias/layout/`](referencias/layout/)): perfil = pessoa amarela; recados = bloco com lápis; fotos = câmera; vídeos = filmadora; depoimentos = sol amarelo; eventos = calendário; listas = folha; mensagens = envelope; atualizações = casa com pessoa; configurações = chave inglesa; spam = envelope com círculo vermelho; adicionar apps = "+" verde. Comunidade sem foto = hexágono; pessoa sem foto = silhueta `#AEBAD1`.
+Ícones (todos arquivados, ver [`references/layout/`](references/layout/)): perfil = pessoa amarela; recados = bloco com lápis; fotos = câmera; vídeos = filmadora; depoimentos = sol amarelo; eventos = calendário; listas = folha; mensagens = envelope; atualizações = casa com pessoa; configurações = chave inglesa; spam = envelope com círculo vermelho; adicionar apps = "+" verde. Comunidade sem foto = hexágono; pessoa sem foto = silhueta `#AEBAD1`.
 
 ### 15.5 Telas com captura oficial verificada
 
-| Tela                                     | Data     | Arquivo                                                    |
-| ---------------------------------------- | -------- | ---------------------------------------------------------- |
-| Home (pt-BR)                             | ago/2007 | `referencias/telas/002_new-homepage-pt.png`                |
-| Perfil próprio (pt-BR, tema Time Brasil) | ago/2008 | `referencias/telas/038_Picture_1.png`                      |
-| Página de recados + conversa (pt-BR)     | out/2008 | `referencias/telas/047_Picture_2.png`                      |
-| Fotos: álbuns e "fotos comigo" (pt-BR)   | out/2008 | `referencias/telas/042_Picture_5.png`, `043_Picture_6.png` |
-| Diretório de apps (pt-BR)                | out/2008 | `referencias/telas/041_Picture_12.png`                     |
-| Busca (pt-BR)                            | nov/2008 | `referencias/telas/057_Picture_3.png`                      |
-| Comunidade, recorte deslogado (inglês)   | out/2008 | `referencias/telas/045_SUTA_orkut_community.JPG`           |
-| Evento (inglês)                          | nov/2008 | `referencias/telas/en/081_Picture_1.png`                   |
-| Perfil de amigo (inglês, tema Diwali)    | out/2008 | `referencias/telas/en/064_diwali-skin-for-blog.jpg`        |
-| Editar perfil, aba temas (inglês)        | jun/2008 | `referencias/telas/en/059_Picture_6.png`                   |
+| Tela                                     | Data     | Arquivo                                                     |
+| ---------------------------------------- | -------- | ----------------------------------------------------------- |
+| Home (pt-BR)                             | ago/2007 | `references/screens/002_new-homepage-pt.png`                |
+| Perfil próprio (pt-BR, tema Time Brasil) | ago/2008 | `references/screens/038_Picture_1.png`                      |
+| Página de recados + conversa (pt-BR)     | out/2008 | `references/screens/047_Picture_2.png`                      |
+| Fotos: álbuns e "fotos comigo" (pt-BR)   | out/2008 | `references/screens/042_Picture_5.png`, `043_Picture_6.png` |
+| Diretório de apps (pt-BR)                | out/2008 | `references/screens/041_Picture_12.png`                     |
+| Busca (pt-BR)                            | nov/2008 | `references/screens/057_Picture_3.png`                      |
+| Comunidade, recorte deslogado (inglês)   | out/2008 | `references/screens/045_SUTA_orkut_community.JPG`           |
+| Evento (inglês)                          | nov/2008 | `references/screens/en/081_Picture_1.png`                   |
+| Perfil de amigo (inglês, tema Diwali)    | out/2008 | `references/screens/en/064_diwali-skin-for-blog.jpg`        |
+| Editar perfil, aba temas (inglês)        | jun/2008 | `references/screens/en/059_Picture_6.png`                   |
 
 **Sem captura (montar pelas regras do CSS e pelas descrições da Ajuda):** página da comunidade inteira, fórum, tópico, enquete, membros, página Amigos, depoimentos, mensagens, configurações, as abas de editar perfil, home de 2008, login em pt-BR.
 
@@ -358,7 +358,7 @@ Novo orkut (out/2009, GWT/AJAX), recados privados, fim das mensagens, videochat,
 4. **Comunidade:** layout completo, fórum, tópico, enquetes, paginação, lista das 28 categorias.
 5. **Mensagens:** pastas e limite de caracteres.
 6. **Login em pt-BR** (as três linhas "Connect / Discover / Share").
-7. **Home de 2008:** se manteve "Sorte de hoje" e os contadores. A caixa de atualizações de jan/2008 e a home de out/2007 têm captura (ver detalhes/02-social.md §5.1).
+7. **Home de 2008:** se manteve "Sorte de hoje" e os contadores. A caixa de atualizações de jan/2008 e a home de out/2007 têm captura (ver details/02-social.md §5.1).
 8. **Limites:** 1.000 amigos (só terceiros), 1.000 comunidades (nenhuma fonte), escala do karma, regra do crush mútuo.
 9. **Tela de permissão dos apps** e ranking dos apps de 2008.
 10. **Mapa sprite ↔ classe CSS** (`sprite001.gif` × `base037.css`).
@@ -367,17 +367,17 @@ Caminhos ainda não tentados: bundles `.js` de 2007–2008 no Wayback (podem ter
 
 ## Fontes
 
-As URLs completas (blog oficial mês a mês, ~120 artigos da Central de Ajuda, termos, CSS, imagens no Wayback, imprensa e trabalhos acadêmicos) estão nas seções "Fontes" de cada arquivo em [`detalhes/`](detalhes/):
+As URLs completas (blog oficial mês a mês, ~120 artigos da Central de Ajuda, termos, CSS, imagens no Wayback, imprensa e trabalhos acadêmicos) estão nas seções "Fontes" de cada arquivo em [`details/`](details/):
 
-- [`01-conta-perfil.md`](detalhes/01-conta-perfil.md): conta, login, home, perfil, karma, visitantes, configurações, temas.
-- [`02-social.md`](detalhes/02-social.md): amigos, recados, depoimentos, mensagens, atualizações, notificações, chat.
-- [`03-comunidades-midia.md`](detalhes/03-comunidades-midia.md): comunidades, fotos, vídeos, busca, moderação.
-- [`04-apps-visual-timeline.md`](detalhes/04-apps-visual-timeline.md): apps e jogos, linha do tempo, visual e CSS.
-- [`05-rotulos-ptbr.md`](detalhes/05-rotulos-ptbr.md): textos da interface em português.
-- [`06-referencias-visuais.md`](detalhes/06-referencias-visuais.md): capturas de tela e imagens do layout.
-- [`07-limites-numeros.md`](detalhes/07-limites-numeros.md): números e limites de 2008 (recados, fórum, enquetes, fotos, home).
-- [`12-auditoria-2008.md`](detalhes/12-auditoria-2008.md): os 36 recursos que faltavam no Orkult, com a fonte de cada um.
-- [`08-servicos-externos.md`](detalhes/08-servicos-externos.md): regras atuais de Google Notícias, YouTube, Nominatim, tiles do OSM e SaferNet.
+- [`01-account-profile.md`](details/01-account-profile.md): conta, login, home, perfil, karma, visitantes, configurações, temas.
+- [`02-social.md`](details/02-social.md): amigos, recados, depoimentos, mensagens, atualizações, notificações, chat.
+- [`03-communities-media.md`](details/03-communities-media.md): comunidades, fotos, vídeos, busca, moderação.
+- [`04-apps-visual-timeline.md`](details/04-apps-visual-timeline.md): apps e jogos, linha do tempo, visual e CSS.
+- [`05-labels-pt-br.md`](details/05-labels-pt-br.md): textos da interface em português.
+- [`06-visual-references.md`](details/06-visual-references.md): capturas de tela e imagens do layout.
+- [`07-limits-numbers.md`](details/07-limits-numbers.md): números e limites de 2008 (recados, fórum, enquetes, fotos, home).
+- [`12-audit-2008.md`](details/12-audit-2008.md): os 36 recursos que faltavam no Orkult, com a fonte de cada um.
+- [`08-outside-services.md`](details/08-outside-services.md): regras atuais de Google Notícias, YouTube, Nominatim, tiles do OSM e SaferNet.
 
 Principais:
 

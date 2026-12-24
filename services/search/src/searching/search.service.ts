@@ -10,10 +10,10 @@ import {
   Tab,
 } from '@orkult/contracts/search';
 import { MOST_RESULTS, RESULTS_PER_PAGE } from '@orkult/contracts/search-rules';
+import { CommunitiesClient } from '../clients/communities.client.js';
+import { FriendsClient } from '../clients/friends.client.js';
 import type { SiteKind } from '../indexes/kinds.js';
 import { OpenSearch } from '../opensearch/opensearch.module.js';
-import { CommunitiesClient } from '../sources/communities.client.js';
-import { FriendsClient } from '../sources/friends.client.js';
 import { appQueryOf, filtersOf, type Place, queryOf, suggestionOf } from './queries.js';
 
 /** The first people found that Amigos is asked about, to put friends and their friends first. */

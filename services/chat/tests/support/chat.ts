@@ -45,7 +45,7 @@ export async function startChat() {
   const unlessDown = <Answer>(answer: () => Answer): Promise<Answer> =>
     amigosAnswers ? Promise.resolve(answer()) : Promise.reject(new Error('Amigos is down'));
 
-  const [cassandra, postgres, redis, kafka, amigos] = await Promise.all([
+  const [cassandra, postgres, redis, kafka, fakeFriends] = await Promise.all([
     startCassandra(),
     startPostgres(),
     startContainer('redis:8.12.2-alpine', [REDIS_PORT]),
@@ -78,10 +78,10 @@ export async function startChat() {
     DATABASE_URL: postgres.url,
     REDIS_URL: `redis://127.0.0.1:${redis.getMappedPort(REDIS_PORT)}`,
     KAFKA_BROKERS: kafka.address,
-    FRIENDS_ADDRESS: amigos.address,
+    FRIENDS_ADDRESS: fakeFriends.address,
     GRPC_ADDRESS: address,
   });
-  await migrateCassandra('cassandra');
+  await migrateCassandra('migrations/cassandra');
   const reports = await kafka.watch('reports');
 
   const service = await runService(ChatModule, [ChatService], [CassandraModule, PostgresModule]);
@@ -197,7 +197,7 @@ export async function startChat() {
         postgres.stop(),
         redis.stop(),
         kafka.stop(),
-        amigos.stop(),
+        fakeFriends.stop(),
       ]);
     },
   };

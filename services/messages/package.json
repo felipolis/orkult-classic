@@ -14,20 +14,20 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@grpc/grpc-js": "^1.14.7",
-    "@nestjs/common": "^12.7.0",
-    "@nestjs/microservices": "^12.7.0",
+    "@grpc/grpc-js": "catalog:",
+    "@nestjs/common": "catalog:",
+    "@nestjs/microservices": "catalog:",
     "@orkult/contracts": "workspace:*",
     "@orkult/formatting": "workspace:*",
     "@orkult/service-kit": "workspace:*",
-    "cassandra-driver": "^4.10.0",
-    "zod": "^4.6.7"
+    "cassandra-driver": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@orkult/test-kit": "workspace:*",
     "@orkult/tsconfig": "workspace:*",
     "@types/node": "catalog:",
-    "redis": "^6.4.0",
+    "redis": "catalog:",
     "typescript": "catalog:",
     "vitest": "catalog:"
   }

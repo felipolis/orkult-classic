@@ -7,25 +7,25 @@ import { type Privacy, type Scrap, SendDenial } from '@orkult/contracts/scraps';
 import { ScrapsEvent } from '@orkult/contracts/scraps-events';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
 import { CounterCheck } from '../src/lifecycle/counter-check.js';
-import { type Recados, startRecados } from './support/recados.js';
+import { startScraps, type TestScraps } from './support/scraps.js';
 
 /** The first event waits for Kafka to hand the topics to the service. */
 const READ_WITHIN_MS = 30_000;
 
-let recados: Recados;
+let testScraps: TestScraps;
 
 beforeAll(async () => {
-  recados = await startRecados();
+  testScraps = await startScraps();
 }, 240_000);
 
 afterAll(async () => {
-  await recados?.stop();
+  await testScraps?.stop();
 });
 
 describe('leaving a scrap', () => {
   test('it is on top of the page, counted, and announced under the owner', async () => {
     const [ana, bia] = people(2);
-    recados.announced();
+    testScraps.announced();
 
     const scrap = await sent(ana, bia, '[red]Biaaa[/red], saudade!! [b]sábado[/b] [:)]');
 
@@ -36,7 +36,7 @@ describe('leaving a scrap', () => {
     expect(page.scraps.map(({ id }) => id)).toEqual([scrap.id]);
     expect(page.total).toBe(1);
     await vi.waitFor(() =>
-      expect(recados.announced()).toEqual([
+      expect(testScraps.announced()).toEqual([
         expect.objectContaining({
           key: bia,
           id: scrap.id,
@@ -59,7 +59,7 @@ describe('leaving a scrap', () => {
     const [ana, bia] = people(2);
     expect(await denial(ana, bia, '<b>oi</b>')).toBe(SendDenial.SEND_DENIAL_RICH_ONLY_FOR_FRIENDS);
 
-    recados.befriend(ana, bia);
+    testScraps.befriend(ana, bia);
     const scrap = await sent(
       ana,
       bia,
@@ -75,7 +75,7 @@ describe('leaving a scrap', () => {
 
   test('codes inside a tag stay as they were typed', async () => {
     const [ana, bia] = people(2);
-    recados.befriend(ana, bia);
+    testScraps.befriend(ana, bia);
     const scrap = await sent(ana, bia, '<a href="http://example.com/[:)]">olha [:)]</a>');
     expect(scrap.html).toBe(
       '<a href="http://example.com/[:)]" rel="nofollow noopener noreferrer ugc" target="_blank">' +
@@ -85,7 +85,7 @@ describe('leaving a scrap', () => {
 
   test('the preview is made by the same code', async () => {
     const [ana, bia] = people(2);
-    const { outcome } = await recados.previewScrap({
+    const { outcome } = await testScraps.previewScrap({
       authorId: ana,
       ownerId: bia,
       text: '[b]oi[/b] [;)]',
@@ -102,7 +102,7 @@ describe('leaving a scrap', () => {
     expect(await denial(ana, bia, 'a'.repeat(1_025))).toBe(SendDenial.SEND_DENIAL_TOO_LONG);
     expect(await denial(ana, '999999', 'oi')).toBe(SendDenial.SEND_DENIAL_NO_PROFILE);
     await expect(
-      recados.sendScrap({ authorId: ana, ownerId: bia, text: 'oi', sendKey: 'not-a-uuid' }),
+      testScraps.sendScrap({ authorId: ana, ownerId: bia, text: 'oi', sendKey: 'not-a-uuid' }),
     ).rejects.toMatchObject({ code: status.INVALID_ARGUMENT });
   });
 });
@@ -110,9 +110,9 @@ describe('leaving a scrap', () => {
 describe('adicionar foto', () => {
   test('a photo goes with the scrap, with text or alone, wherever the scrap is shown', async () => {
     const [ana, bia] = people(2);
-    const photoId = recados.scrapPhoto(ana);
+    const photoId = testScraps.scrapPhoto(ana);
     const send = (text: string) =>
-      recados.sendScrap({ authorId: ana, ownerId: bia, text, sendKey: randomUUID(), photoId });
+      testScraps.sendScrap({ authorId: ana, ownerId: bia, text, sendKey: randomUUID(), photoId });
 
     const { outcome: alone } = await send('  ');
     const { outcome: withText } = await send('olha só');
@@ -122,7 +122,7 @@ describe('adicionar foto', () => {
     const page = await newest(bia, bia);
     expect(page.scraps.map((scrap) => scrap.photoId)).toEqual([photoId, photoId]);
     const rootId = page.scraps[0]?.rootId ?? '';
-    const { scraps } = await recados.getConversation({ viewerId: bia, rootId });
+    const { scraps } = await testScraps.getConversation({ viewerId: bia, rootId });
     expect(scraps[0]?.photoId).toBe(photoId);
     // Without a photo, a scrap still needs its text.
     expect(await denial(ana, bia, '  ')).toBe(SendDenial.SEND_DENIAL_EMPTY);
@@ -132,7 +132,7 @@ describe('adicionar foto', () => {
     const [ana, bia] = people(2);
     const send = async (photoId: string) =>
       (
-        await recados.sendScrap({
+        await testScraps.sendScrap({
           authorId: ana,
           ownerId: bia,
           text: 'oi',
@@ -141,7 +141,7 @@ describe('adicionar foto', () => {
         })
       ).outcome;
     const noPhoto = { $case: 'denial', value: SendDenial.SEND_DENIAL_NO_PHOTO };
-    expect(await send(recados.scrapPhoto(bia))).toEqual(noPhoto);
+    expect(await send(testScraps.scrapPhoto(bia))).toEqual(noPhoto);
     expect(await send(randomUUID())).toEqual(noPhoto);
     expect((await newest(bia, bia)).scraps).toEqual([]);
   });
@@ -150,9 +150,9 @@ describe('adicionar foto', () => {
     const [ana, bia] = people(2);
     const sendKey = randomUUID();
     const send = (photoId: string) =>
-      recados.sendScrap({ authorId: ana, ownerId: bia, text: 'oi', sendKey, photoId });
-    await send(recados.scrapPhoto(ana));
-    await expect(send(recados.scrapPhoto(ana))).rejects.toMatchObject({
+      testScraps.sendScrap({ authorId: ana, ownerId: bia, text: 'oi', sendKey, photoId });
+    await send(testScraps.scrapPhoto(ana));
+    await expect(send(testScraps.scrapPhoto(ana))).rejects.toMatchObject({
       code: status.INVALID_ARGUMENT,
     });
   });
@@ -165,7 +165,7 @@ describe('one scrap per send', () => {
 
     const answers = await Promise.all(
       Array.from({ length: 10 }, () =>
-        recados.sendScrap({ authorId: ana, ownerId: bia, text: 'oi', sendKey }),
+        testScraps.sendScrap({ authorId: ana, ownerId: bia, text: 'oi', sendKey }),
       ),
     );
 
@@ -181,14 +181,16 @@ describe('one scrap per send', () => {
   test('a key is for one scrap: used for another page or text, it is refused', async () => {
     const [ana, bia, caio] = people(3);
     const sendKey = randomUUID();
-    await recados.sendScrap({ authorId: ana, ownerId: ana, text: 'na minha', sendKey });
+    await testScraps.sendScrap({ authorId: ana, ownerId: ana, text: 'na minha', sendKey });
 
     for (const other of [
       { ownerId: caio, text: 'na minha' },
       { ownerId: ana, text: 'outro texto' },
       { ownerId: bia, text: 'oi' },
     ]) {
-      await expect(recados.sendScrap({ authorId: ana, ...other, sendKey })).rejects.toMatchObject({
+      await expect(
+        testScraps.sendScrap({ authorId: ana, ...other, sendKey }),
+      ).rejects.toMatchObject({
         code: status.INVALID_ARGUMENT,
       });
     }
@@ -199,25 +201,25 @@ describe('one scrap per send', () => {
     const [owner] = people(1);
     const writers = people(20);
     await Promise.all(writers.map((writer) => sent(writer, owner, 'oi')));
-    expect((await recados.countScraps({ ownerId: owner, viewerId: owner })).total).toBe(20);
+    expect((await testScraps.countScraps({ ownerId: owner, viewerId: owner })).total).toBe(20);
   });
 
   test('while Kafka does not answer, nothing is written; the same key later makes one scrap', async () => {
     const [ana, bia] = people(2);
     const sendKey = randomUUID();
-    recados.kafka.pause();
+    testScraps.kafka.pause();
     try {
       await expect(
-        recados.sendScrap({ authorId: ana, ownerId: bia, text: 'enviando…', sendKey }),
+        testScraps.sendScrap({ authorId: ana, ownerId: bia, text: 'enviando…', sendKey }),
       ).rejects.toMatchObject({ code: status.UNAVAILABLE });
       expect((await newest(bia, bia)).scraps).toEqual([]);
     } finally {
-      recados.kafka.resume();
+      testScraps.kafka.resume();
     }
 
     await vi.waitFor(
       async () => {
-        const { outcome } = await recados.sendScrap({
+        const { outcome } = await testScraps.sendScrap({
           authorId: ana,
           ownerId: bia,
           text: 'enviando…',
@@ -237,7 +239,7 @@ describe('one scrap per send', () => {
   test('a scrap whose writing fell after Kafka is finished from the topic', async () => {
     const [ana, bia] = people(2);
     const scrapId = '0193c1f2-7a4e-7c21-9b1e-5f2a8d6c4e10';
-    await recados.kafka.send('scraps', sentEvent(scrapId, bia, ana), scrapId);
+    await testScraps.kafka.send('scraps', sentEvent(scrapId, bia, ana), scrapId);
 
     await vi.waitFor(
       async () => expect((await newest(bia, bia)).scraps.map(({ id }) => id)).toEqual([scrapId]),
@@ -245,15 +247,15 @@ describe('one scrap per send', () => {
         timeout: READ_WITHIN_MS,
       },
     );
-    expect((await recados.countScraps({ ownerId: bia, viewerId: bia })).total).toBe(1);
+    expect((await testScraps.countScraps({ ownerId: bia, viewerId: bia })).total).toBe(1);
   });
 
   test('a late copy of the event does not bring back a deleted scrap', async () => {
     const [ana, bia] = people(2);
     const scrap = await sent(ana, bia, 'vai sumir');
-    await recados.deleteScraps({ userId: bia, ownerId: bia, scrapIds: [scrap.id] });
+    await testScraps.deleteScraps({ userId: bia, ownerId: bia, scrapIds: [scrap.id] });
 
-    await recados.kafka.send('scraps', sentEvent(scrap.id, bia, ana), scrap.id);
+    await testScraps.kafka.send('scraps', sentEvent(scrap.id, bia, ana), scrap.id);
     const marker = await sent(ana, bia, 'depois');
 
     await vi.waitFor(async () =>
@@ -261,7 +263,7 @@ describe('one scrap per send', () => {
     );
     await new Promise((resolve) => setTimeout(resolve, 2_000));
     expect((await newest(bia, bia)).scraps.map(({ id }) => id)).toEqual([marker.id]);
-    expect((await recados.countScraps({ ownerId: bia, viewerId: bia })).total).toBe(1);
+    expect((await testScraps.countScraps({ ownerId: bia, viewerId: bia })).total).toBe(1);
   });
 });
 
@@ -278,7 +280,7 @@ describe('answers and conversations', () => {
     const again = await sent(ana, bia, 'oba', answer.id);
     expect(again.rootId).toBe(question.id);
 
-    const { scraps } = await recados.getConversation({ viewerId: ana, rootId: question.id });
+    const { scraps } = await testScraps.getConversation({ viewerId: ana, rootId: question.id });
     expect(scraps.map(({ id }) => id)).toEqual([question.id, answer.id, again.id]);
   });
 
@@ -308,7 +310,7 @@ describe('scraps in a row', () => {
     const sendKey = randomUUID();
     const clicks = await Promise.all(
       Array.from({ length: 5 }, () =>
-        recados.sendScrap({ authorId: ana, ownerId: bia, text: 'mais um', sendKey }),
+        testScraps.sendScrap({ authorId: ana, ownerId: bia, text: 'mais um', sendKey }),
       ),
     );
     expect(clicks.map(({ outcome }) => outcome?.$case)).toEqual(Array(5).fill('waitSeconds'));
@@ -329,37 +331,37 @@ describe('scraps in a row', () => {
 describe('ignoring', () => {
   test('the ignored author sees the scrap sent; nobody else sees it, and nothing is counted', async () => {
     const [ana, bia, caio] = people(3);
-    recados.ignore(bia, ana);
-    recados.announced();
+    testScraps.ignore(bia, ana);
+    testScraps.announced();
 
     const scrap = await sent(ana, bia, 'oi?');
 
     expect((await newest(ana, bia)).scraps.map(({ id }) => id)).toEqual([scrap.id]);
     expect((await newest(bia, bia)).scraps).toEqual([]);
     expect((await newest(caio, bia)).scraps).toEqual([]);
-    expect((await recados.countScraps({ ownerId: bia, viewerId: bia })).total).toBe(0);
+    expect((await testScraps.countScraps({ ownerId: bia, viewerId: bia })).total).toBe(0);
     await vi.waitFor(() =>
-      expect(recados.announced()).toEqual([
+      expect(testScraps.announced()).toEqual([
         expect.objectContaining({
           event: expect.objectContaining({ value: expect.objectContaining({ hidden: true }) }),
         }),
       ]),
     );
     await sent(caio, bia, 'para comparar');
-    await vi.waitFor(async () => expect(await recados.liveNotices(bia)).toBe(1), READ_WITHIN_MS);
+    await vi.waitFor(async () => expect(await testScraps.liveNotices(bia)).toBe(1), READ_WITHIN_MS);
   });
 
   test('the ignored author sees their scraps counted, so the number does not give it away', async () => {
     const [ana, bia, caio] = people(3);
-    recados.ignore(bia, ana);
+    testScraps.ignore(bia, ana);
     await sent(caio, bia, 'visível');
     const hidden = await sent(ana, bia, 'oi?');
 
     expect((await newest(ana, bia)).total).toBe(2);
-    expect((await recados.countScraps({ ownerId: bia, viewerId: caio })).total).toBe(1);
-    expect((await recados.countScraps({ ownerId: bia, viewerId: bia })).total).toBe(1);
+    expect((await testScraps.countScraps({ ownerId: bia, viewerId: caio })).total).toBe(1);
+    expect((await testScraps.countScraps({ ownerId: bia, viewerId: bia })).total).toBe(1);
 
-    await recados.deleteScraps({ userId: ana, ownerId: bia, scrapIds: [hidden.id] });
+    await testScraps.deleteScraps({ userId: ana, ownerId: bia, scrapIds: [hidden.id] });
     expect((await newest(ana, bia)).total).toBe(1);
   });
 });
@@ -368,11 +370,11 @@ describe('live notices', () => {
   test("the owner's open pages are told of each scrap once it is stored, and of deletions", async () => {
     const [ana, bia] = people(2);
     const scrap = await sent(ana, bia, 'oi');
-    await vi.waitFor(async () => expect(await recados.liveNotices(bia)).toBe(1), READ_WITHIN_MS);
-    expect(await recados.liveNotices(ana)).toBe(0);
+    await vi.waitFor(async () => expect(await testScraps.liveNotices(bia)).toBe(1), READ_WITHIN_MS);
+    expect(await testScraps.liveNotices(ana)).toBe(0);
 
-    await recados.deleteScraps({ userId: bia, ownerId: bia, scrapIds: [scrap.id] });
-    expect(await recados.liveNotices(bia)).toBe(2);
+    await testScraps.deleteScraps({ userId: bia, ownerId: bia, scrapIds: [scrap.id] });
+    expect(await testScraps.liveNotices(bia)).toBe(2);
   });
 });
 
@@ -383,8 +385,8 @@ describe('the pages of a scrapbook', () => {
     const ids: string[] = [];
     for (const writer of writers) ids.push((await sent(writer, owner, 'oi')).id);
     const newestFirst = ids.toReversed();
-    const list = (page: Parameters<Recados['listScraps']>[0]['page']) =>
-      recados.listScraps({ viewerId: owner, ownerId: owner, pageSize: 10, page });
+    const list = (page: Parameters<TestScraps['listScraps']>[0]['page']) =>
+      testScraps.listScraps({ viewerId: owner, ownerId: owner, pageSize: 10, page });
 
     const first = await list({ $case: 'newest', value: true });
     expect(first.scraps.map(({ id }) => id)).toEqual(newestFirst.slice(0, 10));
@@ -409,18 +411,19 @@ describe('deleting', () => {
     const fromCaio = await sent(caio, bia, 'do caio');
 
     expect(
-      (await recados.deleteScraps({ userId: caio, ownerId: bia, scrapIds: [fromAna.id] })).deleted,
+      (await testScraps.deleteScraps({ userId: caio, ownerId: bia, scrapIds: [fromAna.id] }))
+        .deleted,
     ).toBe(0);
     expect(
       (
-        await recados.deleteScraps({
+        await testScraps.deleteScraps({
           userId: ana,
           ownerId: bia,
           scrapIds: [fromAna.id, fromCaio.id],
         })
       ).deleted,
     ).toBe(1);
-    const { deleted, total } = await recados.deleteScraps({
+    const { deleted, total } = await testScraps.deleteScraps({
       userId: bia,
       ownerId: bia,
       scrapIds: [fromCaio.id],
@@ -431,21 +434,21 @@ describe('deleting', () => {
   test('the same scrap deleted twice at once is discounted once', async () => {
     const [ana, bia] = people(2);
     await sent(ana, bia, 'fica');
-    const goes = await sent(recados.newPerson(), bia, 'vai');
+    const goes = await sent(testScraps.newPerson(), bia, 'vai');
 
     await Promise.all(
       Array.from({ length: 5 }, () =>
-        recados.deleteScraps({ userId: bia, ownerId: bia, scrapIds: [goes.id] }),
+        testScraps.deleteScraps({ userId: bia, ownerId: bia, scrapIds: [goes.id] }),
       ),
     );
-    expect((await recados.countScraps({ ownerId: bia, viewerId: bia })).total).toBe(1);
+    expect((await testScraps.countScraps({ ownerId: bia, viewerId: bia })).total).toBe(1);
   });
 
   test(`more than 30 at once is refused`, async () => {
     const [bia] = people(1);
     const scrapIds = Array.from({ length: 31 }, () => '0193c1f2-7a4e-7c21-9b1e-5f2a8d6c4e10');
     await expect(
-      recados.deleteScraps({ userId: bia, ownerId: bia, scrapIds }),
+      testScraps.deleteScraps({ userId: bia, ownerId: bia, scrapIds }),
     ).rejects.toMatchObject({
       code: status.INVALID_ARGUMENT,
     });
@@ -455,27 +458,27 @@ describe('deleting', () => {
 describe('counters', () => {
   test('the daily check puts wrong counters right', async () => {
     const [ana, bia, caio] = people(3);
-    recados.ignore(bia, caio);
+    testScraps.ignore(bia, caio);
     await sent(ana, bia, 'um');
     await sent(ana, bia, 'dois');
     await sent(caio, bia, 'escondido');
-    await recados.breakCounters(bia, caio);
+    await testScraps.breakCounters(bia, caio);
 
     // The time of a change is Cassandra's: while its clock is ahead of ours, the page waits.
     await vi.waitFor(async () => {
-      await recados.service.get(CounterCheck).checkAll(undefined, 0);
-      expect((await recados.countScraps({ ownerId: bia, viewerId: bia })).total).toBe(2);
+      await testScraps.service.get(CounterCheck).checkAll(undefined, 0);
+      expect((await testScraps.countScraps({ ownerId: bia, viewerId: bia })).total).toBe(2);
     }, 5_000);
-    expect((await recados.countScraps({ ownerId: bia, viewerId: caio })).total).toBe(3);
+    expect((await testScraps.countScraps({ ownerId: bia, viewerId: caio })).total).toBe(3);
   });
 
   test('a page that changed a moment ago is left for the next check', async () => {
     const [ana, bia] = people(2);
     await sent(ana, bia, 'um');
-    await recados.breakCounters(bia, ana);
+    await testScraps.breakCounters(bia, ana);
 
-    await recados.service.get(CounterCheck).checkAll();
-    expect((await recados.countScraps({ ownerId: bia, viewerId: bia })).total).toBe(6);
+    await testScraps.service.get(CounterCheck).checkAll();
+    expect((await testScraps.countScraps({ ownerId: bia, viewerId: bia })).total).toBe(6);
   });
 });
 
@@ -484,22 +487,22 @@ describe('denunciar spam', () => {
     const [ana, bia] = people(2);
     const spam = await sent(bia, ana, 'Compre já!');
     await sent(bia, ana, 'oi ana');
-    recados.reports();
+    testScraps.reports();
 
     await Promise.all([
-      recados.reportSpam({ ownerId: ana, scrapIds: [spam.id] }),
-      recados.reportSpam({ ownerId: ana, scrapIds: [spam.id] }),
+      testScraps.reportSpam({ ownerId: ana, scrapIds: [spam.id] }),
+      testScraps.reportSpam({ ownerId: ana, scrapIds: [spam.id] }),
     ]);
 
     // Asked once both ended: one may count while the other is still discounting.
-    expect((await recados.countScraps({ ownerId: ana, viewerId: ana })).total).toBe(1);
+    expect((await testScraps.countScraps({ ownerId: ana, viewerId: ana })).total).toBe(1);
     expect((await newest(ana, ana)).scraps.map(({ html }) => html)).toEqual(['oi ana']);
-    expect((await recados.listSpam({ ownerId: ana })).scraps).toMatchObject([
+    expect((await testScraps.listSpam({ ownerId: ana })).scraps).toMatchObject([
       { id: spam.id, authorId: bia, html: 'Compre já!' },
     ]);
     const kind = ContentKind.CONTENT_KIND_SCRAP;
     await vi.waitFor(() => {
-      const reports = recados.reports();
+      const reports = testScraps.reports();
       // Twice at once may send twice: the same id, so the staff count it once.
       expect(new Set(reports.map(({ id }) => id))).toEqual(new Set([spam.id]));
       expect(reports[0]).toMatchObject({
@@ -520,7 +523,7 @@ describe('denunciar spam', () => {
     const own = await sent(ana, ana, 'nota para mim');
 
     expect(
-      (await recados.reportSpam({ ownerId: ana, scrapIds: [toBia.id, own.id] })).reported,
+      (await testScraps.reportSpam({ ownerId: ana, scrapIds: [toBia.id, own.id] })).reported,
     ).toBe(0);
     expect((await newest(bia, bia)).scraps).toHaveLength(1);
   });
@@ -528,11 +531,11 @@ describe('denunciar spam', () => {
   test('while Kafka does not answer, nothing moves', async () => {
     const [ana, bia] = people(2);
     const spam = await sent(bia, ana, 'promoção');
-    recados.kafka.pause();
+    testScraps.kafka.pause();
     try {
-      await expect(recados.reportSpam({ ownerId: ana, scrapIds: [spam.id] })).rejects.toThrow();
+      await expect(testScraps.reportSpam({ ownerId: ana, scrapIds: [spam.id] })).rejects.toThrow();
     } finally {
-      recados.kafka.resume();
+      testScraps.kafka.resume();
     }
     expect((await newest(ana, ana)).scraps.map(({ id }) => id)).toEqual([spam.id]);
   });
@@ -541,10 +544,10 @@ describe('denunciar spam', () => {
     const [ana, bia] = people(2);
     const first = await sent(bia, ana, 'um');
     const second = await sent(bia, ana, 'dois');
-    await recados.reportSpam({ ownerId: ana, scrapIds: [first.id, second.id] });
+    await testScraps.reportSpam({ ownerId: ana, scrapIds: [first.id, second.id] });
 
-    await recados.deleteSpam({ ownerId: ana, scrapIds: [first.id] });
-    await recados.removedByStaff({
+    await testScraps.deleteSpam({ ownerId: ana, scrapIds: [first.id] });
+    await testScraps.removedByStaff({
       kind: ContentKind.CONTENT_KIND_SCRAP,
       id: second.id,
       authorId: bia,
@@ -552,7 +555,7 @@ describe('denunciar spam', () => {
     });
 
     await vi.waitFor(async () => {
-      expect((await recados.listSpam({ ownerId: ana })).scraps).toEqual([]);
+      expect((await testScraps.listSpam({ ownerId: ana })).scraps).toEqual([]);
     }, READ_WITHIN_MS);
   });
 });
@@ -562,14 +565,14 @@ describe('leaving Orkult', () => {
     const [ana, bia, caio] = people(3);
     const fromBia = await sent(bia, ana, 'spam da bia');
     const fromCaio = await sent(caio, bia, 'spam do caio');
-    await recados.reportSpam({ ownerId: ana, scrapIds: [fromBia.id] });
-    await recados.reportSpam({ ownerId: bia, scrapIds: [fromCaio.id] });
+    await testScraps.reportSpam({ ownerId: ana, scrapIds: [fromBia.id] });
+    await testScraps.reportSpam({ ownerId: bia, scrapIds: [fromCaio.id] });
 
-    await recados.deleteAccount(bia);
+    await testScraps.deleteAccount(bia);
 
     await vi.waitFor(async () => {
-      expect((await recados.listSpam({ ownerId: ana })).scraps).toEqual([]);
-      expect((await recados.listSpam({ ownerId: bia })).scraps).toEqual([]);
+      expect((await testScraps.listSpam({ ownerId: ana })).scraps).toEqual([]);
+      expect((await testScraps.listSpam({ ownerId: bia })).scraps).toEqual([]);
     }, READ_WITHIN_MS);
   });
 
@@ -578,12 +581,12 @@ describe('leaving Orkult', () => {
     const scraps = await Promise.all([1, 2, 3].map((n) => sent(bia, ana, `spam ${n}`)));
 
     await Promise.all([
-      recados.deleteAccount(bia),
-      ...scraps.map(({ id }) => recados.reportSpam({ ownerId: ana, scrapIds: [id] })),
+      testScraps.deleteAccount(bia),
+      ...scraps.map(({ id }) => testScraps.reportSpam({ ownerId: ana, scrapIds: [id] })),
     ]);
 
     await vi.waitFor(async () => {
-      expect((await recados.listSpam({ ownerId: ana })).scraps).toEqual([]);
+      expect((await testScraps.listSpam({ ownerId: ana })).scraps).toEqual([]);
     }, READ_WITHIN_MS);
   });
 
@@ -594,20 +597,20 @@ describe('leaving Orkult', () => {
     const fromAna = await sent(ana, bia, 'da ana');
     await sent(bia, ana, 'resposta', undefined);
 
-    await recados.deleteAccount(ana);
+    await testScraps.deleteAccount(ana);
 
     await vi.waitFor(
       async () => {
         expect((await newest(bia, bia)).scraps.map(({ id }) => id)).toEqual([kept.id]);
-        expect((await recados.countScraps({ ownerId: bia, viewerId: bia })).total).toBe(1);
+        expect((await testScraps.countScraps({ ownerId: bia, viewerId: bia })).total).toBe(1);
         expect((await newest(bia, ana)).scraps).toEqual([]);
-        expect((await recados.countScraps({ ownerId: ana, viewerId: ana })).total).toBe(0);
+        expect((await testScraps.countScraps({ ownerId: ana, viewerId: ana })).total).toBe(0);
       },
       { timeout: READ_WITHIN_MS },
     );
-    expect((await recados.getConversation({ viewerId: bia, rootId: fromAna.id })).scraps).toEqual(
-      [],
-    );
+    expect(
+      (await testScraps.getConversation({ viewerId: bia, rootId: fromAna.id })).scraps,
+    ).toEqual([]);
     expect(await denial(bia, ana, 'volta?')).toBe(SendDenial.SEND_DENIAL_NO_PROFILE);
   });
 });
@@ -621,12 +624,12 @@ describe('privacy tab', () => {
 
   test('open to everyone until the owner chooses, then only the circle chosen writes', async () => {
     const [ana, amiga, conhecida, estranha] = people(4);
-    recados.befriend(ana, amiga);
-    recados.introduce(ana, conhecida);
-    expect((await recados.getPrivacy({ userId: ana })).privacy).toEqual(everyone);
+    testScraps.befriend(ana, amiga);
+    testScraps.introduce(ana, conhecida);
+    expect((await testScraps.getPrivacy({ userId: ana })).privacy).toEqual(everyone);
     await sent(estranha, ana, 'qualquer um escreve');
 
-    await recados.setPrivacy({
+    await testScraps.setPrivacy({
       userId: ana,
       privacy: { ...everyone, writers: Reach.REACH_FRIENDS_OF_FRIENDS },
     });
@@ -634,7 +637,7 @@ describe('privacy tab', () => {
     await sent(conhecida, ana, 'amiga de amiga');
     await sent(amiga, ana, 'amiga');
 
-    await recados.setPrivacy({
+    await testScraps.setPrivacy({
       userId: ana,
       privacy: { ...everyone, writers: Reach.REACH_FRIENDS },
     });
@@ -645,10 +648,10 @@ describe('privacy tab', () => {
 
   test('a closed scrapbook lists nothing to whoever is outside, says so, and keeps its count', async () => {
     const [ana, amiga, estranha] = people(3);
-    recados.befriend(ana, amiga);
+    testScraps.befriend(ana, amiga);
     const deAmiga = await sent(amiga, ana, 'só para amigos');
     const resposta = await sent(ana, amiga, 'resposta', deAmiga.id);
-    await recados.setPrivacy({
+    await testScraps.setPrivacy({
       userId: ana,
       privacy: { ...everyone, readers: Reach.REACH_FRIENDS },
     });
@@ -657,39 +660,41 @@ describe('privacy tab', () => {
     expect(outside).toMatchObject({ scraps: [], closed: true, total: 1, mayWrite: true });
     expect((await newest(amiga, ana)).scraps.map(({ id }) => id)).toEqual([deAmiga.id]);
     expect((await newest(ana, ana)).closed).toBe(false);
-    await recados.setPrivacy({
+    await testScraps.setPrivacy({
       userId: ana,
       privacy: { ...everyone, readers: Reach.REACH_FRIENDS, writers: Reach.REACH_FRIENDS },
     });
     expect(await newest(estranha, ana)).toMatchObject({ closed: true, mayWrite: false });
     expect(await newest(amiga, ana)).toMatchObject({ closed: false, mayWrite: true });
     // The conversation runs over both pages: outside, only the half on the open page shows.
-    const shown = await recados.getConversation({ viewerId: estranha, rootId: deAmiga.id });
+    const shown = await testScraps.getConversation({ viewerId: estranha, rootId: deAmiga.id });
     expect(shown.scraps.map(({ id }) => id)).toEqual([resposta.id]);
   });
 
   test('closed testimonials list nothing to whoever is outside', async () => {
     const [ana, amiga, estranha] = people(3);
-    recados.befriend(ana, amiga);
-    await recados.setPrivacy({
+    testScraps.befriend(ana, amiga);
+    await testScraps.setPrivacy({
       userId: ana,
       privacy: { ...everyone, testimonialReaders: Reach.REACH_FRIENDS },
     });
     expect(
-      await recados.testimonials.listTestimonials({ ownerId: ana, viewerId: estranha, page: 1 }),
+      await testScraps.testimonials.listTestimonials({ ownerId: ana, viewerId: estranha, page: 1 }),
     ).toMatchObject({ accepted: [], closed: true });
-    expect(await recados.testimonials.listTestimonials({ ownerId: ana, page: 1 })).toMatchObject({
-      closed: true,
-    });
+    expect(await testScraps.testimonials.listTestimonials({ ownerId: ana, page: 1 })).toMatchObject(
+      {
+        closed: true,
+      },
+    );
     expect(
-      await recados.testimonials.listTestimonials({ ownerId: ana, viewerId: amiga, page: 1 }),
+      await testScraps.testimonials.listTestimonials({ ownerId: ana, viewerId: amiga, page: 1 }),
     ).toMatchObject({ closed: false });
   });
 
   test('a choice outside the three is refused', async () => {
     const [ana] = people(1);
     await expect(
-      recados.setPrivacy({
+      testScraps.setPrivacy({
         userId: ana,
         privacy: { ...everyone, readers: Reach.REACH_UNSPECIFIED },
       }),
@@ -698,22 +703,24 @@ describe('privacy tab', () => {
 
   test('leaving Orkult takes the choices away, and a page left open does not bring them back', async () => {
     const [ana] = people(1);
-    await recados.setPrivacy({
+    await testScraps.setPrivacy({
       userId: ana,
       privacy: { ...everyone, writers: Reach.REACH_FRIENDS },
     });
-    await recados.deleteAccount(ana);
+    await testScraps.deleteAccount(ana);
     await vi.waitFor(
       async () => {
-        const { rows } = await recados.database.query('SELECT FROM privacy WHERE user_id = $1', [
+        const { rows } = await testScraps.database.query('SELECT FROM privacy WHERE user_id = $1', [
           ana,
         ]);
         expect(rows).toEqual([]);
       },
       { timeout: READ_WITHIN_MS },
     );
-    await recados.setPrivacy({ userId: ana, privacy: everyone });
-    const { rows } = await recados.database.query('SELECT FROM privacy WHERE user_id = $1', [ana]);
+    await testScraps.setPrivacy({ userId: ana, privacy: everyone });
+    const { rows } = await testScraps.database.query('SELECT FROM privacy WHERE user_id = $1', [
+      ana,
+    ]);
     expect(rows).toEqual([]);
   });
 });
@@ -724,11 +731,11 @@ type People<Count extends number, Ids extends string[] = []> = Ids['length'] ext
 
 /** As many new people as asked, each one with a profile. */
 function people<Count extends number>(count: Count): People<Count> {
-  return Array.from({ length: count }, () => recados.newPerson()) as People<Count>;
+  return Array.from({ length: count }, () => testScraps.newPerson()) as People<Count>;
 }
 
 function send(authorId: string, ownerId: string, text: string, replyTo?: string) {
-  return recados.sendScrap({ authorId, ownerId, text, sendKey: randomUUID(), replyTo });
+  return testScraps.sendScrap({ authorId, ownerId, text, sendKey: randomUUID(), replyTo });
 }
 
 async function sent(
@@ -748,7 +755,7 @@ async function denial(authorId: string, ownerId: string, text: string) {
 }
 
 function newest(viewerId: string, ownerId: string) {
-  return recados.listScraps({
+  return testScraps.listScraps({
     viewerId,
     ownerId,
     pageSize: 10,

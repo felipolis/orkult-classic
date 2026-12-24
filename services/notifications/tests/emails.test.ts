@@ -23,9 +23,9 @@ import { afterAll, beforeAll, expect, test, vi } from 'vitest';
 import { texts } from '../src/emails/texts.js';
 import { writeEmail } from '../src/emails/write-email.js';
 import type { startMailServer } from './support/mail-server.js';
-import { type Person, startNotificacoes } from './support/notificacoes.js';
+import { type Person, startNotifications } from './support/notifications.js';
 
-let notificacoes: Awaited<ReturnType<typeof startNotificacoes>>;
+let testNotifications: Awaited<ReturnType<typeof startNotifications>>;
 let postgres: Awaited<ReturnType<typeof startPostgres>>;
 let kafka: Awaited<ReturnType<typeof startKafka>>;
 let mail: Awaited<ReturnType<typeof startMailServer>>;
@@ -47,12 +47,12 @@ const people: Record<string, Person> = {
 };
 
 beforeAll(async () => {
-  notificacoes = await startNotificacoes(people);
-  ({ postgres, kafka, mail } = notificacoes);
+  testNotifications = await startNotifications(people);
+  ({ postgres, kafka, mail } = testNotifications);
 }, 180_000);
 
 afterAll(async () => {
-  await notificacoes.stop();
+  await testNotifications.stop();
 });
 
 test('an event becomes an e-mail with its link, and the secret is erased after it goes', async () => {
@@ -237,11 +237,11 @@ test('stopping does not wait for the whole line of e-mails', async () => {
   await received(to, 1);
 
   const started = Date.now();
-  await notificacoes.stopService();
+  await testNotifications.stopService();
   expect(Date.now() - started).toBeLessThan(4_000);
 
   mail.slowDown(0);
-  await notificacoes.restart();
+  await testNotifications.restart();
   await received(to, 60);
 });
 
@@ -671,8 +671,8 @@ test('an invitation to an event goes to each guest, once, in their language; a c
   expect(toDani?.Text).toContain('para não receber mais este tipo de e-mail');
 
   // Dani turns event e-mails off with the link: the cancellation reaches Bia only.
-  await notificacoes.unsubscribe({ token: stopTokenOf(toDani?.Text ?? '') });
-  const { settings } = await notificacoes.getSettings({ userId: '505' });
+  await testNotifications.unsubscribe({ token: stopTokenOf(toDani?.Text ?? '') });
+  const { settings } = await testNotifications.getSettings({ userId: '505' });
   expect(settings?.emails.find(({ kind }) => kind === EmailKind.EMAIL_KIND_EVENTS)?.wanted).toBe(
     false,
   );
@@ -709,7 +709,7 @@ test('an invitation to an event goes to each guest, once, in their language; a c
 });
 
 test('a new account gets every e-mail but "amizade aprovada", until it chooses', async () => {
-  const { settings } = await notificacoes.getSettings({ userId: '507' });
+  const { settings } = await testNotifications.getSettings({ userId: '507' });
   expect(settings?.emails.map(({ wanted }) => wanted)).toEqual([
     true,
     true,
@@ -732,7 +732,7 @@ test('a new account gets every e-mail but "amizade aprovada", until it chooses',
   await settleEmails();
   expect(await mail.receivedBy('hal@example.com')).toEqual([]);
 
-  await notificacoes.saveEmailSettings({
+  await testNotifications.saveEmailSettings({
     userId: '507',
     emails: [{ kind: EmailKind.EMAIL_KIND_FRIEND_ACCEPTED, wanted: true, byMessage: false }],
     scrapAlerts: true,
@@ -770,7 +770,7 @@ test('a notice goes to the inbox of Orkult once per cause, only to whoever wants
   await vi.waitFor(async () => expect(await toldForGood()).toBe(before + 1));
   await postgres.pool.query('DELETE FROM notices');
   await becomeFan('502');
-  await notificacoes.saveEmailSettings({
+  await testNotifications.saveEmailSettings({
     userId: '505',
     emails: [
       { kind: EmailKind.EMAIL_KIND_FAN, wanted: false, byMessage: false },
@@ -778,7 +778,9 @@ test('a notice goes to the inbox of Orkult once per cause, only to whoever wants
     ],
     scrapAlerts: false,
   });
-  expect((await notificacoes.getSettings({ userId: '505' })).settings?.scrapAlerts).toBe(false);
+  expect((await testNotifications.getSettings({ userId: '505' })).settings?.scrapAlerts).toBe(
+    false,
+  );
   await becomeFan('505');
   await kafka.send(
     'profiles.crushes',
@@ -870,22 +872,22 @@ test('the link of an e-mail turns its kind off, and a changed link turns nothing
   const token = stopTokenOf(email?.Text ?? '');
 
   const changed = token.replace('photoTag', 'scrap');
-  expect(await notificacoes.unsubscribe({ token: changed })).toEqual({
+  expect(await testNotifications.unsubscribe({ token: changed })).toEqual({
     result: { $case: 'invalid', value: true },
   });
-  expect(await notificacoes.unsubscribe({ token })).toEqual({
+  expect(await testNotifications.unsubscribe({ token })).toEqual({
     result: { $case: 'turnedOff', value: EmailKind.EMAIL_KIND_PHOTO_TAG },
   });
-  const { settings } = await notificacoes.getSettings({ userId: '506' });
+  const { settings } = await testNotifications.getSettings({ userId: '506' });
   expect(settings?.emails.find(({ kind }) => kind === EmailKind.EMAIL_KIND_PHOTO_TAG)?.wanted).toBe(
     false,
   );
 
   // A link outlives its account: once Contas no longer knows the person, it turns nothing off.
   const person = people['506'];
-  notificacoes.forget('506');
+  testNotifications.forget('506');
   try {
-    expect(await notificacoes.unsubscribe({ token })).toEqual({
+    expect(await testNotifications.unsubscribe({ token })).toEqual({
       result: { $case: 'invalid', value: true },
     });
   } finally {
@@ -904,7 +906,7 @@ test('someone outside Orkult stops every invitation to the address with its link
   const [email] = await received(address, 1);
   expect(email?.Text).not.toContain('""');
 
-  expect(await notificacoes.unsubscribe({ token: stopTokenOf(email?.Text ?? '') })).toEqual({
+  expect(await testNotifications.unsubscribe({ token: stopTokenOf(email?.Text ?? '') })).toEqual({
     result: { $case: 'addressBlocked', value: true },
   });
   await invite();
@@ -920,7 +922,7 @@ test('someone outside Orkult stops every invitation to the address with its link
 });
 
 test('the e-mails of an account never wait behind other news that cannot be handled yet', async () => {
-  notificacoes.contasAnswers(false);
+  testNotifications.contasAnswers(false);
   try {
     await announceFriends({
       $case: 'requestSent',
@@ -928,19 +930,23 @@ test('the e-mails of an account never wait behind other news that cannot be hand
     });
     await received(await ask({}), 1);
   } finally {
-    notificacoes.contasAnswers(true);
+    testNotifications.contasAnswers(true);
   }
   await settleEmails();
 });
 
 test('choices sent from a page left open do not come back after the account is erased', async () => {
   const userId = '31499';
-  await notificacoes.saveUpdateSettings({ userId, hideMyUpdates: true, hideFriendsUpdates: true });
+  await testNotifications.saveUpdateSettings({
+    userId,
+    hideMyUpdates: true,
+    hideFriendsUpdates: true,
+  });
   const event = { event: { $case: 'deleted' as const, value: { userId } } };
   await kafka.send('accounts', Buffer.from(AccountEvent.encode(event).finish()), randomUUID());
   const kept = async () =>
     (
-      await notificacoes.postgres.pool.query(
+      await testNotifications.postgres.pool.query(
         `SELECT FROM settings WHERE user_id = $1
          UNION ALL SELECT FROM email_choices WHERE user_id = $1`,
         [userId],
@@ -948,10 +954,14 @@ test('choices sent from a page left open do not come back after the account is e
     ).rowCount;
   await vi.waitFor(async () => expect(await kept()).toBe(0), 10_000);
 
-  await notificacoes.saveUpdateSettings({ userId, hideMyUpdates: true, hideFriendsUpdates: true });
-  await notificacoes.chooseUpdatesGroup({ userId, groupId: undefined });
-  const { settings } = await notificacoes.getSettings({ userId });
-  await notificacoes.saveEmailSettings({
+  await testNotifications.saveUpdateSettings({
+    userId,
+    hideMyUpdates: true,
+    hideFriendsUpdates: true,
+  });
+  await testNotifications.chooseUpdatesGroup({ userId, groupId: undefined });
+  const { settings } = await testNotifications.getSettings({ userId });
+  await testNotifications.saveEmailSettings({
     userId,
     emails: settings?.emails ?? [],
     scrapAlerts: false,

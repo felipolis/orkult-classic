@@ -1,10 +1,10 @@
 import type { Metadata } from 'next';
-import { ROLE_NAMES } from '../../panel/labels.ts';
-import { staffService } from '../../server/services.ts';
-import { AccessForm } from '../../session/access-form.tsx';
-import { AccessGone } from '../../session/access-gone.tsx';
-import { DoorPage } from '../../session/door-page.tsx';
-import { PhoneKey } from '../../session/phone-key.tsx';
+import { AccessForm } from '@/features/session/access-form.tsx';
+import { AccessGone } from '@/features/session/access-gone.tsx';
+import { DoorPage } from '@/features/session/door-page.tsx';
+import { PhoneKey } from '@/features/session/phone-key.tsx';
+import { ROLE_NAMES } from '@/lib/labels.ts';
+import { staffService } from '@/server/services.ts';
 
 export const metadata: Metadata = { title: 'seu acesso' };
 

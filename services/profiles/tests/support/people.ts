@@ -1,13 +1,16 @@
 import { Audience, Gender, type General, Relationship } from '@orkult/contracts/profiles';
-import type { Perfil } from './perfil.js';
+import type { TestProfiles } from './profiles.js';
 
 let lastId = 5000;
 
 /** Someone with a profile, every field open to everyone; each call a different person. */
-export async function newPerson(perfil: Perfil, general: Partial<General> = {}): Promise<string> {
+export async function newPerson(
+  testProfiles: TestProfiles,
+  general: Partial<General> = {},
+): Promise<string> {
   lastId += 1;
   const userId = String(lastId);
-  await perfil.createProfile({
+  await testProfiles.createProfile({
     userId,
     general: {
       firstName: 'Ben',

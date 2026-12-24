@@ -18,9 +18,9 @@ import { Pool } from 'pg';
 import { z } from 'zod';
 import { AdditionsService } from '../additions/additions.service.js';
 import { CatalogService } from '../catalog/catalog.service.js';
+import { People } from '../clients/people.client.js';
 import type { CheckedSession } from '../frames/frames.service.js';
-import { People } from '../people/people.clients.js';
-import { AppDataStore } from './app-data.store.js';
+import { AppDataStore } from './app-data-store.js';
 
 /** What the person typed in the page's own box: the app only suggested it. */
 export type AppMessage = { recipientIds: string[]; title: string; body: string; sendKey: string };

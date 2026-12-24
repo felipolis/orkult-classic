@@ -3,7 +3,7 @@ import { CHAT_LIST_SIZE } from '@orkult/contracts/chat-rules';
 import type { ChatCandidate } from '@orkult/contracts/friends';
 import { inTransaction, lockPeople } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
-import { FriendsClient } from '../people/friends.client.js';
+import { FriendsClient } from '../clients/friends.client.js';
 
 /** A list is ranked again once it is this old, the first time it is needed. */
 const RANK_EVERY_MS = 24 * 60 * 60 * 1_000;

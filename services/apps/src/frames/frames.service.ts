@@ -7,7 +7,7 @@ import { z } from 'zod';
 import { AdditionsService } from '../additions/additions.service.js';
 import { type AppRow, visibleTo } from '../catalog/app-row.js';
 import { CatalogService } from '../catalog/catalog.service.js';
-import { People } from '../people/people.clients.js';
+import { People } from '../clients/people.client.js';
 import { type Session, Tokens } from './tokens.js';
 
 /** A session whose app and owner were checked again just now. */

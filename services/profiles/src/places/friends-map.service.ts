@@ -1,8 +1,8 @@
 import { Injectable } from '@nestjs/common';
 import type { FriendPlace } from '@orkult/contracts/profiles';
 import { Pool } from 'pg';
+import { FriendsClient } from '../clients/friends.client.js';
 import { cardOf } from '../general/profiles.service.js';
-import { FriendsClient } from '../viewing/friends.client.js';
 
 type Row = Parameters<typeof cardOf>[0] & { latitude: number | null; longitude: number | null };
 

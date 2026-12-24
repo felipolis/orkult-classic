@@ -16,8 +16,8 @@
     "@orkult/contracts": "workspace:*",
     "@orkult/identity": "workspace:*",
     "@orkult/service-kit": "workspace:*",
-    "redis": "^6.4.0",
-    "zod": "^4.6.7"
+    "redis": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@orkult/test-kit": "workspace:*",

@@ -2,14 +2,14 @@ import { Queue } from '@orkult/contracts/moderation';
 import { Frame, Tabs } from '@orkult/ui';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { DECISION_NAMES, KIND_NAMES, REASON_NAMES } from '../panel/labels.ts';
-import { caseLink, type QueueName, queueLink } from '../panel/links.ts';
-import { PanelPage } from '../panel/panel-page.tsx';
-import { cardsById, nameOf, staffById, staffNameOf } from '../panel/people.ts';
-import { dateWriter } from '../panel/when.ts';
-import { moderation } from '../server/services.ts';
-import { unlessRefused } from '../server/unless-refused.ts';
-import { requireStaff } from '../session/session.ts';
+import { PanelPage } from '@/components/panel-page.tsx';
+import { requireStaff } from '@/features/session/session.ts';
+import { DECISION_NAMES, KIND_NAMES, REASON_NAMES } from '@/lib/labels.ts';
+import { caseLink, type QueueName, queueLink } from '@/lib/links.ts';
+import { dateWriter } from '@/lib/when.ts';
+import { cardsById, nameOf, staffById, staffNameOf } from '@/server/people.ts';
+import { moderation } from '@/server/services.ts';
+import { unlessRefused } from '@/server/unless-refused.ts';
 import styles from './queue.module.css';
 
 const QUEUES: Record<QueueName, { queue: Queue; title: string; empty: string }> = {

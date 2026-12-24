@@ -8,7 +8,7 @@ import { type PendingApp, ReviewOutcome } from '@orkult/contracts/apps';
 import { AppsAnnouncement } from '@orkult/contracts/apps-events';
 import { announce, inTransaction, lockPeople, type Repetition, repeat } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
-import { AppDataStore } from '../bridge/app-data.store.js';
+import { AppDataStore } from '../bridge/app-data-store.js';
 import {
   APP_COLUMNS,
   type AppRow,

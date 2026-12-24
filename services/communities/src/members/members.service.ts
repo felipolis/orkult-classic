@@ -14,11 +14,11 @@ import {
 } from '@orkult/contracts/community-rules';
 import { inTransaction, lockPeople } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
+import { ProfilesClient } from '../clients/profiles.client.js';
 import { membershipsOf } from '../communities/communities.service.js';
 import { holdCommunity, moderates, placeOf } from '../communities/place.js';
 import { ROLE_OF, type RoleName } from '../communities/rows.js';
 import { isErased } from '../lifecycle/erased.js';
-import { ProfilesClient } from '../people/profiles.client.js';
 
 /**
  * Takes someone in, counted at once in the community. One person's memberships wait for each

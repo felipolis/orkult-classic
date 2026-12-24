@@ -3,7 +3,7 @@ import { GenericContainer, Wait } from 'testcontainers';
 
 const HTTP_PORT = 9200;
 
-/** An OpenSearch of its own, empty, set as infra/compose.yaml sets the one of the computer. */
+/** An OpenSearch of its own, empty, set as infra/local/compose.yaml sets the one of the computer. */
 export async function startOpenSearch() {
   const container = await new GenericContainer('opensearchproject/opensearch:3.10.1')
     .withExposedPorts(HTTP_PORT)

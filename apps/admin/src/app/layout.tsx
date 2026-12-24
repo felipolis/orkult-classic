@@ -1,8 +1,8 @@
 import '@orkult/ui/castro.css';
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { TimeZoneCookie } from '../panel/time-zone-cookie.tsx';
-import { timeZone } from '../panel/when.ts';
+import { TimeZoneCookie } from '@/components/time-zone-cookie.tsx';
+import { timeZone } from '@/lib/when.ts';
 
 export const metadata: Metadata = {
   title: { default: 'orkult - painel', template: 'orkult - painel - %s' },

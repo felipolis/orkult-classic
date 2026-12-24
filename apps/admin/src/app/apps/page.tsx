@@ -2,13 +2,13 @@ import { PENDING_APPS_SHOWN } from '@orkult/contracts/app-rules';
 import { AppState } from '@orkult/contracts/apps';
 import { Frame, SmallButton } from '@orkult/ui';
 import type { Metadata } from 'next';
-import { reviewApp } from '../../panel/actions.ts';
-import { profileLink } from '../../panel/content-link.ts';
-import { PanelPage } from '../../panel/panel-page.tsx';
-import { cardsById, nameOf } from '../../panel/people.ts';
-import { dateWriter } from '../../panel/when.ts';
-import { moderation } from '../../server/services.ts';
-import { requireStaff } from '../../session/session.ts';
+import { PanelPage } from '@/components/panel-page.tsx';
+import { reviewApp } from '@/features/moderation/actions.ts';
+import { requireStaff } from '@/features/session/session.ts';
+import { profileLink } from '@/lib/content-link.ts';
+import { dateWriter } from '@/lib/when.ts';
+import { cardsById, nameOf } from '@/server/people.ts';
+import { moderation } from '@/server/services.ts';
 import styles from './apps.module.css';
 
 /** What the page says after a decision. */

@@ -11,10 +11,10 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@aws-sdk/client-s3": "^3.1194.0",
+    "@aws-sdk/client-s3": "catalog:",
     "@orkult/service-kit": "workspace:*",
-    "sharp": "^0.35.6",
-    "zod": "^4.6.7"
+    "sharp": "catalog:",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@orkult/tsconfig": "workspace:*",

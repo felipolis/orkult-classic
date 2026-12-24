@@ -2,22 +2,22 @@ import { status } from '@grpc/grpc-js';
 import { Closeness, type Result, type SearchRequest, Tab } from '@orkult/contracts/search';
 import { LAST_PAGE, MOST_RESULTS } from '@orkult/contracts/search-rules';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { type Busca, startBusca } from './support/busca.js';
+import { startSearch, type TestSearch } from './support/search.js';
 
-let busca: Busca;
+let testSearch: TestSearch;
 const viewer = '1';
 
 beforeAll(async () => {
-  busca = await startBusca();
+  testSearch = await startSearch();
 }, 240_000);
 
 afterAll(async () => {
-  await busca?.stop();
+  await testSearch?.stop();
 });
 
 /** Each test searches words of its own, so what others indexed never gets in the way. */
 async function search(query: string, changes: Partial<SearchRequest> = {}) {
-  return busca.search({
+  return testSearch.search({
     viewerId: viewer,
     query,
     tab: Tab.TAB_ALL,
@@ -45,7 +45,7 @@ function idsOf(results: Result[]): string[] {
 
 describe('people', () => {
   test('found by first and last name, with or without accents', async () => {
-    const joao = await busca.profile({ firstName: 'João', lastName: 'Brandão' });
+    const joao = await testSearch.profile({ firstName: 'João', lastName: 'Brandão' });
     for (const words of ['joão brandão', 'JOAO brandao', 'Brandao']) {
       const { results } = await search(words, { tab: Tab.TAB_PEOPLE });
       expect(idsOf(results)).toEqual([joao.userId]);
@@ -54,7 +54,7 @@ describe('people', () => {
   });
 
   test('friends first, then friends of friends, then who lives nearby, then the others', async () => {
-    const me = await busca.profile({
+    const me = await testSearch.profile({
       firstName: 'Viewer',
       lastName: 'Quist',
       city: 'Recife',
@@ -62,18 +62,18 @@ describe('people', () => {
       country: 'BR',
     });
     const [far, near, theirs, mine] = [
-      await busca.profile({ firstName: 'Iris', lastName: 'Quillon', country: 'PT' }),
-      await busca.profile({
+      await testSearch.profile({ firstName: 'Iris', lastName: 'Quillon', country: 'PT' }),
+      await testSearch.profile({
         firstName: 'Iris',
         lastName: 'Quillon',
         city: 'recife',
         state: 'PE',
         country: 'BR',
       }),
-      await busca.profile({ firstName: 'Iris', lastName: 'Quillon' }),
-      await busca.profile({ firstName: 'Iris', lastName: 'Quillon' }),
+      await testSearch.profile({ firstName: 'Iris', lastName: 'Quillon' }),
+      await testSearch.profile({ firstName: 'Iris', lastName: 'Quillon' }),
     ];
-    busca.befriend(me.userId, [mine?.userId as string], [theirs?.userId as string]);
+    testSearch.befriend(me.userId, [mine?.userId as string], [theirs?.userId as string]);
 
     const { results } = await search('iris quillon', { viewerId: me.userId, tab: Tab.TAB_PEOPLE });
     expect(idsOf(results)).toEqual([mine, theirs, near, far].map((one) => one?.userId));
@@ -91,38 +91,38 @@ describe('people', () => {
   });
 
   test('Amigos down: the same people, only without friends first', async () => {
-    const me = busca.newId();
+    const me = testSearch.newId();
     const [other, friend] = [
-      await busca.profile({ firstName: 'Odile', lastName: 'Varnum' }),
-      await busca.profile({ firstName: 'Odile', lastName: 'Varnum' }),
+      await testSearch.profile({ firstName: 'Odile', lastName: 'Varnum' }),
+      await testSearch.profile({ firstName: 'Odile', lastName: 'Varnum' }),
     ];
-    busca.befriend(me, [friend?.userId as string]);
-    busca.friendsAreDown(true);
+    testSearch.befriend(me, [friend?.userId as string]);
+    testSearch.friendsAreDown(true);
     try {
       const { results } = await search('odile varnum', { viewerId: me, tab: Tab.TAB_PEOPLE });
       expect(idsOf(results).toSorted()).toEqual([other?.userId, friend?.userId].toSorted());
     } finally {
-      busca.friendsAreDown(false);
+      testSearch.friendsAreDown(false);
     }
   });
 
   test('filters by what everyone sees: an age needs the year of birth shown', async () => {
     const thisYear = new Date().getUTCFullYear();
-    const young = await busca.profile({
+    const young = await testSearch.profile({
       firstName: 'Fenna',
       lastName: 'Ashgrove',
       birthYear: thisYear - 22,
       gender: 'female',
       languages: ['en-US'],
     });
-    const older = await busca.profile({
+    const older = await testSearch.profile({
       firstName: 'Fenna',
       lastName: 'Ashgrove',
       birthYear: thisYear - 40,
       gender: 'female',
       relationship: 'married',
     });
-    const hidden = await busca.profile({
+    const hidden = await testSearch.profile({
       firstName: 'Fenna',
       lastName: 'Ashgrove',
       gender: 'male',
@@ -142,20 +142,20 @@ describe('people', () => {
   });
 
   test('a newer copy is never undone by an older one arriving late', async () => {
-    const first = await busca.profile({ firstName: 'Corwin', lastName: 'Hale' });
-    const renamed = await busca.profile({
+    const first = await testSearch.profile({ firstName: 'Corwin', lastName: 'Hale' });
+    const renamed = await testSearch.profile({
       userId: first.userId,
       firstName: 'Corwin',
       lastName: 'Blackwood',
     });
-    await busca.lateProfile(first);
-    await busca.profile({ firstName: 'Corwin', lastName: 'Marker' });
+    await testSearch.lateProfile(first);
+    await testSearch.profile({ firstName: 'Corwin', lastName: 'Marker' });
     expect(idsOf((await search('corwin hale')).results)).toEqual([]);
     expect(idsOf((await search('corwin blackwood')).results)).toEqual([renamed.userId]);
   });
 
   test('what someone stops showing to everyone stops finding them', async () => {
-    const shown = await busca.profile({
+    const shown = await testSearch.profile({
       firstName: 'Wendeline',
       lastName: 'Ashgrove',
       country: 'PT',
@@ -168,7 +168,11 @@ describe('people', () => {
     ]);
 
     // Told again whole, now with those for friends only.
-    await busca.profile({ userId: shown.userId, firstName: 'Wendeline', lastName: 'Ashgrove' });
+    await testSearch.profile({
+      userId: shown.userId,
+      firstName: 'Wendeline',
+      lastName: 'Ashgrove',
+    });
     for (const [name, value] of Object.entries(filters)) {
       const found = await search('wendeline ashgrove', { filters: { [name]: value } });
       expect(found.results).toEqual([]);
@@ -177,10 +181,10 @@ describe('people', () => {
   });
 
   test('who left is found no more, even by a copy of their profile arriving after', async () => {
-    const gone = await busca.profile({ firstName: 'Thessaly', lastName: 'Rook' });
-    await busca.deleteAccount(gone.userId);
-    await busca.lateProfile(gone);
-    await busca.profile({ firstName: 'Thessaly', lastName: 'Marker' });
+    const gone = await testSearch.profile({ firstName: 'Thessaly', lastName: 'Rook' });
+    await testSearch.deleteAccount(gone.userId);
+    await testSearch.lateProfile(gone);
+    await testSearch.profile({ firstName: 'Thessaly', lastName: 'Marker' });
     expect((await search('thessaly rook')).results).toEqual([]);
     expect((await search('thessaly rook')).suggestion).toBeUndefined();
   });
@@ -188,9 +192,9 @@ describe('people', () => {
 
 describe('communities and topics', () => {
   test('by name or description; more members a little ahead', async () => {
-    const few = await busca.community({ name: 'Amo bolo de fubá', memberCount: 3 });
-    const many = await busca.community({ name: 'Amo bolo de fubá', memberCount: 20_000 });
-    const described = await busca.community({
+    const few = await testSearch.community({ name: 'Amo bolo de fubá', memberCount: 3 });
+    const many = await testSearch.community({ name: 'Amo bolo de fubá', memberCount: 20_000 });
+    const described = await testSearch.community({
       name: 'Doces',
       description: 'Bolos de fubá da vovó',
     });
@@ -202,10 +206,13 @@ describe('communities and topics', () => {
   });
 
   test('a category leaves people and topics out; a filter of people, communities', async () => {
-    const sports = await busca.community({ name: 'Remo no Guaíba', category: 'recreation_sports' });
-    await busca.community({ name: 'Remo no Guaíba' });
-    const person = await busca.profile({ firstName: 'Remo', lastName: 'Guaíba' });
-    await busca.topic(sports.communityId, { title: 'Remo no Guaíba amanhã' });
+    const sports = await testSearch.community({
+      name: 'Remo no Guaíba',
+      category: 'recreation_sports',
+    });
+    await testSearch.community({ name: 'Remo no Guaíba' });
+    const person = await testSearch.profile({ firstName: 'Remo', lastName: 'Guaíba' });
+    await testSearch.topic(sports.communityId, { title: 'Remo no Guaíba amanhã' });
 
     const byCategory = await search('remo guaiba', { filters: { category: 'recreation_sports' } });
     expect(idsOf(byCategory.results)).toEqual([sports.communityId]);
@@ -214,10 +221,10 @@ describe('communities and topics', () => {
   });
 
   test('topics of communities for members only are never found, nor suggested', async () => {
-    const open = await busca.community({ name: 'Mergulho' });
-    const closed = await busca.community({ name: 'Mergulho' });
-    const shown = await busca.topic(open.communityId, { title: 'Naufrágio do Pirapama' });
-    await busca.topic(closed.communityId, { title: 'Naufrágio secreto', shown: false });
+    const open = await testSearch.community({ name: 'Mergulho' });
+    const closed = await testSearch.community({ name: 'Mergulho' });
+    const shown = await testSearch.topic(open.communityId, { title: 'Naufrágio do Pirapama' });
+    await testSearch.topic(closed.communityId, { title: 'Naufrágio secreto', shown: false });
     const { results } = await search('naufragio', { tab: Tab.TAB_TOPICS });
     expect(idsOf(results)).toEqual([shown.topicId]);
     expect(results[0]?.result).toMatchObject({
@@ -227,32 +234,32 @@ describe('communities and topics', () => {
   });
 
   test('a topic told hidden goes out, and a copy told before it never brings it back', async () => {
-    const community = await busca.community({ name: 'Arvorismo' });
-    const shown = await busca.topic(community.communityId, { title: 'Tirolesa em Brotas' });
-    const hidden = await busca.topic(community.communityId, { ...shown, shown: false });
-    await busca.lateTopic(shown);
+    const community = await testSearch.community({ name: 'Arvorismo' });
+    const shown = await testSearch.topic(community.communityId, { title: 'Tirolesa em Brotas' });
+    const hidden = await testSearch.topic(community.communityId, { ...shown, shown: false });
+    await testSearch.lateTopic(shown);
     // Told after the late copy, on the same key: once it is in, so is the copy before it.
-    await busca.topic(community.communityId, { title: 'Marker' });
+    await testSearch.topic(community.communityId, { title: 'Marker' });
     expect((await search('tirolesa brotas', { tab: Tab.TAB_TOPICS })).results).toEqual([]);
 
-    await busca.topic(community.communityId, { ...hidden, shown: true });
+    await testSearch.topic(community.communityId, { ...hidden, shown: true });
     expect(idsOf((await search('tirolesa brotas', { tab: Tab.TAB_TOPICS })).results)).toEqual([
       shown.topicId,
     ]);
   });
 
   test('inside a community: only its topics, those of members only too, for whoever reads them', async () => {
-    const closed = await busca.community({ name: 'Mergulho fechado' });
-    const other = await busca.community({ name: 'Mergulho aberto' });
-    const [member, outsider] = [busca.newId(), busca.newId()];
-    busca.mayRead(closed.communityId, member);
-    const inside = await busca.topic(closed.communityId, {
+    const closed = await testSearch.community({ name: 'Mergulho fechado' });
+    const other = await testSearch.community({ name: 'Mergulho aberto' });
+    const [member, outsider] = [testSearch.newId(), testSearch.newId()];
+    testSearch.mayRead(closed.communityId, member);
+    const inside = await testSearch.topic(closed.communityId, {
       title: 'Escafandro antigo',
       shown: false,
     });
-    await busca.topic(other.communityId, { title: 'Escafandro novo' });
+    await testSearch.topic(other.communityId, { title: 'Escafandro novo' });
     const searchIn = (viewerId: string) =>
-      busca.search({
+      testSearch.search({
         viewerId,
         query: 'escafandro',
         tab: Tab.TAB_TOPICS,
@@ -263,32 +270,32 @@ describe('communities and topics', () => {
       });
     expect(idsOf((await searchIn(member)).results)).toEqual([inside.topicId]);
     expect(await searchIn(outsider)).toMatchObject({ results: [], total: 0 });
-    await busca.topicGone(inside);
+    await testSearch.topicGone(inside);
     expect((await searchIn(member)).total).toBe(0);
   });
 
   test('a topic or community that went is found no more', async () => {
-    const community = await busca.community({ name: 'Origami tsuru' });
-    const topic = await busca.topic(community.communityId, { title: 'Origami tsuru gigante' });
-    await busca.topicGone(topic);
-    await busca.communityGone(community.communityId);
+    const community = await testSearch.community({ name: 'Origami tsuru' });
+    const topic = await testSearch.topic(community.communityId, { title: 'Origami tsuru gigante' });
+    await testSearch.topicGone(topic);
+    await testSearch.communityGone(community.communityId);
     expect((await search('origami tsuru')).results).toEqual([]);
   });
 });
 
 describe('the safety filter', () => {
   test('with it on, what the staff marked unsafe is left out: people, communities, topics', async () => {
-    const person = await busca.profile({
+    const person = await testSearch.profile({
       firstName: 'Zebulon',
       lastName: 'Proibido',
       unsafe: true,
     });
-    const community = await busca.community({ name: 'Zebulon proibido', unsafe: true });
-    const topic = await busca.topic(community.communityId, {
+    const community = await testSearch.community({ name: 'Zebulon proibido', unsafe: true });
+    const topic = await testSearch.topic(community.communityId, {
       title: 'Zebulon proibido',
       unsafe: true,
     });
-    const safe = await busca.community({ name: 'Zebulon permitido' });
+    const safe = await testSearch.community({ name: 'Zebulon permitido' });
 
     const all = await search('zebulon');
     expect(new Set(idsOf(all.results))).toEqual(
@@ -303,15 +310,15 @@ describe('all the results', () => {
   test('communities first, then people, then topics, twelve a page', async () => {
     const people = [];
     for (let index = 0; index < 5; index += 1) {
-      people.push(await busca.profile({ firstName: 'Zephyrine', lastName: 'Kettle' }));
+      people.push(await testSearch.profile({ firstName: 'Zephyrine', lastName: 'Kettle' }));
     }
     const communities = [];
     for (let index = 0; index < 10; index += 1) {
       communities.push(
-        await busca.community({ name: 'Zephyrine Kettle', description: `n ${index}` }),
+        await testSearch.community({ name: 'Zephyrine Kettle', description: `n ${index}` }),
       );
     }
-    const topic = await busca.topic(communities[0]?.communityId as string, {
+    const topic = await testSearch.topic(communities[0]?.communityId as string, {
       title: 'Zephyrine Kettle',
     });
 
@@ -337,39 +344,42 @@ describe('all the results', () => {
   });
 
   test('people first when a friend is among them', async () => {
-    const me = busca.newId();
-    const friend = await busca.profile({ firstName: 'Quillon', lastName: 'Dray' });
-    await busca.community({ name: 'Quillon Dray' });
-    busca.befriend(me, [friend.userId]);
+    const me = testSearch.newId();
+    const friend = await testSearch.profile({ firstName: 'Quillon', lastName: 'Dray' });
+    await testSearch.community({ name: 'Quillon Dray' });
+    testSearch.befriend(me, [friend.userId]);
     const { results } = await search('quillon dray', { viewerId: me });
     expect(results.map(({ result }) => result?.$case)).toEqual(['person', 'community']);
   });
 
   test('"você quis dizer" when little is found', async () => {
-    await busca.community({ name: 'Paçoca caseira' });
+    await testSearch.community({ name: 'Paçoca caseira' });
     const { results, suggestion } = await search('pacoca caseirx');
     expect(results).toEqual([]);
     expect(suggestion).toBe('pacoca caseira');
   });
 
   test('a name only one person has, one letter off, and not what was typed back', async () => {
-    await busca.community({ name: 'Pão de queijo mineiro' });
-    await busca.profile({ firstName: 'Quillonmere', lastName: 'Fask' });
+    await testSearch.community({ name: 'Pão de queijo mineiro' });
+    await testSearch.profile({ firstName: 'Quillonmere', lastName: 'Fask' });
     expect((await search('quillonmerx')).suggestion).toBe('quillonmere');
     expect((await search('pao de queijo')).suggestion).toBeUndefined();
   });
 });
 
 describe('"pesquisar aplicativos"', () => {
-  const appsFound = async (query: string, page = 1) => busca.searchApps({ query, page });
+  const appsFound = async (query: string, page = 1) => testSearch.searchApps({ query, page });
 
   test('by title, author or words of the description, the title first', async () => {
-    const byTitle = await busca.app({ title: 'Quintal Mágico', description: 'Plante e colha.' });
-    const byText = await busca.app({
+    const byTitle = await testSearch.app({
+      title: 'Quintal Mágico',
+      description: 'Plante e colha.',
+    });
+    const byText = await testSearch.app({
       title: 'Horta',
       description: 'Seu quintal magico, com amigos.',
     });
-    const byAuthor = await busca.app({ title: 'Regador', author: 'Quintal Mágico Ltda.' });
+    const byAuthor = await testSearch.app({ title: 'Regador', author: 'Quintal Mágico Ltda.' });
     expect((await appsFound('quintal magico')).appIds).toEqual([
       byTitle.appId,
       byAuthor.appId,
@@ -383,7 +393,7 @@ describe('"pesquisar aplicativos"', () => {
 
   test('ten a page, counted', async () => {
     const all = [];
-    for (let made = 0; made < 12; made++) all.push(await busca.app({ title: 'Xadrez Veloz' }));
+    for (let made = 0; made < 12; made++) all.push(await testSearch.app({ title: 'Xadrez Veloz' }));
     const first = await appsFound('xadrez veloz');
     const second = await appsFound('xadrez veloz', 2);
     expect(first.total).toBe(12);
@@ -394,24 +404,24 @@ describe('"pesquisar aplicativos"', () => {
   });
 
   test('changed, gone, and an old copy arriving late changes nothing', async () => {
-    const app = await busca.app({ title: 'Bichinho Virtual' });
-    const renamed = await busca.app({ appId: app.appId, title: 'Mascote Virtual' });
-    await busca.appsSay(app.appId, { $case: 'listed', value: app });
-    const gone = await busca.app({ title: 'Mascote Virtual' });
-    await busca.appGone(gone.appId);
-    await busca.refresh();
+    const app = await testSearch.app({ title: 'Bichinho Virtual' });
+    const renamed = await testSearch.app({ appId: app.appId, title: 'Mascote Virtual' });
+    await testSearch.appsSay(app.appId, { $case: 'listed', value: app });
+    const gone = await testSearch.app({ title: 'Mascote Virtual' });
+    await testSearch.appGone(gone.appId);
+    await testSearch.refresh();
     expect((await appsFound('bichinho virtual')).appIds).toEqual([]);
     expect((await appsFound('mascote virtual')).appIds).toEqual([renamed.appId]);
   });
 
   test('built again from the directory, a page at a time', async () => {
     const kept = [
-      await busca.app({ title: 'Caça-Palavras' }),
-      await busca.app({ title: 'Caça-Palavras' }),
-      await busca.app({ title: 'Caça-Palavras' }),
+      await testSearch.app({ title: 'Caça-Palavras' }),
+      await testSearch.app({ title: 'Caça-Palavras' }),
+      await testSearch.app({ title: 'Caça-Palavras' }),
     ];
-    expect(await busca.rebuild('apps')).toBe('built');
-    await busca.refresh();
+    expect(await testSearch.rebuild('apps')).toBe('built');
+    await testSearch.refresh();
     expect((await appsFound('caça-palavras')).appIds.toSorted()).toEqual(
       kept.map(({ appId }) => appId).toSorted(),
     );
@@ -431,28 +441,31 @@ describe('"pesquisar aplicativos"', () => {
 
 describe('the indexes', () => {
   test('built twice at once, by two Buscas: one builds, the other leaves it', async () => {
-    const kept = await busca.profile({ firstName: 'Isembard', lastName: 'Quarrie' });
-    const outcomes = await Promise.all([busca.rebuild('people'), busca.rebuild('people')]);
+    const kept = await testSearch.profile({ firstName: 'Isembard', lastName: 'Quarrie' });
+    const outcomes = await Promise.all([
+      testSearch.rebuild('people'),
+      testSearch.rebuild('people'),
+    ]);
     expect(outcomes.toSorted()).toEqual(['built', 'busy']);
-    await busca.refresh();
+    await testSearch.refresh();
     expect(idsOf((await search('isembard quarrie')).results)).toEqual([kept.userId]);
-    expect(await busca.rebuild('people')).toBe('built');
+    expect(await testSearch.rebuild('people')).toBe('built');
   });
 
   test('built again while Perfil still has someone who left: they stay gone', async () => {
-    const gone = await busca.profile({ firstName: 'Odalric', lastName: 'Penhallow' });
-    await busca.deleteAccount(gone.userId, { erasedByPerfil: false });
-    await busca.rebuild('people');
-    await busca.refresh();
+    const gone = await testSearch.profile({ firstName: 'Odalric', lastName: 'Penhallow' });
+    await testSearch.deleteAccount(gone.userId, { erasedByPerfil: false });
+    await testSearch.rebuild('people');
+    await testSearch.refresh();
     expect((await search('odalric penhallow')).results).toEqual([]);
   });
 
   test('built again from the rows of their owners, keeping what changed meanwhile', async () => {
-    const kept = await busca.profile({ firstName: 'Ysolde', lastName: 'Merrow' });
-    await busca.rebuild('people');
-    await busca.refresh();
+    const kept = await testSearch.profile({ firstName: 'Ysolde', lastName: 'Merrow' });
+    await testSearch.rebuild('people');
+    await testSearch.refresh();
     expect(idsOf((await search('ysolde merrow')).results)).toEqual([kept.userId]);
-    const { body } = await busca.client.cat.indices({
+    const { body } = await testSearch.client.cat.indices({
       index: 'people-*',
       format: 'json',
       h: ['index'],
@@ -460,7 +473,7 @@ describe('the indexes', () => {
     expect(body).toHaveLength(1);
 
     // The first change after it finds the old index gone, and goes to the new one.
-    const after = await busca.profile({ firstName: 'Ysolde', lastName: 'Merrow' });
+    const after = await testSearch.profile({ firstName: 'Ysolde', lastName: 'Merrow' });
     expect(idsOf((await search('ysolde merrow')).results).toSorted()).toEqual(
       [kept.userId, after.userId].toSorted(),
     );
@@ -482,12 +495,12 @@ describe('the indexes', () => {
   });
 
   test('OpenSearch down: the search fails, and answers again once it is back', async () => {
-    const found = await busca.profile({ firstName: 'Brannoch', lastName: 'Vey' });
-    busca.openSearch.pause();
+    const found = await testSearch.profile({ firstName: 'Brannoch', lastName: 'Vey' });
+    testSearch.openSearch.pause();
     try {
       await expect(search('brannoch vey')).rejects.toThrow();
     } finally {
-      busca.openSearch.resume();
+      testSearch.openSearch.resume();
     }
     expect(idsOf((await search('brannoch vey')).results)).toEqual([found.userId]);
   }, 60_000);

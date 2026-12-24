@@ -5,7 +5,7 @@ import { CrushDenial, CrushList, TeaserDenial } from '@orkult/contracts/profiles
 import { CrushEvent } from '@orkult/contracts/profiles-events';
 import { announce, inTransaction, lockPeople } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
-import { FriendsClient } from '../viewing/friends.client.js';
+import { FriendsClient } from '../clients/friends.client.js';
 
 type ListName = 'crushes' | 'hot';
 

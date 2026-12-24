@@ -107,7 +107,7 @@ export class MessageStore {
     return false;
   }
 
-  /** Whether the sender's copy was ever made: then the message was sent already. */
+  /** Whether the message was ever recorded: then it was sent already, or is being written. */
   async wasSent(senderId: string, messageId: string): Promise<boolean> {
     const { rowLength } = await this.client.execute(
       'SELECT message_id FROM by_sender WHERE sender_id = ? AND message_id = ?',

@@ -7,9 +7,9 @@ import { FeedFetcher } from '../src/feeds/feed-fetcher.js';
 import { FeedProblem } from '../src/feeds/feed-problem.js';
 import { FeedsReader } from '../src/feeds/feeds.reader.js';
 import { newPerson as makePerson } from './support/people.js';
-import { FEEDS_TEST_PORT, type Perfil, startPerfil } from './support/perfil.js';
+import { FEEDS_TEST_PORT, startProfiles, type TestProfiles } from './support/profiles.js';
 
-let perfil: Perfil;
+let testProfiles: TestProfiles;
 let server: Server;
 let site: string;
 /** What the test site answers, by path. */
@@ -31,15 +31,15 @@ beforeAll(async () => {
   });
   await new Promise<void>((resolve) => server.listen(FEEDS_TEST_PORT, '127.0.0.1', resolve));
   site = `http://127.0.0.1:${FEEDS_TEST_PORT}`;
-  perfil = await startPerfil();
+  testProfiles = await startProfiles();
 }, 180_000);
 
 afterAll(async () => {
-  await perfil.stop();
+  await testProfiles.stop();
   server.close();
 });
 
-const newPerson = () => makePerson(perfil);
+const newPerson = () => makePerson(testProfiles);
 let served = 0;
 
 function rss(title: string, items: { title: string; guid?: string; date?: string }[]): string {
@@ -67,7 +67,7 @@ function serve(body: string, extra: { status?: number; type?: string; location?:
 }
 
 async function add(userId: string, url: string) {
-  const { outcome } = await perfil.addFeed({ userId, url });
+  const { outcome } = await testProfiles.addFeed({ userId, url });
   return outcome;
 }
 
@@ -86,11 +86,11 @@ describe('adding a feed', () => {
     expect(outcome.value.title).toBe('Ben & the Saturday team');
     expect(outcome.value.site).toBe('https://blog.example.com/');
 
-    const { profile } = await perfil.getProfile({ ownerId: owner, viewerId: owner });
+    const { profile } = await testProfiles.getProfile({ ownerId: owner, viewerId: owner });
     expect(profile?.feeds.map(({ title }) => title)).toEqual(['Ben & the Saturday team']);
     expect(profile?.ownFeedsAudience).toBe(Audience.AUDIENCE_FRIENDS);
 
-    const page = await perfil.getFeedItems({
+    const page = await testProfiles.getFeedItems({
       ownerId: owner,
       viewerId: owner,
       feedId: outcome.value.id,
@@ -104,12 +104,17 @@ describe('adding a feed', () => {
     const [owner, stranger] = [await newPerson(), await newPerson()];
     const outcome = await add(owner, serve(rss('Open', [{ title: 'One' }])));
     if (outcome?.$case !== 'added') throw new Error('not added');
-    await perfil.setFeedsAudience({ userId: owner, audience: Audience.AUDIENCE_EVERYONE });
+    await testProfiles.setFeedsAudience({ userId: owner, audience: Audience.AUDIENCE_EVERYONE });
     const seen = async () =>
-      (await perfil.getFeedItems({ ownerId: owner, viewerId: stranger, feedId: outcome.value.id }))
-        .items.length;
+      (
+        await testProfiles.getFeedItems({
+          ownerId: owner,
+          viewerId: stranger,
+          feedId: outcome.value.id,
+        })
+      ).items.length;
     expect(await seen()).toBe(1);
-    await perfil.updatePage({ userId: owner, audience: Audience.AUDIENCE_FRIENDS });
+    await testProfiles.updatePage({ userId: owner, audience: Audience.AUDIENCE_FRIENDS });
     expect(await seen()).toBe(0);
   });
 
@@ -129,7 +134,7 @@ describe('adding a feed', () => {
       title: "Grace's photos",
       site: 'https://photos.example.com/',
     });
-    const { items } = await perfil.getFeedItems({
+    const { items } = await testProfiles.getFeedItems({
       ownerId: owner,
       viewerId: owner,
       feedId: outcome.value.id,
@@ -215,8 +220,8 @@ describe('who sees the feeds', () => {
     const added = await add(owner, serve(rss('Private', [{ title: 'Secret' }])));
     if (added?.$case !== 'added') throw new Error('not added');
     const seen = async () => {
-      const { profile } = await perfil.getProfile({ ownerId: owner, viewerId: viewer });
-      const page = await perfil.getFeedItems({
+      const { profile } = await testProfiles.getProfile({ ownerId: owner, viewerId: viewer });
+      const page = await testProfiles.getFeedItems({
         ownerId: owner,
         viewerId: viewer,
         feedId: added.value.id,
@@ -224,30 +229,30 @@ describe('who sees the feeds', () => {
       return [profile?.feeds.length, page.items.length, profile?.ownFeedsAudience];
     };
 
-    perfil.relationIs(Relation.RELATION_FRIEND_OF_FRIEND);
+    testProfiles.relationIs(Relation.RELATION_FRIEND_OF_FRIEND);
     expect(await seen()).toEqual([0, 0, undefined]);
-    perfil.relationIs(Relation.RELATION_FRIEND);
+    testProfiles.relationIs(Relation.RELATION_FRIEND);
     expect(await seen()).toEqual([1, 1, undefined]);
 
-    await perfil.setFeedsAudience({
+    await testProfiles.setFeedsAudience({
       userId: owner,
       audience: Audience.AUDIENCE_FRIENDS_OF_FRIENDS,
     });
-    perfil.relationIs(Relation.RELATION_FRIEND_OF_FRIEND);
+    testProfiles.relationIs(Relation.RELATION_FRIEND_OF_FRIEND);
     expect(await seen()).toEqual([1, 1, undefined]);
-    perfil.relationIs(Relation.RELATION_NONE);
+    testProfiles.relationIs(Relation.RELATION_NONE);
     expect(await seen()).toEqual([0, 0, undefined]);
 
-    await perfil.setFeedsAudience({ userId: owner, audience: Audience.AUDIENCE_EVERYONE });
+    await testProfiles.setFeedsAudience({ userId: owner, audience: Audience.AUDIENCE_EVERYONE });
     expect(await seen()).toEqual([1, 1, undefined]);
-    const { profile } = await perfil.getProfile({ ownerId: owner });
+    const { profile } = await testProfiles.getProfile({ ownerId: owner });
     expect(profile?.feeds).toHaveLength(1);
   });
 
   test('"only me" is not one of the choices', async () => {
     const owner = await newPerson();
     await expect(
-      perfil.setFeedsAudience({ userId: owner, audience: Audience.AUDIENCE_ONLY_ME }),
+      testProfiles.setFeedsAudience({ userId: owner, audience: Audience.AUDIENCE_ONLY_ME }),
     ).rejects.toThrow();
   });
 
@@ -255,20 +260,20 @@ describe('who sees the feeds', () => {
     const [owner, other] = await Promise.all([newPerson(), newPerson()]);
     const added = await add(owner, serve(rss('Mine', [{ title: 'Item' }])));
     if (added?.$case !== 'added') throw new Error('not added');
-    const through = await perfil.getFeedItems({
+    const through = await testProfiles.getFeedItems({
       ownerId: other,
       viewerId: other,
       feedId: added.value.id,
     });
     expect(through).toEqual({ items: [] });
-    await perfil.removeFeed({ userId: other, feedId: added.value.id });
-    const { profile } = await perfil.getProfile({ ownerId: owner, viewerId: owner });
+    await testProfiles.removeFeed({ userId: other, feedId: added.value.id });
+    const { profile } = await testProfiles.getProfile({ ownerId: owner, viewerId: owner });
     expect(profile?.feeds).toHaveLength(1);
 
-    await perfil.removeFeed({ userId: owner, feedId: added.value.id });
-    expect((await perfil.getProfile({ ownerId: owner, viewerId: owner })).profile?.feeds).toEqual(
-      [],
-    );
+    await testProfiles.removeFeed({ userId: owner, feedId: added.value.id });
+    expect(
+      (await testProfiles.getProfile({ ownerId: owner, viewerId: owner })).profile?.feeds,
+    ).toEqual([]);
   });
 });
 
@@ -294,14 +299,14 @@ describe('reading again', () => {
     if (added?.$case !== 'added') throw new Error('not added');
     const items = async () =>
       (
-        await perfil.getFeedItems({ ownerId: owner, viewerId: owner, feedId: added.value.id })
+        await testProfiles.getFeedItems({ ownerId: owner, viewerId: owner, feedId: added.value.id })
       ).items.map(({ title }) => title);
     const due = () =>
-      perfil.database.query(
+      testProfiles.database.query(
         "UPDATE feeds SET next_read_at = now() - interval '1 second' WHERE id = $1",
         [added.value.id],
       );
-    const reader = perfil.service.get(FeedsReader);
+    const reader = testProfiles.service.get(FeedsReader);
 
     pages.set(path, {
       body: rss('Daily, renamed', [
@@ -312,7 +317,7 @@ describe('reading again', () => {
     await due();
     await reader.readDue();
     expect((await items()).sort()).toEqual(['Monday', 'Tuesday']);
-    const { profile } = await perfil.getProfile({ ownerId: owner, viewerId: owner });
+    const { profile } = await testProfiles.getProfile({ ownerId: owner, viewerId: owner });
     expect(profile?.feeds[0]?.title).toBe('Daily, renamed');
 
     pages.set(path, { status: 500, body: 'down' });
@@ -321,7 +326,7 @@ describe('reading again', () => {
     expect((await items()).sort()).toEqual(['Monday', 'Tuesday']);
     const wait = async () =>
       (
-        await perfil.database.query(
+        await testProfiles.database.query(
           `SELECT failures, round(extract(epoch FROM next_read_at - now()) / 86400)::int AS days
            FROM feeds WHERE id = $1`,
           [added.value.id],
@@ -339,12 +344,12 @@ describe('reading again', () => {
     const path = `/once-${++served}`;
     pages.set(path, { body: rss('Once a day', [{ title: 'Item' }]) });
     await add(owner, `${site}${path}`);
-    await perfil.database.query(
+    await testProfiles.database.query(
       "UPDATE feeds SET next_read_at = now() - interval '1 second' WHERE user_id = $1",
       [owner],
     );
     const before = visits;
-    const reader = perfil.service.get(FeedsReader);
+    const reader = testProfiles.service.get(FeedsReader);
     await Promise.all([reader.readDue(), reader.readDue(), reader.readDue()]);
     expect(visits - before).toBe(1);
   });
@@ -367,7 +372,7 @@ describe('the address check', () => {
   });
 
   test('an address let through opens its own port alone, and IPv6 hides no way inside', async () => {
-    const fetcher = perfil.service.get(FeedFetcher);
+    const fetcher = testProfiles.service.get(FeedFetcher);
     expect(fetcher.check(`${site}/feed`).href).toBe(`${site}/feed`);
     for (const inside of [
       'http://127.0.0.1:4732/',
@@ -385,13 +390,13 @@ describe('leaving', () => {
   test('erasing the account erases the feeds, their items and the settings', async () => {
     const owner = await newPerson();
     await add(owner, serve(rss('Bye', [{ title: 'Item' }])));
-    await perfil.setFeedsAudience({ userId: owner, audience: Audience.AUDIENCE_EVERYONE });
-    await perfil.deleteAccount(owner);
+    await testProfiles.setFeedsAudience({ userId: owner, audience: Audience.AUDIENCE_EVERYONE });
+    await testProfiles.deleteAccount(owner);
     await expect
       .poll(
         async () =>
           (
-            await perfil.database.query(
+            await testProfiles.database.query(
               `SELECT (SELECT count(*) FROM feeds WHERE user_id = $1)
                     + (SELECT count(*) FROM feed_settings WHERE user_id = $1)
                     + (SELECT count(*) FROM feed_tries WHERE user_id = $1) AS left`,
@@ -403,9 +408,9 @@ describe('leaving', () => {
       .toBe('0');
     // A late tab of the erased account leaves nothing behind either.
     await expect(
-      perfil.setFeedsAudience({ userId: owner, audience: Audience.AUDIENCE_FRIENDS }),
+      testProfiles.setFeedsAudience({ userId: owner, audience: Audience.AUDIENCE_FRIENDS }),
     ).rejects.toThrow();
-    const { rowCount } = await perfil.database.query(
+    const { rowCount } = await testProfiles.database.query(
       'SELECT FROM feed_settings WHERE user_id = $1',
       [owner],
     );

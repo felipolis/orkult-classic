@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import { FRIENDS_TOLD, plain, wordsOf } from '@orkult/contracts/question-rules';
 import { Pool } from 'pg';
-import { PeopleClient } from '../people/people.client.js';
+import { PeopleClient } from '../clients/people.client.js';
 
 /** As many words as Perfil takes at once. */
 const MOST_WORDS = 50;

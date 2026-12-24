@@ -1,14 +1,14 @@
 import { Frame, Tabs } from '@orkult/ui';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { auditStep, TEAM_STEPS } from '../../panel/labels.ts';
-import { caseLink, type RecordName, recordLink } from '../../panel/links.ts';
-import { PanelPage } from '../../panel/panel-page.tsx';
-import { staffById, staffNameOf } from '../../panel/people.ts';
-import { dateWriter } from '../../panel/when.ts';
-import { moderation, staffService } from '../../server/services.ts';
-import { unlessRefused } from '../../server/unless-refused.ts';
-import { requireStaff } from '../../session/session.ts';
+import { PanelPage } from '@/components/panel-page.tsx';
+import { requireStaff } from '@/features/session/session.ts';
+import { auditStep, TEAM_STEPS } from '@/lib/labels.ts';
+import { caseLink, type RecordName, recordLink } from '@/lib/links.ts';
+import { dateWriter } from '@/lib/when.ts';
+import { staffById, staffNameOf } from '@/server/people.ts';
+import { moderation, staffService } from '@/server/services.ts';
+import { unlessRefused } from '@/server/unless-refused.ts';
 import styles from './record.module.css';
 
 export const metadata: Metadata = { title: 'registro' };

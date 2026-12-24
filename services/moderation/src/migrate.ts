@@ -1,3 +1,3 @@
 import { migrate } from '@orkult/service-kit';
 
-await migrate({ postgres: 'migrations' });
+await migrate({ postgres: 'migrations/postgres' });

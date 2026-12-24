@@ -19,10 +19,10 @@ import {
 } from '@orkult/contracts/community-rules';
 import { inTransaction, lockPeople } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
+import { ProfilesClient } from '../clients/profiles.client.js';
 import { dropTopics } from '../forum/forum.service.js';
 import { isErased } from '../lifecycle/erased.js';
 import { noteForCleanup } from '../lifecycle/notes.js';
-import { ProfilesClient } from '../people/profiles.client.js';
 import { dropPolls } from '../polls/polls.service.js';
 import { roleOf } from '../roles/roles.service.js';
 import {

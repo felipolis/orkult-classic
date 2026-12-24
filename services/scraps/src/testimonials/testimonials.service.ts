@@ -6,8 +6,8 @@ import { TestimonialsEvent } from '@orkult/contracts/testimonials-events';
 import { render } from '@orkult/formatting';
 import { announce, inTransaction, LiveNotices, lockPeople } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
+import { PeopleClient } from '../clients/people.client.js';
 import { anyErased } from '../lifecycle/erased.js';
-import { PeopleClient } from '../people/people.client.js';
 
 type Row = {
   id: string;

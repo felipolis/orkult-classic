@@ -16,21 +16,21 @@ import {
 } from '@orkult/contracts/people-rules';
 import { afterAll, beforeAll, beforeEach, describe, expect, test, vi } from 'vitest';
 import { ExpiredRowsCleaner } from '../src/lifecycle/expired-rows.cleaner.js';
-import { type Amigos, startAmigos } from './support/amigos.js';
+import { startFriends, type TestFriends } from './support/friends.js';
 
-let amigos: Amigos;
+let testFriends: TestFriends;
 
 beforeAll(async () => {
-  amigos = await startAmigos();
+  testFriends = await startFriends();
 }, 120_000);
 
-afterAll(() => amigos.stop());
+afterAll(() => testFriends.stop());
 
 /** The groups every account starts with. */
 const STARTER_GROUPS = 5;
 
 beforeEach(async () => {
-  await amigos.announced();
+  await testFriends.announced();
 });
 
 describe('asking to be friends', () => {
@@ -38,17 +38,17 @@ describe('asking to be friends', () => {
     const [ana, bia] = await people(2);
 
     expect(await ask(ana, bia, 'oi, lembra de mim?')).toBe(RequestOutcome.REQUEST_OUTCOME_SENT);
-    expect(await amigos.listRequests({ userId: bia })).toEqual({
+    expect(await testFriends.listRequests({ userId: bia })).toEqual({
       requests: [{ fromUserId: ana, message: 'oi, lembra de mim?' }],
     });
-    expect((await amigos.getRelation({ viewerId: ana, ownerId: bia })).pending).toBe(
+    expect((await testFriends.getRelation({ viewerId: ana, ownerId: bia })).pending).toBe(
       PendingRequest.PENDING_REQUEST_FROM_VIEWER,
     );
-    expect((await amigos.getRelation({ viewerId: bia, ownerId: ana })).pending).toBe(
+    expect((await testFriends.getRelation({ viewerId: bia, ownerId: ana })).pending).toBe(
       PendingRequest.PENDING_REQUEST_FROM_OWNER,
     );
 
-    const [starter] = (await amigos.listGroups({ ownerId: bia })).groups;
+    const [starter] = (await testFriends.listGroups({ ownerId: bia })).groups;
     expect(await answer(bia, ana, true, [starter?.groupId ?? ''])).toBe(
       AnswerOutcome.ANSWER_OUTCOME_FRIENDS,
     );
@@ -57,20 +57,20 @@ describe('asking to be friends', () => {
       [ana, bia],
       [bia, ana],
     ] as const) {
-      expect(await amigos.getRelation({ viewerId, ownerId })).toMatchObject({
+      expect(await testFriends.getRelation({ viewerId, ownerId })).toMatchObject({
         relation: Relation.RELATION_FRIEND,
         pending: PendingRequest.PENDING_REQUEST_NONE,
       });
     }
-    expect(await amigos.listRequests({ userId: bia })).toEqual({ requests: [] });
-    expect((await amigos.listGroups({ ownerId: bia, friendId: ana })).groups[0]).toEqual({
+    expect(await testFriends.listRequests({ userId: bia })).toEqual({ requests: [] });
+    expect((await testFriends.listGroups({ ownerId: bia, friendId: ana })).groups[0]).toEqual({
       groupId: starter?.groupId,
       name: '',
       members: 1,
       hasFriend: true,
       starter: StarterGroup.STARTER_GROUP_BEST_FRIENDS,
     });
-    expect(await amigos.announced()).toEqual([
+    expect(await testFriends.announced()).toEqual([
       {
         $case: 'requestSent',
         value: { fromUserId: ana, toUserId: bia, message: 'oi, lembra de mim?' },
@@ -91,16 +91,16 @@ describe('asking to be friends', () => {
     const [ana, bia] = await people(2);
     await ask(ana, bia);
     await ask(ana, bia);
-    expect(await amigos.announced()).toHaveLength(1);
+    expect(await testFriends.announced()).toHaveLength(1);
 
     expect(await answer(bia, ana, false)).toBe(AnswerOutcome.ANSWER_OUTCOME_DECLINED);
     expect(await answer(bia, ana, true)).toBe(AnswerOutcome.ANSWER_OUTCOME_NO_REQUEST);
-    expect(await amigos.getRelation({ viewerId: ana, ownerId: bia })).toMatchObject({
+    expect(await testFriends.getRelation({ viewerId: ana, ownerId: bia })).toMatchObject({
       relation: Relation.RELATION_NONE,
       pending: PendingRequest.PENDING_REQUEST_NONE,
     });
     await ask(ana, bia);
-    expect(await amigos.listRequests({ userId: bia })).toMatchObject({
+    expect(await testFriends.listRequests({ userId: bia })).toMatchObject({
       requests: [{ fromUserId: ana }],
     });
   });
@@ -108,17 +108,18 @@ describe('asking to be friends', () => {
   test('a request nobody answers in 30 days goes away', async () => {
     const [ana, bia] = await people(2);
     await ask(ana, bia);
-    await amigos.database.query(
+    await testFriends.database.query(
       "UPDATE requests SET expires_at = now() - interval '1 second' WHERE from_id = $1",
       [ana],
     );
 
-    expect(await amigos.listRequests({ userId: bia })).toEqual({ requests: [] });
+    expect(await testFriends.listRequests({ userId: bia })).toEqual({ requests: [] });
     expect(await answer(bia, ana, true)).toBe(AnswerOutcome.ANSWER_OUTCOME_NO_REQUEST);
-    await amigos.service.get(ExpiredRowsCleaner).clean();
-    const { rowCount } = await amigos.database.query('SELECT FROM requests WHERE from_id = $1', [
-      ana,
-    ]);
+    await testFriends.service.get(ExpiredRowsCleaner).clean();
+    const { rowCount } = await testFriends.database.query(
+      'SELECT FROM requests WHERE from_id = $1',
+      [ana],
+    );
     expect(rowCount).toBe(0);
     expect(await ask(ana, bia)).toBe(RequestOutcome.REQUEST_OUTCOME_SENT);
   });
@@ -136,20 +137,20 @@ describe('asking to be friends', () => {
 describe('ignoring', () => {
   test('the ignored person sees the request waiting, and it never arrives', async () => {
     const [ana, bia] = await people(2);
-    await amigos.ignore({ userId: bia, ignoredId: ana });
+    await testFriends.ignore({ userId: bia, ignoredId: ana });
 
     expect(await ask(ana, bia)).toBe(RequestOutcome.REQUEST_OUTCOME_SENT);
-    expect(await amigos.listRequests({ userId: bia })).toEqual({ requests: [] });
-    expect(await amigos.announced()).toEqual([]);
-    expect(await amigos.getRelation({ viewerId: ana, ownerId: bia })).toMatchObject({
+    expect(await testFriends.listRequests({ userId: bia })).toEqual({ requests: [] });
+    expect(await testFriends.announced()).toEqual([]);
+    expect(await testFriends.getRelation({ viewerId: ana, ownerId: bia })).toMatchObject({
       pending: PendingRequest.PENDING_REQUEST_FROM_VIEWER,
     });
-    expect(await amigos.getRelation({ viewerId: bia, ownerId: ana })).toMatchObject({
+    expect(await testFriends.getRelation({ viewerId: bia, ownerId: ana })).toMatchObject({
       pending: PendingRequest.PENDING_REQUEST_NONE,
     });
     expect(await answer(bia, ana, true)).toBe(AnswerOutcome.ANSWER_OUTCOME_NO_REQUEST);
     expect(await ask(bia, ana)).toBe(RequestOutcome.REQUEST_OUTCOME_YOU_IGNORE);
-    expect(await amigos.getRelation({ viewerId: ana, ownerId: bia })).toMatchObject({
+    expect(await testFriends.getRelation({ viewerId: ana, ownerId: bia })).toMatchObject({
       ownerIgnoresViewer: true,
       viewerIgnoresOwner: false,
       bookmarked: false,
@@ -161,31 +162,31 @@ describe('ignoring', () => {
     const [ana, bia, caio] = await people(3);
     await ask(ana, bia);
     await ask(bia, caio);
-    await amigos.ignore({ userId: bia, ignoredId: ana });
-    await amigos.ignore({ userId: bia, ignoredId: caio });
+    await testFriends.ignore({ userId: bia, ignoredId: ana });
+    await testFriends.ignore({ userId: bia, ignoredId: caio });
 
-    expect(await amigos.listRequests({ userId: bia })).toEqual({ requests: [] });
-    expect(await amigos.listRequests({ userId: caio })).toMatchObject({
+    expect(await testFriends.listRequests({ userId: bia })).toEqual({ requests: [] });
+    expect(await testFriends.listRequests({ userId: caio })).toMatchObject({
       requests: [{ fromUserId: bia }],
     });
-    expect(await amigos.listIgnored({ userId: bia })).toEqual({ userIds: [caio, ana] });
+    expect(await testFriends.listIgnored({ userId: bia })).toEqual({ userIds: [caio, ana] });
 
     // The request kept shows up again, with no new e-mail.
-    await amigos.stopIgnoring({ userId: bia, ignoredId: ana });
-    expect(await amigos.listRequests({ userId: bia })).toMatchObject({
+    await testFriends.stopIgnoring({ userId: bia, ignoredId: ana });
+    expect(await testFriends.listRequests({ userId: bia })).toMatchObject({
       requests: [{ fromUserId: ana }],
     });
   });
 
   test('services ask who ignores someone; the answer never reaches the ignored one', async () => {
     const [ana, bia, caio, duda] = await people(4);
-    await amigos.ignore({ userId: bia, ignoredId: ana });
-    await amigos.ignore({ userId: duda, ignoredId: ana });
-    await amigos.ignore({ userId: caio, ignoredId: bia });
+    await testFriends.ignore({ userId: bia, ignoredId: ana });
+    await testFriends.ignore({ userId: duda, ignoredId: ana });
+    await testFriends.ignore({ userId: caio, ignoredId: bia });
 
-    const { userIds } = await amigos.whoIgnores({ userId: ana, among: [bia, caio, duda] });
+    const { userIds } = await testFriends.whoIgnores({ userId: ana, among: [bia, caio, duda] });
     expect(userIds.sort()).toEqual([bia, duda].sort());
-    expect(await amigos.whoIgnores({ userId: ana, among: [] })).toEqual({ userIds: [] });
+    expect(await testFriends.whoIgnores({ userId: ana, among: [] })).toEqual({ userIds: [] });
   });
 });
 
@@ -193,10 +194,13 @@ describe('for the chat', () => {
   test('only friends may talk, and neither may ignore the other', async () => {
     const [ana, bia, caio, duda, edu] = await people(5);
     for (const friend of [bia, caio, duda]) await befriend(ana, friend);
-    await amigos.ignore({ userId: caio, ignoredId: ana });
-    await amigos.ignore({ userId: ana, ignoredId: duda });
+    await testFriends.ignore({ userId: caio, ignoredId: ana });
+    await testFriends.ignore({ userId: ana, ignoredId: duda });
 
-    const { userIds } = await amigos.closeFriends({ userId: ana, among: [bia, caio, duda, edu] });
+    const { userIds } = await testFriends.closeFriends({
+      userId: ana,
+      among: [bia, caio, duda, edu],
+    });
     expect(userIds).toEqual([bia]);
   });
 
@@ -205,12 +209,16 @@ describe('for the chat', () => {
     for (const friend of [bia, caio, duda]) await befriend(ana, friend);
     await befriend(bia, caio);
     await befriend(bia, duda);
-    const best = (await amigos.listGroups({ ownerId: ana })).groups.find(
+    const best = (await testFriends.listGroups({ ownerId: ana })).groups.find(
       ({ starter }) => starter === StarterGroup.STARTER_GROUP_BEST_FRIENDS,
     );
-    await amigos.setFriendGroups({ ownerId: ana, friendId: caio, groupIds: [best?.groupId ?? ''] });
+    await testFriends.setFriendGroups({
+      ownerId: ana,
+      friendId: caio,
+      groupIds: [best?.groupId ?? ''],
+    });
 
-    const { candidates } = await amigos.chatCandidates({ userId: ana });
+    const { candidates } = await testFriends.chatCandidates({ userId: ana });
     expect(candidates.sort((a, b) => a.friendId.localeCompare(b.friendId))).toEqual(
       [
         { friendId: bia, bestFriend: false, friendsInCommon: 2 },
@@ -223,52 +231,52 @@ describe('for the chat', () => {
 
 describe('friends and friends of friends', () => {
   test('pages in alphabetical order, with the friends in common', async () => {
-    const owner = await amigos.newPerson('Dona', 'Página');
-    const viewer = await amigos.newPerson('Visita', 'Curiosa');
+    const owner = await testFriends.newPerson('Dona', 'Página');
+    const viewer = await testFriends.newPerson('Visita', 'Curiosa');
     const names = Array.from({ length: FRIENDS_PER_PAGE + 3 }, (_, index) =>
       `${String.fromCharCode(90 - index)}é`.normalize(),
     );
-    const friendIds = await Promise.all(names.map((name) => amigos.newPerson(name, 'Silva')));
+    const friendIds = await Promise.all(names.map((name) => testFriends.newPerson(name, 'Silva')));
     for (const friendId of friendIds) await befriend(owner, friendId);
     await befriend(viewer, friendIds[0] ?? '');
     await befriend(viewer, friendIds[5] ?? '');
 
-    const first = await amigos.listFriends({ ownerId: owner, viewerId: viewer, page: 1 });
-    const second = await amigos.listFriends({ ownerId: owner, viewerId: viewer, page: 2 });
+    const first = await testFriends.listFriends({ ownerId: owner, viewerId: viewer, page: 1 });
+    const second = await testFriends.listFriends({ ownerId: owner, viewerId: viewer, page: 2 });
     expect(first.total).toBe(names.length);
     expect([...first.userIds, ...second.userIds]).toEqual(friendIds.toReversed());
     expect(new Set(first.mutualIds)).toEqual(new Set([friendIds[0], friendIds[5]]));
-    expect((await amigos.getRelation({ viewerId: viewer, ownerId: owner })).relation).toBe(
+    expect((await testFriends.getRelation({ viewerId: viewer, ownerId: owner })).relation).toBe(
       Relation.RELATION_FRIEND_OF_FRIEND,
     );
-    expect((await amigos.friendsBox({ ownerId: owner })).userIds[0]).toBe(friendIds.at(-1));
+    expect((await testFriends.friendsBox({ ownerId: owner })).userIds[0]).toBe(friendIds.at(-1));
   });
 
   test('ending a friendship ends it on both sides, and takes the friend out of groups', async () => {
     const [ana, bia, caio] = await people(3);
     await befriend(ana, bia);
     await befriend(bia, caio);
-    const { groups } = await amigos.listGroups({ ownerId: ana });
-    await amigos.setFriendGroups({
+    const { groups } = await testFriends.listGroups({ ownerId: ana });
+    await testFriends.setFriendGroups({
       ownerId: ana,
       friendId: bia,
       groupIds: [groups[0]?.groupId ?? ''],
     });
-    expect((await amigos.getRelation({ viewerId: ana, ownerId: caio })).relation).toBe(
+    expect((await testFriends.getRelation({ viewerId: ana, ownerId: caio })).relation).toBe(
       Relation.RELATION_FRIEND_OF_FRIEND,
     );
-    await amigos.announced();
+    await testFriends.announced();
 
-    await amigos.removeFriend({ userId: bia, friendId: ana });
+    await testFriends.removeFriend({ userId: bia, friendId: ana });
 
-    expect((await amigos.getRelation({ viewerId: ana, ownerId: bia })).relation).toBe(
+    expect((await testFriends.getRelation({ viewerId: ana, ownerId: bia })).relation).toBe(
       Relation.RELATION_NONE,
     );
-    expect((await amigos.getRelation({ viewerId: ana, ownerId: caio })).relation).toBe(
+    expect((await testFriends.getRelation({ viewerId: ana, ownerId: caio })).relation).toBe(
       Relation.RELATION_NONE,
     );
-    expect((await amigos.listGroups({ ownerId: ana })).groups[0]?.members).toBe(0);
-    expect(await amigos.announced()).toEqual([
+    expect((await testFriends.listGroups({ ownerId: ana })).groups[0]?.members).toBe(0);
+    expect(await testFriends.announced()).toEqual([
       { $case: 'removed', value: { userId: bia, friendId: ana } },
     ]);
   });
@@ -276,38 +284,43 @@ describe('friends and friends of friends', () => {
   test('only the owner sees a group, and only friends go in one', async () => {
     const [ana, bia, caio] = await people(3);
     await befriend(ana, bia);
-    const { groups } = await amigos.listGroups({ ownerId: ana });
+    const { groups } = await testFriends.listGroups({ ownerId: ana });
     const groupId = groups[0]?.groupId ?? '';
 
     await expect(
-      amigos.listFriends({ ownerId: ana, viewerId: bia, page: 1, groupId }),
+      testFriends.listFriends({ ownerId: ana, viewerId: bia, page: 1, groupId }),
     ).rejects.toMatchObject({ code: status.INVALID_ARGUMENT });
     expect(
-      await amigos.setFriendGroups({ ownerId: ana, friendId: caio, groupIds: [groupId] }),
+      await testFriends.setFriendGroups({ ownerId: ana, friendId: caio, groupIds: [groupId] }),
     ).toEqual({
       set: false,
     });
     expect(
-      await amigos.setFriendGroups({ ownerId: caio, friendId: bia, groupIds: [groupId] }),
+      await testFriends.setFriendGroups({ ownerId: caio, friendId: bia, groupIds: [groupId] }),
     ).toEqual({
       set: false,
     });
 
     // Bia is in Ana's group; Caio, also a friend of Bia, cannot learn that through his own list.
-    await amigos.setFriendGroups({ ownerId: ana, friendId: bia, groupIds: [groupId] });
+    await testFriends.setFriendGroups({ ownerId: ana, friendId: bia, groupIds: [groupId] });
     await befriend(caio, bia);
-    const caioList = await amigos.listFriends({ ownerId: caio, viewerId: caio, page: 1, groupId });
+    const caioList = await testFriends.listFriends({
+      ownerId: caio,
+      viewerId: caio,
+      page: 1,
+      groupId,
+    });
     expect(caioList).toMatchObject({ userIds: [], total: 0 });
   });
 });
 
 describe('groups', () => {
   test('every account starts with the five groups of 2008, even if Perfil says so twice', async () => {
-    const ana = await amigos.newPerson('Ana', 'Lima');
-    await amigos.name(ana, 'Ana', 'Lima', true);
-    await amigos.name(ana, 'Ana', 'Souza');
+    const ana = await testFriends.newPerson('Ana', 'Lima');
+    await testFriends.name(ana, 'Ana', 'Lima', true);
+    await testFriends.name(ana, 'Ana', 'Souza');
 
-    const groups = (await amigos.listGroups({ ownerId: ana })).groups;
+    const groups = (await testFriends.listGroups({ ownerId: ana })).groups;
     expect(groups.map(({ name, starter }) => ({ name, starter }))).toEqual(
       [
         StarterGroup.STARTER_GROUP_BEST_FRIENDS,
@@ -319,8 +332,10 @@ describe('groups', () => {
     );
 
     const family = groups[1]?.groupId ?? '';
-    expect(await amigos.renameGroup({ ownerId: ana, groupId: family, name: 'Lima' })).toEqual({});
-    expect((await amigos.listGroups({ ownerId: ana })).groups.at(-1)).toMatchObject({
+    expect(await testFriends.renameGroup({ ownerId: ana, groupId: family, name: 'Lima' })).toEqual(
+      {},
+    );
+    expect((await testFriends.listGroups({ ownerId: ana })).groups.at(-1)).toMatchObject({
       groupId: family,
       name: 'Lima',
       starter: StarterGroup.STARTER_GROUP_UNSPECIFIED,
@@ -332,12 +347,12 @@ describe('groups', () => {
     await befriend(ana, bia);
     await befriend(ana, caio);
     await befriend(davi, bia);
-    const groupId = (await amigos.listGroups({ ownerId: ana })).groups[0]?.groupId ?? '';
-    const davisGroup = (await amigos.listGroups({ ownerId: davi })).groups[0]?.groupId ?? '';
-    await amigos.setFriendGroups({ ownerId: ana, friendId: caio, groupIds: [groupId] });
-    await amigos.setFriendGroups({ ownerId: davi, friendId: bia, groupIds: [davisGroup] });
+    const groupId = (await testFriends.listGroups({ ownerId: ana })).groups[0]?.groupId ?? '';
+    const davisGroup = (await testFriends.listGroups({ ownerId: davi })).groups[0]?.groupId ?? '';
+    await testFriends.setFriendGroups({ ownerId: ana, friendId: caio, groupIds: [groupId] });
+    await testFriends.setFriendGroups({ ownerId: davi, friendId: bia, groupIds: [davisGroup] });
 
-    const { friendIds } = await amigos.friendsAmong({
+    const { friendIds } = await testFriends.friendsAmong({
       ownerId: ana,
       userIds: [bia, davi, ana],
       // Davi's group is no group of Ana's: Bia comes in once, as named.
@@ -353,7 +368,7 @@ describe('groups', () => {
     // Davi is both: a friend counts as a friend.
     await befriend(ana, davi);
     await befriend(bia, davi);
-    const relations = await amigos.relationsAmong({
+    const relations = await testFriends.relationsAmong({
       viewerId: ana,
       userIds: [ana, bia, caio, davi, eva],
     });
@@ -367,10 +382,10 @@ describe('groups', () => {
     await befriend(caio, ana);
     await befriend(caio, davi);
 
-    expect((await amigos.allFriends({ userId: ana })).userIds.toSorted()).toEqual(
+    expect((await testFriends.allFriends({ userId: ana })).userIds.toSorted()).toEqual(
       [bia, caio].toSorted(),
     );
-    expect((await amigos.allFriends({ userId: davi })).userIds).toEqual([caio]);
+    expect((await testFriends.allFriends({ userId: davi })).userIds).toEqual([caio]);
   });
 
   test('a name is used once, whatever the case', async () => {
@@ -383,14 +398,16 @@ describe('groups', () => {
     });
     const other = await createGroup(ana, 'Trabalho');
     const otherId = other.outcome?.$case === 'group' ? other.outcome.value.groupId : '';
-    expect(await amigos.renameGroup({ ownerId: ana, groupId: otherId, name: 'escola' })).toEqual({
+    expect(
+      await testFriends.renameGroup({ ownerId: ana, groupId: otherId, name: 'escola' }),
+    ).toEqual({
       denial: GroupDenial.GROUP_DENIAL_NAME_TAKEN,
     });
-    expect(await amigos.renameGroup({ ownerId: '9', groupId: otherId, name: 'Faculdade' })).toEqual(
-      {
-        denial: GroupDenial.GROUP_DENIAL_NO_GROUP,
-      },
-    );
+    expect(
+      await testFriends.renameGroup({ ownerId: '9', groupId: otherId, name: 'Faculdade' }),
+    ).toEqual({
+      denial: GroupDenial.GROUP_DENIAL_NO_GROUP,
+    });
   });
 });
 
@@ -398,9 +415,9 @@ describe('at the same time', () => {
   test('"friends" and "not friends any more" go with the same key, whoever acted', async () => {
     const [ana, bia] = await people(2);
     await befriend(ana, bia);
-    await amigos.removeFriend({ userId: ana, friendId: bia });
+    await testFriends.removeFriend({ userId: ana, friendId: bia });
 
-    const keys = (await amigos.announcedWithKeys())
+    const keys = (await testFriends.announcedWithKeys())
       .filter(({ event }) => event?.$case === 'created' || event?.$case === 'removed')
       .map(({ key }) => key);
     expect(keys).toEqual([`${ana}:${bia}`, `${ana}:${bia}`]);
@@ -417,7 +434,7 @@ describe('at the same time', () => {
           RequestOutcome.REQUEST_OUTCOME_BECAME_FRIENDS,
         ].toSorted(),
       );
-      const created = (await amigos.announced()).filter((event) => event?.$case === 'created');
+      const created = (await testFriends.announced()).filter((event) => event?.$case === 'created');
       expect(created).toHaveLength(1);
     }
   });
@@ -433,7 +450,7 @@ describe('at the same time', () => {
     expect(
       outcomes.filter((outcome) => outcome === AnswerOutcome.ANSWER_OUTCOME_FRIENDS),
     ).toHaveLength(2);
-    expect((await amigos.friendsBox({ ownerId: popular })).total).toBe(MAX_FRIENDS);
+    expect((await testFriends.friendsBox({ ownerId: popular })).total).toBe(MAX_FRIENDS);
     expect(await ask(popular, (await people(1))[0])).toBe(
       RequestOutcome.REQUEST_OUTCOME_TOO_MANY_FRIENDS,
     );
@@ -448,7 +465,7 @@ describe('at the same time', () => {
 
     const made = outcomes.filter(({ outcome }) => outcome?.$case === 'group');
     expect(made).toHaveLength(MAX_GROUPS - STARTER_GROUPS);
-    expect((await amigos.listGroups({ ownerId: ana })).groups).toHaveLength(MAX_GROUPS);
+    expect((await testFriends.listGroups({ ownerId: ana })).groups).toHaveLength(MAX_GROUPS);
   });
 
   test('an address gets one invitation a week, whoever sends it, and nobody is told', async () => {
@@ -458,7 +475,7 @@ describe('at the same time', () => {
     const sent = await Promise.all([ana, bia, ana].map((userId) => invite(userId, [email])));
 
     expect(sent).toEqual([1, 1, 1]);
-    expect(await amigos.announced()).toHaveLength(1);
+    expect(await testFriends.announced()).toHaveLength(1);
   });
 
   test('"ana+1@" and "ana+2@" are one mailbox: one invitation a week', async () => {
@@ -467,7 +484,7 @@ describe('at the same time', () => {
 
     for (const tag of ['', '+1']) expect(await invite(ana, [address(tag)])).toBe(1);
     expect(await invite(ana, [address('+2'), address('+3')])).toBe(2);
-    expect(await amigos.announced()).toHaveLength(1);
+    expect(await testFriends.announced()).toHaveLength(1);
     await expect(invite(ana, [address('x'.repeat(300))])).rejects.toMatchObject({
       code: status.INVALID_ARGUMENT,
     });
@@ -486,9 +503,9 @@ describe('at the same time', () => {
   test('a group made before the news of the profile leaves room for the five of 2008', async () => {
     const early = '777777';
     expect((await createGroup(early, 'cedo')).outcome?.$case).toBe('group');
-    await amigos.name(early, 'Edu', 'Cedo', true);
+    await testFriends.name(early, 'Edu', 'Cedo', true);
 
-    const { groups } = await amigos.listGroups({ ownerId: early });
+    const { groups } = await testFriends.listGroups({ ownerId: early });
     expect(groups.map((group) => group.starter)).toEqual([
       StarterGroup.STARTER_GROUP_BEST_FRIENDS,
       StarterGroup.STARTER_GROUP_FAMILY,
@@ -508,7 +525,7 @@ describe('at the same time', () => {
     );
 
     expect(sent.filter((each) => each === 1)).toHaveLength(INVITATIONS_PER_DAY);
-    expect(await amigos.announced()).toHaveLength(INVITATIONS_PER_DAY);
+    expect(await testFriends.announced()).toHaveLength(INVITATIONS_PER_DAY);
   });
 
   test('several invitations at once carry the message, and only what is left of the day goes', async () => {
@@ -519,7 +536,7 @@ describe('at the same time', () => {
     );
 
     expect(await invite(ana, addresses.slice(0, 15), ' vem pro orkult! ')).toBe(15);
-    const announced = await amigos.announced();
+    const announced = await testFriends.announced();
     expect(announced).toHaveLength(15);
     expect(announced[0]).toMatchObject({
       $case: 'invited',
@@ -542,26 +559,26 @@ describe('at the same time', () => {
   test('a friend put in a group while the friendship ends is not left there', async () => {
     const [ana, bia] = await people(2);
     await befriend(ana, bia);
-    const groupId = (await amigos.listGroups({ ownerId: ana })).groups[0]?.groupId ?? '';
+    const groupId = (await testFriends.listGroups({ ownerId: ana })).groups[0]?.groupId ?? '';
 
     await Promise.all([
-      amigos.setFriendGroups({ ownerId: ana, friendId: bia, groupIds: [groupId] }),
-      amigos.removeFriend({ userId: bia, friendId: ana }),
+      testFriends.setFriendGroups({ ownerId: ana, friendId: bia, groupIds: [groupId] }),
+      testFriends.removeFriend({ userId: bia, friendId: ana }),
     ]);
 
-    expect((await amigos.listGroups({ ownerId: ana })).groups[0]?.members).toBe(0);
+    expect((await testFriends.listGroups({ ownerId: ana })).groups[0]?.members).toBe(0);
   });
 });
 
 describe('the relation kept in Redis', () => {
   test('every change is seen at once', async () => {
     const [ana, bia] = await people(2);
-    const relation = () => amigos.getRelation({ viewerId: ana, ownerId: bia });
+    const relation = () => testFriends.getRelation({ viewerId: ana, ownerId: bia });
     expect((await relation()).relation).toBe(Relation.RELATION_NONE);
 
     await befriend(ana, bia);
     expect((await relation()).relation).toBe(Relation.RELATION_FRIEND);
-    await amigos.ignore({ userId: bia, ignoredId: ana });
+    await testFriends.ignore({ userId: bia, ignoredId: ana });
     expect((await relation()).ownerIgnoresViewer).toBe(true);
   });
 
@@ -569,14 +586,14 @@ describe('the relation kept in Redis', () => {
     const [ana, bia, caio] = await people(3);
     await befriend(ana, bia);
     await befriend(bia, caio);
-    expect((await amigos.getRelation({ viewerId: ana, ownerId: caio })).relation).toBe(
+    expect((await testFriends.getRelation({ viewerId: ana, ownerId: caio })).relation).toBe(
       Relation.RELATION_FRIEND_OF_FRIEND,
     );
 
-    await amigos.deleteAccount(bia);
+    await testFriends.deleteAccount(bia);
 
     await vi.waitFor(async () =>
-      expect((await amigos.getRelation({ viewerId: ana, ownerId: caio })).relation).toBe(
+      expect((await testFriends.getRelation({ viewerId: ana, ownerId: caio })).relation).toBe(
         Relation.RELATION_NONE,
       ),
     );
@@ -589,24 +606,24 @@ describe('leaving Orkult', () => {
       const [ana, bia] = await people(2);
       await ask(ana, bia);
 
-      await Promise.all([answer(bia, ana, true), amigos.deleteAccount(ana)]);
+      await Promise.all([answer(bia, ana, true), testFriends.deleteAccount(ana)]);
 
       await vi.waitFor(async () => {
-        const { rowCount } = await amigos.database.query(
+        const { rowCount } = await testFriends.database.query(
           'SELECT FROM erased_users WHERE user_id = $1',
           [ana],
         );
         expect(rowCount).toBe(1);
       });
-      expect((await amigos.friendsBox({ ownerId: bia })).total).toBe(0);
+      expect((await testFriends.friendsBox({ ownerId: bia })).total).toBe(0);
     }
   });
 
   test('a request to someone who left is not kept', async () => {
     const [ana, bia] = await people(2);
-    await amigos.deleteAccount(bia);
+    await testFriends.deleteAccount(bia);
     await vi.waitFor(async () => {
-      const { rowCount } = await amigos.database.query(
+      const { rowCount } = await testFriends.database.query(
         'SELECT FROM erased_users WHERE user_id = $1',
         [bia],
       );
@@ -619,7 +636,7 @@ describe('leaving Orkult', () => {
       code: status.INVALID_ARGUMENT,
     });
     expect(await invite(bia, ['x@example.com'])).toBe(0);
-    const { rowCount } = await amigos.database.query(
+    const { rowCount } = await testFriends.database.query(
       'SELECT FROM requests WHERE to_id = $1 UNION ALL SELECT FROM people WHERE user_id = $1',
       [bia],
     );
@@ -629,17 +646,19 @@ describe('leaving Orkult', () => {
   test('everything about the person goes, and a late name does not bring them back', async () => {
     const [ana, bia] = await people(2);
     await befriend(ana, bia);
-    await amigos.ignore({ userId: ana, ignoredId: bia });
-    await amigos.setBookmark({ userId: ana, bookmarkedId: bia, on: true });
+    await testFriends.ignore({ userId: ana, ignoredId: bia });
+    await testFriends.setBookmark({ userId: ana, bookmarkedId: bia, on: true });
 
-    await amigos.deleteAccount(ana);
-    await vi.waitFor(async () => expect((await amigos.friendsBox({ ownerId: bia })).total).toBe(0));
-    await amigos.name(bia, 'Bia', 'Depois');
-    await amigos.deleteAccount(ana);
+    await testFriends.deleteAccount(ana);
+    await vi.waitFor(async () =>
+      expect((await testFriends.friendsBox({ ownerId: bia })).total).toBe(0),
+    );
+    await testFriends.name(bia, 'Bia', 'Depois');
+    await testFriends.deleteAccount(ana);
 
     for (const table of ['people', 'groups', 'ignores', 'bookmarks']) {
       const column = table === 'people' ? 'user_id' : table === 'groups' ? 'owner_id' : 'user_id';
-      const { rowCount } = await amigos.database.query(
+      const { rowCount } = await testFriends.database.query(
         `SELECT FROM ${table} WHERE ${column} = $1`,
         [ana],
       );
@@ -655,13 +674,13 @@ type People<Count extends number, Ids extends string[] = []> = Ids['length'] ext
 /** As many new people as asked, each one with a profile. */
 async function people<Count extends number>(count: Count): Promise<People<Count>> {
   return (await Promise.all(
-    Array.from({ length: count }, () => amigos.newPerson()),
+    Array.from({ length: count }, () => testFriends.newPerson()),
   )) as People<Count>;
 }
 
 async function ask(fromUserId: string, toUserId: string, message = ''): Promise<RequestOutcome> {
   const request = { fromUserId, toUserId, message, knowsEmail: false };
-  return (await amigos.requestFriendship(request)).outcome;
+  return (await testFriends.requestFriendship(request)).outcome;
 }
 
 async function answer(
@@ -670,7 +689,7 @@ async function answer(
   accept: boolean,
   groupIds: string[] = [],
 ): Promise<AnswerOutcome> {
-  return (await amigos.answerRequest({ userId, fromUserId, accept, groupIds })).outcome;
+  return (await testFriends.answerRequest({ userId, fromUserId, accept, groupIds })).outcome;
 }
 
 async function befriend(a: string, b: string): Promise<void> {
@@ -679,16 +698,16 @@ async function befriend(a: string, b: string): Promise<void> {
 }
 
 async function invite(userId: string, emails: string[], message = ''): Promise<number> {
-  return (await amigos.invite({ userId, emails, language: 'pt-BR', message })).sent;
+  return (await testFriends.invite({ userId, emails, language: 'pt-BR', message })).sent;
 }
 
 function createGroup(ownerId: string, name: string) {
-  return amigos.createGroup({ ownerId, name });
+  return testFriends.createGroup({ ownerId, name });
 }
 
 /** Friends made straight in the database, which would take too long one by one. */
 async function fillFriends(userId: string, count: number): Promise<void> {
-  await amigos.database.query(
+  await testFriends.database.query(
     `INSERT INTO friendships (user_id, friend_id)
      SELECT a, b FROM generate_series(900000, 900000 + $2 - 1) AS other,
        LATERAL (VALUES ($1::bigint, other::bigint), (other::bigint, $1::bigint)) AS pair (a, b)`,

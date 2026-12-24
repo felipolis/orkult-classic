@@ -9,7 +9,7 @@ written from the decisions in `docs/architecture`.
 ```sh
 pnpm install
 pnpm dev     # http://localhost:4810
-pnpm check   # syncs services from orkult.d2, type-checks, validates every flow
+pnpm typecheck   # syncs services from orkult.d2, type-checks, validates every flow
 ```
 
 ## What you see
@@ -61,5 +61,5 @@ answers, ≤ 80 chars) and steps. Each step goes `from` → `to` with a `kind`
 an optional example `payload` and an optional `effect` (a table row, a Kafka
 offset, a cache key, a file, an index document…). Open a `chapter` on the first
 step and at least every 12 steps. A step waits for the previous one; give
-`after: ['id', …]` for parallel branches. `pnpm check` refuses a step that
+`after: ['id', …]` for parallel branches. `pnpm typecheck` refuses a step that
 leaves from a piece the story has not reached yet.

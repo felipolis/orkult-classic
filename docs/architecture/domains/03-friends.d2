@@ -1,0 +1,62 @@
+# Domínio 3 · Amigos e listas: as decisões detalhadas.
+# Cada domínio tem o seu arquivo porque o D2 limita o trabalho de estilo por
+# arquivo. O card do domínio em orkult-decisions.d2 abre este arquivo pelo link "diagram:".
+# Base: docs/research/orkut.md §5 e docs/research/details/02-social.md §1 e §7.
+
+vars: {
+  d2-config: {
+    layout-engine: elk
+    theme-overrides: {B1: "#64748B"}
+    pad: 48
+  }
+}
+
+...@../_style
+
+grid-columns: 1
+grid-gap: 40
+
+back: "← voltar para as decisões" {class: drill; link: "diagram:architecture/orkult-decisions"}
+
+title: |md
+  # 3 · Amigos e listas
+  Pedidos de amizade, grupos de amigos, amigos em comum, favoritos e ignorados, como em dez/2008.
+
+  Este serviço também responde a relação entre duas pessoas, que o Perfil usa para a chave de visibilidade.
+|
+
+service: "serviço" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  store: "✔ Amizades no Postgres\nduas linhas por amizade (A→B, B→A)" {class: [decided; flow]}
+  relation: "✔ Relação numa consulta só\ncache no Redis, limpo quando muda" {class: [decided; flow]}
+  limit: "✔ Limite de 1.000 amigos\nreportado, sem fonte oficial" {class: [decided; flow]}
+}
+
+requests: "pedidos" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  request: "✔ Pedido · vence em 30 dias\naté 100 por dia; Kafka avisa o e-mail" {class: [decided; flow]}
+  accept: "✔ Aceitar numa transação\namizade + grupo; publica amizade criada" {class: [decided; flow]}
+  remove: "✔ Desfazer\nlimpa o cache; publica amizade desfeita" {class: [decided; flow]}
+}
+
+groups: "grupos e página Amigos" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  grouping: "✔ Só grupos · até 30, privados\ntoda conta começa com melhores amigos" {class: [decided; flow]}
+  page: "✔ Página Amigos · 20, alfabética\ncaixa com 9, recentes; filtros via gRPC" {class: [decided; flow]}
+  mutual: "✔ Amigos em comum aqui\ncomunidades em comum no domínio 6" {class: [decided; flow]}
+}
+
+lists: "listas e convites" {
+  class: layer
+  grid-columns: 3
+  grid-gap: 48
+  bookmarks: "✔ Favoritos\nlista privada no Postgres" {class: [decided; flow]}
+  ignore: "✔ Ignorados · regra num lugar só\nos outros perguntam via gRPC, com cache" {class: [decided; flow]}
+  invite: "✔ Convite por e-mail via Kafka\num por caixa e semana, \"+tag\" não conta;\nimportar contatos fica de fora" {class: [decided; flow]}
+}

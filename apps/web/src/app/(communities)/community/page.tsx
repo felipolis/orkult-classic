@@ -143,6 +143,7 @@ async function Description({ community, people }: { community: Community; people
   const several = (label: string, names: ReactNode[] = []): [string, ReactNode][] =>
     names.length ? [[label, names.map((name, index) => [index > 0 && ', ', name])]] : [];
   const rows: [string, ReactNode][] = [
+    // biome-ignore lint/correctness/useJsxKeyInIterable: a pair, not a list of elements.
     [t('description'), <span className={styles.text}>{community.description}</span>],
     [t('category'), labels.category(community.category)],
     ...(people ? [[t('owner'), people.owner ?? t('noOwner')] as [string, ReactNode]] : []),

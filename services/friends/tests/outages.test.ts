@@ -1,29 +1,29 @@
 import { Relation, RequestOutcome } from '@orkult/contracts/friends';
 import { afterAll, beforeAll, expect, test } from 'vitest';
-import { type Amigos, startAmigos } from './support/amigos.js';
+import { startFriends, type TestFriends } from './support/friends.js';
 
-let amigos: Amigos;
+let testFriends: TestFriends;
 
 beforeAll(async () => {
-  amigos = await startAmigos();
+  testFriends = await startFriends();
 }, 120_000);
 
-afterAll(() => amigos.stop());
+afterAll(() => testFriends.stop());
 
 test('without Redis, every answer comes from the database, and is right', async () => {
-  const [ana, bia] = await Promise.all([amigos.newPerson(), amigos.newPerson()]);
-  expect((await amigos.getRelation({ viewerId: ana, ownerId: bia })).relation).toBe(
+  const [ana, bia] = await Promise.all([testFriends.newPerson(), testFriends.newPerson()]);
+  expect((await testFriends.getRelation({ viewerId: ana, ownerId: bia })).relation).toBe(
     Relation.RELATION_NONE,
   );
-  await amigos.redis.stop();
+  await testFriends.redis.stop();
 
-  await amigos.requestFriendship({
+  await testFriends.requestFriendship({
     fromUserId: ana,
     toUserId: bia,
     message: '',
     knowsEmail: false,
   });
-  const { outcome } = await amigos.requestFriendship({
+  const { outcome } = await testFriends.requestFriendship({
     fromUserId: bia,
     toUserId: ana,
     message: '',
@@ -31,7 +31,7 @@ test('without Redis, every answer comes from the database, and is right', async 
   });
 
   expect(outcome).toBe(RequestOutcome.REQUEST_OUTCOME_BECAME_FRIENDS);
-  expect((await amigos.getRelation({ viewerId: ana, ownerId: bia })).relation).toBe(
+  expect((await testFriends.getRelation({ viewerId: ana, ownerId: bia })).relation).toBe(
     Relation.RELATION_FRIEND,
   );
 }, 30_000);

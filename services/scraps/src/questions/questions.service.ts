@@ -13,8 +13,8 @@ import { AnswerDenial, AskDenial, type Question } from '@orkult/contracts/questi
 import { render } from '@orkult/formatting';
 import { inTransaction, type Limit, Limits, LiveNotices, lockPeople } from '@orkult/service-kit';
 import { Pool } from 'pg';
+import { PeopleClient } from '../clients/people.client.js';
 import { anyErased, erasedAmong } from '../lifecycle/erased.js';
-import { PeopleClient } from '../people/people.client.js';
 import { Routing } from './routing.js';
 
 const ASKED: Limit = {

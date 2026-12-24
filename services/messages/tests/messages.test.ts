@@ -10,25 +10,25 @@ import {
 import { MessagesEvent } from '@orkult/contracts/messages-events';
 import { ContentKind, Reason } from '@orkult/contracts/reports';
 import { afterAll, beforeAll, describe, expect, test, vi } from 'vitest';
-import { type Mensagens, startMensagens } from './support/mensagens.js';
+import { startMessages, type TestMessages } from './support/messages.js';
 
 /** The first event waits for Kafka to hand the topics to the service. */
 const READ_WITHIN_MS = 30_000;
 
-let mensagens: Mensagens;
+let testMessages: TestMessages;
 
 beforeAll(async () => {
-  mensagens = await startMensagens();
+  testMessages = await startMessages();
 }, 240_000);
 
 afterAll(async () => {
-  await mensagens?.stop();
+  await testMessages?.stop();
 });
 
 describe('a message to one person', () => {
   test('one copy in their inbox, unread, and one in the sender’s sent ones', async () => {
     const [ana, caio] = people(2);
-    mensagens.announced();
+    testMessages.announced();
 
     const id = await sent(ana, toPerson(caio), 'trabalho de sexta', 'Você fica com os slides?');
 
@@ -41,7 +41,7 @@ describe('a message to one person', () => {
     expect(await inbox(ana)).toEqual([]);
     expect(await unread(caio)).toBe(1);
     await vi.waitFor(() =>
-      expect(mensagens.announced()).toEqual([
+      expect(testMessages.announced()).toEqual([
         expect.objectContaining({
           key: ana,
           id,
@@ -49,14 +49,17 @@ describe('a message to one person', () => {
         }),
       ]),
     );
-    await vi.waitFor(async () => expect(await mensagens.liveNotices(caio)).toBe(1), READ_WITHIN_MS);
+    await vi.waitFor(
+      async () => expect(await testMessages.liveNotices(caio)).toBe(1),
+      READ_WITHIN_MS,
+    );
   });
 
   test('opening it shows the text with colors and smileys, never HTML, and reads it', async () => {
     const [ana, caio] = people(2);
     const id = await sent(ana, toPerson(caio), 'oi', '[b]oi[/b] <i>caio</i> [:)]');
 
-    const { message } = await mensagens.openMessage({
+    const { message } = await testMessages.openMessage({
       ownerId: caio,
       messageId: id,
       keepUnread: false,
@@ -74,7 +77,7 @@ describe('a message to one person', () => {
     const [ana, caio] = people(2);
     const id = await sent(ana, toPerson(caio), 'oi', 'tudo bem?');
 
-    const { message } = await mensagens.openMessage({
+    const { message } = await testMessages.openMessage({
       ownerId: caio,
       messageId: id,
       keepUnread: true,
@@ -93,7 +96,7 @@ describe('a message to one person', () => {
     const [ana, caio, duda] = people(3);
     const id = await sent(ana, toPerson(caio), 'só nosso', 'segredo');
     expect(
-      await mensagens.openMessage({ ownerId: duda, messageId: id, keepUnread: false }),
+      await testMessages.openMessage({ ownerId: duda, messageId: id, keepUnread: false }),
     ).toEqual({});
     expect(await unread(caio)).toBe(1);
   });
@@ -128,7 +131,7 @@ describe('one message per send', () => {
     const sendKey = randomUUID();
     const answers = await Promise.all(
       Array.from({ length: 10 }, () =>
-        mensagens.sendMessage({
+        testMessages.sendMessage({
           senderId: ana,
           sendKey,
           to: toPerson(caio),
@@ -144,10 +147,39 @@ describe('one message per send', () => {
     expect(await unread(caio)).toBe(1);
   });
 
+  test('the second click is answered only once the sender’s copy is there to be read', async () => {
+    const [ana, caio] = people(2);
+    const send = {
+      senderId: ana,
+      sendKey: randomUUID(),
+      to: toPerson(caio),
+      subject: 'a',
+      body: 'b',
+    };
+    const { outcome } = await testMessages.sendMessage(send);
+    const id = outcome?.$case === 'sent' ? outcome.value : '';
+    await vi.waitFor(
+      async () => expect(await testMessages.liveNotices(caio)).toBe(1),
+      READ_WITHIN_MS,
+    );
+    // As it is while the first click is still writing: the message is recorded, its copy is not.
+    await testMessages.cql('DELETE FROM copies WHERE owner_id = ? AND message_id = ? IF EXISTS', [
+      testMessages.long(ana),
+      testMessages.uuid(id),
+    ]);
+    await testMessages.cql(
+      "DELETE FROM by_folder WHERE owner_id = ? AND folder = 'sent' AND message_id = ?",
+      [testMessages.long(ana), testMessages.uuid(id)],
+    );
+
+    await testMessages.sendMessage(send);
+    expect(await folder(ana, Folder.FOLDER_SENT)).toEqual([expect.objectContaining({ id })]);
+  });
+
   test('a key is for one message: used for someone else or another text, it is refused', async () => {
     const [ana, caio, duda] = people(3);
     const sendKey = randomUUID();
-    await mensagens.sendMessage({
+    await testMessages.sendMessage({
       senderId: ana,
       sendKey,
       to: toPerson(caio),
@@ -155,7 +187,7 @@ describe('one message per send', () => {
       body: 'b',
     });
     await expect(
-      mensagens.sendMessage({
+      testMessages.sendMessage({
         senderId: ana,
         sendKey,
         to: toPerson(duda),
@@ -164,7 +196,7 @@ describe('one message per send', () => {
       }),
     ).rejects.toMatchObject({ code: status.INVALID_ARGUMENT });
     await expect(
-      mensagens.sendMessage({
+      testMessages.sendMessage({
         senderId: ana,
         sendKey,
         to: toPerson(caio),
@@ -178,19 +210,19 @@ describe('one message per send', () => {
   test('while Kafka does not answer, nothing is written; the same key later makes one message', async () => {
     const [ana, caio] = people(2);
     const request = message(ana, toPerson(caio), 'enviando…', 'oi');
-    mensagens.kafka.pause();
+    testMessages.kafka.pause();
     try {
-      await expect(mensagens.sendMessage(request)).rejects.toMatchObject({
+      await expect(testMessages.sendMessage(request)).rejects.toMatchObject({
         code: status.UNAVAILABLE,
       });
       expect(await folder(ana, Folder.FOLDER_SENT)).toEqual([]);
     } finally {
-      mensagens.kafka.resume();
+      testMessages.kafka.resume();
     }
 
     await vi.waitFor(
       async () => {
-        const { outcome } = await mensagens.sendMessage(request);
+        const { outcome } = await testMessages.sendMessage(request);
         expect(outcome?.$case).toBe('sent');
       },
       { timeout: READ_WITHIN_MS, interval: 1_000 },
@@ -204,7 +236,7 @@ describe('one message per send', () => {
   test('a message whose writing fell after Kafka is finished from the topic', async () => {
     const [ana, caio] = people(2);
     const messageId = '0193c41d-0b7a-7e19-8c3f-2a5d9e6b1c84';
-    await mensagens.kafka.send('messages', sentEvent(messageId, ana, [caio]), messageId);
+    await testMessages.kafka.send('messages', sentEvent(messageId, ana, [caio]), messageId);
 
     await vi.waitFor(
       async () => expect((await inbox(caio)).map(({ id }) => id)).toEqual([messageId]),
@@ -217,18 +249,18 @@ describe('one message per send', () => {
   test('a late copy of the event does not bring back a copy deleted for good', async () => {
     const [ana, caio] = people(2);
     const id = await sent(ana, toPerson(caio), 'vai sumir', 'tchau');
-    await mensagens.deleteMessages({
+    await testMessages.deleteMessages({
       ownerId: caio,
       folder: Folder.FOLDER_INBOX,
       messageIds: [id],
     });
-    await mensagens.deleteMessages({
+    await testMessages.deleteMessages({
       ownerId: caio,
       folder: Folder.FOLDER_TRASH,
       messageIds: [id],
     });
 
-    await mensagens.kafka.send('messages', sentEvent(id, ana, [caio]), id);
+    await testMessages.kafka.send('messages', sentEvent(id, ana, [caio]), id);
     const marker = await sent(ana, toPerson(caio), 'depois', 'oi');
 
     await vi.waitFor(async () => expect((await inbox(caio)).map(({ id }) => id)).toEqual([marker]));
@@ -242,9 +274,9 @@ describe('one message per send', () => {
 describe('ignoring', () => {
   test('whoever ignores the sender gets nothing, and the sender sees it sent all the same', async () => {
     const [ana, caio] = people(2);
-    mensagens.ignore(caio, ana);
+    testMessages.ignore(caio, ana);
 
-    const { outcome } = await mensagens.sendMessage(
+    const { outcome } = await testMessages.sendMessage(
       message(ana, toPerson(caio), 'oi', 'tudo bem?'),
     );
     const id = outcome?.$case === 'sent' ? outcome.value : undefined;
@@ -255,14 +287,14 @@ describe('ignoring', () => {
     await new Promise((resolve) => setTimeout(resolve, 2_000));
     expect(await inbox(caio)).toEqual([]);
     expect(await unread(caio)).toBe(0);
-    expect(await mensagens.liveNotices(caio)).toBe(0);
+    expect(await testMessages.liveNotices(caio)).toBe(0);
   });
 });
 
 describe('to a group of friends', () => {
   test('each friend in the group gets a copy of their own; the sent one names them', async () => {
     const [ana, ...friends] = people(13);
-    const group = mensagens.newGroup(ana, friends);
+    const group = testMessages.newGroup(ana, friends);
 
     const id = await sent(ana, { $case: 'groupId', value: group }, 'festa', 'Sábado lá em casa!');
 
@@ -280,12 +312,16 @@ describe('to a group of friends', () => {
 
   test('deleting one copy leaves the others', async () => {
     const [ana, bia, caio] = people(3);
-    const group = mensagens.newGroup(ana, [bia, caio]);
+    const group = testMessages.newGroup(ana, [bia, caio]);
     const id = await sent(ana, { $case: 'groupId', value: group }, 'oi', 'oi');
     await vi.waitFor(async () => expect(await inbox(caio)).toHaveLength(1), READ_WITHIN_MS);
     await vi.waitFor(async () => expect(await inbox(bia)).toHaveLength(1), READ_WITHIN_MS);
 
-    await mensagens.deleteMessages({ ownerId: bia, folder: Folder.FOLDER_INBOX, messageIds: [id] });
+    await testMessages.deleteMessages({
+      ownerId: bia,
+      folder: Folder.FOLDER_INBOX,
+      messageIds: [id],
+    });
 
     expect(await inbox(bia)).toEqual([]);
     expect(await inbox(caio)).toHaveLength(1);
@@ -294,8 +330,8 @@ describe('to a group of friends', () => {
 
   test('a group of someone else’s, or an empty one, reaches nobody', async () => {
     const [ana, bia, caio] = people(3);
-    const hers = mensagens.newGroup(bia, [caio]);
-    const empty = mensagens.newGroup(ana, []);
+    const hers = testMessages.newGroup(bia, [caio]);
+    const empty = testMessages.newGroup(ana, []);
     expect(await denial(ana, { $case: 'groupId', value: hers }, 'a', 'b')).toBe(
       SendDenial.SEND_DENIAL_NOBODY,
     );
@@ -308,7 +344,7 @@ describe('to a group of friends', () => {
 describe('to the members of a community', () => {
   test('every member but the sender gets it, with the community on it', async () => {
     const [owner, ...members] = people(4);
-    const community = mensagens.newCommunity([owner], members);
+    const community = testMessages.newCommunity([owner], members);
 
     const id = await sent(owner, { $case: 'communityId', value: community }, 'regras', 'Leiam!');
 
@@ -321,7 +357,7 @@ describe('to the members of a community', () => {
 
   test('whatever Comunidades refuses is refused', async () => {
     const [owner, member] = people(2);
-    const community = mensagens.newCommunity([owner], [member]);
+    const community = testMessages.newCommunity([owner], [member]);
     expect(await denial(member, { $case: 'communityId', value: community }, 'a', 'b')).toBe(
       SendDenial.SEND_DENIAL_COMMUNITY,
     );
@@ -361,31 +397,34 @@ describe('the folders', () => {
     const one = await sent(ana, toPerson(caio), 'um', 'oi');
     const two = await sent(ana, toPerson(caio), 'dois', 'oi');
     // Each message that arrived told Caio's open pages.
-    await vi.waitFor(async () => expect(await mensagens.liveNotices(caio)).toBe(2), READ_WITHIN_MS);
+    await vi.waitFor(
+      async () => expect(await testMessages.liveNotices(caio)).toBe(2),
+      READ_WITHIN_MS,
+    );
 
-    await mensagens.markRead({ ownerId: caio, messageIds: [one] });
+    await testMessages.markRead({ ownerId: caio, messageIds: [one] });
     expect(await unread(caio)).toBe(1);
     expect((await inbox(caio)).map(({ id, read }) => [id, read])).toEqual([
       [two, false],
       [one, true],
     ]);
     // His other pages are told; marking it again changes nothing, and tells nobody.
-    expect(await mensagens.liveNotices(caio)).toBe(3);
-    await mensagens.markRead({ ownerId: caio, messageIds: [one] });
-    expect(await mensagens.liveNotices(caio)).toBe(3);
+    expect(await testMessages.liveNotices(caio)).toBe(3);
+    await testMessages.markRead({ ownerId: caio, messageIds: [one] });
+    expect(await testMessages.liveNotices(caio)).toBe(3);
 
-    await mensagens.deleteMessages({
+    await testMessages.deleteMessages({
       ownerId: caio,
       folder: Folder.FOLDER_INBOX,
       messageIds: [two],
     });
-    expect(await mensagens.liveNotices(caio)).toBe(4);
-    await mensagens.deleteMessages({
+    expect(await testMessages.liveNotices(caio)).toBe(4);
+    await testMessages.deleteMessages({
       ownerId: caio,
       folder: Folder.FOLDER_INBOX,
       messageIds: [two],
     });
-    expect(await mensagens.liveNotices(caio)).toBe(4);
+    expect(await testMessages.liveNotices(caio)).toBe(4);
   });
 
   test('apagar: to the trash, unread no more; from the trash, for good', async () => {
@@ -393,7 +432,7 @@ describe('the folders', () => {
     const id = await sent(ana, toPerson(caio), 'lixo', 'oi');
 
     expect(
-      await mensagens.deleteMessages({
+      await testMessages.deleteMessages({
         ownerId: caio,
         folder: Folder.FOLDER_INBOX,
         messageIds: [id],
@@ -407,18 +446,18 @@ describe('the folders', () => {
     ]);
     expect(await unread(caio)).toBe(0);
     expect(
-      (await mensagens.openMessage({ ownerId: caio, messageId: id, keepUnread: false })).message
+      (await testMessages.openMessage({ ownerId: caio, messageId: id, keepUnread: false })).message
         ?.folder,
     ).toBe(Folder.FOLDER_TRASH);
 
-    await mensagens.deleteMessages({
+    await testMessages.deleteMessages({
       ownerId: caio,
       folder: Folder.FOLDER_TRASH,
       messageIds: [id],
     });
     expect(await folder(caio, Folder.FOLDER_TRASH)).toEqual([]);
     expect(
-      await mensagens.openMessage({ ownerId: caio, messageId: id, keepUnread: false }),
+      await testMessages.openMessage({ ownerId: caio, messageId: id, keepUnread: false }),
     ).toEqual({});
     // The sender's copy is the sender's.
     expect(await folder(ana, Folder.FOLDER_SENT)).toHaveLength(1);
@@ -427,7 +466,11 @@ describe('the folders', () => {
   test('the sender deletes their sent copy, and the other copy stays', async () => {
     const [ana, caio] = people(2);
     const id = await sent(ana, toPerson(caio), 'enviada', 'oi');
-    await mensagens.deleteMessages({ ownerId: ana, folder: Folder.FOLDER_SENT, messageIds: [id] });
+    await testMessages.deleteMessages({
+      ownerId: ana,
+      folder: Folder.FOLDER_SENT,
+      messageIds: [id],
+    });
     expect(await folder(ana, Folder.FOLDER_SENT)).toEqual([]);
     expect(await folder(ana, Folder.FOLDER_TRASH)).toHaveLength(1);
     expect(await inbox(caio)).toHaveLength(1);
@@ -438,7 +481,11 @@ describe('the folders', () => {
     const id = await sent(ana, toPerson(caio), 'duplo', 'oi');
     const answers = await Promise.all(
       Array.from({ length: 6 }, () =>
-        mensagens.deleteMessages({ ownerId: caio, folder: Folder.FOLDER_INBOX, messageIds: [id] }),
+        testMessages.deleteMessages({
+          ownerId: caio,
+          folder: Folder.FOLDER_INBOX,
+          messageIds: [id],
+        }),
       ),
     );
     // One of them moved it; the others found it gone from the inbox, and left the trash alone.
@@ -454,9 +501,13 @@ describe('the folders', () => {
     );
     await Promise.all(
       ids.flatMap((id) => [
-        mensagens.openMessage({ ownerId: caio, messageId: id, keepUnread: false }),
-        mensagens.deleteMessages({ ownerId: caio, folder: Folder.FOLDER_INBOX, messageIds: [id] }),
-        mensagens.markRead({ ownerId: caio, messageIds: [id] }),
+        testMessages.openMessage({ ownerId: caio, messageId: id, keepUnread: false }),
+        testMessages.deleteMessages({
+          ownerId: caio,
+          folder: Folder.FOLDER_INBOX,
+          messageIds: [id],
+        }),
+        testMessages.markRead({ ownerId: caio, messageIds: [id] }),
       ]),
     );
     expect(await inbox(caio)).toEqual([]);
@@ -468,7 +519,7 @@ describe('the folders', () => {
     const [caio] = people(1);
     const ids = Array.from({ length: 21 }, () => '0193c41d-0b7a-7e19-8c3f-2a5d9e6b1c84');
     await expect(
-      mensagens.deleteMessages({ ownerId: caio, folder: Folder.FOLDER_INBOX, messageIds: ids }),
+      testMessages.deleteMessages({ ownerId: caio, folder: Folder.FOLDER_INBOX, messageIds: ids }),
     ).rejects.toMatchObject({ code: status.INVALID_ARGUMENT });
   });
 });
@@ -477,8 +528,8 @@ describe('denunciar spam', () => {
   test('the message goes from the inbox to the "spam" folder, and to the staff with its text', async () => {
     const [ana, caio] = people(2);
     const id = await sent(ana, toPerson(caio), 'promoção', 'Compre já!');
-    mensagens.reports();
-    const report = () => mensagens.reportSpam({ ownerId: caio, messageIds: [id] });
+    testMessages.reports();
+    const report = () => testMessages.reportSpam({ ownerId: caio, messageIds: [id] });
 
     const answers = await Promise.all([report(), report(), report()]);
 
@@ -492,7 +543,7 @@ describe('denunciar spam', () => {
     expect(await folder(ana, Folder.FOLDER_SENT)).toHaveLength(1);
     const kind = ContentKind.CONTENT_KIND_MESSAGE;
     await vi.waitFor(() => {
-      const reports = mensagens.reports();
+      const reports = testMessages.reports();
       // Several at once may send several: the same id, so the staff count it once.
       expect(new Set(reports.map(({ id }) => id)).size).toBe(1);
       expect(reports[0]).toMatchObject({
@@ -511,7 +562,7 @@ describe('denunciar spam', () => {
     const [ana, caio, duda] = people(3);
     const id = await sent(ana, toPerson(caio), 'oi', 'oi');
     const noticeId = randomUUIDv7();
-    await mensagens.notice({
+    await testMessages.notice({
       messageId: noticeId,
       senderId: ana,
       recipientId: caio,
@@ -526,7 +577,7 @@ describe('denunciar spam', () => {
       [ana, id],
       [duda, id],
     ] as const) {
-      expect(await mensagens.reportSpam({ ownerId, messageIds: [messageId] })).toEqual({
+      expect(await testMessages.reportSpam({ ownerId, messageIds: [messageId] })).toEqual({
         reported: 0,
       });
     }
@@ -536,11 +587,11 @@ describe('denunciar spam', () => {
   test('while Kafka does not answer, nothing moves', async () => {
     const [ana, caio] = people(2);
     const id = await sent(ana, toPerson(caio), 'promoção', 'oi');
-    mensagens.kafka.pause();
+    testMessages.kafka.pause();
     try {
-      await expect(mensagens.reportSpam({ ownerId: caio, messageIds: [id] })).rejects.toThrow();
+      await expect(testMessages.reportSpam({ ownerId: caio, messageIds: [id] })).rejects.toThrow();
     } finally {
-      mensagens.kafka.resume();
+      testMessages.kafka.resume();
     }
     expect(await inbox(caio)).toHaveLength(1);
     expect(await folder(caio, Folder.FOLDER_SPAM)).toEqual([]);
@@ -549,13 +600,13 @@ describe('denunciar spam', () => {
   test('deleting from the folder is for good; the staff removing it takes every copy', async () => {
     const [ana, bia, caio] = people(3);
     const first = await sent(ana, toPerson(caio), 'um', 'oi');
-    const group = mensagens.newGroup(ana, [bia, caio]);
+    const group = testMessages.newGroup(ana, [bia, caio]);
     const second = await sent(ana, { $case: 'groupId', value: group }, 'dois', 'oi');
     await vi.waitFor(async () => expect(await inbox(caio)).toHaveLength(2), READ_WITHIN_MS);
     await vi.waitFor(async () => expect(await inbox(bia)).toHaveLength(1), READ_WITHIN_MS);
-    await mensagens.reportSpam({ ownerId: caio, messageIds: [first, second] });
+    await testMessages.reportSpam({ ownerId: caio, messageIds: [first, second] });
 
-    await mensagens.deleteMessages({
+    await testMessages.deleteMessages({
       ownerId: caio,
       folder: Folder.FOLDER_SPAM,
       messageIds: [first],
@@ -563,7 +614,7 @@ describe('denunciar spam', () => {
     expect((await folder(caio, Folder.FOLDER_SPAM)).map(({ id }) => id)).toEqual([second]);
     expect(await folder(caio, Folder.FOLDER_TRASH)).toEqual([]);
 
-    await mensagens.removedByStaff({
+    await testMessages.removedByStaff({
       kind: ContentKind.CONTENT_KIND_MESSAGE,
       id: second,
       authorId: ana,
@@ -581,10 +632,10 @@ describe('what a fall leaves halfway is put right', () => {
   test('an unread id left behind is not counted, and goes', async () => {
     const [ana, caio] = people(2);
     const id = await sent(ana, toPerson(caio), 'oi', 'oi');
-    await mensagens.markRead({ ownerId: caio, messageIds: [id] });
-    await mensagens.cql('INSERT INTO unread (owner_id, message_id) VALUES (?, ?)', [
-      mensagens.long(caio),
-      mensagens.uuid(id),
+    await testMessages.markRead({ ownerId: caio, messageIds: [id] });
+    await testMessages.cql('INSERT INTO unread (owner_id, message_id) VALUES (?, ?)', [
+      testMessages.long(caio),
+      testMessages.uuid(id),
     ]);
     expect(await unread(caio)).toBe(0);
   });
@@ -592,23 +643,24 @@ describe('what a fall leaves halfway is put right', () => {
   test('an unread id whose copy is still being written is neither counted nor taken away', async () => {
     const [caio] = people(1);
     const writing = '0193c41d-0b7a-7e19-8c3f-2a5d9e6b1c84';
-    await mensagens.cql('INSERT INTO unread (owner_id, message_id) VALUES (?, ?)', [
-      mensagens.long(caio),
-      mensagens.uuid(writing),
+    await testMessages.cql('INSERT INTO unread (owner_id, message_id) VALUES (?, ?)', [
+      testMessages.long(caio),
+      testMessages.uuid(writing),
     ]);
     expect(await unread(caio)).toBe(0);
-    const { rowLength } = await mensagens.cql('SELECT message_id FROM unread WHERE owner_id = ?', [
-      mensagens.long(caio),
-    ]);
+    const { rowLength } = await testMessages.cql(
+      'SELECT message_id FROM unread WHERE owner_id = ?',
+      [testMessages.long(caio)],
+    );
     expect(rowLength).toBe(1);
   });
 
   test('a move to the trash that stopped after its decision shows in the trash only', async () => {
     const [ana, caio] = people(2);
     const id = await sent(ana, toPerson(caio), 'meio', 'oi');
-    await mensagens.cql(
+    await testMessages.cql(
       "UPDATE copies SET folder = 'trash', read = true WHERE owner_id = ? AND message_id = ?",
-      [mensagens.long(caio), mensagens.uuid(id)],
+      [testMessages.long(caio), testMessages.uuid(id)],
     );
 
     expect(await inbox(caio)).toEqual([]);
@@ -625,8 +677,8 @@ describe('too many in an hour', () => {
     }
     const request = message(ana, toPerson(caio), 'mais um', 'oi');
     const answers = await Promise.all([
-      mensagens.sendMessage(request),
-      mensagens.sendMessage(request),
+      testMessages.sendMessage(request),
+      testMessages.sendMessage(request),
     ]);
     for (const { outcome } of answers) expect(outcome?.$case).toBe('waitSeconds');
     expect(await inbox(caio)).toHaveLength(20);
@@ -636,7 +688,7 @@ describe('too many in an hour', () => {
     const [ana, caio] = people(2);
     const answers = await Promise.all(
       Array.from({ length: MESSAGES_PER_HOUR + 10 }, (_, each) =>
-        mensagens.sendMessage(message(ana, toPerson(caio), `${each}`, 'oi')),
+        testMessages.sendMessage(message(ana, toPerson(caio), `${each}`, 'oi')),
       ),
     );
     expect(answers.filter(({ outcome }) => outcome?.$case === 'sent')).toHaveLength(
@@ -648,13 +700,13 @@ describe('too many in an hour', () => {
 describe('leaving Orkult', () => {
   test('the box goes, and so does every copy of what the person sent', async () => {
     const [ana, bia, caio] = people(3);
-    const group = mensagens.newGroup(ana, [bia, caio]);
+    const group = testMessages.newGroup(ana, [bia, caio]);
     await sent(ana, { $case: 'groupId', value: group }, 'de ana', 'oi');
     const toAna = await sent(caio, toPerson(ana), 'para ana', 'oi');
     const fromBia = await sent(bia, toPerson(caio), 'de bia', 'oi');
     await vi.waitFor(async () => expect(await inbox(caio)).toHaveLength(2), READ_WITHIN_MS);
 
-    await mensagens.deleteAccount(ana);
+    await testMessages.deleteAccount(ana);
 
     await vi.waitFor(
       async () => expect((await inbox(caio)).map(({ id }) => id)).toEqual([fromBia]),
@@ -670,14 +722,17 @@ describe('leaving Orkult', () => {
   test('nothing is written for someone who left, not even by a late event', async () => {
     const [ana, caio, duda] = people(3);
     await sent(ana, toPerson(caio), 'antes', 'oi');
-    await mensagens.deleteAccount(caio);
+    await testMessages.deleteAccount(caio);
     await vi.waitFor(async () => expect(await inbox(caio)).toEqual([]), READ_WITHIN_MS);
 
     const late = '0193c41d-0b7a-7e19-8c3f-2a5d9e6b1c99';
-    await mensagens.kafka.send('messages', sentEvent(late, ana, [caio]), late);
+    await testMessages.kafka.send('messages', sentEvent(late, ana, [caio]), late);
     // Same key, so read after the late one.
     const marker = await sent(ana, toPerson(duda), 'marca', 'oi');
-    await vi.waitFor(async () => expect(await mensagens.liveNotices(duda)).toBe(1), READ_WITHIN_MS);
+    await vi.waitFor(
+      async () => expect(await testMessages.liveNotices(duda)).toBe(1),
+      READ_WITHIN_MS,
+    );
     expect(marker).toBeTruthy();
     expect(await inbox(caio)).toEqual([]);
   });
@@ -689,7 +744,7 @@ type People<Count extends number, Taken extends string[] = []> = Taken['length']
   : People<Count, [...Taken, string]>;
 
 function people<Count extends number>(count: Count): People<Count> {
-  return Array.from({ length: count }, () => mensagens.newPerson()) as People<Count>;
+  return Array.from({ length: count }, () => testMessages.newPerson()) as People<Count>;
 }
 
 function toPerson(id: string): NonNullable<SendMessageRequest['to']> {
@@ -711,15 +766,15 @@ async function sent(
   subject: string,
   body: string,
 ): Promise<string> {
-  const { outcome } = await mensagens.sendMessage(message(senderId, to, subject, body));
+  const { outcome } = await testMessages.sendMessage(message(senderId, to, subject, body));
   if (outcome?.$case !== 'sent') throw new Error(`Not sent: ${JSON.stringify(outcome)}`);
   const id = outcome.value;
   // The copy of one person written to comes from the event, a moment after the answer.
   if (to.$case === 'personId') {
     await vi.waitFor(async () => {
-      const { rowLength } = await mensagens.cql(
+      const { rowLength } = await testMessages.cql(
         'SELECT folder FROM copies WHERE owner_id = ? AND message_id = ?',
-        [mensagens.long(to.value), mensagens.uuid(id)],
+        [testMessages.long(to.value), testMessages.uuid(id)],
       );
       expect(rowLength).toBe(1);
     }, READ_WITHIN_MS);
@@ -728,25 +783,25 @@ async function sent(
 }
 
 test('a notice comes to the inbox once, keeps what it is about in the trash, and leaves with its sender', async () => {
-  const ana = mensagens.newPerson();
-  const bia = mensagens.newPerson();
+  const ana = testMessages.newPerson();
+  const bia = testMessages.newPerson();
   const messageId = randomUUIDv7();
   const about = { kind: 'photoTag', detail: '', target: 'a-photo' };
   const notice = { messageId, senderId: bia, recipientId: ana, ...about };
-  await mensagens.notice(notice);
-  await mensagens.notice(notice);
+  await testMessages.notice(notice);
+  await testMessages.notice(notice);
   await vi.waitFor(async () => expect(await inbox(ana)).toHaveLength(1), 20_000);
   expect((await inbox(ana))[0]).toMatchObject({ senderId: bia, read: false, notice: about });
   expect(await folder(bia, Folder.FOLDER_SENT)).toEqual([]);
   expect(await unread(ana)).toBe(1);
 
-  await mensagens.deleteMessages({
+  await testMessages.deleteMessages({
     ownerId: ana,
     folder: Folder.FOLDER_INBOX,
     messageIds: [messageId],
   });
   expect((await folder(ana, Folder.FOLDER_TRASH))[0]?.notice).toEqual(about);
-  await mensagens.deleteAccount(bia);
+  await testMessages.deleteAccount(bia);
   await vi.waitFor(async () => expect(await folder(ana, Folder.FOLDER_TRASH)).toEqual([]), 20_000);
 });
 
@@ -756,15 +811,15 @@ async function denial(
   subject: string,
   body: string,
 ): Promise<SendDenial | undefined> {
-  const { outcome } = await mensagens.sendMessage(message(senderId, to, subject, body));
+  const { outcome } = await testMessages.sendMessage(message(senderId, to, subject, body));
   return outcome?.$case === 'denial' ? outcome.value : undefined;
 }
 
 function page(
   ownerId: string,
-  which: NonNullable<Parameters<Mensagens['listMessages']>[0]['page']>,
+  which: NonNullable<Parameters<TestMessages['listMessages']>[0]['page']>,
 ) {
-  return mensagens.listMessages({
+  return testMessages.listMessages({
     ownerId,
     folder: Folder.FOLDER_INBOX,
     pageSize: 20,
@@ -773,7 +828,7 @@ function page(
 }
 
 async function folder(ownerId: string, which: Folder): Promise<Heading[]> {
-  const { messages } = await mensagens.listMessages({
+  const { messages } = await testMessages.listMessages({
     ownerId,
     folder: which,
     pageSize: 20,
@@ -787,7 +842,7 @@ function inbox(ownerId: string): Promise<Heading[]> {
 }
 
 async function unread(ownerId: string): Promise<number> {
-  return (await mensagens.countUnread({ ownerId })).unread;
+  return (await testMessages.countUnread({ ownerId })).unread;
 }
 
 function sentEvent(messageId: string, senderId: string, recipientIds: string[]): Uint8Array {

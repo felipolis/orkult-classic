@@ -11,8 +11,8 @@ import {
 import { ScrapsEvent } from '@orkult/contracts/scraps-events';
 import { hasHtml } from '@orkult/formatting';
 import { Cassandra, EventNotSafe } from '@orkult/service-kit';
-import { MediaClient } from '../media/media.client.js';
-import { PeopleClient } from '../people/people.client.js';
+import { MediaClient } from '../clients/media.client.js';
+import { PeopleClient } from '../clients/people.client.js';
 import { PrivacyService } from '../privacy/privacy.service.js';
 import { newScrapId, person, scrap, sentAt } from '../scraps/ids.js';
 import { present } from '../scraps/present.js';

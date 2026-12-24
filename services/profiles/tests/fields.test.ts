@@ -4,21 +4,21 @@ import { keysOf, MAX_FIELD_LENGTH, type Tab } from '@orkult/contracts/profile-fi
 import { Audience, type Field, UpdateGeneralDenial } from '@orkult/contracts/profiles';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { newPerson as makePerson } from './support/people.js';
-import { type Perfil, startPerfil, untilRead } from './support/perfil.js';
+import { startProfiles, type TestProfiles, untilRead } from './support/profiles.js';
 
-let perfil: Perfil;
+let testProfiles: TestProfiles;
 
 beforeAll(async () => {
-  perfil = await startPerfil();
+  testProfiles = await startProfiles();
 }, 180_000);
 
-afterAll(() => perfil.stop());
+afterAll(() => testProfiles.stop());
 
 beforeEach(() => {
-  perfil.relationIs(Relation.RELATION_FRIEND);
+  testProfiles.relationIs(Relation.RELATION_FRIEND);
 });
 
-const newPerson = () => makePerson(perfil);
+const newPerson = () => makePerson(testProfiles);
 
 /** Every key of the tab at friends, unless said otherwise. */
 function keys(tab: Tab, given: Record<string, Audience> = {}) {
@@ -26,12 +26,12 @@ function keys(tab: Tab, given: Record<string, Audience> = {}) {
 }
 
 async function save(userId: string, tab: Tab, fields: Field[], given?: Record<string, Audience>) {
-  return perfil.updateFields({ userId, tab, fields, keys: keys(tab, given) });
+  return testProfiles.updateFields({ userId, tab, fields, keys: keys(tab, given) });
 }
 
 async function seenBy(ownerId: string, relation: Relation) {
-  perfil.relationIs(relation);
-  const { profile } = await perfil.getProfile({ ownerId, viewerId: '1' });
+  testProfiles.relationIs(relation);
+  const { profile } = await testProfiles.getProfile({ ownerId, viewerId: '1' });
   return profile?.fields ?? [];
 }
 
@@ -47,7 +47,7 @@ describe('saving a tab', () => {
     ]);
     expect(result.outcome?.$case).toBe('updated');
 
-    const { profile } = await perfil.getProfile({ ownerId: userId, viewerId: userId });
+    const { profile } = await testProfiles.getProfile({ ownerId: userId, viewerId: userId });
     expect(profile?.fields).toEqual([
       { name: 'children', values: ['no'] },
       // In the order of the list, as the form shows them.
@@ -62,7 +62,7 @@ describe('saving a tab', () => {
     await save(userId, 'personal', [{ name: 'height', values: ['173'] }]);
     await save(userId, 'social', [{ name: 'sports', values: ['futebol'] }]);
 
-    const { profile } = await perfil.getProfile({ ownerId: userId, viewerId: userId });
+    const { profile } = await testProfiles.getProfile({ ownerId: userId, viewerId: userId });
     expect(profile?.fields.map(({ name }) => name)).toEqual(['sports', 'height']);
   });
 
@@ -72,7 +72,7 @@ describe('saving a tab', () => {
       { name: 'hereFor', values: ['friends'] },
       { name: 'datingWith', values: ['women'] },
     ]);
-    const { profile } = await perfil.getProfile({ ownerId: userId, viewerId: userId });
+    const { profile } = await testProfiles.getProfile({ ownerId: userId, viewerId: userId });
     expect(profile?.fields).toEqual([{ name: 'hereFor', values: ['friends'] }]);
   });
 
@@ -86,12 +86,12 @@ describe('saving a tab', () => {
       save(userId, 'social', [{ name: 'humor', values: ['friendly', 'friendly'] }]),
       save(userId, 'personal', [{ name: 'height', values: ['3 metros'] }]),
       save(userId, 'nope' as Tab, []),
-      perfil.updateFields({ userId, tab: 'contact', fields: [], keys: [] }),
+      testProfiles.updateFields({ userId, tab: 'contact', fields: [], keys: [] }),
     ];
     for (const call of refused) {
       await expect(call).rejects.toMatchObject({ code: status.INVALID_ARGUMENT });
     }
-    const { profile } = await perfil.getProfile({ ownerId: userId, viewerId: userId });
+    const { profile } = await testProfiles.getProfile({ ownerId: userId, viewerId: userId });
     expect(profile?.fields).toEqual([{ name: 'music', values: ['samba'] }]);
   });
 
@@ -111,7 +111,7 @@ describe('saving a tab', () => {
     ]);
     await Promise.all(versions.map((fields) => save(userId, 'social', fields)));
 
-    const { profile } = await perfil.getProfile({ ownerId: userId, viewerId: userId });
+    const { profile } = await testProfiles.getProfile({ ownerId: userId, viewerId: userId });
     const [music, movies] = profile?.fields ?? [];
     expect(movies?.values[0]?.replace('movies ', '')).toBe(music?.values[0]?.replace('music ', ''));
   });
@@ -124,7 +124,7 @@ test('who likes a subject is found by its words, and only among the people asked
   // Where someone works is not what they like.
   await save(other, 'professional', [{ name: 'jobTitle', values: ['ficcao'] }]);
   const among = async (words: string[], userIds = [reader, singer, other]) =>
-    (await perfil.interestedIn({ userIds, words })).userIds.toSorted();
+    (await testProfiles.interestedIn({ userIds, words })).userIds.toSorted();
   expect(await among(['ficcao'])).toEqual([reader]);
   expect(await among(['violo', 'classico'])).toEqual([reader, singer].toSorted());
   expect(await among(['ficcao'], [singer])).toEqual([]);
@@ -157,7 +157,7 @@ describe('keys', () => {
     ]);
     expect(await names(Relation.RELATION_FRIEND)).toEqual(['address1', 'addressCity', 'headline']);
 
-    const { profile } = await perfil.getProfile({ ownerId: userId, viewerId: userId });
+    const { profile } = await testProfiles.getProfile({ ownerId: userId, viewerId: userId });
     expect(profile?.fields.map(({ name }) => name)).toContain('homePhone');
     expect(profile?.ownKeys).toContainEqual({
       key: 'homePhone',
@@ -182,7 +182,7 @@ describe('keys', () => {
   test('the owner looks through the eyes of a stranger', async () => {
     const userId = await newPerson();
     await save(userId, 'social', [{ name: 'sexualOrientation', values: ['straight'] }]);
-    const { profile } = await perfil.getProfile({
+    const { profile } = await testProfiles.getProfile({
       ownerId: userId,
       viewerId: userId,
       seenAs: Audience.AUDIENCE_EVERYONE,
@@ -193,7 +193,7 @@ describe('keys', () => {
 
   test('what only the owner sees never reaches the topic', async () => {
     const userId = await newPerson();
-    await perfil.announced();
+    await testProfiles.announced();
     await save(
       userId,
       'contact',
@@ -204,7 +204,7 @@ describe('keys', () => {
       { mobilePhone: Audience.AUDIENCE_ONLY_ME, otherEmails: Audience.AUDIENCE_EVERYONE },
     );
     await untilRead(async () =>
-      expect(await perfil.announced()).toEqual([
+      expect(await testProfiles.announced()).toEqual([
         {
           $case: 'fieldsUpdated',
           value: {
@@ -226,11 +226,13 @@ describe('keys', () => {
 
   test('the topic says which fields a save filled or changed: the news for friends', async () => {
     const userId = await newPerson();
-    await perfil.announced();
+    await testProfiles.announced();
     const keys = { mobilePhone: Audience.AUDIENCE_FRIENDS, otherEmails: Audience.AUDIENCE_FRIENDS };
     await save(userId, 'contact', [{ name: 'otherEmails', values: ['a@example.org'] }], keys);
     await untilRead(async () =>
-      expect((await perfil.announced()).map((event) => event?.$case)).toEqual(['fieldsUpdated']),
+      expect((await testProfiles.announced()).map((event) => event?.$case)).toEqual([
+        'fieldsUpdated',
+      ]),
     );
 
     await save(
@@ -253,7 +255,7 @@ describe('keys', () => {
     );
     await untilRead(async () =>
       expect(
-        (await perfil.announced()).map((event) =>
+        (await testProfiles.announced()).map((event) =>
           event?.$case === 'fieldsUpdated' ? event.value.changed : undefined,
         ),
       ).toEqual([['mobilePhone'], []]),
@@ -262,20 +264,20 @@ describe('keys', () => {
 
   test('options picked in another order are the same answer, kept in the order of the list', async () => {
     const userId = await newPerson();
-    await perfil.announced();
+    await testProfiles.announced();
     const keys = { humor: Audience.AUDIENCE_FRIENDS, style: Audience.AUDIENCE_FRIENDS };
     await save(userId, 'social', [{ name: 'humor', values: ['friendly', 'clever'] }], keys);
-    const { profile } = await perfil.getProfile({ ownerId: userId, viewerId: userId });
+    const { profile } = await testProfiles.getProfile({ ownerId: userId, viewerId: userId });
     expect(profile?.fields.find(({ name }) => name === 'humor')?.values).toEqual([
       'clever',
       'friendly',
     ]);
-    await untilRead(async () => expect(await perfil.announced()).toHaveLength(1));
+    await untilRead(async () => expect(await testProfiles.announced()).toHaveLength(1));
 
     await save(userId, 'social', [{ name: 'humor', values: ['clever', 'friendly'] }], keys);
     await untilRead(async () =>
       expect(
-        (await perfil.announced()).map((event) =>
+        (await testProfiles.announced()).map((event) =>
           event?.$case === 'fieldsUpdated' ? event.value.changed : undefined,
         ),
       ).toEqual([[]]),
@@ -288,9 +290,9 @@ test('leaving Orkult takes every field and key', async () => {
   await save(userId, 'social', [{ name: 'music', values: ['samba'] }], {
     sexualOrientation: Audience.AUDIENCE_ONLY_ME,
   });
-  await perfil.deleteAccount(userId);
+  await testProfiles.deleteAccount(userId);
   await untilRead(async () => {
-    const { rows } = await perfil.database.query(
+    const { rows } = await testProfiles.database.query(
       'SELECT FROM fields WHERE user_id = $1 UNION ALL SELECT FROM field_keys WHERE user_id = $1',
       [userId],
     );

@@ -2,7 +2,8 @@ import { Injectable, Logger } from '@nestjs/common';
 import { readSettings } from '@orkult/service-kit';
 import { z } from 'zod';
 
-const WAIT_MS = 5_000;
+/** Less than the five seconds the site waits for Mídia, so that it hears YouTube is away. */
+const WAIT_MS = 3_000;
 const HOSTS = new Set(['youtube.com', 'www.youtube.com', 'm.youtube.com', 'youtu.be']);
 const VIDEO_ID = /^[A-Za-z0-9_-]{11}$/;
 

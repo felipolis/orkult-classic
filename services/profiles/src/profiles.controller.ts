@@ -75,6 +75,7 @@ import { ContentKind, Reason } from '@orkult/contracts/reports';
 import { check, databaseId, refuse } from '@orkult/service-kit';
 import { z } from 'zod';
 import { BirthdaysService } from './birthdays/birthdays.service.js';
+import { FriendsClient } from './clients/friends.client.js';
 import { CrushesService } from './crushes/crushes.service.js';
 import { FeedsService } from './feeds/feeds.service.js';
 import { FieldsService } from './fields/fields.service.js';
@@ -88,7 +89,6 @@ import { FriendsMapService } from './places/friends-map.service.js';
 import { RatingsService } from './ratings/ratings.service.js';
 import { StatusService } from './status/status.service.js';
 import { canSee, relationOfAudience } from './viewing/audiences.js';
-import { FriendsClient } from './viewing/friends.client.js';
 import { VisitsService } from './visits/visits.service.js';
 
 /** The most cards one call may ask for: a page of friends is 20. */

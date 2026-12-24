@@ -18,13 +18,13 @@
   "dependencies": {
     "@orkult/contracts": "workspace:*",
     "@orkult/staff": "workspace:*",
-    "pg": "^8.23.1",
-    "redis": "^6.4.0"
+    "pg": "catalog:",
+    "redis": "catalog:"
   },
   "devDependencies": {
     "@orkult/tsconfig": "workspace:*",
     "@types/node": "catalog:",
-    "@types/pg": "^8.23.1",
+    "@types/pg": "catalog:",
     "typescript": "catalog:"
   }
 }

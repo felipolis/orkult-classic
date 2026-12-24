@@ -2,19 +2,19 @@ import { RECENT_VISITORS } from '@orkult/contracts/people-rules';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
 import { VisitsService } from '../src/visits/visits.service.js';
 import { newPerson as makePerson } from './support/people.js';
-import { type Perfil, startPerfil, untilRead } from './support/perfil.js';
+import { startProfiles, type TestProfiles, untilRead } from './support/profiles.js';
 
-let perfil: Perfil;
+let testProfiles: TestProfiles;
 let visits: VisitsService;
 
 beforeAll(async () => {
-  perfil = await startPerfil();
-  visits = perfil.service.get(VisitsService);
+  testProfiles = await startProfiles();
+  visits = testProfiles.service.get(VisitsService);
 }, 180_000);
 
-afterAll(() => perfil.stop());
+afterAll(() => testProfiles.stop());
 
-const newPerson = () => makePerson(perfil);
+const newPerson = () => makePerson(testProfiles);
 const DAY_MS = 24 * 60 * 60 * 1_000;
 const MONDAY = new Date('2008-06-16T10:00:00Z');
 const on = (days: number, hours = 0) =>
@@ -86,8 +86,8 @@ describe('visitors', () => {
 
   test('through gRPC, a visit of today is listed tomorrow', async () => {
     const [owner, ana] = [await newPerson(), await newPerson()];
-    await perfil.recordVisit({ ownerId: owner, visitorId: ana });
-    expect(await perfil.getVisitors({ ownerId: owner })).toEqual({
+    await testProfiles.recordVisit({ ownerId: owner, visitorId: ana });
+    expect(await testProfiles.getVisitors({ ownerId: owner })).toEqual({
       views: 0,
       viewsLastWeek: 0,
       viewsYesterday: 0,
@@ -138,7 +138,7 @@ describe('the views by day', () => {
 
   test('whoever hides their visits still sees the numbers', async () => {
     const [owner, ana] = [await newPerson(), await newPerson()];
-    await perfil.setHidesVisits({ userId: owner, hides: true });
+    await testProfiles.setHidesVisits({ userId: owner, hides: true });
     await visits.record(owner, ana, on(0));
     expect(await visits.recent(owner, on(1))).toMatchObject({
       views: 1,
@@ -153,7 +153,7 @@ describe('the views by day', () => {
 describe('ocultar visitas', () => {
   test('whoever hides is counted but never named, and sees no names on their own page', async () => {
     const [owner, ana, bia] = [await newPerson(), await newPerson(), await newPerson()];
-    await perfil.setHidesVisits({ userId: ana, hides: true });
+    await testProfiles.setHidesVisits({ userId: ana, hides: true });
     await visits.record(owner, ana, on(0, 1));
     await visits.record(owner, bia, on(0, 2));
     await visits.record(ana, bia, on(0, 3));
@@ -176,11 +176,11 @@ describe('ocultar visitas', () => {
     await visits.record(owner, bia, on(0, 2));
     expect((await visits.recent(owner, on(1))).visitorIds).toEqual([bia, ana]);
 
-    await perfil.setHidesVisits({ userId: ana, hides: true });
+    await testProfiles.setHidesVisits({ userId: ana, hides: true });
     expect((await visits.recent(owner, on(1, 1))).visitorIds).toEqual([bia]);
     expect((await visits.recent(owner, on(2))).visitorIds).toEqual([bia]);
 
-    await perfil.setHidesVisits({ userId: ana, hides: false });
+    await testProfiles.setHidesVisits({ userId: ana, hides: false });
     expect((await visits.recent(owner, on(3))).visitorIds).toEqual([bia, ana]);
   });
 });
@@ -190,11 +190,11 @@ describe('leaving Orkult', () => {
     const [leaving, ana] = [await newPerson(), await newPerson()];
     await visits.record(leaving, ana);
     await Promise.all([
-      perfil.deleteAccount(leaving),
+      testProfiles.deleteAccount(leaving),
       ...Array.from({ length: 5 }, () => visits.record(leaving, ana)),
     ]);
     await untilRead(async () => {
-      expect((await perfil.getProfile({ ownerId: leaving })).profile).toBeUndefined();
+      expect((await testProfiles.getProfile({ ownerId: leaving })).profile).toBeUndefined();
     });
     await visits.record(leaving, ana);
     const tomorrow = new Date(Date.now() + DAY_MS);

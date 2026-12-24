@@ -11,18 +11,18 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@grpc/grpc-js": "^1.14.7",
+    "@grpc/grpc-js": "catalog:",
     "@orkult/contracts": "workspace:*",
-    "@platformatic/kafka": "^2.21.0",
+    "@platformatic/kafka": "catalog:",
     "@testcontainers/postgresql": "^12.2.3",
-    "node-pg-migrate": "^9.0.1",
-    "pg": "^8.23.1",
+    "node-pg-migrate": "catalog:",
+    "pg": "catalog:",
     "testcontainers": "^12.2.3"
   },
   "devDependencies": {
     "@orkult/tsconfig": "workspace:*",
     "@types/node": "catalog:",
-    "@types/pg": "^8.23.1",
+    "@types/pg": "catalog:",
     "typescript": "catalog:"
   }
 }

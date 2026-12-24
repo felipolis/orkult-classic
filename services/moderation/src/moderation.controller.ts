@@ -29,9 +29,9 @@ import { check, databaseId } from '@orkult/service-kit';
 import { z } from 'zod';
 import { Audit } from './audit/audit.js';
 import { CasesService } from './cases/cases.service.js';
+import { AppsClient } from './clients/apps.client.js';
+import { StaffClient } from './clients/staff.client.js';
 import { DecisionsService } from './decisions/decisions.service.js';
-import { AppsClient } from './people/apps.client.js';
-import { StaffClient } from './people/staff.client.js';
 
 const MAX_NOTE_LENGTH = 1000;
 const LONGEST_SUSPENSION_MS = 5 * 365 * 24 * 60 * 60 * 1000;

@@ -19,6 +19,20 @@
   },
   "overrides": [
     {
+      "includes": ["apps/web/**", "apps/admin/**", "packages/ui/**"],
+      "linter": {
+        "domains": {
+          "react": "recommended",
+          "next": "recommended"
+        },
+        "rules": {
+          "suspicious": {
+            "noArrayIndexKey": "off"
+          }
+        }
+      }
+    },
+    {
       "includes": ["packages/service-kit/**", "services/**"],
       "linter": {
         "rules": {

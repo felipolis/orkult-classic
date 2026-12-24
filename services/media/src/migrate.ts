@@ -1,3 +1,3 @@
 import { migrate } from '@orkult/service-kit';
 
-await migrate({ postgres: 'migrations', cassandra: 'cassandra' });
+await migrate({ postgres: 'migrations/postgres', cassandra: 'migrations/cassandra' });

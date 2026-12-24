@@ -19,7 +19,10 @@ import { eventLink, eventsLink } from './links.ts';
 export async function EventsBox({ userId }: { userId: string }) {
   const { news } = await events()
     .eventsBox({ userId })
-    .catch(() => ({ news: [] }));
+    .catch((error: unknown) => {
+      console.error('Eventos did not answer:', error);
+      return { news: [] };
+    });
   if (news.length === 0) return null;
   const t = await getTranslations('EventsBox');
   const format = await getFormatter();

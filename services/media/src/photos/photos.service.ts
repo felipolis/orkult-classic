@@ -17,11 +17,11 @@ import { Flood, type FloodLimit, inTransaction, lockPeople, refuse } from '@orku
 import { Pool } from 'pg';
 import { AlbumAccess, type AlbumRow, type Viewer } from '../albums/album-access.js';
 import { AlbumsService, cleanUpLater } from '../albums/albums.service.js';
+import { PeopleClient } from '../clients/people.client.js';
 import { CommentsService } from '../comments/comments.service.js';
 import { tell } from '../events/media-events.js';
 import { FileStore } from '../files/file-store.js';
 import { anyErased } from '../lifecycle/erased.js';
-import { PeopleClient } from '../people/people.client.js';
 import { TagsService } from '../tags/tags.service.js';
 import { lockAlbum } from './lock-album.js';
 import { PHOTO_COLUMNS, type PhotoRow, presentPhoto } from './photo-row.js';

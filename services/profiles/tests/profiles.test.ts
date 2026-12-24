@@ -15,23 +15,23 @@ import { ContentKind, Reason } from '@orkult/contracts/reports';
 import sharp from 'sharp';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { LeftoversCleaner } from '../src/lifecycle/leftovers.cleaner.js';
-import { type Perfil, startPerfil, untilRead } from './support/perfil.js';
+import { startProfiles, type TestProfiles, untilRead } from './support/profiles.js';
 
 const THIS_YEAR = new Date().getUTCFullYear();
 
-let perfil: Perfil;
+let testProfiles: TestProfiles;
 let lastId = 2000;
 
 beforeAll(async () => {
-  perfil = await startPerfil();
+  testProfiles = await startProfiles();
 }, 180_000);
 
-afterAll(() => perfil.stop());
+afterAll(() => testProfiles.stop());
 
 beforeEach(async () => {
-  perfil.relationIs(Relation.RELATION_NONE);
-  await perfil.announced();
-  await perfil.searchable();
+  testProfiles.relationIs(Relation.RELATION_NONE);
+  await testProfiles.announced();
+  await testProfiles.searchable();
 });
 
 /** Each key different, to see which one opens what. */
@@ -58,7 +58,7 @@ function filledIn(changes: Partial<General> = {}): General {
 async function newProfile(changes: Partial<General> = {}): Promise<string> {
   lastId += 1;
   const userId = String(lastId);
-  const { outcome } = await perfil.createProfile({
+  const { outcome } = await testProfiles.createProfile({
     userId,
     general: filledIn(changes),
     acceptsTerms: true,
@@ -71,43 +71,47 @@ describe('making a profile', () => {
   test('announces the name, once, and a second try is refused', async () => {
     const userId = await newProfile();
 
-    expect(await perfil.announced()).toEqual([
+    expect(await testProfiles.announced()).toEqual([
       {
         $case: 'named',
         value: { userId, firstName: 'Ana', lastName: 'Souza', country: 'BR', created: true },
       },
     ]);
-    const again = await perfil.createProfile({ userId, general: filledIn(), acceptsTerms: true });
+    const again = await testProfiles.createProfile({
+      userId,
+      general: filledIn(),
+      acceptsTerms: true,
+    });
     expect(again.outcome).toEqual({
       $case: 'denial',
       value: CreateProfileDenial.CREATE_PROFILE_DENIAL_ALREADY_EXISTS,
     });
-    expect(await perfil.announced()).toEqual([]);
+    expect(await testProfiles.announced()).toEqual([]);
   });
 
   test('whoever left cannot make one with a request that was still on its way', async () => {
     const userId = '9998';
-    await perfil.deleteAccount(userId);
+    await testProfiles.deleteAccount(userId);
     await untilRead(async () => {
-      const { rowCount } = await perfil.database.query(
+      const { rowCount } = await testProfiles.database.query(
         'SELECT FROM erased_users WHERE user_id = $1',
         [userId],
       );
       expect(rowCount).toBe(1);
     });
 
-    const { outcome } = await perfil.createProfile({
+    const { outcome } = await testProfiles.createProfile({
       userId,
       general: filledIn(),
       acceptsTerms: true,
     });
     expect(outcome?.$case).toBe('denial');
-    expect((await perfil.getProfile({ ownerId: userId })).profile).toBeUndefined();
+    expect((await testProfiles.getProfile({ ownerId: userId })).profile).toBeUndefined();
   });
 
   test(`only from ${MIN_AGE} years on`, async () => {
     const birthYear = THIS_YEAR - MIN_AGE + 1;
-    const { outcome } = await perfil.createProfile({
+    const { outcome } = await testProfiles.createProfile({
       userId: '9999',
       general: filledIn({ birthYear, birthMonth: 1, birthDay: 1 }),
       acceptsTerms: true,
@@ -127,7 +131,12 @@ describe('making a profile', () => {
     ['an answer not in the list', { general: filledIn({ relationship: 99 as Relationship }) }],
   ])('refuses %s', async (_, changes) => {
     await expect(
-      perfil.createProfile({ userId: '9998', general: filledIn(), acceptsTerms: true, ...changes }),
+      testProfiles.createProfile({
+        userId: '9998',
+        general: filledIn(),
+        acceptsTerms: true,
+        ...changes,
+      }),
     ).rejects.toMatchObject({ code: status.INVALID_ARGUMENT });
   });
 
@@ -135,12 +144,12 @@ describe('making a profile', () => {
     lastId += 1;
     const userId = String(lastId);
     const tries = Array.from({ length: 10 }, () =>
-      perfil.createProfile({ userId, general: filledIn(), acceptsTerms: true }),
+      testProfiles.createProfile({ userId, general: filledIn(), acceptsTerms: true }),
     );
 
     const outcomes = await Promise.all(tries);
     expect(outcomes.filter(({ outcome }) => outcome?.$case === 'created')).toHaveLength(1);
-    expect(await perfil.announced()).toHaveLength(1);
+    expect(await testProfiles.announced()).toHaveLength(1);
   });
 });
 
@@ -151,9 +160,9 @@ describe('seeing a profile', () => {
     [Relation.RELATION_FRIEND, ['relationship', 'birthday', 'age']],
   ])('someone whose relation is %i sees only what the keys open', async (relation, shown) => {
     const ownerId = await newProfile();
-    perfil.relationIs(relation);
+    testProfiles.relationIs(relation);
 
-    const { profile } = await perfil.getProfile({ ownerId, viewerId: '1' });
+    const { profile } = await testProfiles.getProfile({ ownerId, viewerId: '1' });
 
     expect(profile?.card).toMatchObject({ firstName: 'Ana', lastName: 'Souza' });
     expect(profile?.gender).toBe(Gender.GENDER_FEMALE);
@@ -167,13 +176,13 @@ describe('seeing a profile', () => {
   test('the owner sees everything, and also as each audience would', async () => {
     const ownerId = await newProfile();
 
-    const own = await perfil.getProfile({ ownerId, viewerId: ownerId });
+    const own = await testProfiles.getProfile({ ownerId, viewerId: ownerId });
     expect(own.profile).toMatchObject({
       city: 'Belo Horizonte',
       own: { placeAudience: Audience.AUDIENCE_ONLY_ME },
     });
 
-    const asFriends = await perfil.getProfile({
+    const asFriends = await testProfiles.getProfile({
       ownerId,
       viewerId: ownerId,
       seenAs: Audience.AUDIENCE_FRIENDS,
@@ -187,15 +196,15 @@ describe('seeing a profile', () => {
     const ownerId = await newProfile();
 
     await expect(
-      perfil.getProfile({ ownerId, viewerId: '1', seenAs: Audience.AUDIENCE_ONLY_ME }),
+      testProfiles.getProfile({ ownerId, viewerId: '1', seenAs: Audience.AUDIENCE_ONLY_ME }),
     ).rejects.toMatchObject({ code: status.INVALID_ARGUMENT });
   });
 
   test('a visitor not logged in sees what everyone sees', async () => {
     const ownerId = await newProfile();
-    perfil.relationIs(Relation.RELATION_FRIEND);
+    testProfiles.relationIs(Relation.RELATION_FRIEND);
 
-    const { profile } = await perfil.getProfile({ ownerId });
+    const { profile } = await testProfiles.getProfile({ ownerId });
 
     expect(profile?.relationship).toBeDefined();
     expect(profile?.birthDay).toBeUndefined();
@@ -204,7 +213,7 @@ describe('seeing a profile', () => {
   test('cards come in the order asked, without whoever has no profile', async () => {
     const [first, second] = [await newProfile({ firstName: 'Bia' }), await newProfile()];
 
-    const { cards } = await perfil.getCards({ userIds: [second, '1', first] });
+    const { cards } = await testProfiles.getCards({ userIds: [second, '1', first] });
 
     expect(cards.map(({ userId }) => userId)).toEqual([second, first]);
   });
@@ -227,9 +236,13 @@ describe('upcoming birthdays', () => {
     ];
     const stranger = await born(12, 22);
     const viewer = '91';
-    perfil.friendsAre(viewer, [inJanuary, today, onlyMe, tomorrow, tooFar, lastDay]);
+    testProfiles.friendsAre(viewer, [inJanuary, today, onlyMe, tomorrow, tooFar, lastDay]);
 
-    const { birthdays } = await perfil.upcomingBirthdays({ viewerId: viewer, month: 12, day: 20 });
+    const { birthdays } = await testProfiles.upcomingBirthdays({
+      viewerId: viewer,
+      month: 12,
+      day: 20,
+    });
 
     expect(birthdays).toEqual([
       { userId: today, month: 12, day: 20 },
@@ -239,7 +252,7 @@ describe('upcoming birthdays', () => {
     ]);
     expect(birthdays.map(({ userId }) => userId)).not.toContain(stranger);
     expect(
-      (await perfil.upcomingBirthdays({ viewerId: '92', month: 12, day: 20 })).birthdays,
+      (await testProfiles.upcomingBirthdays({ viewerId: '92', month: 12, day: 20 })).birthdays,
     ).toEqual([]);
   });
 });
@@ -247,12 +260,12 @@ describe('upcoming birthdays', () => {
 describe('changing a profile', () => {
   test('a new name is announced; the same name is not', async () => {
     const userId = await newProfile();
-    await perfil.announced();
+    await testProfiles.announced();
 
-    await perfil.updateGeneral({ userId, general: filledIn({ city: 'Recife' }) });
-    expect(await perfil.announced()).toEqual([]);
-    await perfil.updateGeneral({ userId, general: filledIn({ lastName: 'Lima' }) });
-    expect(await perfil.announced()).toEqual([
+    await testProfiles.updateGeneral({ userId, general: filledIn({ city: 'Recife' }) });
+    expect(await testProfiles.announced()).toEqual([]);
+    await testProfiles.updateGeneral({ userId, general: filledIn({ lastName: 'Lima' }) });
+    expect(await testProfiles.announced()).toEqual([
       {
         $case: 'named',
         value: { userId, firstName: 'Ana', lastName: 'Lima', country: 'BR', created: false },
@@ -263,12 +276,14 @@ describe('changing a profile', () => {
   test('is refused without a profile, or too young', async () => {
     const userId = await newProfile();
 
-    expect((await perfil.updateGeneral({ userId: '9997', general: filledIn() })).outcome).toEqual({
+    expect(
+      (await testProfiles.updateGeneral({ userId: '9997', general: filledIn() })).outcome,
+    ).toEqual({
       $case: 'denial',
       value: UpdateGeneralDenial.UPDATE_GENERAL_DENIAL_NO_PROFILE,
     });
     const young = filledIn({ birthYear: THIS_YEAR - 1, birthDay: 1 });
-    expect((await perfil.updateGeneral({ userId, general: young })).outcome).toEqual({
+    expect((await testProfiles.updateGeneral({ userId, general: young })).outcome).toEqual({
       $case: 'denial',
       value: UpdateGeneralDenial.UPDATE_GENERAL_DENIAL_TOO_YOUNG,
     });
@@ -281,7 +296,7 @@ describe('what the search may know', () => {
       placeAudience: Audience.AUDIENCE_EVERYONE,
       birthYearAudience: Audience.AUDIENCE_EVERYONE,
     });
-    const [created] = await perfil.searchable();
+    const [created] = await testProfiles.searchable();
     expect(created).toEqual({
       userId,
       version: expect.any(Number),
@@ -297,11 +312,11 @@ describe('what the search may know', () => {
       unsafe: false,
     });
 
-    await perfil.updateGeneral({
+    await testProfiles.updateGeneral({
       userId,
       general: filledIn({ relationshipAudience: Audience.AUDIENCE_FRIENDS }),
     });
-    const [changed] = await perfil.searchable();
+    const [changed] = await testProfiles.searchable();
     expect(changed?.version).toBeGreaterThan(created?.version ?? 0);
     expect(changed?.relationship).toBeUndefined();
     expect(changed?.city).toBeUndefined();
@@ -309,7 +324,7 @@ describe('what the search may know', () => {
 
   test('the filters of the social and general tabs, when everyone sees them', async () => {
     const userId = await newProfile();
-    await perfil.updateFields({
+    await testProfiles.updateFields({
       userId,
       tab: 'social',
       fields: [
@@ -318,26 +333,26 @@ describe('what the search may know', () => {
       ],
       keys: [{ key: 'sexualOrientation', audience: Audience.AUDIENCE_FRIENDS }],
     });
-    await perfil.updateFields({
+    await testProfiles.updateFields({
       userId,
       tab: 'general',
       fields: [{ name: 'languages', values: ['pt-BR', 'en-US'] }],
       keys: [{ key: 'wishlist', audience: Audience.AUDIENCE_FRIENDS }],
     });
-    const [social, general] = (await perfil.searchable()).slice(-2);
+    const [social, general] = (await testProfiles.searchable()).slice(-2);
     expect(social).toMatchObject({ children: 'no' });
     expect(social?.sexualOrientation).toBeUndefined();
     expect(general?.languages.toSorted()).toEqual(['en-US', 'pt-BR']);
 
     // A tab the search has nothing to do with sends nothing.
-    await perfil.updateFields({ userId, tab: 'personal', fields: [], keys: [] });
-    expect(await perfil.searchable()).toEqual([]);
+    await testProfiles.updateFields({ userId, tab: 'personal', fields: [], keys: [] });
+    expect(await testProfiles.searchable()).toEqual([]);
   });
 
   test('every profile, in pages in order of id, for building the index again', async () => {
     const first = await newProfile();
     const second = await newProfile();
-    const { profiles } = await perfil.listSearchable({ afterUserId: first, limit: 1 });
+    const { profiles } = await testProfiles.listSearchable({ afterUserId: first, limit: 1 });
     expect(profiles.map(({ userId }) => userId)).toEqual([second]);
   });
 });
@@ -345,9 +360,9 @@ describe('what the search may know', () => {
 describe('status', () => {
   test('everyone who sees the profile sees it, drawn with its styles and smileys', async () => {
     const userId = await newProfile();
-    await perfil.announced();
+    await testProfiles.announced();
 
-    const { outcome } = await perfil.setStatus({
+    const { outcome } = await testProfiles.setStatus({
       userId,
       text: '  [b]aprovada[/b] <i>!</i> [:D] ',
     });
@@ -356,26 +371,28 @@ describe('status', () => {
       html: '<b>aprovada</b> &lt;i&gt;!&lt;/i&gt; <img class="smiley" src="/img/smileys/grin.png" alt="[:D]" />',
     };
     expect(outcome).toEqual({ $case: 'kept', value: { status: expected } });
-    const { profile } = await perfil.getProfile({ ownerId: userId, viewerId: '9990' });
+    const { profile } = await testProfiles.getProfile({ ownerId: userId, viewerId: '9990' });
     expect(profile?.status).toEqual(expected);
-    expect(await perfil.announced()).toEqual([
+    expect(await testProfiles.announced()).toEqual([
       { $case: 'statusSet', value: { userId, text: expected.text } },
     ]);
   });
 
   test('a new one takes the place of the old, and an empty one takes it away', async () => {
     const userId = await newProfile();
-    await perfil.announced();
-    await perfil.setStatus({ userId, text: 'primeiro' });
-    await perfil.setStatus({ userId, text: 'segundo' });
-    expect((await perfil.getProfile({ ownerId: userId })).profile?.status?.text).toBe('segundo');
+    await testProfiles.announced();
+    await testProfiles.setStatus({ userId, text: 'primeiro' });
+    await testProfiles.setStatus({ userId, text: 'segundo' });
+    expect((await testProfiles.getProfile({ ownerId: userId })).profile?.status?.text).toBe(
+      'segundo',
+    );
 
-    expect((await perfil.setStatus({ userId, text: '   ' })).outcome).toEqual({
+    expect((await testProfiles.setStatus({ userId, text: '   ' })).outcome).toEqual({
       $case: 'kept',
       value: {},
     });
-    expect((await perfil.getProfile({ ownerId: userId })).profile?.status).toBeUndefined();
-    expect((await perfil.announced()).map((event) => event?.$case)).toEqual([
+    expect((await testProfiles.getProfile({ ownerId: userId })).profile?.status).toBeUndefined();
+    expect((await testProfiles.announced()).map((event) => event?.$case)).toEqual([
       'statusSet',
       'statusSet',
       'statusSet',
@@ -384,15 +401,15 @@ describe('status', () => {
 
   test('the same line saved again, or no status taken away, is no news for friends', async () => {
     const userId = await newProfile();
-    await perfil.announced();
-    await perfil.setStatus({ userId, text: '   ' });
-    await perfil.setStatus({ userId, text: 'na praia' });
-    await perfil.setStatus({ userId, text: ' na praia ' });
-    expect((await perfil.setStatus({ userId, text: 'na praia' })).outcome).toMatchObject({
+    await testProfiles.announced();
+    await testProfiles.setStatus({ userId, text: '   ' });
+    await testProfiles.setStatus({ userId, text: 'na praia' });
+    await testProfiles.setStatus({ userId, text: ' na praia ' });
+    expect((await testProfiles.setStatus({ userId, text: 'na praia' })).outcome).toMatchObject({
       $case: 'kept',
       value: { status: { text: 'na praia' } },
     });
-    expect(await perfil.announced()).toEqual([
+    expect(await testProfiles.announced()).toEqual([
       { $case: 'statusSet', value: { userId, text: 'na praia' } },
     ]);
   });
@@ -400,12 +417,12 @@ describe('status', () => {
   test(`up to ${MAX_STATUS_LENGTH} characters, and only with a profile`, async () => {
     const userId = await newProfile();
     const fits = 'a'.repeat(MAX_STATUS_LENGTH);
-    expect((await perfil.setStatus({ userId, text: fits })).outcome?.$case).toBe('kept');
-    expect((await perfil.setStatus({ userId, text: `${fits}a` })).outcome).toEqual({
+    expect((await testProfiles.setStatus({ userId, text: fits })).outcome?.$case).toBe('kept');
+    expect((await testProfiles.setStatus({ userId, text: `${fits}a` })).outcome).toEqual({
       $case: 'denial',
       value: SetStatusDenial.SET_STATUS_DENIAL_TOO_LONG,
     });
-    expect((await perfil.setStatus({ userId: '9996', text: 'oi' })).outcome).toEqual({
+    expect((await testProfiles.setStatus({ userId: '9996', text: 'oi' })).outcome).toEqual({
       $case: 'denial',
       value: SetStatusDenial.SET_STATUS_DENIAL_NO_PROFILE,
     });
@@ -414,14 +431,14 @@ describe('status', () => {
   test('a status set while the profile is erased does not outlive it', async () => {
     const userId = await newProfile();
     await Promise.all([
-      perfil.deleteAccount(userId),
+      testProfiles.deleteAccount(userId),
       ...Array.from({ length: 10 }, (_, index) =>
-        perfil.setStatus({ userId, text: `status ${index}` }),
+        testProfiles.setStatus({ userId, text: `status ${index}` }),
       ),
     ]);
     await untilRead(async () => {
-      expect((await perfil.getProfile({ ownerId: userId })).profile).toBeUndefined();
-      const { rows } = await perfil.database.query('SELECT FROM status WHERE user_id = $1', [
+      expect((await testProfiles.getProfile({ ownerId: userId })).profile).toBeUndefined();
+      const { rows } = await testProfiles.database.query('SELECT FROM status WHERE user_id = $1', [
         userId,
       ]);
       expect(rows).toEqual([]);
@@ -433,15 +450,15 @@ describe('denunciar abuso', () => {
   test('the report goes to the staff with the name, the "quem sou eu" and the photo as they are now', async () => {
     const [reporter, owner] = [await newProfile(), await newProfile({ firstName: 'Fake' })];
     await setPhoto(owner);
-    await perfil.updateFields({
+    await testProfiles.updateFields({
       userId: owner,
       tab: 'general',
       fields: [{ name: 'aboutMe', values: ['sou de verdade'] }],
       keys: [{ key: 'wishlist', audience: Audience.AUDIENCE_FRIENDS }],
     });
-    await perfil.announcedReports();
+    await testProfiles.announcedReports();
 
-    const { reported } = await perfil.reportProfile({
+    const { reported } = await testProfiles.reportProfile({
       reporterId: reporter,
       profileId: owner,
       reason: Reason.REASON_FAKE,
@@ -449,7 +466,7 @@ describe('denunciar abuso', () => {
     });
 
     expect(reported).toBe(true);
-    const [sent, ...more] = await perfil.announcedReports();
+    const [sent, ...more] = await testProfiles.announcedReports();
     expect(more).toEqual([]);
     const kind = ContentKind.CONTENT_KIND_PROFILE;
     expect(sent).toMatchObject({
@@ -468,23 +485,23 @@ describe('denunciar abuso', () => {
 
   test('"está fingindo ser eu" names the reporter as the true profile', async () => {
     const [reporter, owner] = [await newProfile(), await newProfile()];
-    await perfil.announcedReports();
+    await testProfiles.announcedReports();
 
-    await perfil.reportProfile({
+    await testProfiles.reportProfile({
       reporterId: reporter,
       profileId: owner,
       reason: Reason.REASON_IMPERSONATION,
       details: '',
     });
 
-    const [sent] = await perfil.announcedReports();
+    const [sent] = await testProfiles.announcedReports();
     expect(sent?.report.genuineProfileId).toBe(reporter);
   });
 
   test('not your own profile, not one that is gone, and only the reasons of a profile', async () => {
     const userId = await newProfile();
     const report = (profileId: string, reason = Reason.REASON_OFFENSIVE) =>
-      perfil.reportProfile({ reporterId: userId, profileId, reason, details: '' });
+      testProfiles.reportProfile({ reporterId: userId, profileId, reason, details: '' });
 
     expect((await report(userId)).reported).toBe(false);
     expect((await report('999999')).reported).toBe(false);
@@ -497,7 +514,7 @@ describe('denunciar abuso', () => {
 describe('what the staff decide', () => {
   test('a profile marked unsafe says so on its card, and the search learns it', async () => {
     const userId = await newProfile();
-    await perfil.searchable();
+    await testProfiles.searchable();
     const content = {
       kind: ContentKind.CONTENT_KIND_PROFILE,
       id: userId,
@@ -505,29 +522,31 @@ describe('what the staff decide', () => {
       placeId: '',
     };
 
-    await perfil.staffSay({ $case: 'marked', value: { content, unsafe: true } });
+    await testProfiles.staffSay({ $case: 'marked', value: { content, unsafe: true } });
 
     await untilRead(async () => {
-      expect((await perfil.getCards({ userIds: [userId] })).cards[0]?.unsafe).toBe(true);
+      expect((await testProfiles.getCards({ userIds: [userId] })).cards[0]?.unsafe).toBe(true);
     });
-    expect((await perfil.searchable()).map(({ unsafe }) => unsafe)).toEqual([true]);
-    expect((await perfil.getProfile({ ownerId: userId })).profile?.card?.unsafe).toBe(true);
+    expect((await testProfiles.searchable()).map(({ unsafe }) => unsafe)).toEqual([true]);
+    expect((await testProfiles.getProfile({ ownerId: userId })).profile?.card?.unsafe).toBe(true);
   });
 
   test('a removed account shows to nobody, and leaves the search', async () => {
     const [removed, friend] = [await newProfile(), await newProfile()];
-    perfil.friendsAre(friend, [removed]);
+    testProfiles.friendsAre(friend, [removed]);
 
-    await perfil.removeAccount(removed);
+    await testProfiles.removeAccount(removed);
 
     await untilRead(async () => {
-      expect((await perfil.getProfile({ ownerId: removed })).profile).toBeUndefined();
+      expect((await testProfiles.getProfile({ ownerId: removed })).profile).toBeUndefined();
     });
     expect(
-      (await perfil.getCards({ userIds: [removed, friend] })).cards.map(({ userId }) => userId),
+      (await testProfiles.getCards({ userIds: [removed, friend] })).cards.map(
+        ({ userId }) => userId,
+      ),
     ).toEqual([friend]);
     expect(
-      (await perfil.listSearchable({ afterUserId: '', limit: 1_000 })).profiles.map(
+      (await testProfiles.listSearchable({ afterUserId: '', limit: 1_000 })).profiles.map(
         ({ userId }) => userId,
       ),
     ).not.toContain(removed);
@@ -539,7 +558,7 @@ describe('photos', () => {
     const userId = await newProfile();
     const image = await picture('png', 900, 600, { withExif: true });
 
-    const { outcome } = await perfil.setPhoto({ userId, image });
+    const { outcome } = await testProfiles.setPhoto({ userId, image });
 
     expect(outcome?.$case).toBe('card');
     const card = outcome?.$case === 'card' ? outcome.value : undefined;
@@ -547,7 +566,7 @@ describe('photos', () => {
       [card?.photo, 200],
       [card?.smallPhoto, 80],
     ] as const) {
-      const response = await perfil.photo(path ?? '');
+      const response = await testProfiles.photo(path ?? '');
       expect(response.status).toBe(200);
       const stored = await sharp(Buffer.from(await response.arrayBuffer())).metadata();
       expect(stored).toMatchObject({ format: 'jpeg', width: side });
@@ -560,10 +579,10 @@ describe('photos', () => {
     const first = await setPhoto(userId);
     const second = await setPhoto(userId);
 
-    await perfil.service.get(LeftoversCleaner).clean();
+    await testProfiles.service.get(LeftoversCleaner).clean();
 
-    expect((await perfil.photo(first)).status).toBe(404);
-    expect((await perfil.photo(second)).status).toBe(200);
+    expect((await testProfiles.photo(first)).status).toBe(404);
+    expect((await testProfiles.photo(second)).status).toBe(200);
   });
 
   test('removing it, or leaving Orkult, takes it away', async () => {
@@ -571,16 +590,16 @@ describe('photos', () => {
     const removed = await setPhoto(stays);
     const erased = await setPhoto(leaves);
 
-    await perfil.removePhoto({ userId: stays });
-    await perfil.deleteAccount(leaves);
+    await testProfiles.removePhoto({ userId: stays });
+    await testProfiles.deleteAccount(leaves);
     await untilRead(async () => {
-      expect((await perfil.getProfile({ ownerId: leaves })).profile).toBeUndefined();
+      expect((await testProfiles.getProfile({ ownerId: leaves })).profile).toBeUndefined();
     });
-    await perfil.service.get(LeftoversCleaner).clean();
+    await testProfiles.service.get(LeftoversCleaner).clean();
 
-    expect((await perfil.getCards({ userIds: [stays] })).cards[0]?.photo).toBeUndefined();
-    expect((await perfil.photo(removed)).status).toBe(404);
-    expect((await perfil.photo(erased)).status).toBe(404);
+    expect((await testProfiles.getCards({ userIds: [stays] })).cards[0]?.photo).toBeUndefined();
+    expect((await testProfiles.photo(removed)).status).toBe(404);
+    expect((await testProfiles.photo(erased)).status).toBe(404);
   });
 
   test.each([
@@ -598,7 +617,7 @@ describe('photos', () => {
   ])('a file %s is refused', async (_, image, denial) => {
     const userId = await newProfile();
 
-    expect((await perfil.setPhoto({ userId, image: await image() })).outcome).toEqual({
+    expect((await testProfiles.setPhoto({ userId, image: await image() })).outcome).toEqual({
       $case: 'denial',
       value: denial,
     });
@@ -608,37 +627,45 @@ describe('photos', () => {
     const userId = await newProfile();
     await Promise.all(Array.from({ length: 8 }, () => setPhoto(userId)));
 
-    await perfil.service.get(LeftoversCleaner).clean();
+    await testProfiles.service.get(LeftoversCleaner).clean();
 
-    const { rows } = await perfil.database.query('SELECT count(*)::int AS waiting FROM old_photos');
+    const { rows } = await testProfiles.database.query(
+      'SELECT count(*)::int AS waiting FROM old_photos',
+    );
     expect(rows[0]).toEqual({ waiting: 0 });
-    const kept = (await perfil.getCards({ userIds: [userId] })).cards[0]?.photo ?? '';
-    expect((await perfil.photo(kept)).status).toBe(200);
+    const kept = (await testProfiles.getCards({ userIds: [userId] })).cards[0]?.photo ?? '';
+    expect((await testProfiles.photo(kept)).status).toBe(200);
   });
 
   test('a photo for someone without a profile is not kept', async () => {
     expect(
-      (await perfil.setPhoto({ userId: '9996', image: await picture('jpeg', 50, 50) })).outcome,
+      (await testProfiles.setPhoto({ userId: '9996', image: await picture('jpeg', 50, 50) }))
+        .outcome,
     ).toEqual({ $case: 'denial', value: SetPhotoDenial.SET_PHOTO_DENIAL_NO_PROFILE });
-    await perfil.service.get(LeftoversCleaner).clean();
-    const { rows } = await perfil.database.query('SELECT count(*)::int AS waiting FROM old_photos');
+    await testProfiles.service.get(LeftoversCleaner).clean();
+    const { rows } = await testProfiles.database.query(
+      'SELECT count(*)::int AS waiting FROM old_photos',
+    );
     expect(rows[0]).toEqual({ waiting: 0 });
   });
 });
 
 test('when Amigos does not answer, a visitor sees what everyone sees', async () => {
   const ownerId = await newProfile();
-  perfil.relationIs(Relation.RELATION_FRIEND);
-  await perfil.amigos.stop();
+  testProfiles.relationIs(Relation.RELATION_FRIEND);
+  await testProfiles.fakeFriends.stop();
 
-  const { profile } = await perfil.getProfile({ ownerId, viewerId: '1' });
+  const { profile } = await testProfiles.getProfile({ ownerId, viewerId: '1' });
 
   expect(profile?.relationship).toBeDefined();
   expect(profile?.birthDay).toBeUndefined();
 });
 
 async function setPhoto(userId: string): Promise<string> {
-  const { outcome } = await perfil.setPhoto({ userId, image: await picture('jpeg', 300, 300) });
+  const { outcome } = await testProfiles.setPhoto({
+    userId,
+    image: await picture('jpeg', 300, 300),
+  });
   if (outcome?.$case !== 'card' || !outcome.value.photo) throw new Error('The photo was refused');
   return outcome.value.photo;
 }

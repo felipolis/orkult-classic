@@ -1,0 +1,54 @@
+# Convenção visual compartilhada pelos diagramas de arquitetura.
+# Arquivos que começam com "_" são parciais: não aparecem como diagrama no viewer.
+# Importe com: ...@_style (caminho relativo ao diagrama)
+#
+#   ⚙ caixa sólida, borda grossa  = MICROSSERVIÇO (deploy próprio, nome real)
+#   área tracejada                = domínio (agrupamento lógico, não é serviço)
+#   caixa cinza                   = em aberto / não público ("(?)" nas pesquisas)
+#   caixa branca tracejada        = externo / terceiros
+#   caixa pontilhada              = job offline (roda em lote, não atende requisição)
+#   cilindro                      = armazenamento
+#   pasta (aba no topo)           = pacote/biblioteca do monorepo (não roda sozinho)
+#   folha                         = documentação
+#   cor de preenchimento          = linguagem
+#   colorida e tracejada          = planejado: linguagem decidida, serviço ainda não
+#   verde "✔"                     = decisão tomada
+#   azul "↗" / "←"                = clicável: abre ou fecha uma camada de detalhe
+
+classes: {
+  # ── tipos (forma) ──
+  svc: {style: {stroke-width: 3; border-radius: 10; font-size: 15; bold: true}}
+  app: {style: {stroke-width: 2; border-radius: 18; font-size: 15}}
+  stage: {style: {stroke-width: 1; border-radius: 6; font-size: 14; fill: "#FFFFFF"; stroke: "#C8642B"}}
+  job: {style: {stroke-width: 2; stroke-dash: 2; border-radius: 10; font-size: 15}}
+  planned: {style: {stroke-width: 2; stroke-dash: 5; border-radius: 10; font-size: 15}}
+  decided: {style: {fill: "#E6F4EA"; stroke: "#2E7D4F"; stroke-width: 2; border-radius: 10; font-size: 15}}
+  unknown: {style: {fill: "#F1F3F5"; stroke: "#ADB5BD"; stroke-width: 2; border-radius: 10; font-size: 15; font-color: "#495057"}}
+  external: {style: {fill: "#FFFFFF"; stroke: "#ADB5BD"; stroke-dash: 5; border-radius: 10; font-size: 15}}
+  pkg: {shape: package; style: {fill: "#FFFFFF"; stroke: "#64748B"; stroke-width: 2; font-size: 14}}
+  doc: {shape: page; style: {fill: "#FFFFFF"; stroke: "#64748B"; stroke-width: 2; font-size: 14}}
+  store: {shape: cylinder; style: {fill: "#ECEFF1"; stroke: "#607D8B"; font-size: 14}}
+  queue: {style: {fill: "#E0F2F1"; stroke: "#00897B"; stroke-width: 2; border-radius: 10; font-size: 15}}
+  note: {style: {fill: "#FFFFFF"; stroke: "#E2E8F0"; border-radius: 10; font-size: 13; font-color: "#475569"}}
+  small: {style: {font-size: 13}}
+  # Larguras do fluxo da visão geral: toda faixa mede 996
+  # (3 × 300 + 2 × 48, 4 × 225 + 3 × 32, 2 × 474 + 48).
+  flow: {width: 300; height: 84}
+  quarter: {width: 225; height: 84}
+  half: {width: 474; height: 84}
+  wide: {width: 996; height: 84}
+  drill: {style: {fill: "#EEF4FF"; stroke: "#2F6FED"; stroke-width: 2; border-radius: 10; font-size: 15; font-color: "#1E3A8A"; bold: true}}
+
+  # ── agrupadores ──
+  layer: {label.near: top-left; style: {fill: "#F8FAFC"; stroke: "#E2E8F0"; stroke-width: 2; border-radius: 16; font-size: 20; bold: true; font-color: "#0F172A"}}
+  domain: {style: {fill: "#FFFFFF"; stroke: "#94A3B8"; stroke-dash: 6; border-radius: 12; font-size: 17; bold: true}}
+  bare: {style: {fill: transparent; stroke: transparent}}
+
+  # ── linguagens (cor) ──
+  ts: {style: {fill: "#FFF6CC"; stroke: "#C9A227"}}
+  rust: {style: {fill: "#FCE3D3"; stroke: "#C8642B"}}
+  go: {style: {fill: "#D8F1F5"; stroke: "#00838F"}}
+  python: {style: {fill: "#DCEBFA"; stroke: "#3A78B5"}}
+  jvm: {style: {fill: "#F8DADA"; stroke: "#B23B3B"}}
+  native: {style: {fill: "#E8DEF8"; stroke: "#6A4BB3"}}
+}

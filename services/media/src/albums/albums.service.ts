@@ -16,10 +16,10 @@ import {
 } from '@orkult/contracts/media-rules';
 import { inTransaction, lockPeople, refuse } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
+import { PeopleClient } from '../clients/people.client.js';
 import { tell } from '../events/media-events.js';
 import { FileStore } from '../files/file-store.js';
 import { anyErased } from '../lifecycle/erased.js';
-import { PeopleClient } from '../people/people.client.js';
 import { PHOTO_COLUMNS, type PhotoRow, presentPhoto } from '../photos/photo-row.js';
 import {
   ALBUM_COLUMNS,

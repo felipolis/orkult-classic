@@ -10,13 +10,13 @@ import { Reason } from '@orkult/contracts/reports';
 import { inTransaction, lockPeople } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
 import type { KindName } from '../albums/album-access.js';
+import { EventsClient } from '../clients/events.client.js';
+import { PeopleClient } from '../clients/people.client.js';
 import { tell } from '../events/media-events.js';
 import { FileStore } from '../files/file-store.js';
 import { anyErased } from '../lifecycle/erased.js';
 import { ImageScreening } from '../moderation/image-screening.js';
 import { evidenceOf, photoContent, reportPhoto } from '../moderation/report-photo.js';
-import { EventsClient } from '../people/events.client.js';
-import { PeopleClient } from '../people/people.client.js';
 import { lockAlbum } from './lock-album.js';
 import { makeSizes } from './sizes.js';
 

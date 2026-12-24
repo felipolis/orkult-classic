@@ -5,23 +5,17 @@ import { manages } from '@orkult/contracts/staff-roles';
 import { Frame, LinkButton, SmallButton } from '@orkult/ui';
 import type { Metadata } from 'next';
 import { notFound } from 'next/navigation';
-import { decide, holdCase, releaseCase, takeCase } from '../../panel/actions.ts';
-import { contentLink, profileLink } from '../../panel/content-link.ts';
-import {
-  ACTION_NAMES,
-  auditStep,
-  DECISION_NAMES,
-  KIND_NAMES,
-  REASON_NAMES,
-} from '../../panel/labels.ts';
-import { queueLink } from '../../panel/links.ts';
-import { PanelPage } from '../../panel/panel-page.tsx';
-import { cardsById, nameOf, staffById, staffNameOf } from '../../panel/people.ts';
-import { SUSPENSION_DAYS } from '../../panel/suspension.ts';
-import { dateWriter } from '../../panel/when.ts';
-import { moderation } from '../../server/services.ts';
-import { unlessRefused } from '../../server/unless-refused.ts';
-import { requireStaff } from '../../session/session.ts';
+import { PanelPage } from '@/components/panel-page.tsx';
+import { decide, holdCase, releaseCase, takeCase } from '@/features/moderation/actions.ts';
+import { SUSPENSION_DAYS } from '@/features/moderation/suspension.ts';
+import { requireStaff } from '@/features/session/session.ts';
+import { contentLink, profileLink } from '@/lib/content-link.ts';
+import { ACTION_NAMES, auditStep, DECISION_NAMES, KIND_NAMES, REASON_NAMES } from '@/lib/labels.ts';
+import { queueLink } from '@/lib/links.ts';
+import { dateWriter } from '@/lib/when.ts';
+import { cardsById, nameOf, staffById, staffNameOf } from '@/server/people.ts';
+import { moderation } from '@/server/services.ts';
+import { unlessRefused } from '@/server/unless-refused.ts';
 import styles from './case.module.css';
 
 type CasePageProps = { searchParams: Promise<{ id?: string; erro?: string }> };

@@ -3,7 +3,7 @@ import { Reach } from '@orkult/contracts/friends';
 import { reaches } from '@orkult/contracts/reach-rules';
 import type { Privacy } from '@orkult/contracts/scraps';
 import { Pool } from 'pg';
-import { PeopleClient } from '../people/people.client.js';
+import { PeopleClient } from '../clients/people.client.js';
 
 /** Before anyone chooses: open to everyone, as every scrapbook was until December 2007. */
 const OPEN: Privacy = {

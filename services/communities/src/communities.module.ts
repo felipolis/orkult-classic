@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { CassandraModule, Flood, PostgresModule, RedisModule } from '@orkult/service-kit';
+import { FriendsClient } from './clients/friends.client.js';
+import { ProfilesClient } from './clients/profiles.client.js';
 import { CommunitiesService } from './communities/communities.service.js';
 import { CommunitiesController } from './communities.controller.js';
 import { CommunityEventsService } from './community-events/community-events.service.js';
@@ -14,8 +16,6 @@ import { ManagingService } from './members/managing.service.js';
 import { MembersService } from './members/members.service.js';
 import { ValidationsService } from './members/validations.service.js';
 import { Reports } from './moderation/reports.js';
-import { FriendsClient } from './people/friends.client.js';
-import { ProfilesClient } from './people/profiles.client.js';
 import { PhotoStore } from './photos/photo-store.js';
 import { PhotosService } from './photos/photos.service.js';
 import { PollCommentsService } from './polls/poll-comments.service.js';

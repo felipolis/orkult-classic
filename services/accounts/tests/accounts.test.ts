@@ -4,21 +4,21 @@ import { ConfirmSignUpDenial, LogInDenial } from '@orkult/contracts/accounts';
 import { Pool } from 'pg';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { ExpiredRowsCleaner, SIGN_INS_KEPT_DAYS } from '../src/lifecycle/expired-rows.cleaner.js';
-import { type Contas, startContas, tokenIn } from './support/contas.js';
+import { startAccounts, type TestAccounts, tokenIn } from './support/accounts.js';
 
 const PASSWORD = 'pão de queijo';
 const HOME = '203.0.113.7';
 
-let contas: Contas;
+let testAccounts: TestAccounts;
 
 beforeAll(async () => {
-  contas = await startContas();
+  testAccounts = await startAccounts();
 }, 120_000);
 
-afterAll(() => contas.stop());
+afterAll(() => testAccounts.stop());
 
 beforeEach(async () => {
-  await contas.announced();
+  await testAccounts.announced();
 });
 
 describe('signing up', () => {
@@ -28,11 +28,14 @@ describe('signing up', () => {
 
     expect(await tryPassword(email)).toEqual(denied('WRONG_EMAIL_OR_PASSWORD'));
 
-    const { emails } = await contas.announced();
+    const { emails } = await testAccounts.announced();
     expect(emails).toHaveLength(1);
     expect(emails[0]).toMatchObject({ to: email, language: 'en', userId: undefined });
     const token = opened(await confirm(tokenIn(emails[0])));
-    expect((await contas.getSession({ token })).account).toMatchObject({ email, language: 'en' });
+    expect((await testAccounts.getSession({ token })).account).toMatchObject({
+      email,
+      language: 'en',
+    });
   });
 
   test('an address that already has an account gets a notice, and the caller the same answer', async () => {
@@ -40,7 +43,7 @@ describe('signing up', () => {
     const answer = await signUp(email, 'another one', 'en');
 
     expect(answer).toEqual(await signUp(newEmail()));
-    const { emails } = await contas.announced();
+    const { emails } = await testAccounts.announced();
     expect(emails[0]).toMatchObject({
       to: email,
       userId,
@@ -56,7 +59,7 @@ describe('signing up', () => {
       const email = newEmail();
       await signUp(email, 'from a stranger');
       await signUp(email);
-      const [strangers, mine] = (await contas.announced()).emails.map(tokenIn);
+      const [strangers, mine] = (await testAccounts.announced()).emails.map(tokenIn);
 
       if (order === 'last') await confirm(mine);
       // The owner of the mailbox opens it and types the only password they know.
@@ -74,12 +77,14 @@ describe('signing up', () => {
   test('a link opened many times at once makes one account', async () => {
     const email = newEmail();
     await signUp(email);
-    const token = tokenIn((await contas.announced()).emails[0]);
+    const token = tokenIn((await testAccounts.announced()).emails[0]);
 
     const answers = await Promise.all(times(10, () => confirm(token)));
 
     expect(new Set(answers.map(opened)).size).toBe(10);
-    const { rowCount } = await contas.database.query('SELECT FROM users WHERE email = $1', [email]);
+    const { rowCount } = await testAccounts.database.query('SELECT FROM users WHERE email = $1', [
+      email,
+    ]);
     expect(rowCount).toBe(1);
   });
 
@@ -96,8 +101,10 @@ describe('signing up', () => {
   test('a made-up or old link opens nothing', async () => {
     const email = newEmail();
     await signUp(email);
-    const token = tokenIn((await contas.announced()).emails[0]);
-    await contas.database.query('UPDATE sign_ups SET expires_at = now() WHERE email = $1', [email]);
+    const token = tokenIn((await testAccounts.announced()).emails[0]);
+    await testAccounts.database.query('UPDATE sign_ups SET expires_at = now() WHERE email = $1', [
+      email,
+    ]);
 
     expect(await confirm(token)).toEqual(refused('OLD_LINK'));
     expect(await confirm('made-up')).toEqual(refused('OLD_LINK'));
@@ -106,7 +113,7 @@ describe('signing up', () => {
   test('the link does not open the account once its password has changed', async () => {
     const email = newEmail();
     await signUp(email);
-    const link = tokenIn((await contas.announced()).emails[0]);
+    const link = tokenIn((await testAccounts.announced()).emails[0]);
     await confirm(link);
     await reset(await askForLink(email), 'a brand new one');
 
@@ -123,13 +130,13 @@ describe('signing up', () => {
     expect(answers.find(({ status }) => status === 'rejected')).toMatchObject({
       reason: { code: status.RESOURCE_EXHAUSTED },
     });
-    expect((await contas.announced()).emails).toHaveLength(5);
+    expect((await testAccounts.announced()).emails).toHaveLength(5);
   });
 
   test('using up the sign-ups of someone does not take their way back in', async () => {
     const { email } = await newMember();
     await Promise.allSettled(times(10, () => signUp(email)));
-    await contas.announced();
+    await testAccounts.announced();
 
     expect(await reset(await askForLink(email), 'a brand new one')).toEqual({ changed: true });
   });
@@ -137,7 +144,7 @@ describe('signing up', () => {
   test('one place cannot write to everybody: 100 e-mails an hour', async () => {
     const answers = await Promise.allSettled(
       times(110, () =>
-        contas.requestPasswordReset({
+        testAccounts.requestPasswordReset({
           email: newEmail(),
           language: 'en',
           clientAddress: '192.0.2.1',
@@ -180,7 +187,7 @@ describe('logging in', () => {
   test('"remember" makes the session last 30 days instead of one', async () => {
     const { email } = await newMember();
     const days = async (remember: boolean) => {
-      const { outcome } = await contas.logIn({
+      const { outcome } = await testAccounts.logIn({
         email,
         password: PASSWORD,
         remember,
@@ -199,22 +206,24 @@ describe('logging in', () => {
     const { email } = await newMember();
     const [left, expired, open] = [await logIn(email), await logIn(email), await logIn(email)];
 
-    await contas.logOut({ token: left });
-    await contas.database.query(
+    await testAccounts.logOut({ token: left });
+    await testAccounts.database.query(
       "UPDATE sessions SET expires_at = now() WHERE token_hash = sha256(convert_to($1, 'UTF8'))",
       [expired],
     );
 
-    expect(await contas.getSession({ token: left })).toEqual({ account: undefined });
-    expect(await contas.getSession({ token: expired })).toEqual({ account: undefined });
-    expect((await contas.getSession({ token: open })).account?.email).toBe(email);
+    expect(await testAccounts.getSession({ token: left })).toEqual({ account: undefined });
+    expect(await testAccounts.getSession({ token: expired })).toEqual({ account: undefined });
+    expect((await testAccounts.getSession({ token: open })).account?.email).toBe(email);
   });
 
   test('the chosen language stays with the account', async () => {
     const { email, userId } = await newMember();
-    await contas.setLanguage({ userId, language: 'en' });
+    await testAccounts.setLanguage({ userId, language: 'en' });
 
-    expect((await contas.getSession({ token: await logIn(email) })).account?.language).toBe('en');
+    expect((await testAccounts.getSession({ token: await logIn(email) })).account?.language).toBe(
+      'en',
+    );
   });
 });
 
@@ -226,10 +235,10 @@ describe('a forgotten password', () => {
 
     expect(await reset(token, 'a brand new one')).toEqual({ changed: true });
 
-    expect(await contas.getSession({ token: session })).toEqual({ account: undefined });
+    expect(await testAccounts.getSession({ token: session })).toEqual({ account: undefined });
     expect(await tryPassword(email)).toEqual(denied('WRONG_EMAIL_OR_PASSWORD'));
     await logIn(email, HOME, 'a brand new one');
-    expect((await contas.announced()).emails).toMatchObject([
+    expect((await testAccounts.announced()).emails).toMatchObject([
       { to: email, userId, email: { $case: 'passwordChanged' } },
     ]);
   });
@@ -243,7 +252,7 @@ describe('a forgotten password', () => {
     );
 
     expect(answers.filter(({ changed }) => changed)).toHaveLength(1);
-    expect((await contas.announced()).emails).toHaveLength(1);
+    expect((await testAccounts.announced()).emails).toHaveLength(1);
   });
 
   test('no session born from the old password survives the change', async () => {
@@ -254,9 +263,10 @@ describe('a forgotten password', () => {
     const logIns = times(40, (index) => tryPassword(email, PASSWORD, `198.51.100.${index}`));
     await Promise.all([...logIns, reset(token, 'a brand new one')]);
 
-    const { rowCount } = await contas.database.query('SELECT FROM sessions WHERE user_id = $1', [
-      userId,
-    ]);
+    const { rowCount } = await testAccounts.database.query(
+      'SELECT FROM sessions WHERE user_id = $1',
+      [userId],
+    );
     expect(rowCount).toBe(0);
   });
 
@@ -272,9 +282,9 @@ describe('a forgotten password', () => {
     const email = newEmail();
 
     expect(
-      await contas.requestPasswordReset({ email, language: 'en', clientAddress: newPlace() }),
+      await testAccounts.requestPasswordReset({ email, language: 'en', clientAddress: newPlace() }),
     ).toEqual({});
-    expect((await contas.announced()).emails).toMatchObject([
+    expect((await testAccounts.announced()).emails).toMatchObject([
       { to: email, language: 'en', userId: undefined, email: { $case: 'noAccount' } },
     ]);
   });
@@ -282,7 +292,7 @@ describe('a forgotten password', () => {
   test('an old link changes nothing', async () => {
     const { email, userId } = await newMember();
     const token = await askForLink(email);
-    await contas.database.query(
+    await testAccounts.database.query(
       'UPDATE password_resets SET expires_at = now() WHERE user_id = $1',
       [userId],
     );
@@ -295,7 +305,11 @@ describe('a forgotten password', () => {
 describe('leaving Orkult', () => {
   test('asks for the password again', async () => {
     const { email, userId } = await newMember();
-    const answer = await contas.deleteAccount({ userId, password: 'wrong', clientAddress: HOME });
+    const answer = await testAccounts.deleteAccount({
+      userId,
+      password: 'wrong',
+      clientAddress: HOME,
+    });
 
     expect(answer).toEqual(denied('WRONG_EMAIL_OR_PASSWORD'));
     await logIn(email);
@@ -304,15 +318,17 @@ describe('leaving Orkult', () => {
   test('erases everything, tells the others once, and an old link does not bring it back', async () => {
     const email = newEmail();
     await signUp(email);
-    const link = tokenIn((await contas.announced()).emails[0]);
+    const link = tokenIn((await testAccounts.announced()).emails[0]);
     const session = opened(await confirm(link));
-    const userId = (await contas.getSession({ token: session })).account?.userId ?? '';
+    const userId = (await testAccounts.getSession({ token: session })).account?.userId ?? '';
 
     const request = { userId, password: PASSWORD, clientAddress: HOME };
-    await Promise.all(times(5, () => contas.deleteAccount(request)));
+    await Promise.all(times(5, () => testAccounts.deleteAccount(request)));
 
-    expect((await contas.announced()).facts).toEqual([{ $case: 'deleted', value: { userId } }]);
-    expect(await contas.getSession({ token: session })).toEqual({ account: undefined });
+    expect((await testAccounts.announced()).facts).toEqual([
+      { $case: 'deleted', value: { userId } },
+    ]);
+    expect(await testAccounts.getSession({ token: session })).toEqual({ account: undefined });
     expect(await confirm(link)).toEqual(refused('OLD_LINK'));
     expect(await tryPassword(email)).toEqual(denied('WRONG_EMAIL_OR_PASSWORD'));
   });
@@ -321,19 +337,19 @@ describe('leaving Orkult', () => {
     for (let round = 0; round < 10; round += 1) {
       const email = newEmail();
       await signUp(email);
-      const link = tokenIn((await contas.announced()).emails[0]);
+      const link = tokenIn((await testAccounts.announced()).emails[0]);
       const session = opened(await confirm(link));
-      const userId = (await contas.getSession({ token: session })).account?.userId ?? '';
+      const userId = (await testAccounts.getSession({ token: session })).account?.userId ?? '';
 
       await Promise.all([
         ...times(8, async (index) => {
           await wait(index * 5);
           await confirm(link);
         }),
-        contas.deleteAccount({ userId, password: PASSWORD, clientAddress: HOME }),
+        testAccounts.deleteAccount({ userId, password: PASSWORD, clientAddress: HOME }),
       ]);
 
-      const { rowCount } = await contas.database.query('SELECT FROM users WHERE email = $1', [
+      const { rowCount } = await testAccounts.database.query('SELECT FROM users WHERE email = $1', [
         email,
       ]);
       expect(rowCount).toBe(0);
@@ -342,12 +358,12 @@ describe('leaving Orkult', () => {
 
   test('an old password does not erase an account that is changing it', async () => {
     for (let round = 0; round < 10; round += 1) {
-      await contas.announced();
+      await testAccounts.announced();
       const { email, userId } = await newMember();
       const token = await askForLink(email);
       const [change, goodbye] = await Promise.all([
         reset(token, 'a brand new one'),
-        contas.deleteAccount({ userId, password: PASSWORD, clientAddress: HOME }),
+        testAccounts.deleteAccount({ userId, password: PASSWORD, clientAddress: HOME }),
       ]);
 
       // One of the two wins, never both.
@@ -359,7 +375,7 @@ describe('leaving Orkult', () => {
 describe('the access log', () => {
   const signIns = async (userId: string) =>
     (
-      await contas.database.query<{ clientAddress: string }>(
+      await testAccounts.database.query<{ clientAddress: string }>(
         `SELECT client_address AS "clientAddress" FROM sign_ins
          WHERE user_id = $1 ORDER BY signed_in_at`,
         [userId],
@@ -376,21 +392,21 @@ describe('the access log', () => {
 
   test('outlives the account for six months, then goes', async () => {
     const { userId } = await newMember();
-    await contas.deleteAccount({ userId, password: PASSWORD, clientAddress: HOME });
+    await testAccounts.deleteAccount({ userId, password: PASSWORD, clientAddress: HOME });
     expect(await signIns(userId)).toEqual([HOME]);
 
-    await contas.database.query(
+    await testAccounts.database.query(
       `UPDATE sign_ins SET signed_in_at = now() - make_interval(days => $2) WHERE user_id = $1`,
       [userId, SIGN_INS_KEPT_DAYS - 1],
     );
-    await new ExpiredRowsCleaner(contas.database as Pool).clean();
+    await new ExpiredRowsCleaner(testAccounts.database as Pool).clean();
     expect(await signIns(userId)).toEqual([HOME]);
 
-    await contas.database.query(
+    await testAccounts.database.query(
       `UPDATE sign_ins SET signed_in_at = now() - make_interval(days => $2) WHERE user_id = $1`,
       [userId, SIGN_INS_KEPT_DAYS],
     );
-    await new ExpiredRowsCleaner(contas.database as Pool).clean();
+    await new ExpiredRowsCleaner(testAccounts.database as Pool).clean();
     expect(await signIns(userId)).toEqual([]);
   });
 });
@@ -401,7 +417,7 @@ test.each([
   ['huge password', { email: 'ana@example.com', password: 'x'.repeat(129), language: 'pt-BR' }],
   ['language', { email: 'ana@example.com', password: PASSWORD, language: 'fr' }],
 ])('refuses a wrong %s without repeating what was sent', async (_, request) => {
-  const refusal = contas.signUp({ ...request, clientAddress: newPlace() });
+  const refusal = testAccounts.signUp({ ...request, clientAddress: newPlace() });
 
   await expect(refusal).rejects.toMatchObject({ code: status.INVALID_ARGUMENT });
   await expect(refusal).rejects.not.toThrow(request.password);
@@ -409,10 +425,10 @@ test.each([
 
 test('the outbox is always empty, and what has expired is thrown away', async () => {
   await signUp(newEmail());
-  await contas.database.query('UPDATE sign_ups SET expires_at = now()');
-  await new ExpiredRowsCleaner(contas.database as Pool).clean();
+  await testAccounts.database.query('UPDATE sign_ups SET expires_at = now()');
+  await new ExpiredRowsCleaner(testAccounts.database as Pool).clean();
 
-  const { rows } = await contas.database.query(
+  const { rows } = await testAccounts.database.query(
     'SELECT (SELECT count(*) FROM outbox) AS outbox, (SELECT count(*) FROM sign_ups) AS sign_ups',
   );
   expect(rows).toEqual([{ outbox: '0', sign_ups: '0' }]);
@@ -431,8 +447,10 @@ function newEmail(): string {
 async function newMember(): Promise<{ email: string; userId: string }> {
   const email = newEmail();
   await signUp(email);
-  await confirm(tokenIn((await contas.announced()).emails[0]));
-  const { rows } = await contas.database.query('SELECT id FROM users WHERE email = $1', [email]);
+  await confirm(tokenIn((await testAccounts.announced()).emails[0]));
+  const { rows } = await testAccounts.database.query('SELECT id FROM users WHERE email = $1', [
+    email,
+  ]);
   return { email, userId: rows[0].id };
 }
 
@@ -444,11 +462,11 @@ function newPlace(): string {
 }
 
 function signUp(email: string, password = PASSWORD, language = 'pt-BR') {
-  return contas.signUp({ email, password, language, clientAddress: newPlace() });
+  return testAccounts.signUp({ email, password, language, clientAddress: newPlace() });
 }
 
 function confirm(token: string | undefined, password = PASSWORD) {
-  return contas.confirmSignUp({ token: token ?? '', password, clientAddress: HOME });
+  return testAccounts.confirmSignUp({ token: token ?? '', password, clientAddress: HOME });
 }
 
 function opened({ outcome }: Awaited<ReturnType<typeof confirm>>): string {
@@ -457,7 +475,7 @@ function opened({ outcome }: Awaited<ReturnType<typeof confirm>>): string {
 }
 
 function tryPassword(email: string, password = PASSWORD, clientAddress = HOME) {
-  return contas.logIn({ email, password, remember: false, clientAddress });
+  return testAccounts.logIn({ email, password, remember: false, clientAddress });
 }
 
 async function logIn(email: string, from = HOME, password = PASSWORD): Promise<string> {
@@ -467,12 +485,12 @@ async function logIn(email: string, from = HOME, password = PASSWORD): Promise<s
 }
 
 async function askForLink(email: string): Promise<string> {
-  await contas.requestPasswordReset({ email, language: 'pt-BR', clientAddress: newPlace() });
-  return tokenIn((await contas.announced()).emails[0]);
+  await testAccounts.requestPasswordReset({ email, language: 'pt-BR', clientAddress: newPlace() });
+  return tokenIn((await testAccounts.announced()).emails[0]);
 }
 
 function reset(token: string, password: string) {
-  return contas.resetPassword({ token, password, clientAddress: HOME });
+  return testAccounts.resetPassword({ token, password, clientAddress: HOME });
 }
 
 type Denial = 'WRONG_EMAIL_OR_PASSWORD' | 'TOO_MANY_ATTEMPTS';
@@ -488,5 +506,5 @@ function refused(denial: 'OLD_LINK' | 'WRONG_PASSWORD' | 'ALREADY_MEMBER') {
 
 function isDenied(denial: Denial) {
   const { value } = denied(denial).outcome;
-  return ({ outcome }: Awaited<ReturnType<Contas['logIn']>>) => outcome?.value === value;
+  return ({ outcome }: Awaited<ReturnType<TestAccounts['logIn']>>) => outcome?.value === value;
 }

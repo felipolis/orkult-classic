@@ -5,33 +5,33 @@ import { Audience } from '@orkult/contracts/profiles';
 import sharp from 'sharp';
 import { afterAll, beforeAll, beforeEach, describe, expect, test } from 'vitest';
 import { newPerson as makePerson } from './support/people.js';
-import { type Perfil, startPerfil } from './support/perfil.js';
+import { startProfiles, type TestProfiles } from './support/profiles.js';
 
-let perfil: Perfil;
+let testProfiles: TestProfiles;
 
 beforeAll(async () => {
-  perfil = await startPerfil();
+  testProfiles = await startProfiles();
 }, 180_000);
 
-afterAll(() => perfil.stop());
+afterAll(() => testProfiles.stop());
 
 beforeEach(() => {
-  perfil.relationIs(Relation.RELATION_FRIEND);
+  testProfiles.relationIs(Relation.RELATION_FRIEND);
 });
 
-const newPerson = () => makePerson(perfil);
+const newPerson = () => makePerson(testProfiles);
 
 async function seen(ownerId: string, viewerId = '1') {
-  const { profile } = await perfil.getProfile({ ownerId, viewerId });
+  const { profile } = await testProfiles.getProfile({ ownerId, viewerId });
   return profile;
 }
 
 /** Someone with a line under the name, a fan, "quem sou eu", languages and children. */
 async function filledPerson(): Promise<string> {
   const [userId, fan] = [await newPerson(), await newPerson()];
-  await perfil.setFan({ fanId: fan, idolId: userId, fan: true });
-  await perfil.setStatus({ userId, text: 'de férias' });
-  await perfil.updateFields({
+  await testProfiles.setFan({ fanId: fan, idolId: userId, fan: true });
+  await testProfiles.setStatus({ userId, text: 'de férias' });
+  await testProfiles.updateFields({
     userId,
     tab: 'general',
     fields: [
@@ -46,10 +46,10 @@ async function filledPerson(): Promise<string> {
 describe('who sees the whole profile', () => {
   test('whoever is outside sees only what is always public', async () => {
     const userId = await filledPerson();
-    perfil.relationIs(Relation.RELATION_NONE);
+    testProfiles.relationIs(Relation.RELATION_NONE);
     expect(await seen(userId)).toMatchObject({ reduced: false, fans: 1 });
 
-    await perfil.updatePage({ userId, audience: Audience.AUDIENCE_FRIENDS_OF_FRIENDS });
+    await testProfiles.updatePage({ userId, audience: Audience.AUDIENCE_FRIENDS_OF_FRIENDS });
 
     const reduced = await seen(userId);
     expect(reduced).toMatchObject({
@@ -62,11 +62,11 @@ describe('who sees the whole profile', () => {
     expect(reduced?.status).toBeUndefined();
     expect(reduced?.page).toBeUndefined();
 
-    perfil.relationIs(Relation.RELATION_FRIEND_OF_FRIEND);
+    testProfiles.relationIs(Relation.RELATION_FRIEND_OF_FRIEND);
     expect(await seen(userId)).toMatchObject({ reduced: false, fans: 1 });
     // The owner sees it all, and may look through the eyes of a stranger.
     expect(await seen(userId, userId)).toMatchObject({ reduced: false });
-    const { profile } = await perfil.getProfile({
+    const { profile } = await testProfiles.getProfile({
       ownerId: userId,
       viewerId: userId,
       seenAs: Audience.AUDIENCE_EVERYONE,
@@ -76,28 +76,29 @@ describe('who sees the whole profile', () => {
 
   test('without Amigos, a restricted profile shows less, never more', async () => {
     const userId = await filledPerson();
-    await perfil.updatePage({ userId, audience: Audience.AUDIENCE_FRIENDS });
-    perfil.amigosDown(true);
+    await testProfiles.updatePage({ userId, audience: Audience.AUDIENCE_FRIENDS });
+    testProfiles.amigosDown(true);
     const profile = await seen(userId);
-    perfil.amigosDown(false);
+    testProfiles.amigosDown(false);
     expect(profile?.reduced).toBe(true);
   });
 
   test('the search forgets the filters of a restricted profile, and learns them again', async () => {
     const userId = await filledPerson();
-    await perfil.searchable();
-    const now = async () => (await perfil.searchable()).filter((each) => each.userId === userId);
+    await testProfiles.searchable();
+    const now = async () =>
+      (await testProfiles.searchable()).filter((each) => each.userId === userId);
 
-    await perfil.updatePage({ userId, audience: Audience.AUDIENCE_FRIENDS });
+    await testProfiles.updatePage({ userId, audience: Audience.AUDIENCE_FRIENDS });
     expect(await now()).toMatchObject([{ languages: [], country: 'BR' }]);
-    await perfil.updatePage({ userId, audience: Audience.AUDIENCE_EVERYONE });
+    await testProfiles.updatePage({ userId, audience: Audience.AUDIENCE_EVERYONE });
     expect(await now()).toMatchObject([{ languages: ['pt-BR'] }]);
   });
 
   test('never only its owner', async () => {
     const userId = await newPerson();
     await expect(
-      perfil.updatePage({ userId, audience: Audience.AUDIENCE_ONLY_ME }),
+      testProfiles.updatePage({ userId, audience: Audience.AUDIENCE_ONLY_ME }),
     ).rejects.toMatchObject({ code: status.INVALID_ARGUMENT });
   });
 });
@@ -116,9 +117,9 @@ describe('the boxes of the page', () => {
     });
 
     await Promise.all([
-      perfil.updatePage({ userId, showsVideos: false }),
-      perfil.updatePage({ userId, birthdayReminders: false }),
-      perfil.updatePage({ userId, order: { boxes: ['testimonials', APP_BOX, 'photos'] } }),
+      testProfiles.updatePage({ userId, showsVideos: false }),
+      testProfiles.updatePage({ userId, birthdayReminders: false }),
+      testProfiles.updatePage({ userId, order: { boxes: ['testimonials', APP_BOX, 'photos'] } }),
     ]);
 
     expect((await seen(userId, userId))?.page).toMatchObject({
@@ -138,7 +139,7 @@ describe('the boxes of the page', () => {
     ['the same one twice', ['photos', 'photos']],
   ])('an order with %s is refused', async (_, boxes) => {
     const userId = await newPerson();
-    await expect(perfil.updatePage({ userId, order: { boxes } })).rejects.toMatchObject({
+    await expect(testProfiles.updatePage({ userId, order: { boxes } })).rejects.toMatchObject({
       code: status.INVALID_ARGUMENT,
     });
   });
@@ -150,10 +151,10 @@ describe('the list of fans', () => {
     const fans: string[] = [];
     for (let count = 0; count < FANS_PER_PAGE + 1; count += 1) {
       const fan = await newPerson();
-      await perfil.setFan({ fanId: fan, idolId: idol, fan: true });
+      await testProfiles.setFan({ fanId: fan, idolId: idol, fan: true });
       fans.unshift(fan);
     }
-    const list = (page: number) => perfil.listFans({ idolId: idol, viewerId: '1', page });
+    const list = (page: number) => testProfiles.listFans({ idolId: idol, viewerId: '1', page });
 
     expect(await list(1)).toEqual({
       fanIds: fans.slice(0, FANS_PER_PAGE),
@@ -161,8 +162,8 @@ describe('the list of fans', () => {
     });
     expect((await list(2)).fanIds).toEqual(fans.slice(FANS_PER_PAGE));
 
-    await perfil.updatePage({ userId: idol, audience: Audience.AUDIENCE_FRIENDS });
-    perfil.relationIs(Relation.RELATION_NONE);
+    await testProfiles.updatePage({ userId: idol, audience: Audience.AUDIENCE_FRIENDS });
+    testProfiles.relationIs(Relation.RELATION_NONE);
     expect(await list(1)).toEqual({ fanIds: [], total: 0 });
   });
 });
@@ -183,13 +184,13 @@ describe('"cortar foto"', () => {
 
   test('keeps only the part chosen', async () => {
     const userId = await newPerson();
-    const { outcome } = await perfil.setPhoto({
+    const { outcome } = await testProfiles.setPhoto({
       userId,
       image: await halves(),
       crop: { left: 220, top: 20, width: 150, height: 150 },
     });
     const card = outcome?.$case === 'card' ? outcome.value : undefined;
-    const kept = await (await perfil.photo(card?.photo ?? '')).arrayBuffer();
+    const kept = await (await testProfiles.photo(card?.photo ?? '')).arrayBuffer();
     const image = sharp(Buffer.from(kept));
     expect(await image.metadata()).toMatchObject({ width: 150, height: 150 });
     const { dominant } = await image.stats();
@@ -199,7 +200,7 @@ describe('"cortar foto"', () => {
 
   test('a part outside the photo is refused', async () => {
     const userId = await newPerson();
-    const { outcome } = await perfil.setPhoto({
+    const { outcome } = await testProfiles.setPhoto({
       userId,
       image: await halves(),
       crop: { left: 300, top: 0, width: 200, height: 200 },

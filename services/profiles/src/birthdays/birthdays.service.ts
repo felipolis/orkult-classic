@@ -2,7 +2,7 @@ import { Injectable } from '@nestjs/common';
 import { UPCOMING_BIRTHDAY_DAYS, UPCOMING_BIRTHDAYS_SHOWN } from '@orkult/contracts/people-rules';
 import type { Birthday } from '@orkult/contracts/profiles';
 import { Pool } from 'pg';
-import { FriendsClient } from '../viewing/friends.client.js';
+import { FriendsClient } from '../clients/friends.client.js';
 
 /** Days before each month in a leap year: 29 February has a place too. */
 const DAYS_BEFORE = [0, 31, 60, 91, 121, 152, 182, 213, 244, 274, 305, 335];

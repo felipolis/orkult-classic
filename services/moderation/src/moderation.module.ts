@@ -3,14 +3,14 @@ import { PostgresModule, RedisModule } from '@orkult/service-kit';
 import { Audit } from './audit/audit.js';
 import { CasesService } from './cases/cases.service.js';
 import { Intake } from './cases/intake.js';
+import { AccountsClient } from './clients/accounts.client.js';
+import { AppsClient } from './clients/apps.client.js';
+import { StaffClient } from './clients/staff.client.js';
 import { DecisionsService } from './decisions/decisions.service.js';
 import { EventsReader } from './events/events.reader.js';
 import { ErasePerson } from './lifecycle/erase-person.js';
 import { Retention } from './lifecycle/retention.js';
 import { ModerationController } from './moderation.controller.js';
-import { AccountsClient } from './people/accounts.client.js';
-import { AppsClient } from './people/apps.client.js';
-import { StaffClient } from './people/staff.client.js';
 
 @Module({
   imports: [PostgresModule, RedisModule],

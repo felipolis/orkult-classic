@@ -3,7 +3,7 @@
 import { MAX_INVITED } from '@orkult/contracts/community-rules';
 import { SmallButton, SmallButtonLink } from '@orkult/ui';
 import { useTranslations } from 'next-intl';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { communityLink } from '../links.ts';
 import { inviteFriends } from './actions.ts';
 import styles from './invite-form.module.css';
@@ -14,6 +14,13 @@ type InviteFormProps = { communityId: string; friends: { id: string; name: strin
 export function InviteForm({ communityId, friends }: InviteFormProps) {
   const t = useTranslations('InviteFriends');
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
+  const list = useRef<HTMLFieldSetElement>(null);
+
+  // Whoever was ticked before the page woke up is ticked on the screen, but React was not told.
+  useEffect(() => {
+    const ticked = list.current?.querySelectorAll<HTMLInputElement>('input:checked') ?? [];
+    setChosen(new Set(Array.from(ticked, ({ value }) => value)));
+  }, []);
 
   function choose(friendId: string, on: boolean) {
     const next = new Set(chosen);
@@ -25,7 +32,7 @@ export function InviteForm({ communityId, friends }: InviteFormProps) {
   return (
     <form action={inviteFriends} className={styles.form}>
       <input type="hidden" name="cmm" value={communityId} />
-      <fieldset className={styles.friends} aria-label={t('choose')}>
+      <fieldset ref={list} className={styles.friends} aria-label={t('choose')}>
         {friends.map((friend) => (
           <label key={friend.id}>
             <input
