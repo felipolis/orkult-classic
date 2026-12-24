@@ -140,8 +140,11 @@ describe('one message per send', () => {
         }),
       ),
     );
-    const ids = new Set(answers.map(({ outcome }) => outcome?.$case === 'sent' && outcome.value));
+    const ids = new Set(
+      answers.map(({ outcome }) => (outcome?.$case === 'sent' ? outcome.value : '')),
+    );
     expect(ids.size).toBe(1);
+    for (const id of ids) await arrived(caio, id);
     expect(await inbox(caio)).toHaveLength(1);
     expect(await folder(ana, Folder.FOLDER_SENT)).toHaveLength(1);
     expect(await unread(caio)).toBe(1);
@@ -220,13 +223,15 @@ describe('one message per send', () => {
       testMessages.kafka.resume();
     }
 
-    await vi.waitFor(
+    const id = await vi.waitFor(
       async () => {
         const { outcome } = await testMessages.sendMessage(request);
-        expect(outcome?.$case).toBe('sent');
+        if (outcome?.$case !== 'sent') throw new Error('Not sent yet');
+        return outcome.value;
       },
       { timeout: READ_WITHIN_MS, interval: 1_000 },
     );
+    await arrived(caio, id);
     // The first try may still reach Kafka late: it is the same message.
     await new Promise((resolve) => setTimeout(resolve, 3_000));
     expect(await inbox(caio)).toHaveLength(1);
@@ -238,10 +243,8 @@ describe('one message per send', () => {
     const messageId = '0193c41d-0b7a-7e19-8c3f-2a5d9e6b1c84';
     await testMessages.kafka.send('messages', sentEvent(messageId, ana, [caio]), messageId);
 
-    await vi.waitFor(
-      async () => expect((await inbox(caio)).map(({ id }) => id)).toEqual([messageId]),
-      READ_WITHIN_MS,
-    );
+    await arrived(caio, messageId);
+    expect((await inbox(caio)).map(({ id }) => id)).toEqual([messageId]);
     expect((await folder(ana, Folder.FOLDER_SENT)).map(({ id }) => id)).toEqual([messageId]);
     expect(await unread(caio)).toBe(1);
   });
@@ -299,10 +302,8 @@ describe('to a group of friends', () => {
     const id = await sent(ana, { $case: 'groupId', value: group }, 'festa', 'Sábado lá em casa!');
 
     for (const friend of friends) {
-      await vi.waitFor(
-        async () => expect((await inbox(friend)).map(({ id }) => id)).toEqual([id]),
-        READ_WITHIN_MS,
-      );
+      await arrived(friend, id);
+      expect((await inbox(friend)).map(({ id }) => id)).toEqual([id]);
       expect(await unread(friend)).toBe(1);
     }
     const [sentCopy] = await folder(ana, Folder.FOLDER_SENT);
@@ -770,16 +771,19 @@ async function sent(
   if (outcome?.$case !== 'sent') throw new Error(`Not sent: ${JSON.stringify(outcome)}`);
   const id = outcome.value;
   // The copy of one person written to comes from the event, a moment after the answer.
-  if (to.$case === 'personId') {
-    await vi.waitFor(async () => {
-      const { rowLength } = await testMessages.cql(
-        'SELECT folder FROM copies WHERE owner_id = ? AND message_id = ?',
-        [testMessages.long(to.value), testMessages.uuid(id)],
-      );
-      expect(rowLength).toBe(1);
-    }, READ_WITHIN_MS);
-  }
+  if (to.$case === 'personId') await arrived(to.value, id);
   return id;
+}
+
+/** Waits for someone's copy to be whole: its row in "copies" is the last thing written. */
+async function arrived(ownerId: string, messageId: string): Promise<void> {
+  await vi.waitFor(async () => {
+    const { rowLength } = await testMessages.cql(
+      'SELECT folder FROM copies WHERE owner_id = ? AND message_id = ?',
+      [testMessages.long(ownerId), testMessages.uuid(messageId)],
+    );
+    expect(rowLength).toBe(1);
+  }, READ_WITHIN_MS);
 }
 
 test('a notice comes to the inbox once, keeps what it is about in the trash, and leaves with its sender', async () => {
