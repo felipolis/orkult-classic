@@ -9,6 +9,7 @@ import {
 import { ErrorText, LinkButton, SendOnce, SmallButton } from '@orkult/ui';
 import { useTranslations } from 'next-intl';
 import { useActionState, useId, useState } from 'react';
+import { useOnAwake } from '@/lib/awake.ts';
 import { type AskFormState, askFriends } from './actions.ts';
 import styles from './ask-form.module.css';
 
@@ -28,6 +29,9 @@ export function AskForm({ friends }: AskFormProps) {
   const [label, setLabel] = useState('');
   const [choosing, setChoosing] = useState(false);
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
+  const textField = useOnAwake<HTMLTextAreaElement>(({ value }) => setText(value));
+  const labelField = useOnAwake<HTMLInputElement>(({ value }) => setLabel(value));
+  const chosenOnly = useOnAwake<HTMLInputElement>(({ checked }) => setChoosing(checked));
   const id = useId();
   const suggested = suggestLabels(text).map((name) => t(`labels.${name}`));
 
@@ -50,6 +54,7 @@ export function AskForm({ friends }: AskFormProps) {
         {t('yourQuestion')}
       </label>
       <textarea
+        ref={textField}
         id={`${id}-text`}
         name="text"
         rows={3}
@@ -61,6 +66,7 @@ export function AskForm({ friends }: AskFormProps) {
       <div className={styles.line}>
         <label htmlFor={`${id}-label`}>{t('label')}</label>
         <input
+          ref={labelField}
           id={`${id}-label`}
           name="label"
           value={label}
@@ -93,6 +99,7 @@ export function AskForm({ friends }: AskFormProps) {
         </label>
         <label>
           <input
+            ref={chosenOnly}
             type="radio"
             name="to"
             value="chosen"

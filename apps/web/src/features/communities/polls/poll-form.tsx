@@ -11,6 +11,7 @@ import { PHOTO_TYPES } from '@orkult/contracts/media-rules';
 import { ErrorText, SendOnce, SmallButton, SmallButtonLink } from '@orkult/ui';
 import { useTranslations } from 'next-intl';
 import { useActionState, useState } from 'react';
+import { useOnAwake } from '@/lib/awake.ts';
 import styles from '../forum/post-form.module.css';
 import { MomentInput } from '../moment-input.tsx';
 import { createPoll } from './actions.ts';
@@ -25,6 +26,7 @@ export function PollForm({ communityId, cancel }: { communityId: string; cancel:
   const [state, send, sending] = useActionState(createPoll, {});
   const [count, setCount] = useState(MIN_POLL_OPTIONS + 1);
   const [ends, setEnds] = useState(false);
+  const endsBox = useOnAwake<HTMLInputElement>(({ checked }) => setEnds(checked));
 
   return (
     <SendOnce
@@ -60,6 +62,7 @@ export function PollForm({ communityId, cancel }: { communityId: string; cancel:
       </label>
       <label className={styles.check}>
         <input
+          ref={endsBox}
           type="checkbox"
           name="ends"
           checked={ends}

@@ -3,7 +3,8 @@
 import { MAX_REQUEST_MESSAGE_LENGTH } from '@orkult/contracts/people-rules';
 import { ErrorText, FieldRow, FormRows, SendOnce, SmallButton } from '@orkult/ui';
 import { useTranslations } from 'next-intl';
-import { useActionState, useEffect, useRef, useState } from 'react';
+import { useActionState, useState } from 'react';
+import { useOnAwake } from '@/lib/awake.ts';
 import { requestFriendship } from './actions.ts';
 import styles from './request-form.module.css';
 
@@ -20,9 +21,7 @@ export function RequestForm({ uid, firstName, cancelHref, needsEmail }: RequestF
   const t = useTranslations('RequestForm');
   const [state, send, sending] = useActionState(requestFriendship, {});
   const [length, setLength] = useState(0);
-  const box = useRef<HTMLTextAreaElement>(null);
-  // What was typed before the page finished loading counts too.
-  useEffect(() => setLength(box.current?.value.length ?? 0), []);
+  const box = useOnAwake<HTMLTextAreaElement>(({ value }) => setLength(value.length));
 
   return (
     <SendOnce send={send} sending={sending}>

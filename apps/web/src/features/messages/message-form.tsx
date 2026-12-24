@@ -5,6 +5,7 @@ import { FieldRow, FormRows, SmallButton, SmallButtonLink } from '@orkult/ui';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
+import { useAwake, useOnAwake } from '@/lib/awake.ts';
 import { type Denial, type Recipient, sendMessage } from './actions.ts';
 import { messagesLink } from './links.ts';
 import styles from './message-form.module.css';
@@ -36,6 +37,7 @@ type MessageFormProps =
 export function MessageForm(props: MessageFormProps) {
   const t = useTranslations('MessageForm');
   const router = useRouter();
+  const awake = useAwake();
   const [to, setTo] = useState<Recipient | undefined>(
     'fixed' in props ? props.fixed.recipient : undefined,
   );
@@ -50,6 +52,16 @@ export function MessageForm(props: MessageFormProps) {
     sendKey.current = crypto.randomUUID();
     setProblem(undefined);
   }
+
+  function choose(chosen: string) {
+    const [kind, id] = chosen.split(':');
+    setTo((kind === 'person' || kind === 'group') && id ? { kind, id } : undefined);
+    changed();
+  }
+
+  const toField = useOnAwake<HTMLSelectElement>(({ value }) => choose(value));
+  const subjectField = useOnAwake<HTMLInputElement>(({ value }) => setSubject(value));
+  const bodyField = useOnAwake<HTMLTextAreaElement>(({ value }) => setBody(value));
 
   async function send() {
     if (sending) return;
@@ -86,7 +98,9 @@ export function MessageForm(props: MessageFormProps) {
       <FormRows
         buttons={
           <>
-            <SmallButton aria-disabled={sending}>{t('send')}</SmallButton>
+            <SmallButton disabled={!awake} aria-disabled={sending}>
+              {t('send')}
+            </SmallButton>
             <SmallButtonLink href={messagesLink()}>{t('cancel')}</SmallButtonLink>
             <span className={styles.status} aria-live="polite">
               {sending ? t('sending') : ''}
@@ -101,15 +115,12 @@ export function MessageForm(props: MessageFormProps) {
             </output>
           ) : (
             <select
+              ref={toField}
               id="message-to"
               className={styles.to}
               data-size="wide"
               value={to ? `${to.kind}:${to.id}` : ''}
-              onChange={(event) => {
-                const [kind, id] = event.target.value.split(':');
-                setTo((kind === 'person' || kind === 'group') && id ? { kind, id } : undefined);
-                changed();
-              }}
+              onChange={(event) => choose(event.target.value)}
             >
               <option value="">{t('choose')}</option>
               {props.groups.length > 0 && (
@@ -135,6 +146,7 @@ export function MessageForm(props: MessageFormProps) {
         </FieldRow>
         <FieldRow label={t('subject')} htmlFor="message-subject">
           <input
+            ref={subjectField}
             id="message-subject"
             className={styles.subject}
             data-size="wide"
@@ -149,6 +161,7 @@ export function MessageForm(props: MessageFormProps) {
         <FieldRow label={t('body')} htmlFor="message-body">
           <div className={styles.bodyField}>
             <textarea
+              ref={bodyField}
               id="message-body"
               className={styles.body}
               value={body}

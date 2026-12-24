@@ -8,6 +8,7 @@ import { useId, useRef, useState } from 'react';
 import { FormattedHtml } from '@/components/formatted-html.tsx';
 import type { UploadError } from '@/features/photos/actions.ts';
 import { sendPhoto } from '@/features/photos/send-photo.ts';
+import { useAwake, useOnAwake } from '@/lib/awake.ts';
 import { type Denial, previewScrap, sendScrap } from './actions.ts';
 import { PhotoPicker } from './photo-picker.tsx';
 import styles from './scrap-form.module.css';
@@ -40,6 +41,7 @@ export function ScrapForm({ ownerId, ownerFirstName, replyTo, onCancel }: ScrapF
   const t = useTranslations('ScrapForm');
   const router = useRouter();
   const fieldId = useId();
+  const awake = useAwake();
   const [text, setText] = useState('');
   // What is in the box now, which may have changed while a scrap was on its way.
   const current = useRef('');
@@ -62,6 +64,8 @@ export function ScrapForm({ ownerId, ownerFirstName, replyTo, onCancel }: ScrapF
     setPreview(undefined);
     setSent(false);
   }
+
+  const box = useOnAwake<HTMLTextAreaElement>(({ value }) => edit(value));
 
   /** The photo goes to the album of scraps at once; the scrap only names it. */
   async function addFile(file: File) {
@@ -138,6 +142,7 @@ export function ScrapForm({ ownerId, ownerFirstName, replyTo, onCancel }: ScrapF
         {replyTo ? t('replyLabel', { name: ownerFirstName }) : t('label')}
       </label>
       <textarea
+        ref={box}
         id={fieldId}
         className={styles.text}
         value={text}
@@ -148,7 +153,9 @@ export function ScrapForm({ ownerId, ownerFirstName, replyTo, onCancel }: ScrapF
         autoFocus={replyTo !== undefined}
       />
       <div className={styles.buttons}>
-        <SmallButton aria-disabled={sending}>{replyTo ? t('sendReply') : t('send')}</SmallButton>
+        <SmallButton disabled={!awake} aria-disabled={sending}>
+          {replyTo ? t('sendReply') : t('send')}
+        </SmallButton>
         <SmallButton type="button" onClick={() => void showPreview()}>
           {t('preview')}
         </SmallButton>

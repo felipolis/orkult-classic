@@ -7,6 +7,7 @@ import {
 import { ErrorText, SendOnce, SmallButton, SmallButtonLink } from '@orkult/ui';
 import { useTranslations } from 'next-intl';
 import { useActionState, useState } from 'react';
+import { useOnAwake } from '@/lib/awake.ts';
 import { saveAlbum } from '../actions.ts';
 import styles from './album-form.module.css';
 
@@ -36,6 +37,9 @@ export function AlbumForm({ album, friends, groups, cancel }: AlbumFormProps) {
   const t = useTranslations('AlbumForm');
   const [state, send, sending] = useActionState(saveAlbum, {});
   const [audience, setAudience] = useState<AudienceName>(album?.audience ?? 'everyone');
+  const audienceField = useOnAwake<HTMLSelectElement>(({ value }) =>
+    setAudience(value as AudienceName),
+  );
   const chosen = new Set(album?.chosenIds);
 
   return (
@@ -60,6 +64,7 @@ export function AlbumForm({ album, friends, groups, cancel }: AlbumFormProps) {
         />
         <label htmlFor="album-audience">{t('shareWith')}</label>
         <select
+          ref={audienceField}
           id="album-audience"
           name="audience"
           value={audience}

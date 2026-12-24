@@ -9,6 +9,7 @@ import {
 import { ErrorText, LinkButton, SendOnce, SmallButton, SmallButtonLink } from '@orkult/ui';
 import { useTranslations } from 'next-intl';
 import { useActionState, useId, useState, useSyncExternalStore } from 'react';
+import { useAwake } from '@/lib/awake.ts';
 import { createEvent, editEvent } from './actions.ts';
 import styles from './event-form.module.css';
 
@@ -56,6 +57,7 @@ export function EventForm(props: EventFormProps) {
   const invited = new Set(invitedIds);
   const [chosen, setChosen] = useState(() => new Set(chosenIds.filter((id) => !invited.has(id))));
   const [choosingGuests, setChoosingGuests] = useState(false);
+  const awake = useAwake();
   const ids = useId();
   const field = (name: string) => `${ids}-${name}`;
   const guestNames = friends
@@ -190,7 +192,9 @@ export function EventForm(props: EventFormProps) {
         )}
       </div>
       <div className={styles.buttons}>
-        <SmallButton aria-disabled={sending}>{t(event ? 'save' : 'create')}</SmallButton>
+        <SmallButton disabled={!awake} aria-disabled={sending}>
+          {t(event ? 'save' : 'create')}
+        </SmallButton>
         <SmallButtonLink href={cancel}>{t('cancel')}</SmallButtonLink>
         {!moreDetails && (
           <span className={styles.more}>

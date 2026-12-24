@@ -10,6 +10,7 @@ import { ErrorText, SendOnce, SmallButton, SmallButtonLink } from '@orkult/ui';
 import { useTranslations } from 'next-intl';
 import { useActionState, useRef, useState } from 'react';
 import { FormattedHtml } from '@/components/formatted-html.tsx';
+import { useAwake } from '@/lib/awake.ts';
 import styles from '../forum/post-form.module.css';
 import { MomentInput } from '../moment-input.tsx';
 import { previewEvent, saveEvent } from './actions.ts';
@@ -28,6 +29,7 @@ type EventFormProps = {
 export function EventForm({ communityId, event, cancel }: EventFormProps) {
   const t = useTranslations('EventForm');
   const [state, send, sending] = useActionState(saveEvent, {});
+  const awake = useAwake();
   const details = useRef<HTMLTextAreaElement>(null);
   const [preview, setPreview] = useState<string>();
 
@@ -71,7 +73,9 @@ export function EventForm({ communityId, event, cancel }: EventFormProps) {
         </section>
       )}
       <div className={styles.buttons}>
-        <SmallButton aria-disabled={sending}>{t(event ? 'save' : 'create')}</SmallButton>
+        <SmallButton disabled={!awake} aria-disabled={sending}>
+          {t(event ? 'save' : 'create')}
+        </SmallButton>
         <SmallButton
           type="button"
           onClick={async () =>

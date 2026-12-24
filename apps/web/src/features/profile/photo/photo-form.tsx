@@ -6,6 +6,7 @@ import type { Crop } from '@orkult/contracts/profiles';
 import { ErrorText, SendOnce } from '@orkult/ui';
 import { useTranslations } from 'next-intl';
 import { startTransition, useActionState, useEffect, useRef, useState } from 'react';
+import { useOnAwake } from '@/lib/awake.ts';
 import { type PhotoFormState, setPhoto } from '../actions.ts';
 import { CropBox } from './crop-box.tsx';
 import styles from './photo-form.module.css';
@@ -35,6 +36,8 @@ export function PhotoForm() {
     setChosen(URL.createObjectURL(file));
   }
 
+  const picker = useOnAwake<HTMLInputElement>(({ files }) => choose(files?.[0]));
+
   /** Nothing is sent, and the same file can be chosen again. */
   function giveUp(why?: PhotoFormState['error']): void {
     setChosen(undefined);
@@ -56,6 +59,7 @@ export function PhotoForm() {
         {error && <ErrorText>{t(`errors.${error}`, { kilobytes })}</ErrorText>}
         <p>{t('rules', { kilobytes })}</p>
         <input
+          ref={picker}
           type="file"
           name="photo"
           accept={PHOTO_TYPES.join(',')}

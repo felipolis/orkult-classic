@@ -12,6 +12,7 @@ import { PHOTO_TYPES } from '@orkult/contracts/media-rules';
 import { ErrorText, SendOnce, SmallButton, SmallButtonLink } from '@orkult/ui';
 import { useTranslations } from 'next-intl';
 import { useActionState, useState } from 'react';
+import { useOnAwake } from '@/lib/awake.ts';
 import { saveCommunity } from './actions.ts';
 import styles from './community-form.module.css';
 
@@ -64,6 +65,11 @@ export function CommunityForm({
   const [state, send, sending] = useActionState(saveCommunity, {});
   const [access, setAccess] = useState<AccessName>(fields.access);
   const [news, setNews] = useState(fields.news);
+  const newsBox = useOnAwake<HTMLInputElement>(({ checked }) => setNews(checked));
+  const accessList = useOnAwake<HTMLFieldSetElement>((list) => {
+    const chosen = list.querySelector<HTMLInputElement>('input[name=access]:checked');
+    if (chosen) setAccess(chosen.value as AccessName);
+  });
   const tooBig = t('errors.tooBig', { kilobytes: MAX_COMMUNITY_PHOTO_BYTES / 1024 });
   const select = (name: string, label: string, options: Choice[], value: string) => (
     <>
@@ -118,7 +124,7 @@ export function CommunityForm({
         <span id="community-access" className={styles.label}>
           {t('access')}
         </span>
-        <fieldset className={styles.options} aria-labelledby="community-access">
+        <fieldset ref={accessList} className={styles.options} aria-labelledby="community-access">
           {(['open', 'moderated', 'validated'] as const).map((value) => (
             <label key={value}>
               <input
@@ -173,6 +179,7 @@ export function CommunityForm({
         <span className={styles.label}>{t('news')}</span>
         <label className={styles.check}>
           <input
+            ref={newsBox}
             type="checkbox"
             name="news"
             checked={news}

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { awake } from '../support/awake.ts';
+import { awake, beforeAwake } from '../support/awake.ts';
 import { linkReceivedBy } from '../support/mailbox.ts';
 import { befriend, newMember, secondPerson } from '../support/member.ts';
 
@@ -175,16 +175,8 @@ test('the owner looks after a community: anonymous posts, spam, everything of on
   await page.getByRole('complementary').getByRole('link', { name: 'convidar amigos' }).click();
   await expect(page.getByLabel('Bia Example')).toBeVisible();
   // On a slow computer a friend can be ticked before the page wakes up: the tick counts too.
-  const awake = Promise.withResolvers<void>();
-  await page.route('**/*.js*', async (route) => {
-    await awake.promise;
-    await route.continue();
-  });
-  await page.reload({ waitUntil: 'commit' });
-  await page.getByLabel('Bia Example').check();
-  awake.resolve();
+  await beforeAwake(page, page.url(), () => page.getByLabel('Bia Example').check());
   await expect(page.getByText('1 de 50 escolhidos')).toBeVisible();
-  await page.unroute('**/*.js*');
   await page.getByRole('button', { name: 'convidar', exact: true }).click();
   await expect(page.getByText('Seus convites foram enviados.')).toBeVisible();
   await bia.page.goto(address);

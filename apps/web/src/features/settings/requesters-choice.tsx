@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
+import { useOnAwake } from '@/lib/awake.ts';
 import styles from './requesters-choice.module.css';
 
 type Country = { value: string; label: string };
@@ -16,6 +17,7 @@ export function RequestersChoice({ countries, chosen: saved }: RequestersChoiceP
   const t = useTranslations('Settings');
   const [only, setOnly] = useState(saved.length > 0);
   const [chosen, setChosen] = useState(saved);
+  const onlySome = useOnAwake<HTMLInputElement>(({ checked }) => setOnly(checked));
   return (
     <>
       <label>
@@ -30,6 +32,7 @@ export function RequestersChoice({ countries, chosen: saved }: RequestersChoiceP
       </label>
       <label>
         <input
+          ref={onlySome}
           type="radio"
           name="requesters"
           value="countries"

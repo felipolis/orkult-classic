@@ -4,6 +4,7 @@ import { MAX_TESTIMONIAL_LENGTH } from '@orkult/contracts/scrap-rules';
 import { ErrorText, SmallButton, SmallButtonLink } from '@orkult/ui';
 import { useTranslations } from 'next-intl';
 import { useActionState, useState } from 'react';
+import { useOnAwake } from '@/lib/awake.ts';
 import { type WriteFormState, writeTestimonial } from './actions.ts';
 import styles from './write-form.module.css';
 
@@ -15,6 +16,8 @@ export function WriteForm({ ownerId, ownerFirstName, back }: WriteFormProps) {
   const [state, send, sending] = useActionState<WriteFormState, FormData>(writeTestimonial, {});
   const [length, setLength] = useState(state.typed?.length ?? 0);
 
+  const box = useOnAwake<HTMLTextAreaElement>(({ value }) => setLength(value.length));
+
   return (
     <form action={send} className={styles.form}>
       <input type="hidden" name="uid" value={ownerId} />
@@ -22,6 +25,7 @@ export function WriteForm({ ownerId, ownerFirstName, back }: WriteFormProps) {
         {t('label', { name: ownerFirstName, most: MAX_TESTIMONIAL_LENGTH })}
       </label>
       <textarea
+        ref={box}
         id="testimonial-text"
         name="text"
         rows={8}

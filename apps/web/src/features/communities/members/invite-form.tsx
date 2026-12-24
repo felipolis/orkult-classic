@@ -3,7 +3,8 @@
 import { MAX_INVITED } from '@orkult/contracts/community-rules';
 import { SmallButton, SmallButtonLink } from '@orkult/ui';
 import { useTranslations } from 'next-intl';
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
+import { useOnAwake } from '@/lib/awake.ts';
 import { communityLink } from '../links.ts';
 import { inviteFriends } from './actions.ts';
 import styles from './invite-form.module.css';
@@ -14,13 +15,10 @@ type InviteFormProps = { communityId: string; friends: { id: string; name: strin
 export function InviteForm({ communityId, friends }: InviteFormProps) {
   const t = useTranslations('InviteFriends');
   const [chosen, setChosen] = useState<ReadonlySet<string>>(new Set());
-  const list = useRef<HTMLFieldSetElement>(null);
-
-  // Whoever was ticked before the page woke up is ticked on the screen, but React was not told.
-  useEffect(() => {
-    const ticked = list.current?.querySelectorAll<HTMLInputElement>('input:checked') ?? [];
+  const list = useOnAwake<HTMLFieldSetElement>((fields) => {
+    const ticked = fields.querySelectorAll<HTMLInputElement>('input:checked');
     setChosen(new Set(Array.from(ticked, ({ value }) => value)));
-  }, []);
+  });
 
   function choose(friendId: string, on: boolean) {
     const next = new Set(chosen);
