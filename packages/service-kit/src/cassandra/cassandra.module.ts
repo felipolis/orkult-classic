@@ -1,3 +1,4 @@
+import { isIP } from 'node:net';
 import { Module, type OnApplicationShutdown } from '@nestjs/common';
 import { readIdentity } from '@orkult/identity';
 import { auth, Client, types } from 'cassandra-driver';
@@ -57,7 +58,7 @@ export function connectToCassandra(keyspace?: string): Client {
     keyspace: keyspace ?? settings.CASSANDRA_KEYSPACE,
     authProvider: user && password ? new auth.PlainTextAuthProvider(user, password) : undefined,
     ...(identity && {
-      sslOptions: { ...identity, rejectUnauthorized: true, servername: hostOf(contactPoints[0]) },
+      sslOptions: { ...identity, rejectUnauthorized: true, servername: nameOf(contactPoints[0]) },
     }),
     queryOptions: {
       consistency: types.consistencies.localQuorum,
@@ -68,7 +69,11 @@ export function connectToCassandra(keyspace?: string): Client {
   });
 }
 
-/** The driver goes to each node by its number, but all their certificates carry this name. */
-function hostOf(contactPoint = ''): string {
-  return contactPoint.replace(/:\d+$/, '');
+/**
+ * The driver goes to each node by its number, but all their certificates carry this name. Where
+ * the settings give a number instead, as on this computer, that is what the certificate has.
+ */
+function nameOf(contactPoint = ''): string | undefined {
+  const host = contactPoint.replace(/:\d+$/, '');
+  return isIP(host) ? undefined : host;
 }

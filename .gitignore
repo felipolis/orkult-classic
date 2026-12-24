@@ -19,3 +19,6 @@ docs/research/references/
 
 # Settings of the editor and assistant on this machine.
 .claude/
+
+# The certificates and keys of this computer, made by the first "pnpm dev".
+infra/local/identities/

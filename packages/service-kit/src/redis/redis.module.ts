@@ -1,4 +1,5 @@
 import { Logger, Module, type OnApplicationShutdown, type OnModuleInit } from '@nestjs/common';
+import { readIdentity } from '@orkult/identity';
 import { createClient } from 'redis';
 import { readSettings, storeUrl } from '../settings.js';
 
@@ -34,7 +35,11 @@ function connect() {
     // Away from Redis, a command fails at once instead of waiting in line.
     disableOfflineQueue: true,
     commandOptions: { timeout: COMMAND_TIMEOUT_MS },
-    socket: { reconnectStrategy: (tries) => Math.min(tries * 100, LONGEST_RECONNECT_MS) },
+    // Redis too knows by the certificate that this is one of us.
+    socket: {
+      ...readIdentity(),
+      reconnectStrategy: (tries) => Math.min(tries * 100, LONGEST_RECONNECT_MS),
+    },
   });
   const logger = new Logger('Redis');
   client.on('error', (error: Error) => logger.warn(`Redis: ${error.message || error.name}`));

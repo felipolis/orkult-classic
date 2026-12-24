@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { SITE_WITHOUT_ACCOUNTS } from '../playwright.config.ts';
+import { asEnvoyAt, SITE_WITHOUT_ACCOUNTS } from '../playwright.config.ts';
 
 test.use({ locale: 'pt-BR' });
 
@@ -79,10 +79,16 @@ test('50 people at once get an answer from the database', async ({ request }) =>
   expect(await answers[0]?.json()).toEqual({ status: 'ok' });
 });
 
-test('with Contas out of reach, the site says so and keeps serving pages', async ({ request }) => {
-  const health = await request.get(`${SITE_WITHOUT_ACCOUNTS}/api/health`);
+test.describe('at a copy of the site', () => {
+  test.use(asEnvoyAt(SITE_WITHOUT_ACCOUNTS));
 
-  expect(health.status()).toBe(503);
-  expect(await health.json()).toEqual({ status: 'unavailable' });
-  expect((await request.get(SITE_WITHOUT_ACCOUNTS)).status()).toBe(200);
+  test('with Contas out of reach, the site says so and keeps serving pages', async ({
+    request,
+  }) => {
+    const health = await request.get(`${SITE_WITHOUT_ACCOUNTS}/api/health`);
+
+    expect(health.status()).toBe(503);
+    expect(await health.json()).toEqual({ status: 'unavailable' });
+    expect((await request.get(SITE_WITHOUT_ACCOUNTS)).status()).toBe(200);
+  });
 });

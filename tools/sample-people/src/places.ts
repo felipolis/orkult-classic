@@ -1,4 +1,5 @@
 import { cityAddress, KEPT_SECONDS, keptPoint, placeKey } from '@orkult/contracts/kept-places';
+import { readIdentity } from '@orkult/identity';
 import { createClient } from 'redis';
 
 export type SamplePlace = {
@@ -28,7 +29,10 @@ export const cities: SamplePlace[] = [
 
 /** Puts each point in Redis, where the services look before asking Nominatim. */
 export async function keepPoints(places: SamplePlace[]): Promise<void> {
-  const redis = createClient({ url: process.env.REDIS_URL });
+  const redis = createClient({
+    url: process.env.REDIS_URL,
+    socket: { tls: true, ...readIdentity() },
+  });
   await redis.connect();
   try {
     for (const { address, country, latitude, longitude } of places) {

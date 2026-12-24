@@ -1,0 +1,24 @@
+{
+  "name": "@orkult/certificates",
+  "private": true,
+  "description": "Makes the certificate each piece of Orkult shows the others on this computer",
+  "type": "module",
+  "engines": {
+    "node": ">=26"
+  },
+  "exports": {
+    "./authority": "./src/authority.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@peculiar/x509": "^1.14.3",
+    "reflect-metadata": "^0.2.2"
+  },
+  "devDependencies": {
+    "@orkult/tsconfig": "workspace:*",
+    "@types/node": "catalog:",
+    "typescript": "catalog:"
+  }
+}

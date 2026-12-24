@@ -1,3 +1,4 @@
+import { trustOurAuthority } from '@orkult/identity';
 import { runner } from 'node-pg-migrate';
 import { migrateCassandra } from './cassandra/migrate.js';
 import { readSettings, storeUrl } from './settings.js';
@@ -10,6 +11,7 @@ export type MigrationFolders = { postgres?: string; cassandra?: string };
  * they are. Safe to run again: only the steps that have not run yet do.
  */
 export async function migrate({ postgres, cassandra }: MigrationFolders): Promise<void> {
+  trustOurAuthority();
   if (postgres) {
     const { DATABASE_URL } = readSettings({ DATABASE_URL: storeUrl(/^postgres(ql)?$/) });
     await runner({

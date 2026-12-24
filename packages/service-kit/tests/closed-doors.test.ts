@@ -1,4 +1,4 @@
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, rmSync } from 'node:fs';
 import { get } from 'node:http';
 import { get as getSecurely } from 'node:https';
 import type { AddressInfo } from 'node:net';
@@ -6,6 +6,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Controller, type INestMicroservice, Module } from '@nestjs/common';
 import { GrpcMethod } from '@nestjs/microservices';
+import { giveIdentity, newAuthority } from '@orkult/certificates/authority';
 import { connectTo } from '@orkult/contracts/calls';
 import { type HealthServer, HealthService } from '@orkult/contracts/health';
 import { type StaffServer, StaffService } from '@orkult/contracts/staff';
@@ -13,7 +14,6 @@ import { createInsideServer, type Identity, readIdentity } from '@orkult/identit
 import { freePort } from '@orkult/test-kit';
 import { afterAll, afterEach, beforeAll, describe, expect, test, vi } from 'vitest';
 import { runService, storeUrl } from '../src/index.js';
-import { issue, newAuthority } from './support/certificates.js';
 
 const folder = mkdtempSync(join(tmpdir(), 'orkult-certificates-'));
 const authorities = { ours: await newAuthority(), strangers: await newAuthority() };
@@ -23,12 +23,8 @@ async function identityOf(
   name: string,
   authority: keyof typeof authorities = 'ours',
 ): Promise<string> {
-  const issued = await issue(authorities[authority], name);
   const own = join(folder, `${authority}-${name}`);
-  mkdirSync(own);
-  writeFileSync(join(own, 'ca.pem'), authorities[authority].certificate.toString('pem'));
-  writeFileSync(join(own, 'cert.pem'), issued.cert);
-  writeFileSync(join(own, 'key.pem'), issued.key);
+  await giveIdentity(own, authorities[authority], name);
   return own;
 }
 

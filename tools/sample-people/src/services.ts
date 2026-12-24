@@ -18,43 +18,43 @@ const DEADLINE_MS = 10_000;
 // The ports of pnpm dev.
 const accountsConnection = connectTo<AccountsServer>(
   AccountsService,
-  '127.0.0.1:4711',
+  'localhost:4711',
   DEADLINE_MS,
 );
 const profilesConnection = connectTo<ProfilesServer>(
   ProfilesService,
-  '127.0.0.1:4712',
+  'localhost:4712',
   DEADLINE_MS,
 );
-const friendsConnection = connectTo<FriendsServer>(FriendsService, '127.0.0.1:4713', DEADLINE_MS);
-const scrapsConnection = connectTo<ScrapsServer>(ScrapsService, '127.0.0.1:4714', DEADLINE_MS);
-const mediaConnection = connectTo<MediaServer>(MediaService, '127.0.0.1:4715', DEADLINE_MS);
+const friendsConnection = connectTo<FriendsServer>(FriendsService, 'localhost:4713', DEADLINE_MS);
+const scrapsConnection = connectTo<ScrapsServer>(ScrapsService, 'localhost:4714', DEADLINE_MS);
+const mediaConnection = connectTo<MediaServer>(MediaService, 'localhost:4715', DEADLINE_MS);
 const communitiesConnection = connectTo<CommunitiesServer>(
   CommunitiesService,
-  '127.0.0.1:4716',
+  'localhost:4716',
   DEADLINE_MS,
 );
 const notificationsConnection = connectTo<NotificationsServer>(
   NotificationsService,
-  '127.0.0.1:4718',
+  'localhost:4718',
   DEADLINE_MS,
 );
 const messagesConnection = connectTo<MessagesServer>(
   MessagesService,
-  '127.0.0.1:4720',
+  'localhost:4720',
   DEADLINE_MS,
 );
-const chatConnection = connectTo<ChatServer>(ChatService, '127.0.0.1:4721', DEADLINE_MS);
-const eventsConnection = connectTo<EventsServer>(EventsService, '127.0.0.1:4722', DEADLINE_MS);
-const appsConnection = connectTo<AppsServer>(AppsService, '127.0.0.1:4724', DEADLINE_MS);
+const chatConnection = connectTo<ChatServer>(ChatService, 'localhost:4721', DEADLINE_MS);
+const eventsConnection = connectTo<EventsServer>(EventsService, 'localhost:4722', DEADLINE_MS);
+const appsConnection = connectTo<AppsServer>(AppsService, 'localhost:4724', DEADLINE_MS);
 const testimonialsConnection = connectTo<TestimonialsServer>(
   TestimonialsService,
-  '127.0.0.1:4714',
+  'localhost:4714',
   DEADLINE_MS,
 );
 const questionsConnection = connectTo<QuestionsServer>(
   QuestionsService,
-  '127.0.0.1:4714',
+  'localhost:4714',
   DEADLINE_MS,
 );
 

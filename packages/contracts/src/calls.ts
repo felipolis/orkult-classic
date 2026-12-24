@@ -13,7 +13,10 @@ export type Calls<Server> = {
 /** Without this limit, it can take two minutes to notice that a service is back. */
 const MAX_RECONNECT_WAIT_MS = 2_000;
 
-/** Calls a service that answers at this address. Nobody waits longer than the deadline. */
+/**
+ * Calls a service that answers at this address, which goes by name, never by number, where they
+ * speak encrypted: a certificate is checked by its name. Nobody waits longer than the deadline.
+ */
 export function connectTo<Server>(
   contract: ServiceDefinition,
   address: string,

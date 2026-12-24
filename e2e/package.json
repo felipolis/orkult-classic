@@ -9,6 +9,7 @@
   },
   "devDependencies": {
     "@orkult/contracts": "workspace:*",
+    "@orkult/identity": "workspace:*",
     "@orkult/sample-people": "workspace:*",
     "@orkult/staff": "workspace:*",
     "@orkult/tsconfig": "workspace:*",

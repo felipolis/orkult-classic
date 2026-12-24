@@ -1,0 +1,20 @@
+# Whoever comes in is known by the name in their certificate; there are no passwords.
+_meta:
+  type: config
+  config_version: 2
+config:
+  dynamic:
+    http:
+      anonymous_auth_enabled: false
+    authc:
+      certificate:
+        http_enabled: true
+        transport_enabled: false
+        order: 0
+        http_authenticator:
+          type: clientcert
+          challenge: false
+          config:
+            username_attribute: cn
+        authentication_backend:
+          type: noop

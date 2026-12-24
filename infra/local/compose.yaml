@@ -1,13 +1,35 @@
 # The ready-made pieces Orkult runs on. Our own services run on the machine (turbo dev).
+# They speak encrypted, each with a certificate of its own from infra/local/identities.
 # Passwords here only open databases on your own computer.
 name: orkult-classic
 
+# A certificate is only read when a piece starts: with new ones the mark changes, and so Docker
+# makes the container again.
+x-identified: &identified
+  labels: { orkult.certificates: "${CERTIFICATES_MARK:-}" }
+  depends_on: &certificates
+    certificates: { condition: service_completed_successfully }
+
 services:
+  # Runs once, before everything: gives each piece its own certificate.
+  certificates:
+    image: postgres:18.7-alpine
+    entrypoint: [sh, /hand-out.sh]
+    network_mode: none
+    volumes:
+      - ./certificates/hand-out.sh:/hand-out.sh:ro
+      - ./identities:/identities:ro
+      - identities:/given
+
   postgres:
+    <<: *identified
     image: postgres:18.7-alpine
     # Debezium follows the write-ahead log, which only says enough at this level. It takes one
     # reader per service, and the ten of the default are all in use.
-    command: postgres -c wal_level=logical -c max_wal_senders=20 -c max_replication_slots=20
+    command: >-
+      postgres -c wal_level=logical -c max_wal_senders=20 -c max_replication_slots=20
+      -c ssl=on -c ssl_cert_file=/run/identity/cert.pem -c ssl_key_file=/run/identity/key.pem
+      -c hba_file=/etc/orkult/pg_hba.conf
     environment:
       POSTGRES_PASSWORD: local
     ports:
@@ -15,6 +37,12 @@ services:
     volumes:
       - postgres:/var/lib/postgresql
       - ./postgres/create-databases.sh:/usr/local/bin/create-databases:ro
+      - ./postgres/pg_hba.conf:/etc/orkult/pg_hba.conf:ro
+      - type: volume
+        source: identities
+        target: /run/identity
+        read_only: true
+        volume: { subpath: postgres }
     healthcheck:
       # Over TCP: the first boot runs a temporary server that only answers on the socket.
       test: pg_isready --host=127.0.0.1 --username=postgres
@@ -24,7 +52,9 @@ services:
 
   # The scraps: many rows per person, always read the same way, newest first.
   cassandra:
+    <<: *identified
     image: cassandra:5.0.9
+    entrypoint: [bash, /etc/orkult/start.sh]
     environment:
       MAX_HEAP_SIZE: 768M
       HEAP_NEWSIZE: 128M
@@ -35,20 +65,40 @@ services:
       - 127.0.0.1:4742:9042
     volumes:
       - cassandra:/var/lib/cassandra
+      - ./cassandra/start.sh:/etc/orkult/start.sh:ro
+      - ./cassandra/cqlshrc:/etc/orkult/cqlshrc:ro
+      - type: volume
+        source: identities
+        target: /run/identity
+        read_only: true
+        volume: { subpath: cassandra }
     healthcheck:
-      test: cqlsh -e "DESCRIBE KEYSPACES"
+      test: cqlsh --cqlshrc=/etc/orkult/cqlshrc -e "DESCRIBE KEYSPACES"
       interval: 5s
       timeout: 10s
       retries: 60
 
-  # Counters that may be lost, such as wrong passwords. Nothing here is the only copy.
+  # Counters that may be lost, such as wrong passwords. Nothing here is the only copy. Only whoever
+  # shows a certificate of ours gets to connect.
   redis:
+    <<: *identified
     image: redis:8.12.2-alpine
-    command: redis-server --save "" --maxmemory 128mb --maxmemory-policy volatile-ttl
+    command: >-
+      redis-server --save "" --maxmemory 128mb --maxmemory-policy volatile-ttl
+      --port 0 --tls-port 6379 --tls-cert-file /run/identity/cert.pem
+      --tls-key-file /run/identity/key.pem --tls-ca-cert-file /run/identity/ca.pem
     ports:
       - 127.0.0.1:4779:6379
+    volumes:
+      - type: volume
+        source: identities
+        target: /run/identity
+        read_only: true
+        volume: { subpath: redis }
     healthcheck:
-      test: redis-cli ping
+      test: >-
+        cd /run/identity && redis-cli --tls --cacert ca.pem --cert cert.pem --key key.pem
+        -h localhost ping | grep -q PONG
       interval: 2s
       timeout: 3s
       retries: 30
@@ -56,6 +106,7 @@ services:
   # What the services tell each other. The services on the machine come in through
   # port 4792; the other containers, through kafka:9092.
   kafka:
+    <<: *identified
     image: apache/kafka:4.2.2
     environment:
       KAFKA_NODE_ID: 1
@@ -64,8 +115,13 @@ services:
       KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
       KAFKA_LISTENERS: CONTAINERS://:9092,CONTROLLER://:9093,MACHINE://:4792
       KAFKA_ADVERTISED_LISTENERS: CONTAINERS://kafka:9092,MACHINE://127.0.0.1:4792
-      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTAINERS:PLAINTEXT,CONTROLLER:PLAINTEXT,MACHINE:PLAINTEXT
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTAINERS:SSL,CONTROLLER:SSL,MACHINE:SSL
       KAFKA_INTER_BROKER_LISTENER_NAME: CONTAINERS
+      KAFKA_SSL_KEYSTORE_TYPE: PEM
+      KAFKA_SSL_KEYSTORE_LOCATION: /run/identity/identity.pem
+      KAFKA_SSL_TRUSTSTORE_TYPE: PEM
+      KAFKA_SSL_TRUSTSTORE_LOCATION: /run/identity/ca.pem
+      KAFKA_SSL_CLIENT_AUTH: required
       # A single broker holds the only copy of everything.
       KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
       KAFKA_SHARE_COORDINATOR_STATE_TOPIC_REPLICATION_FACTOR: 1
@@ -82,6 +138,12 @@ services:
     volumes:
       - kafka:/var/lib/kafka/data
       - ./kafka/create-topics.sh:/usr/local/bin/create-topics:ro
+      - ./kafka/admin.properties:/etc/orkult/admin.properties:ro
+      - type: volume
+        source: identities
+        target: /run/identity
+        read_only: true
+        volume: { subpath: kafka }
     healthcheck:
       test: nc -z localhost 9092
       interval: 2s
@@ -90,8 +152,10 @@ services:
 
   # Debezium, inside Kafka Connect: takes each service's outbox to Kafka.
   debezium:
+    <<: *identified
     image: quay.io/debezium/connect:3.7.1.Final
     depends_on:
+      <<: *certificates
       kafka: { condition: service_healthy }
       postgres: { condition: service_healthy }
     environment:
@@ -103,11 +167,26 @@ services:
       CONNECT_CONFIG_STORAGE_REPLICATION_FACTOR: 1
       CONNECT_OFFSET_STORAGE_REPLICATION_FACTOR: 1
       CONNECT_STATUS_STORAGE_REPLICATION_FACTOR: 1
+      # It takes orders from anyone who reaches it, so it only answers inside the container.
+      CONNECT_LISTENERS: http://127.0.0.1:8083
+      CONNECT_SECURITY_PROTOCOL: SSL
+      CONNECT_SSL_KEYSTORE_TYPE: PEM
+      CONNECT_SSL_KEYSTORE_LOCATION: /run/identity/identity.pem
+      CONNECT_SSL_TRUSTSTORE_TYPE: PEM
+      CONNECT_SSL_TRUSTSTORE_LOCATION: /run/identity/ca.pem
+      CONNECT_PRODUCER_SECURITY_PROTOCOL: SSL
+      CONNECT_PRODUCER_SSL_KEYSTORE_TYPE: PEM
+      CONNECT_PRODUCER_SSL_KEYSTORE_LOCATION: /run/identity/identity.pem
+      CONNECT_PRODUCER_SSL_TRUSTSTORE_TYPE: PEM
+      CONNECT_PRODUCER_SSL_TRUSTSTORE_LOCATION: /run/identity/ca.pem
       HEAP_OPTS: -Xms256m -Xmx768m
-    ports:
-      - 127.0.0.1:4783:8083
     volumes:
       - ./debezium/create-connectors.sh:/usr/local/bin/create-connectors:ro
+      - type: volume
+        source: identities
+        target: /run/identity
+        read_only: true
+        volume: { subpath: debezium }
     healthcheck:
       test: curl --fail --silent http://localhost:8083/connectors
       interval: 3s
@@ -116,18 +195,29 @@ services:
 
   # Receives every e-mail Orkult sends and delivers none: read them at http://localhost:4725.
   mailpit:
+    <<: *identified
     image: axllent/mailpit:v1.35.1
+    environment:
+      MP_SMTP_TLS_CERT: /run/identity/cert.pem
+      MP_SMTP_TLS_KEY: /run/identity/key.pem
+      MP_SMTP_REQUIRE_STARTTLS: "true"
     ports:
       - 127.0.0.1:4725:8025
       - 127.0.0.1:4726:1025
+    volumes:
+      - type: volume
+        source: identities
+        target: /run/identity
+        read_only: true
+        volume: { subpath: mailpit }
 
   # The search: people, communities and topics, each an index Busca fills from the events.
-  # One node, without the security plugin: it only answers on this computer.
+  # Whoever comes in is known by their certificate, and only Busca may touch the indexes.
   opensearch:
+    <<: *identified
     image: opensearchproject/opensearch:3.10.1
     environment:
       discovery.type: single-node
-      DISABLE_SECURITY_PLUGIN: "true"
       DISABLE_INSTALL_DEMO_CONFIG: "true"
       bootstrap.memory_lock: "false"
       OPENSEARCH_JAVA_OPTS: -Xms512m -Xmx512m
@@ -135,12 +225,33 @@ services:
       cluster.routing.allocation.disk.threshold_enabled: "false"
       # A write to an index that is gone fails instead of making a new one without mappings.
       action.auto_create_index: "false"
+      plugins.security.allow_default_init_securityindex: "true"
+      plugins.security.nodes_dn: CN=opensearch
+      plugins.security.ssl.http.enabled: "true"
+      plugins.security.ssl.http.clientauth_mode: REQUIRE
+      plugins.security.ssl.http.pemcert_filepath: identity/cert.pem
+      plugins.security.ssl.http.pemkey_filepath: identity/key.pem
+      plugins.security.ssl.http.pemtrustedcas_filepath: identity/ca.pem
+      plugins.security.ssl.transport.pemcert_filepath: identity/cert.pem
+      plugins.security.ssl.transport.pemkey_filepath: identity/key.pem
+      plugins.security.ssl.transport.pemtrustedcas_filepath: identity/ca.pem
     ports:
       - 127.0.0.1:4752:9200
     volumes:
       - opensearch:/usr/share/opensearch/data
+      - ./opensearch/config.yml:/usr/share/opensearch/config/opensearch-security/config.yml:ro
+      - ./opensearch/roles.yml:/usr/share/opensearch/config/opensearch-security/roles.yml:ro
+      - ./opensearch/roles_mapping.yml:/usr/share/opensearch/config/opensearch-security/roles_mapping.yml:ro
+      - ./opensearch/internal_users.yml:/usr/share/opensearch/config/opensearch-security/internal_users.yml:ro
+      - type: volume
+        source: identities
+        target: /usr/share/opensearch/config/identity
+        read_only: true
+        volume: { subpath: opensearch }
     healthcheck:
-      test: curl --fail --silent "http://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=2s"
+      test: >-
+        cd config/identity && curl --fail --silent --cacert ca.pem --cert cert.pem --key key.pem
+        "https://localhost:9200/_cluster/health?wait_for_status=yellow&timeout=2s"
       interval: 3s
       timeout: 5s
       retries: 60
@@ -150,13 +261,22 @@ services:
   # /community-photos; Mídia writes "media", read only through its signed addresses at /media.
   # Each bucket takes volumes of its own.
   seaweedfs:
+    <<: *identified
     image: chrislusf/seaweedfs:4.58
-    command: server -dir=/data -master.telemetry=false -s3 -s3.port=8333 -s3.config=/etc/seaweedfs/s3.json -volume.max=48
+    command: >-
+      server -dir=/data -master.telemetry=false -volume.max=48 -s3 -s3.port=8333
+      -s3.config=/etc/seaweedfs/s3.json -s3.cert.file=/run/identity/cert.pem
+      -s3.key.file=/run/identity/key.pem
     ports:
       - 127.0.0.1:4733:8333
     volumes:
       - seaweedfs:/data
       - ./seaweedfs/s3.json:/etc/seaweedfs/s3.json:ro
+      - type: volume
+        source: identities
+        target: /run/identity
+        read_only: true
+        volume: { subpath: seaweedfs }
     healthcheck:
       test: wget --quiet --spider http://127.0.0.1:9333/cluster/healthz
       interval: 2s
@@ -164,19 +284,27 @@ services:
       retries: 30
 
   envoy:
+    <<: *identified
     image: envoyproxy/envoy:v1.40.2
     ports:
       - 127.0.0.1:4700:4700
     extra_hosts:
       - host.docker.internal:host-gateway
     depends_on:
+      <<: *certificates
       seaweedfs: { condition: service_healthy }
     volumes:
+      - type: volume
+        source: identities
+        target: /run/identity
+        read_only: true
+        volume: { subpath: envoy }
       - ./envoy/envoy.yaml:/etc/envoy/envoy.yaml:ro
       # This computer's runtime: the limit of forms counts, without blocking.
       - ./envoy/local-runtime:/etc/envoy/runtime:ro
 
 volumes:
+  identities:
   postgres:
   cassandra:
   opensearch:

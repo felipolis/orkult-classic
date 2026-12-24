@@ -4,7 +4,7 @@ import { type INestMicroservice, Module, type Type } from '@nestjs/common';
 import { NestFactory } from '@nestjs/core';
 import { type MicroserviceOptions, Transport } from '@nestjs/microservices';
 import { HealthService } from '@orkult/contracts/health';
-import { grpcServerCredentials } from '@orkult/identity';
+import { grpcServerCredentials, trustOurAuthority } from '@orkult/identity';
 import { z } from 'zod';
 import { CallersGuard } from './grpc/callers.guard.js';
 import { packageDefinitionOf, packagesOf } from './grpc/contracts.js';
@@ -26,6 +26,7 @@ export async function runService(
   contracts: ServiceDefinition[] = [],
   databases: DatabaseModule[] = [PostgresModule],
 ): Promise<INestMicroservice> {
+  trustOurAuthority();
   const { GRPC_ADDRESS } = readSettings({ GRPC_ADDRESS: z.string().min(1) });
   const served = [...contracts, HealthService];
 

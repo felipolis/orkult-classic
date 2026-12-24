@@ -1,3 +1,4 @@
+import { readIdentity } from '@orkult/identity';
 import { createClient } from 'redis';
 
 /** As Contas names it: no more than 100 e-mails an hour asked for from one place. */
@@ -8,7 +9,10 @@ const COUNT = 'accounts:emails-from-one-place:*';
  * count starts again. The limit itself is tested in Contas.
  */
 export async function forgetEmailsAskedFor(): Promise<void> {
-  const redis = createClient({ url: process.env.REDIS_URL });
+  const redis = createClient({
+    url: process.env.REDIS_URL,
+    socket: { tls: true, ...readIdentity() },
+  });
   await redis.connect();
   try {
     for await (const keys of redis.scanIterator({ MATCH: COUNT, COUNT: 1_000 })) {

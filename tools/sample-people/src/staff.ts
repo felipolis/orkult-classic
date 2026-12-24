@@ -1,5 +1,7 @@
+import { fileURLToPath } from 'node:url';
 import { connectTo } from '@orkult/contracts/calls';
 import { type Role, type StaffServer, StaffService } from '@orkult/contracts/staff';
+import { readIdentity, trustOurAuthority } from '@orkult/identity';
 import { giveNewAccess } from '@orkult/staff/access-link';
 import { fromBase32 } from '@orkult/staff/base32';
 import { Sealed } from '@orkult/staff/sealed';
@@ -10,6 +12,10 @@ import { Pool, type PoolClient } from 'pg';
 // key of Equipe's .env.development. Anywhere else the owner is made by the command of Equipe,
 // and everybody else is invited from the panel.
 process.loadEnvFile(new URL('../../../services/staff/.env.development', import.meta.url));
+trustOurAuthority();
+
+/** Equipe only takes calls from the panel. */
+const PANEL = fileURLToPath(new URL('../../../infra/local/identities/admin', import.meta.url));
 
 export const STAFF_PASSWORD = 'quintal com jabuticabeira';
 const LINK_MS = 60_000;
@@ -62,7 +68,7 @@ export async function phoneCode(email: string): Promise<string | undefined> {
 }
 
 async function takeAccess(token: string, name: string): Promise<void> {
-  const staff = connectTo<StaffServer>(StaffService, process.env.GRPC_ADDRESS ?? '', 5_000);
+  const staff = connectTo<StaffServer>(StaffService, 'localhost:4728', 5_000, readIdentity(PANEL));
   try {
     const { access } = await staff.calls.getAccess({ token });
     // One step behind, so the code of now is still there for whoever comes in right after.

@@ -1,10 +1,10 @@
-// Starts the site as built by "next build": over HTTPS where the services speak encrypted, so
-// that only Envoy may ask it for pages.
+// Starts the site as built by "next build" or, with --dev, straight from the source, as "next dev"
+// does: over HTTPS where the services speak encrypted, so that only Envoy may ask it for pages.
 import { answerItself, createInsideServer, readListenAddress } from '@orkult/identity';
 import next from 'next';
 
 const { host, port } = readListenAddress('HTTP_ADDRESS');
-const site = next({ dev: false, hostname: host, port });
+const site = next({ dev: process.argv.includes('--dev'), hostname: host, port });
 await site.prepare();
 const pages = site.getRequestHandler();
 const itself = await answerItself(pages);

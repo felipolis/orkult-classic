@@ -17,6 +17,7 @@
   },
   "dependencies": {
     "@orkult/contracts": "workspace:*",
+    "@orkult/identity": "workspace:*",
     "@orkult/staff": "workspace:*",
     "pg": "catalog:",
     "redis": "catalog:"

@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test';
-import { SITE_WITHOUT_SEARCH } from '../playwright.config.ts';
+import { asEnvoyAt, SITE_WITHOUT_SEARCH } from '../playwright.config.ts';
 import { befriend, newMember, secondPerson } from '../support/member.ts';
 
 test.use({ locale: 'pt-BR' });
@@ -116,13 +116,17 @@ test('a filter narrows the people, and a misspelling is offered its fix', async 
   await expect(results.first()).toContainText(`${word} Example`);
 });
 
-test('with Busca out of reach, only the search says sorry', async ({ page }) => {
-  await newMember(page);
-  await page.goto(`${SITE_WITHOUT_SEARCH}/search?q=pao`);
-  await expect(page.getByText('A pesquisa está fora do ar no momento.')).toBeVisible();
-  await expect(page.getByRole('searchbox', { name: 'Pesquisar novamente:' })).toHaveValue('pao');
+test.describe('at a copy of the site', () => {
+  test.use(asEnvoyAt(SITE_WITHOUT_SEARCH));
 
-  await page.goto(`${SITE_WITHOUT_SEARCH}/home`);
-  await expect(page.getByRole('searchbox', { name: 'pesquisa do orkult' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Ana Example' }).first()).toBeVisible();
+  test('with Busca out of reach, only the search says sorry', async ({ page }) => {
+    await newMember(page);
+    await page.goto(`${SITE_WITHOUT_SEARCH}/search?q=pao`);
+    await expect(page.getByText('A pesquisa está fora do ar no momento.')).toBeVisible();
+    await expect(page.getByRole('searchbox', { name: 'Pesquisar novamente:' })).toHaveValue('pao');
+
+    await page.goto(`${SITE_WITHOUT_SEARCH}/home`);
+    await expect(page.getByRole('searchbox', { name: 'pesquisa do orkult' })).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Ana Example' }).first()).toBeVisible();
+  });
 });

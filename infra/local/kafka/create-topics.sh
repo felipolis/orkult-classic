@@ -6,7 +6,7 @@ set -eu
 # minutes.
 create_all() {
   KAFKA_HEAP_OPTS=-Xmx128m xargs -P 4 -I LINE sh -c \
-    '/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --create --if-not-exists LINE >/dev/null'
+    '/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --command-config /etc/orkult/admin.properties --create --if-not-exists LINE >/dev/null'
 }
 
 create_topic() {

@@ -268,11 +268,26 @@ static_resources:
                     typed_config:
                       "@type": type.googleapis.com/envoy.extensions.filters.http.router.v3.Router
 
+  # Envoy shows its own certificate to every piece, and only believes the piece it looked for:
+  # the certificate has to be of our authority and carry that name.
   clusters:
     - name: photos
       type: STRICT_DNS
       dns_lookup_family: V4_ONLY
       connect_timeout: 2s
+      transport_socket:
+        name: envoy.transport_sockets.tls
+        typed_config:
+          "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.UpstreamTlsContext
+          sni: seaweedfs
+          common_tls_context:
+            tls_certificates: &envoys_certificate
+              - certificate_chain: { filename: /run/identity/cert.pem }
+                private_key: { filename: /run/identity/key.pem }
+            validation_context:
+              trusted_ca: &authority { filename: /run/identity/ca.pem }
+              match_typed_subject_alt_names:
+                - { san_type: DNS, matcher: { exact: seaweedfs } }
       load_assignment:
         cluster_name: photos
         endpoints:
@@ -285,6 +300,17 @@ static_resources:
       type: STRICT_DNS
       dns_lookup_family: V4_ONLY
       connect_timeout: 2s
+      transport_socket:
+        name: envoy.transport_sockets.tls
+        typed_config:
+          "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.UpstreamTlsContext
+          sni: web
+          common_tls_context:
+            tls_certificates: *envoys_certificate
+            validation_context:
+              trusted_ca: *authority
+              match_typed_subject_alt_names:
+                - { san_type: DNS, matcher: { exact: web } }
       load_assignment:
         cluster_name: web
         endpoints:
@@ -297,6 +323,17 @@ static_resources:
       type: STRICT_DNS
       dns_lookup_family: V4_ONLY
       connect_timeout: 2s
+      transport_socket:
+        name: envoy.transport_sockets.tls
+        typed_config:
+          "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.UpstreamTlsContext
+          sni: admin
+          common_tls_context:
+            tls_certificates: *envoys_certificate
+            validation_context:
+              trusted_ca: *authority
+              match_typed_subject_alt_names:
+                - { san_type: DNS, matcher: { exact: admin } }
       load_assignment:
         cluster_name: admin
         endpoints:
@@ -309,6 +346,17 @@ static_resources:
       type: STRICT_DNS
       dns_lookup_family: V4_ONLY
       connect_timeout: 2s
+      transport_socket:
+        name: envoy.transport_sockets.tls
+        typed_config:
+          "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.UpstreamTlsContext
+          sni: live
+          common_tls_context:
+            tls_certificates: *envoys_certificate
+            validation_context:
+              trusted_ca: *authority
+              match_typed_subject_alt_names:
+                - { san_type: DNS, matcher: { exact: live } }
       load_assignment:
         cluster_name: live
         endpoints:
@@ -321,6 +369,17 @@ static_resources:
       type: STRICT_DNS
       dns_lookup_family: V4_ONLY
       connect_timeout: 2s
+      transport_socket:
+        name: envoy.transport_sockets.tls
+        typed_config:
+          "@type": type.googleapis.com/envoy.extensions.transport_sockets.tls.v3.UpstreamTlsContext
+          sni: apps
+          common_tls_context:
+            tls_certificates: *envoys_certificate
+            validation_context:
+              trusted_ca: *authority
+              match_typed_subject_alt_names:
+                - { san_type: DNS, matcher: { exact: apps } }
       load_assignment:
         cluster_name: apps_api
         endpoints:

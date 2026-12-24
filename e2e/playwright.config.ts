@@ -1,8 +1,12 @@
+import { join } from 'node:path';
 import { defineConfig } from '@playwright/test';
 
-// What the tests themselves reach, when nobody says otherwise.
-process.env.INTERNAL_TLS ??= 'off';
-process.env.REDIS_URL ??= 'redis://127.0.0.1:4779';
+/** Where the certificate of a piece is. */
+const identityOf = (name: string) => join(import.meta.dirname, '../infra/local/identities', name);
+
+// What the tests themselves reach, as the site does.
+process.env.INTERNAL_TLS = identityOf('web');
+process.env.REDIS_URL = 'rediss://127.0.0.1:4779';
 
 /** The services, each started as "pnpm dev" starts it. */
 const SERVICE_PORTS = {
@@ -24,32 +28,43 @@ const SERVICE_PORTS = {
 };
 /** Where the site finds the services it talks to. */
 const ADDRESSES = {
-  ACCOUNTS_ADDRESS: `127.0.0.1:${SERVICE_PORTS.accounts}`,
-  PROFILES_ADDRESS: `127.0.0.1:${SERVICE_PORTS.profiles}`,
-  FRIENDS_ADDRESS: `127.0.0.1:${SERVICE_PORTS.friends}`,
-  SCRAPS_ADDRESS: `127.0.0.1:${SERVICE_PORTS.scraps}`,
-  MEDIA_ADDRESS: `127.0.0.1:${SERVICE_PORTS.media}`,
-  COMMUNITIES_ADDRESS: `127.0.0.1:${SERVICE_PORTS.communities}`,
-  SEARCH_ADDRESS: `127.0.0.1:${SERVICE_PORTS.search}`,
-  NOTIFICATIONS_ADDRESS: `127.0.0.1:${SERVICE_PORTS.notifications}`,
-  MESSAGES_ADDRESS: `127.0.0.1:${SERVICE_PORTS.messages}`,
-  CHAT_ADDRESS: `127.0.0.1:${SERVICE_PORTS.chat}`,
-  EVENTS_ADDRESS: `127.0.0.1:${SERVICE_PORTS.events}`,
-  APPS_ADDRESS: `127.0.0.1:${SERVICE_PORTS.apps}`,
+  ACCOUNTS_ADDRESS: `localhost:${SERVICE_PORTS.accounts}`,
+  PROFILES_ADDRESS: `localhost:${SERVICE_PORTS.profiles}`,
+  FRIENDS_ADDRESS: `localhost:${SERVICE_PORTS.friends}`,
+  SCRAPS_ADDRESS: `localhost:${SERVICE_PORTS.scraps}`,
+  MEDIA_ADDRESS: `localhost:${SERVICE_PORTS.media}`,
+  COMMUNITIES_ADDRESS: `localhost:${SERVICE_PORTS.communities}`,
+  SEARCH_ADDRESS: `localhost:${SERVICE_PORTS.search}`,
+  NOTIFICATIONS_ADDRESS: `localhost:${SERVICE_PORTS.notifications}`,
+  MESSAGES_ADDRESS: `localhost:${SERVICE_PORTS.messages}`,
+  CHAT_ADDRESS: `localhost:${SERVICE_PORTS.chat}`,
+  EVENTS_ADDRESS: `localhost:${SERVICE_PORTS.events}`,
+  APPS_ADDRESS: `localhost:${SERVICE_PORTS.apps}`,
 };
 /** What every copy of the site is started with. No test event has a point, so no map is drawn. */
 const SITE = {
   ...ADDRESSES,
-  INTERNAL_TLS: 'off',
+  INTERNAL_TLS: identityOf('web'),
   SITE_URL: 'http://localhost:4700',
   MAP_TILES_URL: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
 };
-const UNREACHABLE_ADDRESS = '127.0.0.1:4799';
+const UNREACHABLE_ADDRESS = 'localhost:4799';
 
 /** A second copy of the site, started with Contas out of reach. */
-export const SITE_WITHOUT_ACCOUNTS = 'http://127.0.0.1:4704';
+export const SITE_WITHOUT_ACCOUNTS = 'https://127.0.0.1:4704';
 /** A third, with Busca out of reach; on localhost, so the session of the first goes along. */
-export const SITE_WITHOUT_SEARCH = 'http://localhost:4706';
+export const SITE_WITHOUT_SEARCH = 'https://localhost:4706';
+/** Those two have no Envoy in front, so the browser shows them the certificate of Envoy itself. */
+export const asEnvoyAt = (origin: string) => ({
+  ignoreHTTPSErrors: true,
+  clientCertificates: [
+    {
+      origin,
+      certPath: join(identityOf('envoy'), 'cert.pem'),
+      keyPath: join(identityOf('envoy'), 'key.pem'),
+    },
+  ],
+});
 
 // The tests come in through Envoy, as a browser does. The pieces of
 // infra are already up (pnpm test:e2e starts them); a running "pnpm dev" is reused.
@@ -70,7 +85,7 @@ export default defineConfig({
       command: 'node --env-file=.env.development dist/main.js',
       cwd: `../services/${service}`,
       // The tests never ask Nominatim: events keep their address as text.
-      env: { GEOCODING: 'off' },
+      env: { GEOCODING: 'off', INTERNAL_TLS: identityOf(service) },
       port,
       reuseExistingServer: true,
     })),
@@ -85,7 +100,7 @@ export default defineConfig({
     {
       command: 'node --env-file=.env.development .',
       cwd: '../apps/admin',
-      env: { HTTP_ADDRESS: '127.0.0.1:4702' },
+      env: { INTERNAL_TLS: identityOf('admin') },
       port: 4702,
       reuseExistingServer: true,
     },

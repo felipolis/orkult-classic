@@ -20,6 +20,8 @@ for service in accounts profiles friends scraps media communities events moderat
   "database.user": "debezium",
   "database.password": "local",
   "database.dbname": "$service",
+  "database.sslmode": "verify-full",
+  "database.sslrootcert": "/run/identity/ca.pem",
   "topic.prefix": "debezium.$service",
 
   "plugin.name": "pgoutput",

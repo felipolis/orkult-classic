@@ -26,6 +26,7 @@
     "@nestjs/common": "catalog:",
     "@nestjs/microservices": "catalog:",
     "@orkult/contracts": "workspace:*",
+    "@orkult/identity": "workspace:*",
     "@orkult/service-kit": "workspace:*",
     "pg": "catalog:",
     "zod": "catalog:"

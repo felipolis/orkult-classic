@@ -1,0 +1,8 @@
+# The indexes are Busca's. OpenSearch itself only looks at whether it is well.
+_meta:
+  type: rolesmapping
+  config_version: 2
+all_access:
+  users: [search]
+health:
+  users: [opensearch]

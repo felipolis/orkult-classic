@@ -1,7 +1,7 @@
 import { X509Certificate } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import type { PeerCertificate } from 'node:tls';
+import { getCACertificates, type PeerCertificate, setDefaultCACertificates } from 'node:tls';
 
 /** What a piece shows the others to prove who it is, and what it checks them with. */
 export type Identity = {
@@ -15,7 +15,7 @@ export type Identity = {
 
 /**
  * The identity of this process, from INTERNAL_TLS: the folder with its ca.pem, cert.pem and
- * key.pem, or "off" for a computer where everything runs alone. There is no default: a server
+ * key.pem, or "off" for the tests that bring their own databases. There is no default: a server
  * where the setting was forgotten stops instead of talking in the open.
  */
 export function readIdentity(setting = process.env.INTERNAL_TLS): Identity | undefined {
@@ -29,6 +29,16 @@ export function readIdentity(setting = process.env.INTERNAL_TLS): Identity | und
   const name = /^CN=(.+)$/m.exec(new X509Certificate(cert).subject)?.[1];
   if (!name) throw new Error(`The certificate in ${setting} has no name`);
   return { name, ca, cert, key };
+}
+
+/**
+ * From here on, this process also believes the certificates of our authority wherever it connects:
+ * the databases have theirs from it, and their libraries only ask Node whom to believe.
+ */
+export function trustOurAuthority(): void {
+  const identity = readIdentity();
+  if (!identity) return;
+  setDefaultCACertificates([...getCACertificates('default'), identity.ca.toString()]);
 }
 
 /** The name in the certificate of whoever is on the other side. */

@@ -1,5 +1,5 @@
 import { type BrowserContext, expect, type Page, test } from '@playwright/test';
-import { SITE_WITHOUT_ACCOUNTS } from '../playwright.config.ts';
+import { asEnvoyAt, SITE_WITHOUT_ACCOUNTS } from '../playwright.config.ts';
 import { linkReceivedBy, newAddress, receivedBy } from '../support/mailbox.ts';
 import { logIn, newMember, PASSWORD, signUp } from '../support/member.ts';
 
@@ -160,13 +160,17 @@ test('a made-up link opens nothing', async ({ page }) => {
   await expect(page.getByRole('link', { name: 'Criar a conta de novo' })).toBeVisible();
 });
 
-test('with Contas out of reach, the login says sorry as in 2008', async ({ page }) => {
-  await page.goto(SITE_WITHOUT_ACCOUNTS);
-  await page.getByLabel('E-mail:').fill('ana@example.com');
-  await page.getByLabel('Senha:').fill(PASSWORD);
-  await page.getByRole('button', { name: 'Login' }).click();
+test.describe('at a copy of the site', () => {
+  test.use(asEnvoyAt(SITE_WITHOUT_ACCOUNTS));
 
-  await expect(page.getByRole('heading', { name: 'Bad, bad server' })).toBeVisible();
+  test('with Contas out of reach, the login says sorry as in 2008', async ({ page }) => {
+    await page.goto(SITE_WITHOUT_ACCOUNTS);
+    await page.getByLabel('E-mail:').fill('ana@example.com');
+    await page.getByLabel('Senha:').fill(PASSWORD);
+    await page.getByRole('button', { name: 'Login' }).click();
+
+    await expect(page.getByRole('heading', { name: 'Bad, bad server' })).toBeVisible();
+  });
 });
 
 test.describe('in a browser without JavaScript', () => {

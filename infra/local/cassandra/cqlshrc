@@ -1,0 +1,10 @@
+[connection]
+hostname = localhost
+port = 9042
+ssl = true
+
+[ssl]
+certfile = /run/identity/ca.pem
+userkey = /run/identity/key.pem
+usercert = /run/identity/cert.pem
+validate = true

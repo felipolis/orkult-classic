@@ -1,6 +1,7 @@
-// Starts what Orkult runs on and leaves it ready: databases, topics, tables and the
-// connectors that watch them. Every step may run again over what is already there.
+// Starts what Orkult runs on and leaves it ready: certificates, databases, topics, tables and
+// the connectors that watch them. Every step may run again over what is already there.
 import { execFileSync, execSync } from 'node:child_process';
+import { prepareIdentities } from '../../tools/certificates/src/local.ts';
 
 const COMPOSE = ['compose', '-f', 'infra/local/compose.yaml'];
 
@@ -16,6 +17,7 @@ function weedShell(command: string): string {
   });
 }
 
+process.env.CERTIFICATES_MARK = await prepareIdentities();
 compose(
   'up',
   '--detach',

@@ -30,9 +30,9 @@
     "zod": "catalog:"
   },
   "devDependencies": {
+    "@orkult/certificates": "workspace:*",
     "@orkult/test-kit": "workspace:*",
     "@orkult/tsconfig": "workspace:*",
-    "@peculiar/x509": "^1.14.3",
     "@types/node": "catalog:",
     "@types/pg": "catalog:",
     "typescript": "catalog:",

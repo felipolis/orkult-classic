@@ -120,6 +120,7 @@ Prefere criar a sua conta? Nenhum e-mail sai do seu computador: o link para conf
 <summary><b>Se algo não abrir</b></summary>
 
 - **O site não responde:** veja <http://localhost:4700/api/health>. `{"status":"ok"}` quer dizer que o caminho até o banco funciona.
+- **A porta 4701 não abre:** é de propósito. O site só responde ao Envoy, então entre sempre pela 4700.
 - **O painel da equipe não abre:** Chrome, Edge e Firefox acham `admin.localhost` sozinhos. Em outro navegador, ponha `127.0.0.1 admin.localhost` no arquivo `hosts`.
 - **No Linux:** também precisa ser o Docker Desktop. No Docker comum, o Envoy não alcança o site.
 - **Limite de formulários:** o Envoy aceita 120 formulários por minuto de cada endereço. No seu computador ele só conta e não bloqueia, porque todos os testes saem do mesmo endereço: quem desliga o bloqueio é `infra/local/envoy/local-runtime/`. Fora dele, o limite vale.
@@ -198,6 +199,14 @@ Quando algo acontece, o serviço avisa os outros pelo **Kafka**, sem esperar por
 - **Nos serviços de Postgres**, o aviso é gravado na mesma transação do dado, e o Debezium o leva ao Kafka.
 - **Nos Recados e nas Mensagens**, que guardam no Cassandra, é o contrário: primeiro o aviso chega ao Kafka, depois o texto é gravado. Se a gravação cair no meio, o próprio serviço a termina lendo o aviso.
 
+**Tudo lá dentro conversa criptografado**, mesmo no seu computador. Cada peça tem um certificado, que funciona como um crachá: diz o nome dela e prova que é uma das nossas.
+
+- **Quem não tem crachá não entra** nos serviços, no Kafka, no Cassandra, no Redis nem no OpenSearch. O Postgres e o SeaweedFS pedem senha, também com a conversa criptografada.
+- **Ter crachá não basta:** cada serviço só atende quem está na lista dele, em [`callers.ts`](packages/contracts/src/callers.ts). O Chat, por exemplo, não consegue chamar Contas.
+- **Você não cria nada à mão:** o `pnpm dev` faz os certificados na primeira vez e troca os que estão perto de vencer. Eles ficam em `infra/local/identities/`, só no seu computador, fora do Git.
+
+Só o trecho entre o navegador e o Envoy é `http` comum aqui, porque não sai da sua máquina. Num site publicado, ele seria `https`.
+
 | Parte                    | Com o quê                                                          |
 | ------------------------ | ------------------------------------------------------------------ |
 | Site e painel            | Next.js, React e CSS próprio                                       |
@@ -255,7 +264,7 @@ packages/tsconfig/      regras de TypeScript
 infra/local/            o que roda no seu computador, em Docker: Envoy, Postgres, Cassandra, Redis, Kafka, Debezium, OpenSearch, SeaweedFS e Mailpit
 e2e/                    os testes do Orkult inteiro, usado pelo navegador como uma pessoa usaria
 docs/                   plano, arquitetura, pesquisa e marca
-tools/                  visualizadores da arquitetura e as pessoas de exemplo
+tools/                  visualizadores da arquitetura, as pessoas de exemplo e quem faz os certificados
 ```
 
 **Dentro de um serviço.** Todos seguem o mesmo molde, cada um só com as pastas de que precisa (o Tempo real, que é bem pequeno, não usa nenhuma):

@@ -164,6 +164,8 @@ The browser only talks to **Envoy**, the front door. Behind it, the site builds 
 
 When something happens, the service tells the others through **Kafka**, without waiting for them. **No event is lost**, even with a part down: services on Postgres write the event in the same transaction as the data, and Debezium takes it to Kafka; scraps and messages, on Cassandra, send it to Kafka first and write the text after.
 
+**Everything in there speaks encrypted**, even on your computer. Each piece has a certificate, which works like a badge: it says its name and proves it is one of ours. A badge alone is not enough, though: each service only answers the callers on its list, in [`callers.ts`](packages/contracts/src/callers.ts). `pnpm dev` makes the certificates the first time and keeps them in `infra/local/identities/`, on your computer only, out of Git.
+
 | Part                       | Built with                                                |
 | -------------------------- | --------------------------------------------------------- |
 | Site and staff panel       | Next.js, React and plain CSS                              |

@@ -1,4 +1,5 @@
 import { RecordStep, Role } from '@orkult/contracts/staff';
+import { trustOurAuthority } from '@orkult/identity';
 import { inTransaction, readSettings, storeUrl } from '@orkult/service-kit';
 import { Pool, type PoolClient } from 'pg';
 import { z } from 'zod';
@@ -15,6 +16,7 @@ export async function printAccess(
   step: RecordStep.RECORD_STEP_CREATED_OWNER | RecordStep.RECORD_STEP_RECOVERED_OWNER,
   owner: (transaction: PoolClient) => Promise<{ id: string; email: string }>,
 ): Promise<void> {
+  trustOurAuthority();
   const { DATABASE_URL, PANEL_URL } = readSettings({
     DATABASE_URL: storeUrl(/^postgres(ql)?$/),
     PANEL_URL: z.url({ protocol: /^https?$/ }),

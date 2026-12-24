@@ -1,4 +1,5 @@
 import { liveChannel } from '@orkult/contracts/live';
+import { readIdentity } from '@orkult/identity';
 import { createClient } from 'redis';
 
 type Listener = (id: string, notice: string) => void;
@@ -17,7 +18,10 @@ export class Channels {
     this.reader = createClient({
       url,
       disableOfflineQueue: true,
-      socket: { reconnectStrategy: (tries) => Math.min(tries * 100, 2_000) },
+      socket: {
+        ...readIdentity(),
+        reconnectStrategy: (tries) => Math.min(tries * 100, 2_000),
+      },
     });
     this.subscriber = this.reader.duplicate();
     for (const client of [this.reader, this.subscriber]) {
