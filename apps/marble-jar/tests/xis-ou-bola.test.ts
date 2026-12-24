@@ -1,9 +1,9 @@
 import { createServer } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterAll, beforeAll, describe, expect, test } from 'vitest';
-import { EMPTY, play, statusOf, winningLine } from '../src/xis-ou-bola/rules.ts';
-import { Games } from '../src/xis-ou-bola/server/games.ts';
-import { Orkult } from '../src/xis-ou-bola/server/orkult.ts';
+import { EMPTY, play, statusOf, winningLine } from '../src/apps/xis-ou-bola/rules.ts';
+import { Games } from '../src/apps/xis-ou-bola/server/games.ts';
+import { Orkult } from '../src/apps/xis-ou-bola/server/orkult.ts';
 
 const ana = '1';
 const bia = '2';

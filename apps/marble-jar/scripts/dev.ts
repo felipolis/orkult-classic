@@ -4,7 +4,7 @@ import { type ChildProcess, spawn } from 'node:child_process';
 
 const children: ChildProcess[] = [
   spawn('pnpm', ['exec', 'astro', 'dev'], { stdio: 'inherit', shell: true }),
-  spawn(process.execPath, ['--watch', 'src/xis-ou-bola/server/main.ts'], { stdio: 'inherit' }),
+  spawn(process.execPath, ['--watch', 'src/apps/xis-ou-bola/server/main.ts'], { stdio: 'inherit' }),
 ];
 
 function stop(code: number): void {

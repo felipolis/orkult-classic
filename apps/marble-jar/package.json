@@ -9,7 +9,7 @@
   "scripts": {
     "dev": "node --env-file=.env.development scripts/dev.ts",
     "build": "astro build",
-    "start:game": "node src/xis-ou-bola/server/main.ts",
+    "start:game": "node src/apps/xis-ou-bola/server/main.ts",
     "typecheck": "astro sync && tsc --noEmit",
     "test": "vitest run"
   },

@@ -4,6 +4,19 @@ O estúdio inventado dos 4 apps do Orkult: a vitrine, os apps e o servidor do Xi
 
 No computador, o `pnpm dev` do projeto já sobe tudo: o site em <http://127.0.0.1:4703> e o servidor do jogo na porta 4705.
 
+## As pastas
+
+```text
+src/apps/         um app por pasta: a página dele (canvas), a caixa no perfil (profile) e o estilo; o servidor do jogo fica em xis-ou-bola/server
+src/apps/shared/  o que os apps têm em comum: a ligação com o Orkult, os elementos da tela e a escolha de amigos
+src/pages/        os endereços: a vitrine e as duas telas de cada app
+src/site/         a vitrine: textos, idiomas, imagens e estilo
+public/           o cartão e as figuras de cada app
+scripts/          o `pnpm dev` e o que a geração dos arquivos faz a mais
+```
+
+Um app novo ganha uma pasta em `src/apps`, uma em `src/pages` e uma em `public`, e entra na lista de `src/site/apps.ts`.
+
 ## Publicar
 
 São duas partes: o **site**, só com arquivos prontos, e o **servidor do Xis ou Bola**, um programa em Node que fica ligado. Os dois precisam de HTTPS.
