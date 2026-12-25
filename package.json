@@ -16,6 +16,7 @@
     "format": "biome check --write .",
     "infra:up": "node infra/local/up.ts",
     "infra:down": "docker compose -f infra/local/compose.yaml down",
+    "clean:all": "node tools/clean.ts",
     "sample-people": "pnpm --filter @orkult/sample-people start",
     "sample-crowd": "pnpm --filter @orkult/sample-people crowd",
     "staff-code": "pnpm --filter @orkult/sample-people --silent staff-code",

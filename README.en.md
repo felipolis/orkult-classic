@@ -97,6 +97,8 @@ Want to see the site full? `pnpm sample-crowd` creates 300 more people around Ni
 
 Rather create your own account? No e-mail leaves your computer: the confirmation link lands in a pretend mailbox, at <http://localhost:4725>.
 
+Done with it? `pnpm clean:all` deletes about 17 GB: the dependencies, the builds, the Docker images and build cache, and **all local data, your accounts included**. The code stays. Close `pnpm dev` and your editor first; to come back, run `pnpm install` and `pnpm dev`. On Windows, Docker's share (about 12 GB) is free for Docker to use again, but its disk file may not shrink by itself.
+
 ## How it works inside
 
 ```mermaid

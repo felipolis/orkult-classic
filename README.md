@@ -113,6 +113,9 @@ Prefere criar a sua conta? Nenhum e-mail sai do seu computador: o link para conf
 | `pnpm staff-code <e-mail>`                          | diz o código do telefone de alguém da equipe, só neste computador                                                                    |
 | `pnpm search:rebuild`                               | refaz os índices da pesquisa a partir dos serviços donos, sem tirá-la do ar (`people`, `communities`, `topics` ou `apps` para só um) |
 | `pnpm infra:down`                                   | desliga o Docker, sem apagar os dados                                                                                                |
+| `pnpm clean:all`                                    | apaga do disco tudo o que o Orkult baixou, gerou e guardou, **com as contas locais**                                                 |
+
+O `pnpm clean:all` apaga uns 17 GB: as dependências, o que foi compilado, as imagens e o cache de construção do Docker e todos os dados locais. Contas, recados e fotos que você criou não voltam; as pessoas de exemplo, sim, com o `pnpm sample-people`. O código fica, e também as imagens que contêineres de outros projetos usam. Feche antes o `pnpm dev` e o editor. Para voltar, rode `pnpm install` e `pnpm dev`: a primeira vez demora de novo. No Windows, a parte do Docker (uns 12 GB) fica livre dentro do Docker, que a usa de novo, mas o arquivo de disco dele pode não encolher sozinho.
 
 </details>
 
@@ -264,7 +267,7 @@ packages/tsconfig/      regras de TypeScript
 infra/local/            o que roda no seu computador, em Docker: Envoy, Postgres, Cassandra, Redis, Kafka, Debezium, OpenSearch, SeaweedFS e Mailpit
 e2e/                    os testes do Orkult inteiro, usado pelo navegador como uma pessoa usaria
 docs/                   plano, arquitetura, pesquisa e marca
-tools/                  visualizadores da arquitetura, as pessoas de exemplo e quem faz os certificados
+tools/                  visualizadores da arquitetura, as pessoas de exemplo, quem faz os certificados e a limpeza do disco
 ```
 
 **Dentro de um serviço.** Todos seguem o mesmo molde, cada um só com as pastas de que precisa (o Tempo real, que é bem pequeno, não usa nenhuma):
